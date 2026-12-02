@@ -40,6 +40,10 @@ services:
       ASSURE_PAY_NOTIFY_URL: ${ASSURE_PAY_NOTIFY_URL:-}
       ASSURE_PAY_SETTLE_CURRENCY: ${ASSURE_PAY_SETTLE_CURRENCY:-CNY}
       SEED_ON_START: ${SEED_ON_START:-false}
+      PARTNER_AI_BASE_URL: ${PARTNER_AI_BASE_URL:-}
+      PARTNER_AI_M2M_KEY: ${PARTNER_AI_M2M_KEY:-}
+      TENCENT_ASR_SECRET_ID: ${TENCENT_ASR_SECRET_ID:-}
+      TENCENT_ASR_SECRET_KEY: ${TENCENT_ASR_SECRET_KEY:-}
       TZ: Asia/Kuala_Lumpur
     expose:
       - "3000"
@@ -49,6 +53,10 @@ services:
       context: ./frontend
       args:
         VITE_API_BASE_URL: /api
+        VITE_AMAP_KEY: ${VITE_AMAP_KEY:-}
+        VITE_AMAP_WORLD_MAP_ENABLED: ${VITE_AMAP_WORLD_MAP_ENABLED:-true}
+    environment:
+      AMAP_SECURITY_JS_CODE: ${AMAP_SECURITY_JS_CODE:-}
     restart: unless-stopped
     depends_on:
       - backend

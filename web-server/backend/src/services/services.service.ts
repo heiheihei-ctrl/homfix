@@ -1,3 +1,4 @@
+import { validatePaymentNodes } from './service-payment-nodes';
 import {
   BadRequestException,
   ConflictException,
@@ -125,28 +126,6 @@ function localizedName(name: string, nameEn?: string): Document {
   return { zh: name, 'zh-CN': name, en: english, ms: english };
 }
 
-/** 校验并规范化付款节点：比例合计必须为 100% */
-function paymentNodesOf(
-  value?: Array<{ name: string; percent: number }>,
-): Array<{ name: string; percent: number }> {
-  if (!value || value.length === 0) return [];
-  const nodes = value
-    .map((item) => ({
-      name: String(item?.name ?? '').trim(),
-      percent: Number(item?.percent),
-    }))
-    .filter(
-      (item) => item.name && Number.isFinite(item.percent) && item.percent > 0,
-    );
-  const total = nodes.reduce((sum, item) => sum + item.percent, 0);
-  if (Math.abs(total - 100) > 0.01) {
-    throw new BadRequestException(
-      `付款节点比例总和必须为 100%，当前为 ${total}%`,
-    );
-  }
-  return nodes;
-}
-
 function stringOf(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
@@ -250,7 +229,8 @@ export class ServicesService {
       features: dto.features ?? [],
       bookingSteps: dto.bookingSteps ?? [],
       storeIds: dto.storeIds ?? [],
-      paymentNodes: paymentNodesOf(dto.paymentNodes),
+      paymentNodes: dto.paymentNodes === undefined ? [] :
+        validatePaymentNodes(dto.paymentNodes, dto.businessType),
       popular: dto.popular === true,
       laborFee: dto.laborFee ?? DEFAULT_COMMISSION.laborFee,
       designerMode: dto.designerMode ?? DEFAULT_COMMISSION.designerMode,
@@ -389,7 +369,7 @@ export class ServicesService {
     if (dto.bookingSteps !== undefined) details.bookingSteps = dto.bookingSteps;
     if (dto.storeIds !== undefined) details.storeIds = dto.storeIds;
     if (dto.paymentNodes !== undefined)
-      details.paymentNodes = paymentNodesOf(dto.paymentNodes);
+      details.paymentNodes = validatePaymentNodes(dto.paymentNodes, details.businessType);
     if (dto.laborFee !== undefined) details.laborFee = dto.laborFee;
     if (dto.designerMode !== undefined) details.designerMode = dto.designerMode;
     if (dto.designerFixedAmount !== undefined)

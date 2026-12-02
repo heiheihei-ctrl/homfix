@@ -90,6 +90,9 @@ export const userApi = {
 
   async unreadNotificationCount() {
     const { data } = await api.get<{ count: number }>('/notifications/unread-count');
+    if (!Number.isInteger(data?.count) || data.count < 0) {
+      throw new Error('Invalid unread notification count.');
+    }
     return data.count;
   },
 

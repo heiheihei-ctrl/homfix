@@ -9,7 +9,21 @@ import { formatCurrency } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import type { Order, PaymentStatus } from '@/types';
 
-const PAYMENT_TONE: Record<PaymentStatus, { bg: string; fg: string; key: string; icon: string }> = {
+type DisplayStatus = PaymentStatus | 'scheduled' | 'skipped';
+
+const PAYMENT_TONE: Record<DisplayStatus, { bg: string; fg: string; key: string; icon: string }> = {
+  scheduled: {
+    bg: 'bg-ink-100',
+    fg: 'text-ink-500',
+    key: 'orderDetail.paymentScheduled',
+    icon: 'clock-outline',
+  },
+  skipped: {
+    bg: 'bg-ink-100',
+    fg: 'text-ink-500',
+    key: 'orderDetail.paymentSkipped',
+    icon: 'check-circle',
+  },
   paid: {
     bg: 'bg-brand-50',
     fg: 'text-brand-600',
@@ -56,7 +70,7 @@ export function PaymentsCard({ order }: { order: Order }) {
       </AppText>
       <View className="gap-2">
         {order.payments.map((payment) => {
-          const tone = PAYMENT_TONE[payment.status];
+          const tone = PAYMENT_TONE[payment.stageStatus ?? payment.status] ?? PAYMENT_TONE.pending;
           return (
             <View key={payment.id} className="flex-row items-center gap-2">
               <AppText variant="body" tone="muted" className="flex-1" numberOfLines={1}>

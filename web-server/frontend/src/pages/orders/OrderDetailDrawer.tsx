@@ -78,6 +78,8 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 const PAYMENT_STATUS: Record<string, { label: string; color: string }> = {
+  scheduled: { label: '待到付款节点', color: 'default' },
+  skipped: { label: '无需支付', color: 'default' },
   paid: { label: '已支付', color: 'success' },
   pending: { label: '待支付', color: 'warning' },
   refunded: { label: '已退款', color: 'error' },
@@ -220,6 +222,9 @@ export default function OrderDetailDrawer({ order, onClose }: Props): JSX.Elemen
     return 0;
   })();
 
+  const firstPayment = payments.find((payment) => payment.id === 'first');
+  const materialPayment = payments.find((payment) => payment.id === 'material');
+  const finalPayment = payments.find((payment) => payment.id === 'final');
   const paidFirst = payments.some(
     (payment) =>
       String(payment.status) === 'paid' &&
@@ -233,7 +238,9 @@ export default function OrderDetailDrawer({ order, onClose }: Props): JSX.Elemen
     stateRank > 4;
   const designDone = mobile.designConfirmed === true || designFiles.length > 0 || stateRank > 4;
   const materialDone = mobile.materialConfirmed === true || stateRank > 6;
-  const secondPaid = Boolean(mobile.secondPaymentPaid) || paidPayments.length >= 2 || stateRank > 7;
+  const secondPaid = materialPayment
+    ? ['paid', 'skipped'].includes(String(materialPayment.status))
+    : Boolean(mobile.secondPaymentPaid) || paidPayments.length >= 2 || stateRank > 7;
   const workDone = stateRank >= (isRenovation ? 8 : 4);
   const acceptanceDone =
     order.status === 'COMPLETED' ||
@@ -282,10 +289,13 @@ export default function OrderDetailDrawer({ order, onClose }: Props): JSX.Elemen
     },
     {
       title: '付首付款',
-      done: paidFirst || stateRank > (isRenovation ? 5 : 3),
-      detail: paidFirst
+      done: paidFirst || firstPayment?.status === 'skipped' || stateRank > (isRenovation ? 5 : 3),
+      detail: firstPayment?.status === 'skipped'
+        ? '首付款为 RM 0.00，无需支付'
+        : paidFirst
         ? `已收 ${formatCurrency(
-            paidPayments.reduce((sum, payment) => sum + numberValue(payment.amount), 0),
+            firstPayment ? numberValue(firstPayment.amount) :
+              paidPayments.reduce((sum, payment) => sum + numberValue(payment.amount), 0),
             2,
           )}`
         : '待客户支付首付款',
@@ -302,7 +312,8 @@ export default function OrderDetailDrawer({ order, onClose }: Props): JSX.Elemen
     {
       title: '二期付款',
       done: secondPaid,
-      detail: secondPaid ? '二期款项已收' : '等待二期付款',
+      detail: materialPayment?.status === 'skipped' ? '二期材料款无需支付'
+        : secondPaid ? '二期款项已收' : '等待二期付款',
     },
     {
       title: '施工',
@@ -315,8 +326,11 @@ export default function OrderDetailDrawer({ order, onClose }: Props): JSX.Elemen
     },
     {
       title: '验收尾款',
-      done: acceptanceDone,
-      detail: mobile.acceptedAt
+      done: acceptanceDone && (!finalPayment ||
+        ['paid', 'skipped'].includes(String(finalPayment.status))),
+      detail: finalPayment?.status === 'pending'
+        ? `待付尾款 ${formatCurrency(numberValue(finalPayment.amount), 2)}`
+        : mobile.acceptedAt
         ? `客户验收 ${dateText(mobile.acceptedAt)}，尾款已结清`
         : task.status === 'waiting_confirm'
           ? '师傅已完工，等待客户验收'

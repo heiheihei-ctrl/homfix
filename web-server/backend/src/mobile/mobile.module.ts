@@ -10,6 +10,7 @@ import { MobileOrdersService } from './mobile-orders.service';
 import { MobileWorkerService } from './mobile-worker.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { MobileLearningService } from './mobile-learning.service';
+import { MobileDiagnosisService } from './mobile-diagnosis.service';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { MobileLearningService } from './mobile-learning.service';
     MobileWorkerService,
     MobilePersonalService,
     MobileLearningService,
+    MobileDiagnosisService,
   ],
 })
 export class MobileModule {}

@@ -21,6 +21,7 @@ function devHostBaseUrl(): string | null {
 
 function resolveBaseUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (__DEV__ && Platform.OS === 'web' && configured) return '/api';
   const isLocal = !configured || /^(https?:\/\/)?(localhost|127\.0\.0\.1)[:/]/.test(configured);
   if (__DEV__ && isLocal) {
     const devHost = devHostBaseUrl();
@@ -59,7 +60,13 @@ api.interceptors.request.use(async (config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const contentType = response.headers['content-type'];
+    if (__DEV__ && Platform.OS === 'web' && typeof contentType === 'string' && contentType.includes('text/html')) {
+      throw new Error('The API returned a web page. Restart Expo to load the API proxy.');
+    }
+    return response;
+  },
   async (error: AxiosError<ApiErrorBody>) => {
     const status = error.response?.status;
     const url = error.config?.url ?? '';

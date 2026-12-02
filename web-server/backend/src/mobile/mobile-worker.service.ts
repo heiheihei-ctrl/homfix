@@ -1,3 +1,4 @@
+import { orderPaymentNodes, releasePayment } from './mobile-payment-plan';
 import {
   BadRequestException,
   ConflictException,
@@ -662,7 +663,15 @@ function performWork(input: { task: Document; details: Document; payload: Docume
       signedAt: new Date().toISOString(),
       status: 'completed',
     };
-    details.state = 'repair_acceptance';
+    if (orderPaymentNodes(details).length) {
+      const unpaid = records(details.payments).some((payment) =>
+        ['first', 'material'].includes(String(payment.id)) &&
+        ['scheduled', 'pending'].includes(String(payment.status)),
+      );
+      if (unpaid) throw new ConflictException('Complete the earlier payments before handover.');
+      releasePayment(details, 'final');
+    }
+    details.state = details.type === 'renovation' ? 'acceptance' : 'repair_acceptance';
   } else if (action === 'log') {
     required(payload.description, 'description');
     if (!incoming.length) throw new BadRequestException('A work photo is required.');

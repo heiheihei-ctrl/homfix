@@ -15,7 +15,11 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["comgooglemaps", "waze", "whatsapp"],
+        "LSApplicationQueriesSchemes": [
+          "comgooglemaps",
+          "waze",
+          "whatsapp"
+        ],
         "NSLocationWhenInUseUsageDescription": "Homfix uses your location to match the nearest service center and to help technicians find your address.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Homfix uses your location to match the nearest service center and to help technicians find your address.",
         "NSPhotoLibraryUsageDescription": "Homfix needs photo access so you can attach photos of the issue you want fixed.",
@@ -48,7 +52,9 @@
       "favicon": "./assets/images/favicon.png",
       "build": {
         "babel": {
-          "include": ["@expo/vector-icons"]
+          "include": [
+            "@expo/vector-icons"
+          ]
         }
       }
     },
@@ -87,7 +93,8 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#2E8B57"
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

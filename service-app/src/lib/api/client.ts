@@ -13,9 +13,9 @@ const fallbackBaseUrl = Platform.select({
 });
 
 export const API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_URL?.trim() ||
-  fallbackBaseUrl ||
-  'http://localhost:3000/api'
+  __DEV__ && Platform.OS === 'web' && process.env.EXPO_PUBLIC_API_URL?.trim()
+    ? '/api'
+    : process.env.EXPO_PUBLIC_API_URL?.trim() || fallbackBaseUrl || 'http://localhost:3000/api'
 ).replace(/\/$/, '');
 
 export const USE_MOCK = process.env.EXPO_PUBLIC_USE_MOCK === 'true';

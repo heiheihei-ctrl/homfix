@@ -182,6 +182,7 @@ export interface Payment {
   name: LocalizedText;
   amount: number;
   status: PaymentStatus;
+  stageStatus?: 'scheduled' | 'skipped';
   dueAt?: string;
 }
 

@@ -19,7 +19,7 @@ import { loginStyles as styles } from '@/components/auth/login-styles';
 import { LanguageSwitcher } from '@/components/i18n/language-switcher';
 import { useCountdown } from '@/hooks/use-countdown';
 import { authApi } from '@/lib/api/auth';
-import { getApiErrorMessage } from '@/lib/api/client';
+import { getApiErrorMessage, USE_MOCK } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -146,7 +146,9 @@ export default function LoginScreen() {
             sendOtp={() => void sendOtp()}
             countdown={countdown}
           />
-          <AppText style={styles.hint}>{t('auth.demoHint')}</AppText>
+          {USE_MOCK && mode === 'phone' ? (
+            <AppText style={styles.hint}>{t('auth.demoHint')}</AppText>
+          ) : null}
           {error ? (
             <AppText accessibilityRole="alert" style={styles.error}>
               {error}

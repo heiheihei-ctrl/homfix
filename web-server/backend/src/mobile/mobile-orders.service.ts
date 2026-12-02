@@ -1,3 +1,5 @@
+import { readPaymentNodes, scheduledPayments } from '../services/service-payment-nodes';
+import { hasPendingPayment, orderPaymentNodes, releasePayment } from './mobile-payment-plan';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
@@ -45,13 +47,17 @@ export class MobileOrdersService {
       serviceId: '',
       cover: 'wrench',
       photos: [],
-      payments: [],
       additions: [],
       designConfirmed: false,
       materialConfirmed: false,
       logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      payments: records(details.payments).map((line) =>
+        line.status === 'scheduled' || line.status === 'skipped'
+          ? { ...line, stageStatus: line.status, status: 'released' }
+          : line,
+      ),
       id: order.orderNo,
       status: order.status,
       serviceName: text(order.serviceName),
@@ -146,9 +152,16 @@ export class MobileOrdersService {
     // 预约照片先落盘，数据库里只保留 /uploads/... 相对路径
     const photoPaths = await storeImages(strings(input.photos), `orders/${orderNo}`);
 
+    const serviceData = document(item.mobileData);
+    const isRenovation = serviceData.businessType === 'RENOVATION' ||
+      (!serviceData.businessType && service.categoryId === 'renovation');
+    const paymentPlan = readPaymentNodes(
+      serviceData.paymentNodes, isRenovation ? 'RENOVATION' : 'REPAIR',
+    );
     const details = {
+      paymentPlan,
       serviceId: service.id,
-      type: service.categoryId === 'renovation' ? 'renovation' : 'repair',
+      type: isRenovation ? 'renovation' : 'repair',
       state: 'repair_pending',
       cover: service.icon,
       notes: typeof input.notes === 'string' ? input.notes : '',
@@ -157,7 +170,9 @@ export class MobileOrdersService {
       discount,
       couponId: coupon?.id ?? '',
       couponName: coupon ? String(coupon.code ?? '') : '',
-      payments: [{ id: 'service', name: text('Service fee'), amount, status: 'pending' }],
+      payments: paymentPlan.length
+        ? scheduledPayments(paymentPlan, amount)
+        : [{ id: 'service', name: text('Service fee'), amount, status: 'pending' }],
       additions: [],
       logs: [],
       photoWall: { user: photoPaths, before: [], during: [], after: [] },
@@ -460,9 +475,14 @@ export class MobileOrdersService {
     details.paidAt = paidAt.toISOString();
     details.receiptNo = receiptNo;
     details.paymentMethod = method;
-    if (mobileOrderState(order) === 'pay_first' && !records(details.payments).some(
-      (entry) => entry.status === 'pending' && Number(entry.amount) > 0,
-    )) details.state = details.type === 'renovation' ? 'construction' : 'repairing';
+    if (!hasPendingPayment(details)) {
+      const state = mobileOrderState(order);
+      if (state === 'pay_first') {
+        details.state = details.type === 'renovation' ? 'construction' : 'repairing';
+      } else if (state === 'material_confirm' && details.materialConfirmed === true) {
+        details.state = 'construction';
+      }
+    }
     details.logs = [{
       id: randomUUID(), time: paidAt.toISOString(),
       text: text(`Payment received (${receiptNo})`), type: 'success',
@@ -646,6 +666,10 @@ function customerAction(input: {
       { id: 'repair', name: text('Repair fee'), amount: total, status: total > 0 ? 'pending' : 'paid' },
     ];
 
+    const plan = orderPaymentNodes(details);
+    if (plan.length) details.payments = scheduledPayments(plan, total);
+    const firstDue = plan.length ? releasePayment(details, 'first') : total > 0;
+
     // 金额超过后台阈值时生成电子合同，签署后才允许进入支付/施工
     if (total > threshold) {
       const contractNo = `HT-${order.orderNo.replace(/[^0-9]/g, '').slice(-10)}`;
@@ -674,7 +698,7 @@ function customerAction(input: {
       });
       accountState.contracts = contracts;
     } else {
-      details.state = total > 0 ? 'pay_first' : 'repairing';
+      details.state = firstDue ? 'pay_first' : 'repairing';
     }
   } else if (body.action === 'sign_contract') {
     if (!details.contractNo) throw new BadRequestException('No contract to sign.');
@@ -683,7 +707,9 @@ function customerAction(input: {
     details.contractSigned = true;
     details.contractSignedAt = new Date().toISOString();
     details.contractSignature = String(payload.signature ?? order.customerName);
-    details.state = 'pay_first';
+    details.state = orderPaymentNodes(details).length && !releasePayment(details, 'first')
+      ? details.type === 'renovation' ? 'construction' : 'repairing'
+      : 'pay_first';
     accountState.contracts = records(accountState.contracts).map((entry) =>
       String(entry.id) === String(details.contractNo)
         ? {
@@ -697,6 +723,9 @@ function customerAction(input: {
   } else if (body.action === 'accept_work') {
     if (task.status !== 'waiting_confirm')
       throw new BadRequestException('Work is not awaiting acceptance.');
+    if (orderPaymentNodes(details).length && hasPendingPayment(details)) {
+      throw new BadRequestException('Complete the pending payments before accepting the work.');
+    }
     const completedAt = new Date();
     const warrantyUntil = new Date(
       completedAt.getTime() + warranty.days * 24 * 60 * 60 * 1000,
@@ -712,12 +741,15 @@ function customerAction(input: {
     if (details.state !== 'design_confirm')
       throw new BadRequestException('No design awaiting confirmation.');
     details.designConfirmed = true;
-    details.state = 'pay_first';
+    details.state = !orderPaymentNodes(details).length || releasePayment(details, 'first') ||
+      Boolean(details.contractNo && details.contractSigned !== true)
+      ? 'pay_first'
+      : 'construction';
   } else if (body.action === 'confirm_material') {
     if (details.state !== 'material_confirm')
       throw new BadRequestException('No materials awaiting confirmation.');
     details.materialConfirmed = true;
-    details.state = 'construction';
+    details.state = releasePayment(details, 'material') ? 'material_confirm' : 'construction';
   } else if (body.action === 'approve_addition' || body.action === 'reject_addition') {
     const additions = records(details.additions);
     const addition = additions.find(

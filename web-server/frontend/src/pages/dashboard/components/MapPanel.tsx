@@ -30,6 +30,7 @@ import { useNavigate } from 'react-router-dom';
 import type { RegionDistribution } from '@/api/dashboard';
 import { useOrders, usePayments, type Order } from '@/api/modules';
 import EChart from '@/components/EChart';
+import AmapOrderMap from './AmapOrderMap';
 import { echarts } from '@/lib/echarts';
 import malaysiaGeo from '@/assets/geo/malaysia-states.json';
 import {
@@ -361,6 +362,10 @@ interface Props {
  */
 export default function MapPanel({ data, loading = false }: Props): JSX.Element {
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const mapControls = useRef<{ zoomIn(): void; zoomOut(): void; reset(): void } | null>(null);
+  const setMapControls = useCallback((controls: typeof mapControls.current) => {
+    mapControls.current = controls;
+  }, []);
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
   const [cityFilter, setCityFilter] = useState<string>();
@@ -521,6 +526,11 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
 
   /** 以当前缩放级别为基准缩放 */
   const zoomBy = useCallback((factor: number) => {
+    if (mapControls.current) {
+      if (factor > 1) mapControls.current.zoomIn();
+      else mapControls.current.zoomOut();
+      return;
+    }
     const chart = chartRef.current;
     if (!chart) return;
     const geoOption = (chart.getOption() as { geo?: Array<{ zoom?: number }> }).geo;
@@ -530,6 +540,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
   }, []);
 
   const resetView = useCallback(() => {
+    if (mapControls.current) return mapControls.current.reset();
     chartRef.current?.dispatchAction({ type: 'restore' });
     chartRef.current?.setOption(option);
   }, [option]);
@@ -630,12 +641,15 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                 }}
               />
 
+              <AmapOrderMap markers={markers} onSelect={setDetail} onControls={setMapControls} />
+
               {/* 右下角：缩放控件 */}
               <div
                 style={{
                   position: 'absolute',
                   right: 12,
                   bottom: 12,
+                  zIndex: 1,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 6,
@@ -677,6 +691,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                   position: 'absolute',
                   left: 12,
                   bottom: 12,
+                  zIndex: 1,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 14,

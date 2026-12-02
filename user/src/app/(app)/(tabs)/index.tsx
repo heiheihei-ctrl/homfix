@@ -56,9 +56,11 @@ export default function HomeScreen() {
   const goService = (service: Service) => router.push(routes.service(service.id));
   const goBooking = (serviceId: string) => router.push(routes.booking(serviceId));
 
+  const categories = Array.isArray(home?.categories) ? home.categories : [];
+  const coupons = Array.isArray(home?.coupons) ? home.coupons : [];
   const primaryCategories = home?.primaryCategories?.length
     ? home.primaryCategories
-    : (home?.categories ?? []).slice(0, 5);
+    : categories.slice(0, 5);
   const shortcuts = home?.shortcuts ?? [];
   const sections = home?.sections ?? [];
   const products = home?.products ?? [];
@@ -138,7 +140,7 @@ export default function HomeScreen() {
           <View className="px-3 pb-8">
             {homeQuery.isLoading ? (
               <LoadingBlock height={178} />
-            ) : home ? (
+            ) : home?.hero ? (
               <HomeBanner hero={home.hero} onPress={openBanner} />
             ) : null}
           </View>
@@ -158,11 +160,39 @@ export default function HomeScreen() {
               <ShortcutGrid
                 primaryCategories={primaryCategories}
                 shortcuts={shortcuts}
-                categories={home?.categories ?? []}
+                categories={categories}
                 onSelect={(service) => goService(service)}
                 onSelectCategory={(category) => router.push(routes.categoryDetail(category.id))}
                 onAll={goCategory}
               />
+
+              <View className="mt-4 gap-3 rounded-3xl border border-brand-100 bg-brand-50 p-4">
+                <View className="flex-row items-center gap-2">
+                  <AppIcon name="creation" size={20} color={colors.brand} />
+                  <AppText className="text-base font-bold text-ink-900">
+                    {t('diagnosis.title')}
+                  </AppText>
+                </View>
+                <View className="flex-row gap-2">
+                  {(['photo', 'voice'] as const).map((mode) => (
+                    <Pressable
+                      key={mode}
+                      accessibilityRole="button"
+                      onPress={() => router.push(routes.diagnosis(mode))}
+                      className="flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-white px-2 py-3"
+                    >
+                      <AppIcon
+                        name={mode === 'photo' ? 'camera-outline' : 'microphone-outline'}
+                        size={19}
+                        color={colors.brand}
+                      />
+                      <AppText className="font-semibold text-ink-900">
+                        {t(`diagnosis.${mode}`)}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
 
               {home?.activeOrder ? (
                 <Pressable
@@ -198,7 +228,7 @@ export default function HomeScreen() {
               ) : null}
             </View>
 
-            {home && home.coupons.length > 0 ? (
+            {coupons.length > 0 ? (
               <View className="mt-4 px-4">
                 <View className="mb-3 flex-row items-center justify-between">
                   <View className="flex-row items-center gap-2">
@@ -207,7 +237,7 @@ export default function HomeScreen() {
                   </View>
                   <AppText className="text-[11px] text-ink-400">{t('home.earlyBirdHint')}</AppText>
                 </View>
-                <CouponStrip coupons={home.coupons} />
+                <CouponStrip coupons={coupons} />
               </View>
             ) : null}
 
@@ -235,7 +265,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
 
-            {home && home.categories.length === 0 && services.length === 0 ? (
+            {home && categories.length === 0 && services.length === 0 ? (
               <EmptyState icon="home-outline" title={t('common.somethingWentWrong')} />
             ) : null}
           </>

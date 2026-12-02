@@ -336,6 +336,18 @@ function StepsTextArea({
   );
 }
 
+function paymentNodeNames(type?: string): string[] {
+  return type === 'RENOVATION' ? ['首付款', '二期材料付款', '尾款'] : ['首付款', '尾款'];
+}
+
+function configuredNodes(type?: string, previous: ServicePaymentNode[] = []): ServicePaymentNode[] {
+  return paymentNodeNames(type).map((name) => ({
+    name,
+    percent: previous.find((node) => node.name === name)?.percent ??
+      (previous.length === 0 && name === '首付款' ? 100 : 0),
+  }));
+}
+
 const STEP_ITEMS = [
   { title: '基础信息' },
   { title: '图片与价格' },
@@ -410,6 +422,7 @@ export default function ServiceCatalogPage({
     label: categoryLabel(item.name, item.id),
   }));
   const defaultCategoryId = categories[0]?.id ?? '';
+  const businessType = Form.useWatch('businessType', form);
   const paymentNodes = (Form.useWatch('paymentNodes', form) ??
     []) as ServicePaymentNode[];
   const paymentTotal = paymentNodes.reduce(
@@ -452,7 +465,7 @@ export default function ServiceCatalogPage({
             features: [],
             bookingSteps: [],
             storeIds: allStoreIds,
-            paymentNodes: [],
+            paymentNodes: configuredNodes('REPAIR'),
             ...commissionValues(),
           }
         : {
@@ -482,7 +495,7 @@ export default function ServiceCatalogPage({
             features: item.features,
             bookingSteps: item.bookingSteps,
             storeIds: item.storeIds,
-            paymentNodes: item.paymentNodes,
+            paymentNodes: configuredNodes(item.businessType, item.paymentNodes),
             ...commissionValues(item),
           },
     );
@@ -518,7 +531,14 @@ export default function ServiceCatalogPage({
       (sum, node) => sum + Number(node?.percent ?? 0),
       0,
     );
-    if (nodes.length > 0 && Math.abs(total - 100) > 0.01) {
+    const names = paymentNodeNames(values.businessType);
+    if (nodes.length !== names.length || names.some(
+      (name) => nodes.filter((node) => node.name === name).length !== 1,
+    )) {
+      message.error('请选择该服务类型的全部付款节点，每个节点只能出现一次');
+      return;
+    }
+    if (Math.round(total * 100) !== 10000) {
       message.error(`付款节点比例总和必须为 100%，当前为 ${total}%`);
       return;
     }
@@ -540,9 +560,7 @@ export default function ServiceCatalogPage({
           : editing && editing !== 'new'
             ? editing.cities
             : [],
-      paymentNodes: nodes.filter(
-        (node) => node?.name && Number(node.percent) > 0,
-      ),
+      paymentNodes: nodes,
     };
     await saveMutation.mutateAsync({
       id: isNew ? undefined : (editing as ServiceItem).id,
@@ -876,7 +894,19 @@ export default function ServiceCatalogPage({
           items={STEP_ITEMS}
           style={{ margin: '8px 0 20px' }}
         />
-        <Form form={form} layout="vertical" preserve style={{ minHeight: 360 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          preserve
+          style={{ minHeight: 360 }}
+          onValuesChange={(changed) => {
+            if (changed.businessType) {
+              form.setFieldValue('paymentNodes', configuredNodes(
+                changed.businessType, form.getFieldValue('paymentNodes'),
+              ));
+            }
+          }}
+        >
           <div style={{ display: step === 0 ? 'block' : 'none' }}>
             <>
               <Form.Item
@@ -1116,9 +1146,9 @@ export default function ServiceCatalogPage({
                   placeholder="选择可提供该服务的业务中心"
                 />
               </Form.Item>
-              <Form.Item label="付款节点配置（签约模式）">
+              <Form.Item label="付款节点配置">
                 <Form.List name="paymentNodes">
-                  {(fields, { add, remove }) => (
+                  {(fields) => (
                     <Space
                       direction="vertical"
                       size={8}
@@ -1134,12 +1164,14 @@ export default function ServiceCatalogPage({
                             {...rest}
                             name={[name, 'name']}
                             rules={[
-                              { required: true, message: '请输入节点名称' },
+                              { required: true, message: '请选择节点' },
                             ]}
                             style={{ marginBottom: 0 }}
                           >
-                            <Input
-                              placeholder="节点名称，如 首付款"
+                            <Select
+                              options={paymentNodeNames(businessType).map((node) => ({
+                                label: node, value: node,
+                              }))}
                               style={{ width: 220 }}
                             />
                           </Form.Item>
@@ -1150,44 +1182,20 @@ export default function ServiceCatalogPage({
                             style={{ marginBottom: 0 }}
                           >
                             <InputNumber
-                              min={1}
+                              min={0}
                               max={100}
+                              precision={2}
                               addonAfter="%"
                               style={{ width: 140 }}
                             />
                           </Form.Item>
-                          <Button
-                            type="link"
-                            danger
-                            onClick={() => remove(name)}
-                          >
-                            删除
-                          </Button>
                         </Space>
                       ))}
-                      <Button
-                        type="dashed"
-                        block
-                        icon={<PlusOutlined />}
-                        onClick={() => add({ name: '', percent: 0 })}
-                      >
-                        添加付款节点
-                      </Button>
-                      {fields.length > 0 ? (
-                        <Alert
-                          type={
-                            Math.abs(paymentTotal - 100) < 0.01
-                              ? 'success'
-                              : 'error'
-                          }
-                          showIcon
-                          message={`比例总和必须为 100%，当前：${paymentTotal}%`}
-                        />
-                      ) : (
-                        <Text type="secondary">
-                          未配置付款节点时，订单默认一次性全款支付。
-                        </Text>
-                      )}
+                      <Alert
+                        type={Math.round(paymentTotal * 100) === 10000 ? 'success' : 'error'}
+                        showIcon
+                        message={`比例总和必须为 100%，当前：${Number(paymentTotal.toFixed(2))}%`}
+                      />
                     </Space>
                   )}
                 </Form.List>

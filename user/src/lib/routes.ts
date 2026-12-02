@@ -16,6 +16,7 @@ export const routes = {
   orders: (filter?: string) => (filter ? `/orders?filter=${filter}` : '/orders') as Href,
   profile: asHref('/profile'),
   search: asHref('/search'),
+  diagnosis: (mode: 'photo' | 'voice') => asHref(`/diagnosis?mode=${mode}`),
   booking: (serviceId: string) => asHref(`/booking/${serviceId}`),
   order: (id: string) => asHref(`/order/${id}`),
   afterSale: (orderId: string) => asHref(`/order-after-sale?orderId=${orderId}`),

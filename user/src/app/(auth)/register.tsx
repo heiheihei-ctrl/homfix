@@ -12,7 +12,7 @@ import { AppText } from '@/components/ui/app-text';
 import { colors } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { authApi } from '@/lib/api/auth';
-import { getApiErrorMessage } from '@/lib/api/client';
+import { getApiErrorMessage, USE_MOCK } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 
@@ -141,7 +141,7 @@ export default function RegisterScreen() {
               left={<TextInput.Icon icon="lock-outline" />}
             />
             <HelperText type="info" visible>
-              {`${t('auth.passwordHint')} · ${t('auth.demoHint')}`}
+              {USE_MOCK ? `${t('auth.passwordHint')} · ${t('auth.demoHint')}` : t('auth.passwordHint')}
             </HelperText>
           </View>
 

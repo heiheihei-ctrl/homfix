@@ -17,6 +17,7 @@ import { MobileOrdersService } from './mobile-orders.service';
 import { MobileWorkerService } from './mobile-worker.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { MobileLearningService } from './mobile-learning.service';
+import { MobileDiagnosisService } from './mobile-diagnosis.service';
 import { Document, document, records } from './mobile.utils';
 
 @Public()
@@ -29,6 +30,7 @@ export class MobileController {
     private readonly worker: MobileWorkerService,
     private readonly personal: MobilePersonalService,
     private readonly learning: MobileLearningService,
+    private readonly diagnosis: MobileDiagnosisService,
   ) {}
 
   @All('*path')
@@ -57,6 +59,8 @@ export class MobileController {
     }
     if (path[0] === 'worker' || route === 'auth/worker-session')
       throw new ForbiddenException('Worker account required.');
+    if (method === 'POST' && route === 'diagnosis') return this.diagnosis.diagnose(body);
+    if (method === 'POST' && route === 'diagnosis/transcribe') return this.diagnosis.transcribe(body);
     if (method === 'POST' && route === 'quotes') return this.catalog.quote(body);
     if (method === 'POST' && path[0] === 'coupons' && path[2] === 'claim')
       return this.personal.claimCoupon(account, path[1]);
