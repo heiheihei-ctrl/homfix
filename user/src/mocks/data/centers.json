@@ -1,0 +1,53 @@
+[
+  {
+    "id": "kl-central",
+    "name": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "address": {
+      "en": "88 Jalan Bukit Bintang, 55100 Kuala Lumpur",
+      "ms": "88 Jalan Bukit Bintang, 55100 Kuala Lumpur",
+      "zh": "吉隆坡武吉免登路 88 号，55100"
+    },
+    "phone": "+60388889999",
+    "distanceKm": 2.3,
+    "latitude": 3.1466,
+    "longitude": 101.71
+  },
+  {
+    "id": "pj-center",
+    "name": {
+      "en": "Petaling Jaya Service Center",
+      "ms": "Pusat Perkhidmatan Petaling Jaya",
+      "zh": "八打灵再也业务中心"
+    },
+    "address": {
+      "en": "12 Jalan SS2/24, 47300 Petaling Jaya",
+      "ms": "12 Jalan SS2/24, 47300 Petaling Jaya",
+      "zh": "八打灵再也 SS2/24 路 12 号，47300"
+    },
+    "phone": "+60377778888",
+    "distanceKm": 8.6,
+    "latitude": 3.1174,
+    "longitude": 101.6234
+  },
+  {
+    "id": "penang-center",
+    "name": {
+      "en": "Penang Service Center",
+      "ms": "Pusat Perkhidmatan Pulau Pinang",
+      "zh": "槟城业务中心"
+    },
+    "address": {
+      "en": "15 Lebuh Chulia, 10200 George Town, Penang",
+      "ms": "15 Lebuh Chulia, 10200 George Town, Pulau Pinang",
+      "zh": "槟城乔治市朱利亚街 15 号，10200"
+    },
+    "phone": "+60466667777",
+    "distanceKm": 298,
+    "latitude": 5.4141,
+    "longitude": 100.3327
+  }
+]

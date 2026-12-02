@@ -1,0 +1,782 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technician-stats';
+import { AssurePayClient } from './assure-pay-client';
+import { MobileCatalogService } from './mobile-catalog.service';
+import { mobileOrderState } from './mobile-order-state';
+import { storeImages, storeImagesDeep } from './mobile-uploads';
+import {
+  Document,
+  document,
+  json,
+  money,
+  page,
+  records,
+  required,
+  strings,
+  text,
+} from './mobile.utils';
+
+@Injectable()
+export class MobileOrdersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalog: MobileCatalogService,
+    private readonly payments: AssurePayClient,
+  ) {}
+
+  async view(order: Order): Promise<Document> {
+    const center = await this.prisma.businessCenter.findFirst({ where: { city: order.city } });
+    const technician = order.technicianId
+      ? await this.prisma.technician.findUnique({ where: { id: order.technicianId } })
+      : null;
+    const technicianStats = technician
+      ? await loadTechnicianStats(this.prisma, [technician.id])
+      : null;
+    const stats = technician ? technicianStats?.get(technician.id) : undefined;
+    const details = document(order.mobileData);
+    const task = document(order.taskData);
+    const state = mobileOrderState(order);
+    return {
+      type: 'repair',
+      serviceId: '',
+      cover: 'wrench',
+      photos: [],
+      payments: [],
+      additions: [],
+      designConfirmed: false,
+      materialConfirmed: false,
+      logs: [],
+      photoWall: { user: [], before: [], during: [], after: [] },
+      ...details,
+      id: order.orderNo,
+      status: order.status,
+      serviceName: text(order.serviceName),
+      state,
+      amount: Number(order.amount),
+      centerId: String(center?.id ?? ''),
+      centerName: text(center?.name ?? order.city),
+      createdAt: order.createdAt.toISOString(),
+      scheduledAt: order.scheduledAt?.toISOString() ?? '',
+      address: order.address,
+      contactName: order.customerName,
+      contactPhone: order.phone,
+      checkInTime: document(task.checkin).at,
+      technician: technician
+        ? {
+            id: String(technician.id),
+            name: technician.name,
+            phone: technician.phone,
+            rating: stats?.rating ?? 0,
+            jobs: stats?.orderCount ?? 0,
+            skills: technician.skills.map(text),
+          }
+        : undefined,
+    };
+  }
+
+  async find(id: string, customerId: string) {
+    const order = await this.prisma.order.findFirst({ where: { orderNo: id, customerId } });
+    if (!order) throw new NotFoundException('Order not found.');
+    return order;
+  }
+
+  async list(account: MobileAccount, filter?: string) {
+    const rows = await this.prisma.order.findMany({
+      where: { customerId: account.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    const items = await Promise.all(rows.map((row) => this.view(row)));
+    const groups: Record<string, string[]> = {
+      todo: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote', 'repair_pending'],
+      pay: ['pay_first'],
+      service: [
+        'construction',
+        'repairing',
+        'repair_dispatched',
+        'acceptance',
+        'repair_acceptance',
+      ],
+      completed: ['completed'],
+      after_sale: ['refund_pending', 'after_sale'],
+    };
+    return page(
+      items.filter(
+        (item) => !filter || !groups[filter] || groups[filter].includes(String(item.state)),
+      ),
+    );
+  }
+
+  async create(account: MobileAccount, input: Document) {
+    const service = await this.catalog.service(required(input.serviceId, 'serviceId'));
+    const accountState = document(account.state);
+    const house = records(accountState.houses).find((item) => item.id === input.houseId);
+    if (!house) throw new BadRequestException('Add a service address first.');
+    const center = (await this.catalog.centers()).find((item) => item.id === service.centerId);
+    if (!center || house.city !== center.city)
+      throw new BadRequestException('Address is outside this service center city.');
+    const scheduledAt = new Date(required(input.scheduledAt, 'scheduledAt'));
+    if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now())
+      throw new BadRequestException('Choose a future appointment.');
+
+    const item = await this.prisma.serviceItem.findUniqueOrThrow({
+      where: { id: Number(service.id) },
+    });
+    const subtotal = money(Number(item.basePrice) + (input.urgent === true ? 50 : 0));
+
+    // 优惠券：只接受账户内未使用、未过期且达到门槛的券，下单即核销
+    let coupon: Document | undefined;
+    let discount = 0;
+    if (input.couponId) {
+      const coupons = records(accountState.coupons);
+      coupon = coupons.find((entry) => entry.id === input.couponId);
+      if (!coupon) throw new BadRequestException('Coupon not found.');
+      if (coupon.status !== 'unused') throw new BadRequestException('Coupon already used.');
+      if (coupon.expiresAt && new Date(String(coupon.expiresAt)).getTime() < Date.now())
+        throw new BadRequestException('Coupon has expired.');
+      if (subtotal < Number(coupon.minSpend ?? 0))
+        throw new BadRequestException('Order amount does not reach the coupon threshold.');
+      discount = Math.min(subtotal, money(Number(coupon.value ?? 0)));
+    }
+    const amount = money(subtotal - discount);
+    const orderNo = `HMF-${Date.now()}-${randomUUID().slice(0, 6)}`;
+    // 预约照片先落盘，数据库里只保留 /uploads/... 相对路径
+    const photoPaths = await storeImages(strings(input.photos), `orders/${orderNo}`);
+
+    const details = {
+      serviceId: service.id,
+      type: service.categoryId === 'renovation' ? 'renovation' : 'repair',
+      state: 'repair_pending',
+      cover: service.icon,
+      notes: typeof input.notes === 'string' ? input.notes : '',
+      photos: photoPaths,
+      subtotal,
+      discount,
+      couponId: coupon?.id ?? '',
+      couponName: coupon ? String(coupon.code ?? '') : '',
+      payments: [{ id: 'service', name: text('Service fee'), amount, status: 'pending' }],
+      additions: [],
+      logs: [],
+      photoWall: { user: photoPaths, before: [], during: [], after: [] },
+    };
+    const order = await this.prisma.order.create({
+      data: {
+        orderNo,
+        customerId: account.id,
+        customerName: required(input.contactName, 'contactName'),
+        phone: required(input.contactPhone, 'contactPhone'),
+        serviceName: item.name,
+        category: item.category,
+        city: center.city,
+        address: [house.addressLine, house.postcode, house.city, house.state]
+          .filter(Boolean)
+          .join(', '),
+        amount,
+        scheduledAt,
+        mobileData: json(details),
+      },
+    });
+
+    if (coupon) {
+      const coupons = records(accountState.coupons).map((entry) =>
+        entry.id === coupon.id
+          ? { ...entry, status: 'used', usedAt: new Date().toISOString(), orderNo: order.orderNo }
+          : entry,
+      );
+      accountState.coupons = coupons;
+      await this.prisma.mobileAccount.update({
+        where: { id: account.id },
+        data: { state: json(accountState) },
+      });
+      // 后台优惠券统计（用户自己的券可能不是后台券，失败时忽略）
+      const record = await this.prisma.managementRecord
+        .findUnique({ where: { id: String(coupon.id) } })
+        .catch(() => null);
+      if (record && record.module === 'coupons') {
+        const data = document(record.data);
+        await this.prisma.managementRecord.update({
+          where: { id: record.id },
+          data: {
+            data: json({
+              ...data,
+              used: Number(data.used ?? 0) + 1,
+              claimed: Math.max(Number(data.claimed ?? 0), 1),
+            }),
+          },
+        });
+      }
+    }
+
+    await this.pushNotification(account.id, {
+      code: 'order_submitted',
+      title: 'Order submitted',
+      body: 'Your booking has been received. We are arranging a technician for you.',
+      orderNo: order.orderNo,
+    });
+    return this.view(order);
+  }
+
+  async action(account: MobileAccount, id: string, body: Document) {
+    if (body.action === 'pay') return this.pay(account, id);
+    if (body.action === 'cancel') return this.cancel(account, id, body);
+
+    const preview = await this.find(id, account.id);
+    // 售后照片统一落盘，数据库只保存 /uploads/... 相对路径
+    const actionBody =
+      body.action === 'request_after_sale'
+        ? ((await storeImagesDeep(body, `orders/${preview.orderNo}/after-sale`)) as Document)
+        : body;
+    const [settings, warranty] = await Promise.all([
+      this.catalog.settings(),
+      this.catalog.warranty(preview.category),
+    ]);
+    const threshold = Number(settings.contractThreshold ?? 10000);
+    const accountState = document(account.state);
+
+    const result = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE order_no = ${id} FOR UPDATE`;
+      const order = await transaction.order.findFirst({
+        where: { orderNo: id, customerId: account.id },
+      });
+      if (!order) throw new NotFoundException('Order not found.');
+      const details = document(order.mobileData);
+      const task = document(order.taskData);
+      const change = customerAction({
+        order,
+        details,
+        task,
+        body: actionBody,
+        threshold: Number.isFinite(threshold) ? threshold : 10000,
+        warranty,
+        accountState,
+      });
+
+      // 售后申请同步生成后台客服工单（8 节点骨架），并把工单号写回订单
+      if (actionBody.action === 'request_after_sale') {
+        const payload = document(actionBody.payload);
+        const afterSale = document(details.afterSale);
+        const record = await transaction.managementRecord.create({
+          data: {
+            module: 'after-sales',
+            data: json({
+              name: `售后工单 ${order.orderNo}`,
+              orderNo: order.orderNo,
+              customerName: order.customerName,
+              phone: order.phone,
+              serviceName: order.serviceName,
+              city: order.city,
+              type: payload.type === 'other' ? 'AFTER_SALE' : 'WARRANTY',
+              issueType: String(payload.type ?? 'other'),
+              issue: String(afterSale.reason ?? ''),
+              photos: strings(afterSale.photos),
+              status: 'OPEN',
+              stage: 1,
+              handler: '',
+              sla: '24h response / 48h handling / 72h closure',
+              timeline: [
+                {
+                  at: new Date().toISOString(),
+                  node: '受理',
+                  note: 'Customer submitted the request from the app.',
+                },
+              ],
+            }),
+          },
+        });
+        details.afterSale = { ...afterSale, ticketId: record.id };
+      }
+
+      const updated = await transaction.order.update({
+        where: { id: order.id },
+        data: {
+          ...change,
+          mobileData: json(details),
+          taskData: json(task),
+        },
+      });
+
+      // 大额订单确认报价时生成电子合同，签署后写入客户账户的合同列表
+      if (
+        (actionBody.action === 'approve_quote' && details.contractNo) ||
+        actionBody.action === 'sign_contract'
+      ) {
+        await transaction.mobileAccount.update({
+          where: { id: account.id },
+          data: { state: json(accountState) },
+        });
+      }
+
+      // 客户取消售后：同步关闭后台工单
+      if (actionBody.action === 'cancel_after_sale') {
+        const afterSale = document(details.afterSale);
+        const ticketId = String(afterSale.ticketId ?? '');
+        const rows = await transaction.managementRecord.findMany({
+          where: { module: 'after-sales' },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+        });
+        const ticket =
+          rows.find((row) => row.id === ticketId) ??
+          rows.find((row) => document(row.data).orderNo === order.orderNo);
+        if (ticket && String(document(ticket.data).status) !== 'DONE') {
+          const data = document(ticket.data);
+          await transaction.managementRecord.update({
+            where: { id: ticket.id },
+            data: {
+              data: json({
+                ...data,
+                status: 'DONE',
+                cancelled: true,
+                note: 'Customer cancelled the request from the app.',
+                cancelledAt: new Date().toISOString(),
+                timeline: [
+                  ...records(data.timeline),
+                  {
+                    at: new Date().toISOString(),
+                    node: '已取消',
+                    note: 'Customer cancelled the request from the app.',
+                  },
+                ],
+              }),
+            },
+          });
+        }
+      }
+
+      return { order: updated, action: String(actionBody.action) };
+    });
+
+    return this.view(result.order);
+  }
+
+  private async lockOrder(transaction: Prisma.TransactionClient, id: string, customerId?: string) {
+    await transaction.$queryRaw`SELECT id FROM orders WHERE order_no = ${id} FOR UPDATE`;
+    const order = await transaction.order.findFirst({ where: { orderNo: id, customerId } });
+    if (!order) throw new NotFoundException('Order not found.');
+    return order;
+  }
+
+  async pay(account: MobileAccount, id: string) {
+    this.payments.ensureConfigured();
+    const checkout = await this.prisma.$transaction(async (transaction) => {
+      const order = await this.lockOrder(transaction, id, account.id);
+      const details = document(order.mobileData);
+      const state = mobileOrderState(order);
+      if (order.status === 'CANCELLED' || !['pay_first', 'construction', 'repairing',
+        'material_confirm', 'acceptance', 'repair_acceptance', 'completed'].includes(String(state))) {
+        throw new BadRequestException('This order is not ready for payment.');
+      }
+      if (details.contractNo && details.contractSigned !== true) {
+        throw new BadRequestException('Sign the service contract before payment.');
+      }
+      const existing = await transaction.mobilePaymentCheckout.findFirst({
+        where: { orderNo: id, payUnique: null },
+      });
+      if (existing) return existing;
+      const entries = records(details.payments)
+        .filter((entry) => entry.status === 'pending')
+        .map((entry) => ({ id: entry.id, amount: entry.amount }));
+      const amount = money(entries.reduce((sum, entry) => sum + Number(entry.amount), 0));
+      if (amount <= 0 || entries.some((entry) => typeof entry.id !== 'string' ||
+          typeof entry.amount !== 'number' || !Number.isFinite(entry.amount))) {
+        throw new BadRequestException('No valid payment is pending.');
+      }
+      return transaction.mobilePaymentCheckout.create({
+        data: { invoice: 'HF-' + randomBytes(15).toString('hex').slice(0, 29),
+          orderNo: id, amount, entries: json(entries) },
+      });
+    });
+    const checkoutUrl = await this.payments.checkout({
+      invoice: checkout.invoice, amount: Number(checkout.amount), customerId: account.id,
+    });
+    return { checkoutUrl };
+  }
+
+  async confirmPayment(body: Document) {
+    const payment = this.payments.verifyPaid(body);
+    await this.prisma.$transaction(async (transaction) => {
+      const checkout = await transaction.mobilePaymentCheckout.findUnique({
+        where: { invoice: payment.invoiceNo },
+      });
+      if (!checkout) throw new NotFoundException('Payment checkout not found.');
+      const order = await this.lockOrder(transaction, checkout.orderNo);
+      const current = await transaction.mobilePaymentCheckout.findUniqueOrThrow({
+        where: { invoice: payment.invoiceNo },
+      });
+      if (payment.payAmount !== Number(current.amount)) {
+        throw new ConflictException('Payment amount does not match checkout.');
+      }
+      if (current.payUnique === payment.payUnique) return;
+      if (current.payUnique || order.status === 'CANCELLED') {
+        throw new ConflictException('Payment requires reconciliation.');
+      }
+      await this.recordPayment({ transaction, order, checkout: current, payment });
+    });
+    return { code: 0, message: 'ok' };
+  }
+
+  private async recordPayment(input: {
+    transaction: Prisma.TransactionClient;
+    order: Order;
+    checkout: { invoice: string; entries: Prisma.JsonValue };
+    payment: ReturnType<AssurePayClient['verifyPaid']>;
+  }) {
+    const { transaction, order, checkout, payment } = input;
+    const details = document(order.mobileData);
+    const entries = records(checkout.entries);
+    const lines = records(details.payments);
+    const expected = new Map(entries.map((entry) => [entry.id, entry.amount]));
+    const paid = lines.filter((entry) => entry.status === 'pending' &&
+      expected.has(entry.id) && expected.get(entry.id) === entry.amount);
+    if (!paid.length || paid.length !== entries.length) {
+      throw new ConflictException('Order charges changed during checkout.');
+    }
+    const channel = payment.payMethod.toLowerCase();
+    const method = channel === 'stripe' ? PaymentMethod.CARD :
+      channel === 'fpx' ? PaymentMethod.FPX : PaymentMethod.EWALLET;
+    const receiptNo = checkout.invoice;
+    const paidAt = new Date();
+    await transaction.mobilePaymentCheckout.update({
+      where: { invoice: checkout.invoice }, data: { payUnique: payment.payUnique },
+    });
+    await transaction.payment.create({ data: {
+      receiptNo, orderNo: order.orderNo, customerName: order.customerName,
+      amount: payment.payAmount, method, status: 'SUCCESS', paidAt,
+    } });
+    details.payments = lines.map((entry) => paid.includes(entry)
+      ? { ...entry, status: 'paid', paidAt: paidAt.toISOString(), receiptNo } : entry);
+    details.paidAt = paidAt.toISOString();
+    details.receiptNo = receiptNo;
+    details.paymentMethod = method;
+    if (mobileOrderState(order) === 'pay_first' && !records(details.payments).some(
+      (entry) => entry.status === 'pending' && Number(entry.amount) > 0,
+    )) details.state = details.type === 'renovation' ? 'construction' : 'repairing';
+    details.logs = [{
+      id: randomUUID(), time: paidAt.toISOString(),
+      text: text(`Payment received (${receiptNo})`), type: 'success',
+    }, ...records(details.logs)];
+    await transaction.order.update({ where: { id: order.id }, data: { mobileData: json(details) } });
+    if (order.customerId) await this.pushNotification(order.customerId, {
+      code: 'payment_success',
+      title: 'Payment successful',
+      body: `We received ${payment.payAmount.toFixed(2)} for ${order.serviceName}.`,
+      params: { amount: payment.payAmount.toFixed(2), receipt: receiptNo },
+      orderNo: order.orderNo,
+    }, transaction);
+  }
+
+  /** 自主取消：派单前免费取消；师傅到场后不可自助取消 */
+  async cancel(account: MobileAccount, id: string, body: Document) {
+    const settings = await this.catalog.settings();
+    const updated = await this.prisma.$transaction(async (transaction) => {
+      const order = await this.lockOrder(transaction, id, account.id);
+      if (await transaction.mobilePaymentCheckout.findFirst({ where: { orderNo: id } })) {
+        throw new ConflictException('Contact support to cancel an order with online payment.');
+      }
+      if (!['PENDING', 'PROCESSING'].includes(order.status))
+        throw new BadRequestException('This order can no longer be cancelled.');
+      const task = document(order.taskData);
+      if (task.checkin)
+        throw new BadRequestException('The technician has arrived. Please contact support.');
+      const details = document(order.mobileData);
+      const now = new Date().toISOString();
+      const payload = document(body.payload);
+      const paid = records(details.payments)
+        .filter((entry) => entry.status === 'paid')
+        .reduce((sum, entry) => sum + Number(entry.amount ?? 0), 0);
+      const hoursAway = order.scheduledAt
+        ? (order.scheduledAt.getTime() - Date.now()) / (60 * 60 * 1000)
+        : Number.POSITIVE_INFINITY;
+      const feeHours = Number(settings.cancellationFeeHours ?? 4);
+      const feeRate = Number(settings.cancellationFeeRate ?? 20);
+      const cancellationFee =
+        paid > 0 && hoursAway > 0 && hoursAway <= feeHours
+          ? money((paid * Math.min(100, Math.max(0, feeRate))) / 100)
+          : 0;
+      details.state = 'refund_pending';
+      details.cancelledAt = now;
+      details.cancelReason = String(payload.reason ?? 'Cancelled by customer.');
+      details.cancellationFee = cancellationFee;
+      details.refundAmount = money(Math.max(0, paid - cancellationFee));
+      if (paid > 0) {
+        details.payments = records(details.payments).map((entry) => ({
+          ...entry,
+          status: entry.status === 'paid' ? 'refunded' : entry.status,
+        }));
+      }
+      const logs = records(details.logs);
+      logs.unshift({
+        id: randomUUID(),
+        time: now,
+        text: text('Order cancelled by customer'),
+        type: 'warning',
+      });
+      details.logs = logs;
+      return transaction.order.update({
+        where: { id: order.id },
+        data: {
+          status: OrderStatus.CANCELLED,
+          mobileData: json(details),
+          taskData: json({ ...task, status: 'rejected' }),
+        },
+      });
+    });
+    if (updated.technicianId) await syncTechnicianStats(this.prisma, updated.technicianId);
+    return this.view(updated);
+  }
+
+  async review(account: MobileAccount, id: string, body: Document) {
+    const order = await this.find(id, account.id);
+    if (order.status !== 'COMPLETED')
+      throw new BadRequestException('Complete the order before reviewing.');
+    const rating = money(body.rating);
+    if (rating < 1 || rating > 5) throw new BadRequestException('Rating must be between 1 and 5.');
+    const reviewPhotos = await storeImages(strings(body.photos), `orders/${order.orderNo}`);
+    const updated = await this.prisma.order.update({
+      where: { id: order.id },
+      data: {
+        mobileData: json({
+          ...document(order.mobileData),
+          rating,
+          review: String(body.review ?? ''),
+          reviewPhotos,
+          reviewedAt: new Date().toISOString(),
+        }),
+      },
+    });
+    // 评价计入师傅评分，接单数同时回写
+    if (order.technicianId) {
+      await syncTechnicianStats(this.prisma, order.technicianId);
+    }
+    return this.view(updated);
+  }
+
+  /** 写入客户消息中心，App 按 code 渲染对应语言文案 */
+  private async pushNotification(
+    accountId: string,
+    input: {
+      code: 'order_submitted' | 'payment_success';
+      title: string;
+      body: string;
+      params?: Document;
+      orderNo?: string;
+    },
+    transaction: Prisma.TransactionClient = this.prisma,
+  ) {
+    const account = await transaction.mobileAccount.findUnique({ where: { id: accountId } });
+    if (!account) return;
+    const state = document(account.state);
+    const notifications = records(state.notifications);
+    const orderNo = input.orderNo ?? '';
+    // 同类事件短时间内重复触发时不重复推送
+    const duplicated = notifications.slice(0, 5).some((item) => {
+      if (String(item.code ?? '') !== input.code) return false;
+      if (String(item.orderId ?? '') !== orderNo) return false;
+      const createdAt = new Date(String(item.createdAt ?? '')).getTime();
+      return Number.isFinite(createdAt) && Date.now() - createdAt < 2 * 60 * 1000;
+    });
+    if (duplicated) return;
+    notifications.unshift({
+      id: randomUUID(),
+      code: input.code,
+      params: input.params ?? {},
+      title: text(input.title),
+      body: text(input.body),
+      createdAt: new Date().toISOString(),
+      read: false,
+      type: 'order',
+      orderId: orderNo,
+    });
+    state.notifications = notifications.slice(0, 60);
+    await transaction.mobileAccount.update({
+      where: { id: accountId },
+      data: { state: json(state) },
+    });
+  }
+}
+
+function recordStatus(details: Document): string {
+  return records(details.payments).some((entry) => entry.status === 'paid') ? 'paid' : 'pending';
+}
+
+function customerAction(input: {
+  order: Order;
+  details: Document;
+  task: Document;
+  body: Document;
+  threshold: number;
+  warranty: { days: number; terms: string };
+  accountState: Document;
+}): Prisma.OrderUpdateInput {
+  const { order, details, task, body, threshold, warranty, accountState } = input;
+  const payload = document(body.payload);
+  const change: Prisma.OrderUpdateInput = {};
+  if (body.action === 'reschedule') {
+    if (order.status !== 'PENDING')
+      throw new BadRequestException('Only unassigned orders can be rescheduled.');
+    const date = new Date(required(payload.scheduledAt, 'scheduledAt'));
+    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now())
+      throw new BadRequestException('Choose a future appointment.');
+    change.scheduledAt = date;
+  } else if (body.action === 'approve_quote') {
+    if (details.state !== 'repair_quote')
+      throw new BadRequestException('No quote awaiting approval.');
+    const quote = document(task.quote);
+    const gross = money(
+      Number(quote.laborFee) + Number(quote.auxFee) + Number(quote.urgentFee),
+    );
+    const discount = Math.min(gross, money(Number(details.discount ?? 0)));
+    const total = money(gross - discount);
+    change.amount = total;
+    task.quote = { ...quote, status: 'confirmed', confirmedAt: new Date().toISOString() };
+    details.quoteAmount = gross;
+    details.payments = [
+      { id: 'repair', name: text('Repair fee'), amount: total, status: total > 0 ? 'pending' : 'paid' },
+    ];
+
+    // 金额超过后台阈值时生成电子合同，签署后才允许进入支付/施工
+    if (total > threshold) {
+      const contractNo = `HT-${order.orderNo.replace(/[^0-9]/g, '').slice(-10)}`;
+      details.contractNo = contractNo;
+      details.contractSigned = false;
+      details.state = 'pay_first';
+      const contracts = records(accountState.contracts).filter(
+        (entry) => entry.id !== contractNo,
+      );
+      contracts.unshift({
+        id: contractNo,
+        orderId: order.orderNo,
+        title: text('Home service electronic contract'),
+        partyA: order.customerName,
+        partyB: text('Homfix Service Center'),
+        amount: total,
+        signDate: new Date().toISOString(),
+        pages: 3,
+        status: 'pending',
+        summary: [
+          text('Service scope, quote breakdown and acceptance criteria are attached to the order.'),
+          text(`Contract amount RM ${total.toFixed(2)}.`),
+          text(`Warranty: ${warranty.days} days from acceptance.`),
+          text('Disputes are handled through the platform customer service workflow.'),
+        ],
+      });
+      accountState.contracts = contracts;
+    } else {
+      details.state = total > 0 ? 'pay_first' : 'repairing';
+    }
+  } else if (body.action === 'sign_contract') {
+    if (!details.contractNo) throw new BadRequestException('No contract to sign.');
+    if (details.contractSigned === true)
+      throw new BadRequestException('Contract is already signed.');
+    details.contractSigned = true;
+    details.contractSignedAt = new Date().toISOString();
+    details.contractSignature = String(payload.signature ?? order.customerName);
+    details.state = 'pay_first';
+    accountState.contracts = records(accountState.contracts).map((entry) =>
+      String(entry.id) === String(details.contractNo)
+        ? {
+            ...entry,
+            status: 'signed',
+            signDate: new Date().toISOString(),
+            signedBy: String(payload.signature ?? order.customerName),
+          }
+        : entry,
+    );
+  } else if (body.action === 'accept_work') {
+    if (task.status !== 'waiting_confirm')
+      throw new BadRequestException('Work is not awaiting acceptance.');
+    const completedAt = new Date();
+    const warrantyUntil = new Date(
+      completedAt.getTime() + warranty.days * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    task.status = 'done';
+    details.state = 'completed';
+    details.warrantyDays = warranty.days;
+    details.warrantyUntil = warrantyUntil;
+    details.warrantyTerms = warranty.terms;
+    details.acceptedAt = completedAt.toISOString();
+    change.status = OrderStatus.COMPLETED;
+  } else if (body.action === 'confirm_design') {
+    if (details.state !== 'design_confirm')
+      throw new BadRequestException('No design awaiting confirmation.');
+    details.designConfirmed = true;
+    details.state = 'pay_first';
+  } else if (body.action === 'confirm_material') {
+    if (details.state !== 'material_confirm')
+      throw new BadRequestException('No materials awaiting confirmation.');
+    details.materialConfirmed = true;
+    details.state = 'construction';
+  } else if (body.action === 'approve_addition' || body.action === 'reject_addition') {
+    const additions = records(details.additions);
+    const addition = additions.find(
+      (entry) => entry.id === payload.additionId && entry.status === 'pending',
+    );
+    if (!addition) throw new BadRequestException('Pending addition not found.');
+    addition.status = body.action === 'approve_addition' ? 'approved' : 'rejected';
+    if (addition.status === 'approved') {
+      const extra = money(addition.amount);
+      change.amount = Number(order.amount) + extra;
+      // 增项确认后生成尾款，支付时与原有待付项合并
+      details.payments = [
+        ...records(details.payments),
+        {
+          id: `addition-${String(addition.id)}`,
+          name: text(String(addition.name ?? 'Additional work')),
+          amount: extra,
+          status: 'pending',
+        },
+      ];
+    }
+    details.additions = additions;
+    task.additions = additions;
+  } else if (body.action === 'request_after_sale') {
+    if (order.status !== 'COMPLETED') throw new BadRequestException('Order is not completed.');
+    if (details.state === 'after_sale')
+      throw new BadRequestException('An after-sales request is already in progress.');
+    const reason = String(payload.reason ?? '').trim();
+    if (!reason) throw new BadRequestException('Describe the issue.');
+    details.state = 'after_sale';
+    details.afterSale = {
+      status: 'OPEN',
+      type: String(payload.type ?? 'other'),
+      reason,
+      photos: strings(payload.photos),
+      requestedAt: new Date().toISOString(),
+    };
+    change.status = OrderStatus.PROCESSING;
+  } else if (body.action === 'cancel_after_sale') {
+    if (details.state !== 'after_sale')
+      throw new BadRequestException('No after-sales request to cancel.');
+    details.afterSale = {
+      ...document(details.afterSale),
+      status: 'CANCELLED',
+      cancelledAt: new Date().toISOString(),
+    };
+    details.state = 'completed';
+    change.status = OrderStatus.COMPLETED;
+  } else if (body.action === 'decline_repair') {
+    if (details.state !== 'repair_quote')
+      throw new BadRequestException('No quote awaiting approval.');
+    const visitFee = money(Number(document(task.quote).visitFee ?? 0));
+    change.amount = visitFee;
+    change.status = OrderStatus.COMPLETED;
+    task.status = 'done';
+    task.quote = { ...document(task.quote), status: 'rejected' };
+    details.payments = [
+      { id: 'visit', name: text('Call-out fee'), amount: visitFee, status: 'pending' },
+    ];
+  } else {
+    throw new BadRequestException('Unknown action.');
+  }
+  const logs = records(details.logs);
+  logs.unshift({
+    id: randomUUID(),
+    time: new Date().toISOString(),
+    text: text(String(body.action)),
+    type: 'info',
+  });
+  details.logs = logs;
+  return change;
+}

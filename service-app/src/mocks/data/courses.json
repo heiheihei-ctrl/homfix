@@ -1,0 +1,120 @@
+[
+  {
+    "id": "C001",
+    "type": "required",
+    "name": { "en": "Fire safety basics", "ms": "Asas keselamatan kebakaran", "zh": "消防知识" },
+    "intro": { "en": "Fire prevention, extinguisher use and evacuation on customer premises.", "ms": "Pencegahan kebakaran, penggunaan alat pemadam dan pemindahan di premis pelanggan.", "zh": "客户现场的防火、灭火器使用与疏散。" },
+    "progress": 100,
+    "completed": true,
+    "examPassed": true,
+    "chapters": [
+      { "title": { "en": "Fire risks at home", "ms": "Risiko kebakaran di rumah", "zh": "家居火灾风险" }, "videoTitle": { "en": "Common ignition sources", "ms": "Sumber pencucuhan biasa", "zh": "常见起火源" } },
+      { "title": { "en": "Extinguishers", "ms": "Alat pemadam", "zh": "灭火器" }, "videoTitle": { "en": "Using a fire extinguisher", "ms": "Menggunakan alat pemadam", "zh": "灭火器使用" } }
+    ]
+  },
+  {
+    "id": "C002",
+    "type": "required",
+    "name": { "en": "On-site visit procedure", "ms": "Prosedur lawatan di lokasi", "zh": "上门流程" },
+    "intro": { "en": "Arrival, check-in, customer communication and leaving the site clean.", "ms": "Ketibaan, daftar masuk, komunikasi pelanggan dan meninggalkan tapak bersih.", "zh": "到达、打卡、与客户沟通及完工后清场。" },
+    "progress": 100,
+    "completed": true,
+    "examPassed": true,
+    "chapters": [
+      { "title": { "en": "Before arrival", "ms": "Sebelum tiba", "zh": "上门前准备" }, "videoTitle": { "en": "Calling the customer", "ms": "Menghubungi pelanggan", "zh": "联系客户" } },
+      { "title": { "en": "On site", "ms": "Di lokasi", "zh": "现场作业" }, "videoTitle": { "en": "Check-in and photo record", "ms": "Daftar masuk dan rekod foto", "zh": "打卡与照片记录" } },
+      { "title": { "en": "Wrap-up", "ms": "Penutup", "zh": "收尾" }, "videoTitle": { "en": "Cleaning up and handover", "ms": "Membersihkan dan serahan", "zh": "清场与交付" } }
+    ]
+  },
+  {
+    "id": "C003",
+    "type": "required",
+    "name": { "en": "Platform standards", "ms": "Standard platform", "zh": "平台规范" },
+    "intro": { "en": "Pricing rules, additional works, rejecting jobs and the credit system.", "ms": "Peraturan harga, kerja tambahan, menolak tugasan dan sistem kredit.", "zh": "报价规则、增项、拒单与信用分制度。" },
+    "progress": 80,
+    "completed": false,
+    "examPassed": false,
+    "chapters": [
+      { "title": { "en": "Pricing rules", "ms": "Peraturan harga", "zh": "报价规则" }, "videoTitle": { "en": "Reference ranges", "ms": "Julat rujukan", "zh": "参考区间" } },
+      { "title": { "en": "Additional works", "ms": "Kerja tambahan", "zh": "增项" }, "videoTitle": { "en": "Raising additions properly", "ms": "Melaporkan kerja tambahan", "zh": "规范发起增项" } },
+      { "title": { "en": "Credit score", "ms": "Skor kredit", "zh": "信用分" }, "videoTitle": { "en": "How credit works", "ms": "Cara kredit berfungsi", "zh": "信用分规则" } },
+      { "title": { "en": "Disputes", "ms": "Pertikaian", "zh": "纠纷处理" }, "videoTitle": { "en": "Handling complaints", "ms": "Mengendalikan aduan", "zh": "投诉处理" } },
+      { "title": { "en": "Payments", "ms": "Bayaran", "zh": "结算" }, "videoTitle": { "en": "Escrow and settlement", "ms": "Eskrow dan penyelesaian", "zh": "托管与结算" } }
+    ]
+  },
+  {
+    "id": "C004",
+    "type": "elective",
+    "name": { "en": "Plumbing techniques", "ms": "Teknik paip", "zh": "水管维修技术" },
+    "intro": { "en": "From pipe basics to joint fitting, leak detection and pipe replacement.", "ms": "Dari asas paip ke pemasangan penyambung, pengesanan kebocoran dan penggantian paip.", "zh": "从水管基础到接头安装、漏水检测与管道更换。" },
+    "progress": 100,
+    "completed": true,
+    "examPassed": true,
+    "chapters": [
+      { "title": { "en": "Pipe basics", "ms": "Asas paip", "zh": "水管基础知识" }, "videoTitle": { "en": "Plumbing basics", "ms": "Asas paip", "zh": "水管维修基础" } },
+      { "title": { "en": "Joint fitting", "ms": "Pemasangan penyambung", "zh": "接头安装" }, "videoTitle": { "en": "Fitting joints", "ms": "Memasang penyambung", "zh": "接头安装技术" } },
+      { "title": { "en": "Leak detection", "ms": "Pengesanan kebocoran", "zh": "漏水检测" }, "videoTitle": { "en": "Finding leaks", "ms": "Mencari kebocoran", "zh": "漏水检测方法" } },
+      { "title": { "en": "Pipe replacement", "ms": "Penggantian paip", "zh": "管道更换" }, "videoTitle": { "en": "Replacing a section", "ms": "Menggantikan bahagian", "zh": "管道更换实操" } }
+    ]
+  },
+  {
+    "id": "C005",
+    "type": "elective",
+    "name": { "en": "Electrical techniques", "ms": "Teknik elektrik", "zh": "电工技术" },
+    "intro": { "en": "Circuit testing, safe isolation and distribution board servicing.", "ms": "Ujian litar, pengasingan selamat dan servis papan agihan.", "zh": "电路检测、安全断电与配电箱检修。" },
+    "progress": 60,
+    "completed": false,
+    "examPassed": false,
+    "chapters": [
+      { "title": { "en": "Electrical basics", "ms": "Asas elektrik", "zh": "电工基础" }, "videoTitle": { "en": "Electrical basics", "ms": "Asas elektrik", "zh": "电工基础知识" } },
+      { "title": { "en": "Circuit testing", "ms": "Ujian litar", "zh": "电路检测" }, "videoTitle": { "en": "Testing circuits", "ms": "Menguji litar", "zh": "电路检测" } },
+      { "title": { "en": "Safety", "ms": "Keselamatan", "zh": "安全规范" }, "videoTitle": { "en": "Safe isolation", "ms": "Pengasingan selamat", "zh": "安全操作规范" } },
+      { "title": { "en": "Distribution boards", "ms": "Papan agihan", "zh": "配电箱检修" }, "videoTitle": { "en": "Servicing a DB", "ms": "Servis papan agihan", "zh": "配电箱检修" } },
+      { "title": { "en": "Wiring faults", "ms": "Kerosakan pendawaian", "zh": "线路故障" }, "videoTitle": { "en": "Tracing faults", "ms": "Menjejak kerosakan", "zh": "故障排查" } }
+    ]
+  },
+  {
+    "id": "C006",
+    "type": "elective",
+    "name": { "en": "Masonry techniques", "ms": "Teknik kerja bata", "zh": "泥瓦工技术" },
+    "intro": { "en": "Tiling, wall preparation and waterproofing for wet areas.", "ms": "Jubin, penyediaan dinding dan kalis air untuk kawasan basah.", "zh": "瓷砖铺设、墙面处理与湿区防水。" },
+    "progress": 100,
+    "completed": true,
+    "examPassed": true,
+    "chapters": [
+      { "title": { "en": "Masonry basics", "ms": "Asas kerja bata", "zh": "泥瓦工基础" }, "videoTitle": { "en": "Masonry basics", "ms": "Asas kerja bata", "zh": "泥瓦工基础" } },
+      { "title": { "en": "Tiling", "ms": "Jubin", "zh": "瓷砖铺设" }, "videoTitle": { "en": "Laying tiles", "ms": "Memasang jubin", "zh": "瓷砖铺设" } },
+      { "title": { "en": "Wall preparation", "ms": "Penyediaan dinding", "zh": "墙面处理" }, "videoTitle": { "en": "Preparing walls", "ms": "Menyediakan dinding", "zh": "墙面处理" } },
+      { "title": { "en": "Waterproofing", "ms": "Kalis air", "zh": "防水施工" }, "videoTitle": { "en": "Waterproofing wet areas", "ms": "Kalis air kawasan basah", "zh": "防水施工" } }
+    ]
+  },
+  {
+    "id": "C007",
+    "type": "elective",
+    "name": { "en": "Waterproofing techniques", "ms": "Teknik kalis air", "zh": "防水施工技术" },
+    "intro": { "en": "Material choice, membrane application and acceptance standards.", "ms": "Pilihan bahan, aplikasi membran dan standard penerimaan.", "zh": "材料选择、防水层施工与验收标准。" },
+    "progress": 40,
+    "completed": false,
+    "examPassed": false,
+    "chapters": [
+      { "title": { "en": "Waterproofing basics", "ms": "Asas kalis air", "zh": "防水基础" }, "videoTitle": { "en": "Waterproofing basics", "ms": "Asas kalis air", "zh": "防水基础知识" } },
+      { "title": { "en": "Material choice", "ms": "Pilihan bahan", "zh": "材料选择" }, "videoTitle": { "en": "Choosing materials", "ms": "Memilih bahan", "zh": "防水材料选择" } },
+      { "title": { "en": "Membrane application", "ms": "Aplikasi membran", "zh": "防水层施工" }, "videoTitle": { "en": "Applying membrane", "ms": "Menyapu membran", "zh": "防水层施工" } },
+      { "title": { "en": "Acceptance", "ms": "Penerimaan", "zh": "验收标准" }, "videoTitle": { "en": "Flood testing", "ms": "Ujian takungan", "zh": "防水验收标准" } }
+    ]
+  },
+  {
+    "id": "C008",
+    "type": "elective",
+    "name": { "en": "3D visualisation for renovation", "ms": "Visualisasi 3D untuk ubah suai", "zh": "装修 3D 效果图" },
+    "intro": { "en": "Turning site measurements into clear 3D proposals customers can approve.", "ms": "Menukar ukuran tapak kepada cadangan 3D yang jelas untuk diluluskan pelanggan.", "zh": "把现场测量转化为客户能确认的清晰 3D 方案。" },
+    "progress": 100,
+    "completed": true,
+    "examPassed": false,
+    "chapters": [
+      { "title": { "en": "Measuring", "ms": "Mengukur", "zh": "现场测量" }, "videoTitle": { "en": "Accurate measurements", "ms": "Ukuran tepat", "zh": "精准测量" } },
+      { "title": { "en": "Modelling", "ms": "Pemodelan", "zh": "建模" }, "videoTitle": { "en": "Building the model", "ms": "Membina model", "zh": "建模实操" } },
+      { "title": { "en": "Presenting", "ms": "Pembentangan", "zh": "方案展示" }, "videoTitle": { "en": "Presenting to customers", "ms": "Membentang kepada pelanggan", "zh": "向客户讲解方案" } }
+    ]
+  }
+]

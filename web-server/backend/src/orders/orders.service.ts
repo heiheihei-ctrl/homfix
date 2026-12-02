@@ -1,0 +1,171 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { OrderStatus, Prisma, TechnicianStatus, type Order } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { syncTechnicianStats } from '../technicians/technician-stats';
+import { skipTake, toPage, type PageResult } from '../common/dto/pagination.dto';
+import { decimalToNumber } from '../common/utils/number';
+import { serviceSkills, skillMatched } from '../common/utils/skills';
+import type { AssignOrderDto, QueryOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
+
+export type OrderView = Omit<Order, 'amount'> & {
+  amount: number;
+  /** 该服务项目要求的技能（派单时用于筛选技师；设计师不受限制） */
+  requiredSkills: string[];
+};
+
+/** 允许的状态流转 */
+const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
+  PROCESSING: [OrderStatus.COMPLETED, OrderStatus.CANCELLED],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+@Injectable()
+export class OrdersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** @param scopedCity 业务中心账号的数据范围（只允许查看本中心城市） */
+  async list(query: QueryOrderDto, scopedCity?: string): Promise<PageResult<OrderView>> {
+    const where: Prisma.OrderWhereInput = {
+      status: query.status,
+      city: scopedCity ?? query.city,
+      OR: query.keyword
+        ? [
+            { orderNo: { contains: query.keyword, mode: 'insensitive' } },
+            { customerName: { contains: query.keyword, mode: 'insensitive' } },
+            { phone: { contains: query.keyword } },
+            { serviceName: { contains: query.keyword, mode: 'insensitive' } },
+          ]
+        : undefined,
+    };
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, ...skipTake(query) }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    // 一次取出服务项目的技能要求，避免逐单查询
+    const services = await this.prisma.serviceItem.findMany({
+      select: { id: true, name: true, mobileData: true },
+    });
+    const skillsById = new Map(services.map((item) => [String(item.id), serviceSkills(item.mobileData)]));
+    const skillsByName = new Map(services.map((item) => [item.name, serviceSkills(item.mobileData)]));
+    const requiredSkills = (order: Order): string[] => {
+      const details = (order.mobileData ?? {}) as Record<string, unknown>;
+      const serviceId = Number(details.serviceId);
+      if (Number.isFinite(serviceId) && serviceId > 0) {
+        const matched = skillsById.get(String(serviceId));
+        if (matched) return matched;
+      }
+      return skillsByName.get(order.serviceName) ?? [];
+    };
+
+    return toPage(
+      rows.map((order) => toView(order, requiredSkills(order))),
+      total,
+      query,
+    );
+  }
+
+  /** 各状态数量，用于 Tab 徽标 */
+  async summary(scopedCity?: string): Promise<Record<OrderStatus | 'ALL', number>> {
+    const groups = await this.prisma.order.groupBy({
+      by: ['status'],
+      where: scopedCity ? { city: scopedCity } : undefined,
+      _count: { _all: true },
+    });
+    const result: Record<OrderStatus | 'ALL', number> = {
+      ALL: 0,
+      PENDING: 0,
+      PROCESSING: 0,
+      COMPLETED: 0,
+      CANCELLED: 0,
+    };
+    for (const group of groups) {
+      result[group.status] = group._count._all;
+      result.ALL += group._count._all;
+    }
+    return result;
+  }
+
+  async detail(id: number, scopedCity?: string): Promise<OrderView> {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+    if (!order || (scopedCity && order.city !== scopedCity)) {
+      throw new NotFoundException('订单不存在');
+    }
+    return toView(order, await this.requiredSkillsOf(order));
+  }
+
+  async updateStatus(
+    id: number,
+    dto: UpdateOrderStatusDto,
+    scopedCity?: string,
+  ): Promise<OrderView> {
+    const order = await this.detail(id, scopedCity);
+    if (!TRANSITIONS[order.status].includes(dto.status)) {
+      throw new BadRequestException(`订单当前状态为 ${order.status}，不能变更为 ${dto.status}`);
+    }
+    if (dto.status === OrderStatus.PROCESSING && !order.technicianName) {
+      throw new BadRequestException('请先派单给师傅');
+    }
+    const updated = await this.prisma.order.update({ where: { id }, data: { status: dto.status } });
+    if (order.technicianId) await syncTechnicianStats(this.prisma, order.technicianId);
+    return toView(updated, order.requiredSkills);
+  }
+
+  /** 派单：指派师傅并进入服务中 */
+  async assign(id: number, dto: AssignOrderDto, scopedCity?: string): Promise<OrderView> {
+    const order = await this.detail(id, scopedCity);
+    if (order.status !== OrderStatus.PENDING) {
+      throw new BadRequestException('只有待派单的订单可以派单');
+    }
+    const requiredSkills = order.requiredSkills;
+    const technician = await this.prisma.technician.findFirst({
+      where: {
+        name: dto.technicianName,
+        city: order.city,
+        status: TechnicianStatus.AVAILABLE,
+      },
+    });
+    if (!technician) throw new BadRequestException('请选择订单所在城市的可接单师傅');
+    if (!skillMatched(technician.role, technician.skills, requiredSkills)) {
+      throw new BadRequestException(
+        `${technician.name} 不具备该服务所需技能（${requiredSkills.join('、')}），请改派有对应技能的技师或设计师`,
+      );
+    }
+    const updated = await this.prisma.order.update({
+      where: { id },
+      data: {
+        technicianName: dto.technicianName,
+        technicianId: technician.id,
+        taskData: { status: 'todo' },
+        status: OrderStatus.PROCESSING,
+      },
+    });
+    await syncTechnicianStats(this.prisma, technician.id);
+    return toView(updated, requiredSkills);
+  }
+
+  /** 订单对应服务项目的技能要求：优先用下单时写入的 serviceId，其次按服务名称匹配 */
+  private async requiredSkillsOf(order: Order): Promise<string[]> {
+    const details = (order.mobileData ?? {}) as Record<string, unknown>;
+    const serviceId = Number(details.serviceId);
+    if (Number.isFinite(serviceId) && serviceId > 0) {
+      const item = await this.prisma.serviceItem.findUnique({
+        where: { id: serviceId },
+        select: { mobileData: true },
+      });
+      if (item) return serviceSkills(item.mobileData);
+    }
+    const item = await this.prisma.serviceItem.findFirst({
+      where: { name: order.serviceName },
+      select: { mobileData: true },
+    });
+    return item ? serviceSkills(item.mobileData) : [];
+  }
+}
+
+function toView(order: Order, requiredSkills: string[] = []): OrderView {
+  return { ...order, amount: decimalToNumber(order.amount), requiredSkills };
+}

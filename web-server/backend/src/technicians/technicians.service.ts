@@ -1,0 +1,174 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, TechnicianStatus, type Technician } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { toPage, type PageResult } from '../common/dto/pagination.dto';
+import { loadTechnicianStats, type TechnicianStats } from './technician-stats';
+import { normalizeSkillList, skillMatched } from '../common/utils/skills';
+import type {
+  AuditTechnicianDto,
+  CreateTechnicianDto,
+  QueryTechnicianDto,
+  UpdateTechnicianDto,
+  UpdateTechnicianStatusDto,
+} from './dto/technician.dto';
+
+export type TechnicianView = Omit<Technician, 'rating'> & { rating: number };
+
+@Injectable()
+export class TechniciansService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(query: QueryTechnicianDto): Promise<PageResult<TechnicianView>> {
+    const where: Prisma.TechnicianWhereInput = {
+      status: query.status,
+      role: query.role,
+      city: query.city,
+      OR: query.keyword
+        ? [
+            { name: { contains: query.keyword, mode: 'insensitive' } },
+            { phone: { contains: query.keyword } },
+          ]
+        : undefined,
+    };
+    // 评分与接单数来自订单实时统计，先在内存中排序再分页
+    const rows = await this.prisma.technician.findMany({ where, orderBy: { id: 'asc' } });
+    const stats = await loadTechnicianStats(
+      this.prisma,
+      rows.map((row) => row.id),
+    );
+    const list = rows
+      .map((row) => toView(row, stats.get(row.id)))
+      .sort((a, b) => b.rating - a.rating || b.orderCount - a.orderCount || a.id - b.id);
+    const start = (query.page - 1) * query.pageSize;
+    return toPage(list.slice(start, start + query.pageSize), list.length, query);
+  }
+
+  /** 可派单的师傅（下拉选项）：按城市过滤，并校验服务技能；设计师不区分技能 */
+  async available(
+    city?: string,
+    skills?: string | string[],
+  ): Promise<Array<Pick<TechnicianView, 'id' | 'name' | 'city' | 'role' | 'skills' | 'rating'>>> {
+    const required = normalizeSkillList(skills);
+    const rows = await this.prisma.technician.findMany({
+      where: { status: TechnicianStatus.AVAILABLE, city: city || undefined },
+    });
+    const stats = await loadTechnicianStats(
+      this.prisma,
+      rows.map((row) => row.id),
+    );
+    return rows
+      .filter((row) => skillMatched(row.role, row.skills, required))
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        city: row.city,
+        role: row.role,
+        skills: row.skills,
+        rating: stats.get(row.id)?.rating ?? 0,
+      }))
+      .sort((a, b) => b.rating - a.rating || a.id - b.id)
+      .slice(0, 50);
+  }
+
+  /** 新增设计师 / 技师档案 */
+  async create(dto: CreateTechnicianDto): Promise<TechnicianView> {
+    const name = dto.name.trim();
+    const phone = dto.phone.trim();
+    const city = dto.city.trim();
+    if (!name) throw new BadRequestException('姓名不能为空');
+    if (!phone) throw new BadRequestException('电话不能为空');
+    if (!city) throw new BadRequestException('城市不能为空');
+    const skills = dto.skills.map((item) => item.trim()).filter(Boolean);
+    if (!skills.length) throw new BadRequestException('请至少填写一个技能');
+    const created = await this.prisma.technician.create({
+      data: {
+        name,
+        phone,
+        city,
+        skills,
+        role: dto.role ?? 'TECHNICIAN',
+        rating: 0,
+        status: dto.status ?? TechnicianStatus.AVAILABLE,
+      },
+    });
+    return this.withStats(created);
+  }
+
+  async audit(id: number, dto: AuditTechnicianDto): Promise<TechnicianView> {
+    const technician = await this.prisma.technician.findUnique({ where: { id } });
+    if (!technician) throw new NotFoundException('服务者不存在');
+    if (technician.status !== TechnicianStatus.PENDING_AUDIT) {
+      throw new BadRequestException('该服务者不在待审核状态');
+    }
+    const updated = await this.prisma.technician.update({
+      where: { id },
+      data: {
+        status: dto.action === 'approve' ? TechnicianStatus.AVAILABLE : TechnicianStatus.DISABLED,
+      },
+    });
+    return this.withStats(updated);
+  }
+
+  async updateStatus(id: number, dto: UpdateTechnicianStatusDto): Promise<TechnicianView> {
+    const technician = await this.prisma.technician.findUnique({ where: { id } });
+    if (!technician) throw new NotFoundException('服务者不存在');
+    const updated = await this.prisma.technician.update({ where: { id }, data: { status: dto.status } });
+    return this.withStats(updated);
+  }
+
+  /** 编辑师傅档案 */
+  async update(id: number, dto: UpdateTechnicianDto): Promise<TechnicianView> {
+    const technician = await this.prisma.technician.findUnique({ where: { id } });
+    if (!technician) throw new NotFoundException('服务者不存在');
+
+    const name = dto.name?.trim();
+    const phone = dto.phone?.trim();
+    const city = dto.city?.trim();
+    if (dto.name !== undefined && !name) throw new BadRequestException('姓名不能为空');
+    if (dto.phone !== undefined && !phone) throw new BadRequestException('电话不能为空');
+    if (dto.city !== undefined && !city) throw new BadRequestException('城市不能为空');
+
+    const updated = await this.prisma.technician.update({
+      where: { id },
+      data: {
+        name,
+        phone,
+        city,
+        skills: dto.skills?.map((item) => item.trim()).filter(Boolean),
+        role: dto.role,
+        status: dto.status,
+      },
+    });
+    return this.withStats(updated);
+  }
+
+  /** 单个师傅返回前附加实时统计 */
+  private async withStats(row: Technician): Promise<TechnicianView> {
+    const stats = await loadTechnicianStats(this.prisma, [row.id]);
+    return toView(row, stats.get(row.id));
+  }
+
+  /** 删除师傅档案（已绑定 App 账号的师傅只能停用） */
+  async remove(id: number): Promise<{ id: number }> {
+    const technician = await this.prisma.technician.findUnique({ where: { id } });
+    if (!technician) throw new NotFoundException('服务者不存在');
+    const account = await this.prisma.mobileAccount.findFirst({ where: { technicianId: id } });
+    if (account) {
+      throw new BadRequestException('该服务者已绑定 App 账号，请先停用，不能直接删除');
+    }
+    await this.prisma.technician.delete({ where: { id } });
+    return { id };
+  }
+}
+
+function toView(row: Technician, stats?: TechnicianStats): TechnicianView {
+  return {
+    ...row,
+    rating: stats?.rating ?? 0,
+    orderCount: stats?.orderCount ?? 0,
+  };
+}

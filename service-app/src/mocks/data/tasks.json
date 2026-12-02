@@ -1,0 +1,545 @@
+[
+  {
+    "id": "T001",
+    "orderId": "ORD-2026-0211",
+    "role": "tech",
+    "kind": "repair",
+    "orderType": "repair",
+    "title": { "en": "Toilet installation", "ms": "Pemasangan tandas", "zh": "马桶安装" },
+    "customerName": "Zhang Ming",
+    "address": "12 Jalan Ampang, 50450 Kuala Lumpur",
+    "phone": "+60121234567",
+    "scheduledAt": "2026-11-21T14:00:00+08:00",
+    "status": "todo",
+    "requiredSkills": [{ "en": "Plumbing", "ms": "Paip", "zh": "水管维修" }],
+    "taskCategory": "construction",
+    "photos": { "before": [], "during": [], "after": [], "oldPart": [] },
+    "mainMaterial": { "en": "TOTO toilet (customer selected)", "ms": "Tandas TOTO (pelanggan pilih)", "zh": "TOTO 马桶（用户已选）" },
+    "auxMaterials": [{ "id": "M001", "name": { "en": "Seal ring", "ms": "Cincin pengedap", "zh": "密封圈" }, "qty": "2 pcs", "unitPrice": 5 }],
+    "additions": [],
+    "surveyReportSubmitted": false,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "T001-L1",
+        "at": "2026-11-21T08:10:00+08:00",
+        "text": { "en": "Job assigned by KL Central operations.", "ms": "Tugasan diberikan oleh operasi KL Central.", "zh": "吉隆坡中央业务中心已派单。" },
+        "type": "info"
+      }
+    ]
+  },
+  {
+    "id": "T002",
+    "orderId": "ORD-2026-0212",
+    "role": "tech",
+    "kind": "repair",
+    "orderType": "repair",
+    "title": { "en": "Pipe leak repair", "ms": "Pembaikan paip bocor", "zh": "水管漏水维修" },
+    "customerName": "Chen Xiaofang",
+    "address": "5 Jalan Wong, 80000 Johor Bahru",
+    "phone": "+60124567890",
+    "scheduledAt": "2026-11-21T15:30:00+08:00",
+    "status": "todo",
+    "requiredSkills": [{ "en": "Plumbing", "ms": "Paip", "zh": "水管维修" }],
+    "taskCategory": "construction",
+    "photos": { "before": [], "during": [], "after": [], "oldPart": [] },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": false,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "T002-L1",
+        "at": "2026-11-21T09:00:00+08:00",
+        "text": { "en": "Job assigned. Customer reported water under the sink.", "ms": "Tugasan diberikan. Pelanggan melaporkan air di bawah sinki.", "zh": "已派单，用户反映水槽下方渗水。" },
+        "type": "info"
+      }
+    ]
+  },
+  {
+    "id": "T003",
+    "orderId": "ORD-2026-0209",
+    "role": "tech",
+    "kind": "construction",
+    "orderType": "renovation",
+    "title": { "en": "Bathroom renovation works", "ms": "Kerja ubah suai bilik air", "zh": "卫生间翻新施工" },
+    "customerName": "Li Xiuying",
+    "address": "8 Jalan Bukit, 55100 Kuala Lumpur",
+    "phone": "+60122345678",
+    "scheduledAt": "2026-11-20T09:00:00+08:00",
+    "status": "doing",
+    "requiredSkills": [
+      { "en": "Masonry", "ms": "Kerja bata", "zh": "泥瓦工" },
+      { "en": "Waterproofing", "ms": "Kalis air", "zh": "防水施工" }
+    ],
+    "taskCategory": "construction",
+    "checkin": {
+      "at": "2026-11-20T08:55:00+08:00",
+      "latitude": 3.1466,
+      "longitude": 101.71,
+      "address": "8 Jalan Bukit, 55100 Kuala Lumpur",
+      "photoCount": 2
+    },
+    "photos": {
+      "before": ["Before 1 — old tiles", "Before 2 — shower area"],
+      "during": ["Waterproofing coat 1"],
+      "after": [],
+      "oldPart": []
+    },
+    "mainMaterial": { "en": "30 m² tiles + sanitaryware set (customer selected)", "ms": "Jubin 30 m² + set kebersihan (pelanggan pilih)", "zh": "瓷砖30㎡+卫浴套装（用户已选）" },
+    "auxMaterials": [
+      { "id": "M002", "name": { "en": "Cement", "ms": "Simen", "zh": "水泥" }, "qty": "5 bags", "unitPrice": 15 },
+      { "id": "M003", "name": { "en": "Waterproof coating", "ms": "Salutan kalis air", "zh": "防水涂料" }, "qty": "2 pails", "unitPrice": 80 }
+    ],
+    "additions": [
+      {
+        "id": "T003-A1",
+        "name": { "en": "Extra waterproofing layer", "ms": "Lapisan kalis air tambahan", "zh": "增加防水处理" },
+        "amount": 500,
+        "reason": { "en": "Original waterproofing had aged through.", "ms": "Lapisan kalis air asal sudah rosak.", "zh": "原防水层已老化失效。" },
+        "skillMatched": true,
+        "status": "approved",
+        "createdAt": "2026-11-20T15:20:00+08:00"
+      }
+    ],
+    "surveyReportSubmitted": true,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "T003-L1",
+        "at": "2026-11-20T08:55:00+08:00",
+        "text": { "en": "Checked in. Before photos uploaded.", "ms": "Daftar masuk. Foto sebelum dimuat naik.", "zh": "已打卡，上门前照片已上传。" },
+        "type": "success"
+      },
+      {
+        "id": "T003-L2",
+        "at": "2026-11-20T15:20:00+08:00",
+        "text": { "en": "Additional waterproofing approved by customer.", "ms": "Kalis air tambahan diluluskan pelanggan.", "zh": "增项防水处理已获用户确认。" },
+        "type": "success"
+      }
+    ]
+  },
+  {
+    "id": "T004",
+    "orderId": "ORD-2026-0213",
+    "role": "tech",
+    "kind": "repair",
+    "orderType": "repair",
+    "title": { "en": "Electrical fault check", "ms": "Pemeriksaan kerosakan elektrik", "zh": "电路检修" },
+    "customerName": "He Fang",
+    "address": "20 Jalan Ampang, 50450 Kuala Lumpur",
+    "phone": "+60125678888",
+    "scheduledAt": "2026-11-21T10:00:00+08:00",
+    "status": "doing",
+    "requiredSkills": [{ "en": "Electrical", "ms": "Elektrik", "zh": "电工" }],
+    "taskCategory": "construction",
+    "checkin": {
+      "at": "2026-11-21T10:02:00+08:00",
+      "latitude": 3.1592,
+      "longitude": 101.7202,
+      "address": "20 Jalan Ampang, 50450 Kuala Lumpur",
+      "photoCount": 1
+    },
+    "photos": {
+      "before": ["Before — distribution board"],
+      "during": ["Breaker replacement"],
+      "after": [],
+      "oldPart": []
+    },
+    "auxMaterials": [{ "id": "M006", "name": { "en": "Switch", "ms": "Suis", "zh": "开关" }, "qty": "2 pcs", "unitPrice": 15 }],
+    "quote": {
+      "visitFee": 100,
+      "laborFee": 800,
+      "auxFee": 300,
+      "urgentFee": 200,
+      "laborMin": 600,
+      "laborMax": 1000,
+      "status": "waiting_confirm",
+      "submittedAt": "2026-11-21T10:45:00+08:00",
+      "materials": [{ "id": "M006", "name": { "en": "Switch", "ms": "Suis", "zh": "开关" }, "qty": "2 pcs", "unitPrice": 15 }]
+    },
+    "additions": [],
+    "surveyReportSubmitted": false,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "T004-L1",
+        "at": "2026-11-21T10:02:00+08:00",
+        "text": { "en": "Checked in and started circuit testing.", "ms": "Daftar masuk dan memulakan ujian litar.", "zh": "已打卡，开始检测线路。" },
+        "type": "info"
+      },
+      {
+        "id": "T004-L2",
+        "at": "2026-11-21T10:45:00+08:00",
+        "text": { "en": "Quote submitted, waiting for customer approval.", "ms": "Sebut harga dihantar, menunggu kelulusan pelanggan.", "zh": "报价已提交，等待用户确认。" },
+        "type": "warning"
+      }
+    ]
+  },
+  {
+    "id": "T005",
+    "orderId": "ORD-2026-0214",
+    "role": "tech",
+    "kind": "repair",
+    "orderType": "repair",
+    "title": { "en": "Distribution board check", "ms": "Pemeriksaan papan agihan", "zh": "配电箱检修" },
+    "customerName": "Ma Tao",
+    "address": "6 Jalan Syed Putra, 50460 Kuala Lumpur",
+    "phone": "+60127896666",
+    "scheduledAt": "2026-11-21T11:30:00+08:00",
+    "status": "doing",
+    "requiredSkills": [{ "en": "Electrical", "ms": "Elektrik", "zh": "电工" }],
+    "taskCategory": "survey",
+    "checkin": {
+      "at": "2026-11-21T11:28:00+08:00",
+      "latitude": 3.1305,
+      "longitude": 101.6902,
+      "address": "6 Jalan Syed Putra, 50460 Kuala Lumpur",
+      "photoCount": 2
+    },
+    "photos": {
+      "before": ["Before — burnt breaker", "Before — aged wiring"],
+      "during": [],
+      "after": [],
+      "oldPart": []
+    },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": false,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "T005-L1",
+        "at": "2026-11-21T11:28:00+08:00",
+        "text": { "en": "Checked in. Burnt breaker found, inspection report pending.", "ms": "Daftar masuk. Pemutus litar terbakar ditemui, laporan pemeriksaan tertunggak.", "zh": "已打卡，发现断路器烧毁，待提交勘测报告。" },
+        "type": "info"
+      }
+    ]
+  },
+  {
+    "id": "T006",
+    "orderId": "ORD-2026-0201",
+    "role": "tech",
+    "kind": "repair",
+    "orderType": "repair",
+    "title": { "en": "Emergency pipe repair", "ms": "Pembaikan paip kecemasan", "zh": "水管紧急维修" },
+    "customerName": "Chen Fang",
+    "address": "3 Jalan Bukit, 55100 Kuala Lumpur",
+    "phone": "+60128905555",
+    "scheduledAt": "2026-11-17T08:00:00+08:00",
+    "status": "done",
+    "requiredSkills": [{ "en": "Plumbing", "ms": "Paip", "zh": "水管维修" }],
+    "taskCategory": "construction",
+    "checkin": {
+      "at": "2026-11-17T07:52:00+08:00",
+      "latitude": 3.1421,
+      "longitude": 101.7089,
+      "address": "3 Jalan Bukit, 55100 Kuala Lumpur",
+      "photoCount": 1
+    },
+    "photos": {
+      "before": ["Burst pipe"],
+      "during": ["Emergency shut-off"],
+      "after": ["Pipe repaired", "Wall restored"],
+      "oldPart": ["Old pipe section"]
+    },
+    "auxMaterials": [{ "id": "M004", "name": { "en": "Pipe joint", "ms": "Penyambung paip", "zh": "水管接头" }, "qty": "2 m", "unitPrice": 8 }],
+    "quote": {
+      "visitFee": 100,
+      "laborFee": 1100,
+      "auxFee": 1200,
+      "urgentFee": 200,
+      "laborMin": 800,
+      "laborMax": 1200,
+      "status": "confirmed",
+      "submittedAt": "2026-11-17T09:10:00+08:00",
+      "materials": [{ "id": "M004", "name": { "en": "Pipe joint", "ms": "Penyambung paip", "zh": "水管接头" }, "qty": "2 m", "unitPrice": 8 }]
+    },
+    "additions": [],
+    "surveyReportSubmitted": false,
+    "designFiles": [],
+    "workNote": { "en": "Wall patch dried and tested. Customer signed off.", "ms": "Tampalan dinding kering dan diuji. Pelanggan menerima.", "zh": "墙面修补已干燥并测试，用户已确认。" },
+    "completedAt": "2026-11-17T16:40:00+08:00",
+    "logs": [
+      {
+        "id": "T006-L1",
+        "at": "2026-11-17T07:52:00+08:00",
+        "text": { "en": "Checked in for emergency call-out.", "ms": "Daftar masuk untuk panggilan kecemasan.", "zh": "紧急上门已打卡。" },
+        "type": "info"
+      },
+      {
+        "id": "T006-L2",
+        "at": "2026-11-17T16:40:00+08:00",
+        "text": { "en": "Completion requested and accepted by customer.", "ms": "Penyiapan dimohon dan diterima pelanggan.", "zh": "已申请完工并通过用户验收。" },
+        "type": "success"
+      }
+    ]
+  },
+  {
+    "id": "T007",
+    "orderId": "ORD-2026-0215",
+    "role": "tech",
+    "kind": "delivery",
+    "orderType": "repair",
+    "title": { "en": "Pipe fittings delivery", "ms": "Penghantaran kelengkapan paip", "zh": "水管配件配送" },
+    "customerName": "Chen Xiaofang",
+    "address": "5 Jalan Wong, 80000 Johor Bahru",
+    "phone": "+60124567890",
+    "scheduledAt": "2026-11-21T12:00:00+08:00",
+    "status": "todo",
+    "requiredSkills": [{ "en": "Plumbing", "ms": "Paip", "zh": "水管维修" }],
+    "taskCategory": "delivery",
+    "photos": { "before": [], "during": [], "after": [], "oldPart": [] },
+    "mainMaterial": { "en": "2 pipe joints + 4 seal rings", "ms": "2 penyambung paip + 4 cincin pengedap", "zh": "水管接头2个+密封圈4个" },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": false,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "T007-L1",
+        "at": "2026-11-21T09:30:00+08:00",
+        "text": { "en": "Materials packed. Deliver before the repair slot.", "ms": "Bahan dibungkus. Hantar sebelum slot pembaikan.", "zh": "材料已打包，请在维修时段前送达。" },
+        "type": "info"
+      }
+    ]
+  },
+  {
+    "id": "T008",
+    "orderId": "ORD-2026-0202",
+    "role": "tech",
+    "kind": "survey",
+    "orderType": "repair",
+    "title": { "en": "Pipe leak inspection", "ms": "Pemeriksaan kebocoran paip", "zh": "水管漏水勘测" },
+    "customerName": "Chen Xiaofang",
+    "address": "5 Jalan Wong, 80000 Johor Bahru",
+    "phone": "+60124567890",
+    "scheduledAt": "2026-11-19T10:00:00+08:00",
+    "status": "done",
+    "requiredSkills": [{ "en": "Plumbing", "ms": "Paip", "zh": "水管维修" }],
+    "taskCategory": "survey",
+    "checkin": {
+      "at": "2026-11-19T09:56:00+08:00",
+      "latitude": 1.4927,
+      "longitude": 103.7414,
+      "address": "5 Jalan Wong, 80000 Johor Bahru",
+      "photoCount": 2
+    },
+    "photos": {
+      "before": ["Leak 1 — under sink", "Leak 2 — wall stain"],
+      "during": [],
+      "after": [],
+      "oldPart": []
+    },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyResult": {
+      "orderType": "repair",
+      "diagnosis": { "en": "Aged pipe joint leaking under the kitchen sink.", "ms": "Penyambung paip lama bocor di bawah sinki dapur.", "zh": "厨房水槽下方的管道接头老化漏水。" },
+      "estimatedPrice": 350,
+      "materials": { "en": "2 pipe joints + 4 seal rings", "ms": "2 penyambung paip + 4 cincin pengedap", "zh": "水管接头2个+密封圈4个" },
+      "solution": { "en": "Replace the joint and seal rings, then pressure test.", "ms": "Ganti penyambung dan cincin pengedap, kemudian uji tekanan.", "zh": "更换接头与密封圈，完成后做压力测试。" },
+      "submittedAt": "2026-11-19T11:20:00+08:00"
+    },
+    "surveyReportSubmitted": true,
+    "designFiles": [],
+    "completedAt": "2026-11-19T11:20:00+08:00",
+    "logs": [
+      {
+        "id": "T008-L1",
+        "at": "2026-11-19T09:56:00+08:00",
+        "text": { "en": "Checked in for inspection.", "ms": "Daftar masuk untuk pemeriksaan.", "zh": "勘测已打卡。" },
+        "type": "info"
+      },
+      {
+        "id": "T008-L2",
+        "at": "2026-11-19T11:20:00+08:00",
+        "text": { "en": "Inspection report submitted: repair, RM 350 estimate.", "ms": "Laporan pemeriksaan dihantar: pembaikan, anggaran RM 350.", "zh": "勘测报告已提交：判定为维修，预估 RM 350。" },
+        "type": "success"
+      }
+    ]
+  },
+  {
+    "id": "D001",
+    "orderId": "ORD-2026-0301",
+    "role": "designer",
+    "kind": "survey",
+    "orderType": "renovation",
+    "title": { "en": "Bathroom site survey", "ms": "Tinjauan tapak bilik air", "zh": "卫生间勘测" },
+    "customerName": "Zhang Ming",
+    "address": "12 Jalan Ampang, 50450 Kuala Lumpur",
+    "phone": "+60121234567",
+    "scheduledAt": "2026-11-21T10:00:00+08:00",
+    "status": "todo",
+    "requiredSkills": [{ "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" }],
+    "photos": { "before": [], "during": [], "after": [], "oldPart": [] },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": false,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "D001-L1",
+        "at": "2026-11-21T08:40:00+08:00",
+        "text": { "en": "Survey assigned by operations.", "ms": "Tinjauan diberikan oleh operasi.", "zh": "业务中心已派发勘测任务。" },
+        "type": "info"
+      }
+    ]
+  },
+  {
+    "id": "D002",
+    "orderId": "ORD-2026-0288",
+    "role": "designer",
+    "kind": "design",
+    "orderType": "renovation",
+    "title": { "en": "Kitchen design drawings", "ms": "Lukisan reka bentuk dapur", "zh": "厨房设计出图" },
+    "customerName": "Wang Dali",
+    "address": "15 Jalan Penang, 10000 George Town",
+    "phone": "+60123456789",
+    "scheduledAt": "2026-11-20T14:00:00+08:00",
+    "status": "doing",
+    "requiredSkills": [
+      { "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" },
+      { "en": "3D modelling", "ms": "Pemodelan 3D", "zh": "3D建模" }
+    ],
+    "checkin": {
+      "at": "2026-11-20T13:50:00+08:00",
+      "latitude": 5.4141,
+      "longitude": 100.3327,
+      "address": "15 Jalan Penang, 10000 George Town",
+      "photoCount": 1
+    },
+    "photos": { "before": ["Existing kitchen"], "during": [], "after": [], "oldPart": [] },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": true,
+    "designFiles": ["Plan-v1.pdf", "3D-view-v1.pdf"],
+    "logs": [
+      {
+        "id": "D002-L1",
+        "at": "2026-11-20T13:50:00+08:00",
+        "text": { "en": "Checked in for design measurements.", "ms": "Daftar masuk untuk ukuran reka bentuk.", "zh": "已打卡，开始现场测量。" },
+        "type": "info"
+      },
+      {
+        "id": "D002-L2",
+        "at": "2026-11-21T09:15:00+08:00",
+        "text": { "en": "Plan v1 and 3D view v1 uploaded.", "ms": "Pelan v1 dan pandangan 3D v1 dimuat naik.", "zh": "平面图 v1 与 3D 效果图 v1 已上传。" },
+        "type": "success"
+      }
+    ]
+  },
+  {
+    "id": "D003",
+    "orderId": "ORD-2026-0290",
+    "role": "designer",
+    "kind": "survey",
+    "orderType": "renovation",
+    "title": { "en": "Whole-house survey", "ms": "Tinjauan seluruh rumah", "zh": "全屋勘测" },
+    "customerName": "Zhao Ting",
+    "address": "18 Jalan Bukit, 55100 Kuala Lumpur",
+    "phone": "+60121112233",
+    "scheduledAt": "2026-11-20T09:00:00+08:00",
+    "status": "doing",
+    "requiredSkills": [{ "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" }],
+    "checkin": {
+      "at": "2026-11-20T09:05:00+08:00",
+      "latitude": 3.1489,
+      "longitude": 101.7124,
+      "address": "18 Jalan Bukit, 55100 Kuala Lumpur",
+      "photoCount": 3
+    },
+    "photos": { "before": ["Living room", "Master bedroom", "Kitchen"], "during": [], "after": [], "oldPart": [] },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": true,
+    "designFiles": [],
+    "logs": [
+      {
+        "id": "D003-L1",
+        "at": "2026-11-20T09:05:00+08:00",
+        "text": { "en": "Checked in. Photos captured for all rooms.", "ms": "Daftar masuk. Foto diambil untuk semua bilik.", "zh": "已打卡，各房间照片已采集。" },
+        "type": "info"
+      },
+      {
+        "id": "D003-L2",
+        "at": "2026-11-20T12:30:00+08:00",
+        "text": { "en": "Survey report submitted.", "ms": "Laporan tinjauan dihantar.", "zh": "勘测报告已提交。" },
+        "type": "success"
+      }
+    ]
+  },
+  {
+    "id": "D004",
+    "orderId": "ORD-2026-0275",
+    "role": "designer",
+    "kind": "design",
+    "orderType": "renovation",
+    "title": { "en": "Living room design", "ms": "Reka bentuk ruang tamu", "zh": "客厅设计出图" },
+    "customerName": "Sun Mei",
+    "address": "22 Jalan Wong, 80000 Johor Bahru",
+    "phone": "+60128901234",
+    "scheduledAt": "2026-11-17T10:00:00+08:00",
+    "status": "done",
+    "requiredSkills": [
+      { "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" },
+      { "en": "3D modelling", "ms": "Pemodelan 3D", "zh": "3D建模" }
+    ],
+    "checkin": {
+      "at": "2026-11-17T09:50:00+08:00",
+      "latitude": 1.4927,
+      "longitude": 103.7414,
+      "address": "22 Jalan Wong, 80000 Johor Bahru",
+      "photoCount": 2
+    },
+    "photos": { "before": ["Living room"], "during": [], "after": [], "oldPart": [] },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": true,
+    "designFiles": ["Plan-v2.pdf", "3D-view-v2.pdf", "Construction-v1.pdf"],
+    "completedAt": "2026-11-18T17:20:00+08:00",
+    "logs": [
+      {
+        "id": "D004-L1",
+        "at": "2026-11-18T17:20:00+08:00",
+        "text": { "en": "Design package approved by operations.", "ms": "Pakej reka bentuk diluluskan operasi.", "zh": "设计包已通过业务中心审核。" },
+        "type": "success"
+      }
+    ]
+  },
+  {
+    "id": "D005",
+    "orderId": "ORD-2026-0276",
+    "role": "designer",
+    "kind": "design",
+    "orderType": "renovation",
+    "title": { "en": "Bedroom design", "ms": "Reka bentuk bilik tidur", "zh": "卧室设计出图" },
+    "customerName": "Liu Wen",
+    "address": "30 Jalan Ampang, 50450 Kuala Lumpur",
+    "phone": "+60125556666",
+    "scheduledAt": "2026-11-16T10:00:00+08:00",
+    "status": "done",
+    "requiredSkills": [{ "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" }],
+    "checkin": {
+      "at": "2026-11-16T10:04:00+08:00",
+      "latitude": 3.1592,
+      "longitude": 101.7202,
+      "address": "30 Jalan Ampang, 50450 Kuala Lumpur",
+      "photoCount": 1
+    },
+    "photos": { "before": ["Bedroom"], "during": [], "after": [], "oldPart": [] },
+    "auxMaterials": [],
+    "additions": [],
+    "surveyReportSubmitted": true,
+    "designFiles": ["Plan-v1.pdf", "Construction-v1.pdf"],
+    "completedAt": "2026-11-17T11:00:00+08:00",
+    "logs": [
+      {
+        "id": "D005-L1",
+        "at": "2026-11-17T11:00:00+08:00",
+        "text": { "en": "Design completed and accepted.", "ms": "Reka bentuk selesai dan diterima.", "zh": "设计已完成并验收。" },
+        "type": "success"
+      }
+    ]
+  }
+]

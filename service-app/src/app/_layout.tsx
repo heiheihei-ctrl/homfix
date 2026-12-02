@@ -1,0 +1,61 @@
+import '../global.css';
+import '@/lib/i18n';
+
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Stack, router, usePathname } from 'expo-router';
+import { useEffect } from 'react';
+import { PaperProvider } from 'react-native-paper';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { BootScreen } from '@/components/ui/boot-screen';
+import { ToastHost } from '@/components/ui/toast-host';
+import { configureNotificationHandler, ensureAndroidChannel } from '@/lib/device/notifications';
+import { queryClient } from '@/lib/query/client';
+import { useAuthStore } from '@/stores/auth';
+import { paperTheme } from '@/constants/theme';
+
+export default function RootLayout() {
+  const status = useAuthStore((state) => state.status);
+  const hydrate = useAuthStore((state) => state.hydrate);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    void hydrate();
+    void configureNotificationHandler();
+    void ensureAndroidChannel();
+  }, [hydrate]);
+
+  useEffect(() => {
+    if (status === 'loading' || status === 'idle') return;
+    const isLogin = pathname === '/login';
+    if (status === 'unauthenticated' && !isLogin) router.replace('/login');
+    if (status === 'authenticated' && isLogin) router.replace('/');
+  }, [pathname, status]);
+
+  if (status === 'idle' || status === 'loading') return <BootScreen />;
+
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <PaperProvider theme={paperTheme}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="login" />
+            <Stack.Screen name="task/[id]" />
+            <Stack.Screen name="grab/[id]" />
+            <Stack.Screen name="course/[id]" />
+            <Stack.Screen name="chapter/[id]/[chapterIndex]" />
+            <Stack.Screen name="exam/[courseId]" />
+            <Stack.Screen name="cert-apply/[courseId]" />
+            <Stack.Screen name="earnings" />
+            <Stack.Screen name="credentials" />
+            <Stack.Screen name="ratings" />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="support" />
+          </Stack>
+          <ToastHost />
+        </PaperProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}

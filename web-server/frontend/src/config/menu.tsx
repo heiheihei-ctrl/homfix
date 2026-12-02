@@ -1,0 +1,131 @@
+import type { ReactNode } from 'react';
+import {
+  BookOutlined,
+  CustomerServiceOutlined,
+  DollarOutlined,
+  FileTextOutlined,
+  FundOutlined,
+  GiftOutlined,
+  HomeOutlined,
+  PictureOutlined,
+  SafetyCertificateOutlined,
+  SettingOutlined,
+  ShopOutlined,
+  TeamOutlined,
+  ToolOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+import type { Role } from '@/stores/auth';
+
+export interface MenuNode {
+  key: string;
+  label: string;
+  icon?: ReactNode;
+  children?: MenuNode[];
+}
+
+/** 管理后台身份的独立菜单，不与业务中心菜单共用角色节点。 */
+export const ADMIN_MENU_TREE: MenuNode[] = [
+  { key: '/admin/home', label: '首页', icon: <HomeOutlined /> },
+  { key: '/admin/orders', label: '订单管理', icon: <FileTextOutlined /> },
+  { key: '/admin/service-config', label: '服务与配置管理', icon: <ToolOutlined /> },
+  { key: '/admin/home-banner', label: '首页运营', icon: <PictureOutlined /> },
+  { key: '/marketing/coupons', label: '优惠券', icon: <GiftOutlined /> },
+  { key: '/admin/business-centers', label: '业务中心管理', icon: <ShopOutlined /> },
+  { key: '/admin/personnel', label: '人员管理', icon: <TeamOutlined /> },
+  {
+    key: 'after-sales',
+    label: '售后与质保',
+    icon: <SafetyCertificateOutlined />,
+    children: [
+      { key: '/admin/after-sales', label: '售后工单' },
+      { key: '/admin/warranty-rules', label: '质保规则' },
+    ],
+  },
+  {
+    key: 'pricing-risk',
+    label: '计价与风控',
+    icon: <FundOutlined />,
+    children: [
+      { key: '/admin/pricing-rules', label: '计价规则' },
+      { key: '/admin/settings', label: '交易设置' },
+      { key: '/admin/risk-control', label: '风控与质检' },
+      { key: '/admin/blacklist', label: '黑名单管理' },
+    ],
+  },
+  {
+    key: 'training',
+    label: '就业辅导',
+    icon: <BookOutlined />,
+    children: [
+      { key: '/admin/training-courses', label: '辅导课程' },
+      { key: '/admin/training-certificates', label: '认证记录' },
+      { key: '/admin/cert-applications', label: 'CIDB 实操报名' },
+      { key: '/admin/cert-sessions', label: '考核场次' },
+      { key: '/admin/worker-credentials', label: '实名与保险审核' },
+      { key: '/admin/worker-certs', label: '证书审核' },
+    ],
+  },
+  { key: '/admin/skills', label: '技能字典', icon: <BookOutlined /> },
+  {
+    key: 'users',
+    label: '用户管理',
+    icon: <UserOutlined />,
+    children: [
+      { key: '/admin/users', label: '后台账号' },
+      { key: '/admin/app-users', label: 'App 用户' },
+    ],
+  },
+  { key: '/admin/customer-service', label: '客服中心', icon: <CustomerServiceOutlined /> },
+  {
+    key: 'finance',
+    label: '财务中心',
+    icon: <DollarOutlined />,
+    children: [
+      { key: '/admin/finance', label: '收款流水' },
+      { key: '/admin/withdrawals', label: '提现审核' },
+    ],
+  },
+  { key: '/admin/system', label: '系统管理', icon: <SettingOutlined /> },
+];
+
+/** 业务中心身份的独立菜单。 */
+export const BRANCH_MENU_TREE: MenuNode[] = [
+  { key: '/branch/home', label: '首页', icon: <HomeOutlined /> },
+  { key: '/branch/orders', label: '订单管理', icon: <FileTextOutlined /> },
+  { key: '/branch/services', label: '服务管理', icon: <ToolOutlined /> },
+  { key: '/branch/after-sales', label: '售后', icon: <CustomerServiceOutlined /> },
+  { key: '/branch/business-info', label: '业务中心信息', icon: <ShopOutlined /> },
+];
+
+export function getMenuTree(role: Role | undefined): MenuNode[] {
+  return role === 'branch' ? BRANCH_MENU_TREE : ADMIN_MENU_TREE;
+}
+
+/** 菜单叶子节点 key（真正对应路由的节点） */
+export function menuLeafKeys(nodes: MenuNode[]): string[] {
+  return nodes.flatMap((node) => (node.children?.length ? menuLeafKeys(node.children) : [node.key]));
+}
+
+/** 按角色已分配的菜单 key 过滤菜单树；allowed 为空时返回完整菜单 */
+export function filterMenuTree(nodes: MenuNode[], allowed: Set<string> | null): MenuNode[] {
+  if (!allowed) return nodes;
+  return nodes
+    .map((node) => {
+      if (!node.children?.length) return allowed.has(node.key) ? node : null;
+      const children = filterMenuTree(node.children, allowed);
+      return children.length ? { ...node, children } : null;
+    })
+    .filter((node): node is MenuNode => Boolean(node));
+}
+
+export function findMenuPath(nodes: MenuNode[], target: string): MenuNode[] {
+  for (const node of nodes) {
+    if (node.key === target) return [node];
+    if (node.children) {
+      const chain = findMenuPath(node.children, target);
+      if (chain.length) return [node, ...chain];
+    }
+  }
+  return [];
+}

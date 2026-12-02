@@ -1,0 +1,91 @@
+import type { BadgeTone } from '@/components/ui/badge';
+import type { Order, OrderFilter, OrderState } from '@/types';
+
+export const ORDER_FILTERS: { key: OrderFilter; labelKey: string }[] = [
+  { key: 'all', labelKey: 'orders.tabs.all' },
+  { key: 'todo', labelKey: 'orders.tabs.todo' },
+  { key: 'pay', labelKey: 'orders.tabs.pay' },
+  { key: 'service', labelKey: 'orders.tabs.service' },
+  { key: 'completed', labelKey: 'orders.tabs.completed' },
+  { key: 'after_sale', labelKey: 'orders.tabs.afterSale' },
+];
+
+export const ORDER_STATE_TONE: Record<OrderState, BadgeTone> = {
+  plan_confirm: 'sky',
+  pay_first: 'danger',
+  design_confirm: 'sky',
+  material_confirm: 'sky',
+  construction: 'brand',
+  acceptance: 'sun',
+  completed: 'muted',
+  repair_pending: 'sun',
+  repair_dispatched: 'sky',
+  repair_quote: 'sun',
+  repairing: 'brand',
+  repair_acceptance: 'sun',
+  refund_pending: 'danger',
+  after_sale: 'danger',
+};
+
+const RENOVATION_STAGES = [
+  'booking',
+  'inspection',
+  'quote',
+  'design',
+  'contract',
+  'materials',
+  'payment',
+  'construction',
+  'handover',
+  'done',
+] as const;
+
+const REPAIR_STAGES = ['booking', 'dispatch', 'quote', 'payment', 'repair', 'done'] as const;
+
+const RENOVATION_STAGE_INDEX: Partial<Record<OrderState, number>> = {
+  plan_confirm: 2,
+  pay_first: 6,
+  design_confirm: 3,
+  material_confirm: 5,
+  construction: 7,
+  acceptance: 8,
+  completed: 9,
+  after_sale: 9,
+};
+
+const REPAIR_STAGE_INDEX: Partial<Record<OrderState, number>> = {
+  repair_pending: 0,
+  repair_dispatched: 1,
+  repair_quote: 2,
+  pay_first: 3,
+  repairing: 4,
+  repair_acceptance: 4,
+  completed: 5,
+  after_sale: 5,
+};
+
+export function orderStageKeys(order: Pick<Order, 'type'>): readonly string[] {
+  return order.type === 'renovation' ? RENOVATION_STAGES : REPAIR_STAGES;
+}
+
+export function orderStageIndex(state: OrderState, type: Order['type']): number {
+  const map = type === 'renovation' ? RENOVATION_STAGE_INDEX : REPAIR_STAGE_INDEX;
+  return map[state] ?? 0;
+}
+
+export function needsAttention(state: OrderState): boolean {
+  return [
+    'design_confirm',
+    'pay_first',
+    'repair_quote',
+    'material_confirm',
+    'acceptance',
+    'repair_acceptance',
+  ].includes(state);
+}
+
+export function pendingPaymentAmount(order: Order): number {
+  return order.payments
+    .filter((payment) => payment.status === 'pending')
+    .reduce((total, payment) => total + payment.amount, 0);
+}

@@ -1,0 +1,1214 @@
+import { useState } from 'react';
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Checkbox,
+  Form,
+  Image,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Steps,
+  Switch,
+  Table,
+  Tag,
+  Typography,
+  Upload,
+} from 'antd';
+import type { TableColumnsType } from 'antd';
+import {
+  DeleteOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  UploadOutlined,
+} from '@ant-design/icons';
+import PageContainer from '@/components/PageContainer';
+import {
+  useAppCategories,
+  useBusinessCenters,
+  useDeleteService,
+  useSaveService,
+  useServices,
+  useUploadServiceImage,
+  type ServiceInput,
+  type ServiceItem,
+  type ServicePaymentNode,
+} from '@/api/modules';
+import { SERVICE_CATEGORY, SKILL_OPTIONS } from '@/constants/enums';
+import { categoryLabel, categoryTagColor } from '@/utils/category';
+import { formatCurrency } from '@/utils/format';
+import { useAuthStore } from '@/stores/auth';
+
+const { Text } = Typography;
+
+interface Props {
+  /** catalog：服务项目（可编辑）；pricing：价格体系（侧重价格展示） */
+  mode: 'catalog' | 'pricing';
+  /** 嵌入「服务与配置管理」标签页时不再渲染页面外壳 */
+  embedded?: boolean;
+}
+
+/** 业务类型：服务的大类，用于 App 筛选与订单归类 */
+const BUSINESS_TYPE_OPTIONS = [
+  { value: 'REPAIR', label: '维修服务' },
+  { value: 'RENOVATION', label: '翻新改造' },
+  { value: 'CLEANING', label: '清洁保养' },
+  { value: 'INSTALLATION', label: '安装服务' },
+  { value: 'DESIGN', label: '设计服务' },
+];
+
+/** 履约模式：上门 / 到店 / 远程 */
+const FULFILLMENT_OPTIONS = [
+  { value: 'ON_SITE', label: '上门服务' },
+  { value: 'IN_STORE', label: '到店服务' },
+  { value: 'REMOTE', label: '远程服务' },
+];
+
+/** 首页推荐板块 */
+const HOME_SECTION_OPTIONS = [
+  { value: 'WINTER', label: '暖冬专区（双列图文）' },
+  { value: 'DOORS', label: '门窗修换（双列图文）' },
+  { value: 'HOT', label: '热门推荐（商品卡）' },
+  { value: 'NEW', label: '新品上架（商品卡）' },
+  { value: 'DEAL', label: '限时优惠（商品卡）' },
+];
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+function formatDuration(minutes: number): string {
+  if (minutes >= 480)
+    return `${(minutes / 480).toFixed(minutes % 480 === 0 ? 0 : 1)} 个工作日`;
+  if (minutes >= 60)
+    return `${(minutes / 60).toFixed(minutes % 60 === 0 ? 0 : 1)} 小时`;
+  return `${minutes} 分钟`;
+}
+
+/** 浏览器端压缩图片，避免大图 base64 撑爆接口 */
+async function compressImage(
+  file: File,
+  maxWidth = 1242,
+  mime: 'image/jpeg' | 'image/png' = 'image/jpeg',
+): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('read failed'));
+    reader.readAsDataURL(file);
+  });
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const element = new window.Image();
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error('decode failed'));
+    element.src = dataUrl;
+  });
+  const scale = Math.min(1, maxWidth / (image.naturalWidth || maxWidth));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round((image.naturalWidth || maxWidth) * scale);
+  canvas.height = Math.round((image.naturalHeight || 0) * scale);
+  const context = canvas.getContext('2d');
+  if (!context) return dataUrl;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL(mime, 0.92);
+}
+
+interface ImagePickerProps {
+  value?: string[];
+  onChange?: (value: string[]) => void;
+  max?: number;
+}
+
+/** 多图上传：单张选择、压缩后上传，支持删除与预览 */
+function ImagePicker({
+  value = [],
+  onChange,
+  max = 9,
+}: ImagePickerProps): JSX.Element {
+  const { message } = App.useApp();
+  const upload = useUploadServiceImage();
+  const [uploading, setUploading] = useState(false);
+
+  const pick = async (file: File): Promise<typeof Upload.LIST_IGNORE> => {
+    if (!file.type.startsWith('image/')) {
+      message.error('请选择图片文件');
+      return Upload.LIST_IGNORE;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      message.error('图片不能超过 10MB');
+      return Upload.LIST_IGNORE;
+    }
+    if (value.length >= max) {
+      message.warning(`最多上传 ${max} 张图片`);
+      return Upload.LIST_IGNORE;
+    }
+    try {
+      setUploading(true);
+      const dataUrl = await compressImage(file);
+      const { url } = await upload.mutateAsync(dataUrl);
+      const next = max === 1 ? [url] : [...value, url];
+      onChange?.(next);
+    } catch {
+      message.error('图片上传失败，请重试');
+    } finally {
+      setUploading(false);
+    }
+    return Upload.LIST_IGNORE;
+  };
+
+  return (
+    <Space size={[10, 10]} wrap>
+      {value.map((url) => (
+        <div
+          key={url}
+          style={{
+            position: 'relative',
+            width: 92,
+            height: 92,
+            border: '1px solid #f0f0f0',
+            borderRadius: 8,
+            overflow: 'hidden',
+          }}
+        >
+          <Image
+            src={url}
+            width={90}
+            height={90}
+            style={{ objectFit: 'cover' }}
+          />
+          <Button
+            size="small"
+            danger
+            type="primary"
+            shape="circle"
+            icon={<DeleteOutlined />}
+            style={{ position: 'absolute', top: 2, right: 2 }}
+            onClick={() => onChange?.(value.filter((item) => item !== url))}
+          />
+        </div>
+      ))}
+      {value.length < max ? (
+        <Upload
+          accept="image/*"
+          showUploadList={false}
+          beforeUpload={pick}
+          disabled={uploading}
+        >
+          <Button
+            icon={<UploadOutlined />}
+            loading={uploading}
+            style={{
+              width: 92,
+              height: 92,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+            }}
+          >
+            上传图片
+          </Button>
+        </Upload>
+      ) : null}
+    </Space>
+  );
+}
+
+/** 单图封面：内部复用多图上传，但只保留一张 */
+function CoverPicker({
+  value,
+  onChange,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+}): JSX.Element {
+  return (
+    <ImagePicker
+      max={1}
+      value={value ? [value] : []}
+      onChange={(list) => onChange?.(list[0] ?? '')}
+    />
+  );
+}
+
+/** 首页快捷入口图标：保留透明底的 PNG，尺寸压到 256px */
+function IconPicker({
+  value,
+  onChange,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+}): JSX.Element {
+  const { message } = App.useApp();
+  const upload = useUploadServiceImage();
+  const [uploading, setUploading] = useState(false);
+
+  const pick = async (file: File): Promise<typeof Upload.LIST_IGNORE> => {
+    if (!file.type.startsWith('image/')) {
+      message.error('请选择图片文件');
+      return Upload.LIST_IGNORE;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      message.error('图片不能超过 10MB');
+      return Upload.LIST_IGNORE;
+    }
+    try {
+      setUploading(true);
+      const dataUrl = await compressImage(file, 256, 'image/png');
+      const { url } = await upload.mutateAsync(dataUrl);
+      onChange?.(url);
+    } catch {
+      message.error('图标上传失败，请重试');
+    } finally {
+      setUploading(false);
+    }
+    return Upload.LIST_IGNORE;
+  };
+
+  return (
+    <Space size={12} align="center">
+      {value ? (
+        <div
+          style={{
+            width: 52,
+            height: 52,
+            border: '1px solid #f0f0f0',
+            borderRadius: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#fafafa',
+          }}
+        >
+          <Image
+            src={value}
+            width={44}
+            height={44}
+            preview={false}
+            style={{ objectFit: 'contain' }}
+          />
+        </div>
+      ) : null}
+      <Upload
+        accept="image/png,image/webp,image/*"
+        showUploadList={false}
+        beforeUpload={pick}
+        disabled={uploading}
+      >
+        <Button icon={<UploadOutlined />} loading={uploading}>
+          {value ? '更换图标' : '上传图标'}
+        </Button>
+      </Upload>
+      {value ? (
+        <Button size="small" danger onClick={() => onChange?.('')}>
+          移除
+        </Button>
+      ) : null}
+    </Space>
+  );
+}
+
+/** 预约流程：数组与文本框互相转换（每行一个步骤） */
+function StepsTextArea({
+  value,
+  onChange,
+}: {
+  value?: string[];
+  onChange?: (value: string[]) => void;
+}): JSX.Element {
+  return (
+    <Input.TextArea
+      rows={5}
+      value={(value ?? []).join('\n')}
+      placeholder={'1. 小程序预约\n2. 后台派单\n3. 上门服务\n4. 服务验收'}
+      onChange={(event) =>
+        onChange?.(
+          event.target.value
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+        )
+      }
+    />
+  );
+}
+
+const STEP_ITEMS = [
+  { title: '基础信息' },
+  { title: '图片与价格' },
+  { title: '内容详情' },
+  { title: '履约与付款' },
+];
+
+/** 各步骤需要校验的字段：只校验当前步骤，避免被后续步骤的必填项卡住 */
+const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
+  [
+    'name',
+    'nameEn',
+    'categoryId',
+    'businessType',
+    'fulfillmentMode',
+    'skills',
+    'summary',
+  ],
+  [
+    'coverImage',
+    'images',
+    'detailImages',
+    'basePrice',
+    'originalPrice',
+    'durationMin',
+    'warranty',
+  ],
+  [
+    'popular',
+    'homeSection',
+    'homeShortcut',
+    'homeShortcutBadge',
+    'homeShortcutIcon',
+    'homeSort',
+    'homeBadge',
+    'features',
+    'bookingSteps',
+    'description',
+  ],
+  ['storeIds'],
+];
+
+export default function ServiceCatalogPage({
+  mode,
+  embedded = false,
+}: Props): JSX.Element {
+  const { message } = App.useApp();
+  const role = useAuthStore((state) => state.user?.role);
+  const canEdit = role === 'admin' || role === 'manager';
+  const canDelete = role === 'admin';
+
+  const [query, setQuery] = useState<{
+    page: number;
+    pageSize: number;
+    keyword?: string;
+    categoryId?: string;
+  }>({ page: 1, pageSize: 10 });
+  const [editing, setEditing] = useState<ServiceItem | 'new' | null>(null);
+  const [step, setStep] = useState(0);
+  const [form] = Form.useForm<ServiceInput>();
+
+  const servicesQuery = useServices(query);
+  const categoriesQuery = useAppCategories();
+  const centersQuery = useBusinessCenters(canEdit);
+  const saveMutation = useSaveService();
+  const deleteMutation = useDeleteService();
+
+  const categories = categoriesQuery.data?.items ?? [];
+  const centers = centersQuery.data ?? [];
+  const categoryOptions = categories.map((item) => ({
+    value: item.id,
+    label: categoryLabel(item.name, item.id),
+  }));
+  const defaultCategoryId = categories[0]?.id ?? '';
+  const paymentNodes = (Form.useWatch('paymentNodes', form) ??
+    []) as ServicePaymentNode[];
+  const paymentTotal = paymentNodes.reduce(
+    (sum, item) => sum + Number(item?.percent ?? 0),
+    0,
+  );
+
+  const openEditor = (item: ServiceItem | 'new'): void => {
+    setEditing(item);
+    setStep(0);
+    const allStoreIds = centers
+      .filter((center) => center.status === 'OPEN')
+      .map((center) => center.id);
+    form.setFieldsValue(
+      item === 'new'
+        ? {
+            name: '',
+            nameEn: '',
+            categoryId: defaultCategoryId,
+            businessType: 'REPAIR',
+            fulfillmentMode: 'ON_SITE',
+            enabled: true,
+            skills: [],
+            summary: '',
+            description: '',
+            coverImage: '',
+            images: [],
+            detailImages: [],
+            basePrice: 100,
+            durationMin: 60,
+            originalPrice: undefined,
+            warranty: '',
+            popular: false,
+            homeSection: undefined,
+            homeShortcut: false,
+            homeShortcutBadge: '',
+            homeShortcutIcon: '',
+            homeSort: undefined,
+            homeBadge: '',
+            features: [],
+            bookingSteps: [],
+            storeIds: allStoreIds,
+            paymentNodes: [],
+          }
+        : {
+            name: item.name,
+            nameEn: item.nameEn,
+            categoryId: item.categoryId ?? defaultCategoryId,
+            businessType: item.businessType || 'REPAIR',
+            fulfillmentMode: item.fulfillmentMode || 'ON_SITE',
+            enabled: item.enabled,
+            skills: item.skills,
+            summary: item.summary,
+            description: item.description,
+            coverImage: item.coverImage,
+            images: item.images,
+            detailImages: item.detailImages,
+            basePrice: item.basePrice,
+            durationMin: item.durationMin,
+            originalPrice: item.originalPrice ?? undefined,
+            warranty: item.warranty,
+            popular: item.popular,
+            homeSection: item.homeSection || undefined,
+            homeShortcut: item.homeShortcut,
+            homeShortcutBadge: item.homeShortcutBadge,
+            homeShortcutIcon: item.homeShortcutIcon,
+            homeSort: item.homeSort ?? undefined,
+            homeBadge: item.homeBadge,
+            features: item.features,
+            bookingSteps: item.bookingSteps,
+            storeIds: item.storeIds,
+            paymentNodes: item.paymentNodes,
+          },
+    );
+  };
+
+  const nextStep = async (): Promise<void> => {
+    try {
+      await form.validateFields(STEP_FIELDS[step]);
+      setStep((prev) => Math.min(prev + 1, STEP_ITEMS.length - 1));
+    } catch {
+      // 校验失败时停留当前步骤，表单会显示错误提示
+    }
+  };
+
+  const handleSave = async (): Promise<void> => {
+    let values: ServiceInput;
+    try {
+      values = await form.validateFields();
+    } catch (error) {
+      // 校验失败时跳到第一个出错的步骤，避免错误提示藏在隐藏步骤里
+      const errorFields =
+        (error as { errorFields?: Array<{ name: Array<string | number> }> })
+          .errorFields ?? [];
+      const firstKey = String(errorFields[0]?.name?.[0] ?? '');
+      const failedStep = STEP_FIELDS.findIndex((fields) =>
+        (fields as string[]).includes(firstKey),
+      );
+      if (failedStep >= 0) setStep(failedStep);
+      return;
+    }
+    const nodes = values.paymentNodes ?? [];
+    const total = nodes.reduce(
+      (sum, node) => sum + Number(node?.percent ?? 0),
+      0,
+    );
+    if (nodes.length > 0 && Math.abs(total - 100) > 0.01) {
+      message.error(`付款节点比例总和必须为 100%，当前为 ${total}%`);
+      return;
+    }
+    const selectedStoreIds = values.storeIds ?? [];
+    const storeCities = [
+      ...new Set(
+        centers
+          .filter((center) => selectedStoreIds.includes(center.id))
+          .map((center) => center.city)
+          .filter(Boolean),
+      ),
+    ];
+    const isNew = editing === 'new';
+    const payload: ServiceInput = {
+      ...values,
+      cities:
+        storeCities.length > 0
+          ? storeCities
+          : editing && editing !== 'new'
+            ? editing.cities
+            : [],
+      paymentNodes: nodes.filter(
+        (node) => node?.name && Number(node.percent) > 0,
+      ),
+    };
+    await saveMutation.mutateAsync({
+      id: isNew ? undefined : (editing as ServiceItem).id,
+      data: payload,
+    });
+    message.success(isNew ? '服务项目已创建' : '服务项目已更新');
+    setEditing(null);
+  };
+
+  const toggleEnabled = async (
+    item: ServiceItem,
+    enabled: boolean,
+  ): Promise<void> => {
+    await saveMutation.mutateAsync({ id: item.id, data: { enabled } });
+    message.success(enabled ? `${item.name} 已上架` : `${item.name} 已下架`);
+  };
+
+  const renderCategory = (record: ServiceItem): JSX.Element => {
+    const managed = categories.find((item) => item.id === record.categoryId);
+    if (managed) {
+      return (
+        <Tag bordered={false} color={categoryTagColor(managed.id)}>
+          {categoryLabel(managed.name, managed.id)}
+        </Tag>
+      );
+    }
+    const legacy = SERVICE_CATEGORY[record.category];
+    return (
+      <Tag bordered={false} color={legacy?.color}>
+        {legacy?.label ?? '未分类'}
+      </Tag>
+    );
+  };
+
+  const columns: TableColumnsType<ServiceItem> = [
+    {
+      title: '封面',
+      dataIndex: 'coverImage',
+      width: 74,
+      render: (value: string, record) => {
+        const src = value || record.images[0];
+        return src ? (
+          <Image
+            src={src}
+            width={48}
+            height={36}
+            style={{ objectFit: 'cover', borderRadius: 6 }}
+          />
+        ) : (
+          <Text type="secondary">无</Text>
+        );
+      },
+    },
+    {
+      title: '快捷图标',
+      dataIndex: 'homeShortcutIcon',
+      width: 84,
+      render: (value: string) =>
+        value ? (
+          <Image
+            src={value}
+            width={36}
+            height={36}
+            preview={false}
+            style={{ objectFit: 'contain' }}
+          />
+        ) : (
+          <Text type="secondary">—</Text>
+        ),
+    },
+    {
+      title: '编码',
+      dataIndex: 'code',
+      width: 110,
+      render: (value: string) => <Text code>{value}</Text>,
+    },
+    { title: '服务名称', dataIndex: 'name', width: 170 },
+    {
+      title: '分类',
+      dataIndex: 'categoryId',
+      width: 120,
+      render: (_: unknown, record) => renderCategory(record),
+    },
+    {
+      title: '首页',
+      key: 'home',
+      width: 170,
+      render: (_: unknown, record) => {
+        const section = HOME_SECTION_OPTIONS.find(
+          (item) => item.value === record.homeSection,
+        );
+        return (
+          <Space size={4} wrap>
+            {record.homeShortcut ? (
+              <Tag bordered={false} color="blue">
+                金刚区
+              </Tag>
+            ) : null}
+            {section ? (
+              <Tag bordered={false} color="green">
+                {section.label.split('（')[0]}
+              </Tag>
+            ) : null}
+            {record.popular ? (
+              <Tag bordered={false} color="orange">
+                热销
+              </Tag>
+            ) : null}
+            {!record.homeShortcut && !section && !record.popular ? (
+              <Text type="secondary">—</Text>
+            ) : null}
+          </Space>
+        );
+      },
+    },
+    {
+      title: mode === 'pricing' ? '基础价 (RM)' : '基础价',
+      dataIndex: 'basePrice',
+      width: 130,
+      align: 'right',
+      sorter: (a, b) => a.basePrice - b.basePrice,
+      render: (value: number) => <Text strong>{formatCurrency(value, 2)}</Text>,
+    },
+    ...(mode === 'pricing'
+      ? ([
+          {
+            title: '含 SST 价 (8%)',
+            key: 'sst',
+            width: 140,
+            align: 'right',
+            render: (_: unknown, record: ServiceItem) =>
+              formatCurrency(record.basePrice * 1.08, 2),
+          },
+          {
+            title: '会员价 (9 折)',
+            key: 'member',
+            width: 130,
+            align: 'right',
+            render: (_: unknown, record: ServiceItem) => (
+              <Text type="success">
+                {formatCurrency(record.basePrice * 0.9, 2)}
+              </Text>
+            ),
+          },
+        ] satisfies TableColumnsType<ServiceItem>)
+      : []),
+    {
+      title: '预计工时',
+      dataIndex: 'durationMin',
+      width: 120,
+      render: (value: number) => formatDuration(value),
+    },
+    {
+      title: '覆盖城市',
+      dataIndex: 'cities',
+      render: (cities: string[]) =>
+        cities.length === 0 ? (
+          <Text type="secondary">-</Text>
+        ) : (
+          <Space size={[4, 4]} wrap>
+            {cities.slice(0, 3).map((city) => (
+              <Tag key={city} bordered={false}>
+                {city}
+              </Tag>
+            ))}
+            {cities.length > 3 && (
+              <Tag bordered={false}>+{cities.length - 3}</Tag>
+            )}
+          </Space>
+        ),
+    },
+    {
+      title: '状态',
+      dataIndex: 'enabled',
+      width: 100,
+      render: (value: boolean, record) =>
+        canEdit ? (
+          <Switch
+            size="small"
+            checked={value}
+            checkedChildren="上架"
+            unCheckedChildren="下架"
+            onChange={(checked) => void toggleEnabled(record, checked)}
+          />
+        ) : (
+          <Tag color={value ? 'success' : 'default'}>
+            {value ? '上架' : '下架'}
+          </Tag>
+        ),
+    },
+    ...(canEdit
+      ? ([
+          {
+            title: '操作',
+            key: 'action',
+            width: 130,
+            fixed: 'right',
+            render: (_: unknown, record: ServiceItem) => (
+              <Space size={4}>
+                <Button
+                  type="link"
+                  size="small"
+                  onClick={() => openEditor(record)}
+                >
+                  编辑
+                </Button>
+                {canDelete && (
+                  <Popconfirm
+                    title={`确定删除「${record.name}」？`}
+                    okButtonProps={{ danger: true }}
+                    onConfirm={async () => {
+                      await deleteMutation.mutateAsync(record.id);
+                      message.success('已删除');
+                    }}
+                  >
+                    <Button type="link" size="small" danger>
+                      删除
+                    </Button>
+                  </Popconfirm>
+                )}
+              </Space>
+            ),
+          },
+        ] satisfies TableColumnsType<ServiceItem>)
+      : []),
+  ];
+
+  const addButton =
+    canEdit && mode === 'catalog' ? (
+      <Button
+        type="primary"
+        icon={<PlusOutlined />}
+        onClick={() => openEditor('new')}
+      >
+        新增服务
+      </Button>
+    ) : undefined;
+
+  const body = (
+    <>
+      <Card
+        variant="borderless"
+        title={embedded ? '服务管理' : undefined}
+        extra={embedded ? addButton : undefined}
+      >
+        {!categoriesQuery.isLoading && categories.length === 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="还没有服务分类"
+            description="服务项目的分类来自「分类管理」标签页，请先在那里新增分类。"
+          />
+        )}
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Input.Search
+            allowClear
+            placeholder="服务名称 / 编码"
+            prefix={<SearchOutlined />}
+            style={{ width: 260 }}
+            onSearch={(keyword) =>
+              setQuery((prev) => ({ ...prev, keyword, page: 1 }))
+            }
+          />
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            loading={categoriesQuery.isLoading}
+            placeholder="服务分类"
+            style={{ width: 180 }}
+            options={categoryOptions}
+            value={query.categoryId}
+            onChange={(categoryId?: string) =>
+              setQuery((prev) => ({ ...prev, categoryId, page: 1 }))
+            }
+          />
+        </Space>
+
+        <Table<ServiceItem>
+          rowKey="id"
+          size="middle"
+          columns={columns}
+          dataSource={servicesQuery.data?.list}
+          loading={servicesQuery.isFetching}
+          scroll={{ x: 1200 }}
+          pagination={{
+            current: query.page,
+            pageSize: query.pageSize,
+            total: servicesQuery.data?.total ?? 0,
+            showTotal: (total) => `共 ${total} 项`,
+            onChange: (page, pageSize) =>
+              setQuery((prev) => ({ ...prev, page, pageSize })),
+          }}
+        />
+      </Card>
+
+      <Modal
+        title={editing === 'new' ? '新增服务' : '编辑服务'}
+        open={!!editing}
+        onCancel={() => setEditing(null)}
+        width={760}
+        forceRender
+        footer={
+          <Space>
+            <Button onClick={() => setEditing(null)}>取消</Button>
+            {step > 0 && (
+              <Button onClick={() => setStep((prev) => prev - 1)}>
+                上一步
+              </Button>
+            )}
+            {step < STEP_ITEMS.length - 1 ? (
+              <Button type="primary" onClick={() => void nextStep()}>
+                下一步
+              </Button>
+            ) : (
+              <Button
+                type="primary"
+                loading={saveMutation.isPending}
+                onClick={() => void handleSave()}
+              >
+                保存
+              </Button>
+            )}
+          </Space>
+        }
+      >
+        <Steps
+          size="small"
+          current={step}
+          items={STEP_ITEMS}
+          style={{ margin: '8px 0 20px' }}
+        />
+        <Form form={form} layout="vertical" preserve style={{ minHeight: 360 }}>
+          <div style={{ display: step === 0 ? 'block' : 'none' }}>
+            <>
+              <Form.Item
+                name="name"
+                label="服务名称（中文）"
+                rules={[{ required: true, message: '请输入服务名称' }]}
+              >
+                <Input maxLength={64} placeholder="如：卫生间翻新服务" />
+              </Form.Item>
+              <Form.Item name="nameEn" label="服务名称（英文）">
+                <Input maxLength={64} placeholder="如：Bathroom Renovation" />
+              </Form.Item>
+              <Form.Item
+                name="categoryId"
+                label="所属分类"
+                rules={[{ required: true, message: '请选择服务分类' }]}
+              >
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  loading={categoriesQuery.isLoading}
+                  options={categoryOptions}
+                  placeholder="来自「分类管理」"
+                />
+              </Form.Item>
+              <Space style={{ display: 'flex' }} align="start">
+                <Form.Item
+                  name="businessType"
+                  label="业务类型"
+                  rules={[{ required: true, message: '请选择业务类型' }]}
+                  style={{ width: 260 }}
+                >
+                  <Select
+                    options={BUSINESS_TYPE_OPTIONS}
+                    placeholder="请选择业务类型"
+                  />
+                </Form.Item>
+                <Form.Item
+                  name="fulfillmentMode"
+                  label="履约模式"
+                  rules={[{ required: true, message: '请选择履约模式' }]}
+                  style={{ width: 260 }}
+                >
+                  <Select
+                    options={FULFILLMENT_OPTIONS}
+                    placeholder="请选择履约模式"
+                  />
+                </Form.Item>
+                <Form.Item name="enabled" label="状态" valuePropName="checked">
+                  <Switch checkedChildren="上架" unCheckedChildren="下架" />
+                </Form.Item>
+              </Space>
+              <Form.Item
+                name="skills"
+                label="服务所需技能（多选，派单时只能派给具备这些技能的技师；设计师不受限制）"
+                rules={[{ required: true, message: '请至少选择一个技能' }]}
+              >
+                <Select
+                  mode="multiple"
+                  allowClear
+                  options={SKILL_OPTIONS.map((skill) => ({
+                    label: skill,
+                    value: skill,
+                  }))}
+                  placeholder="选择技能，可多选"
+                />
+              </Form.Item>
+              <Form.Item name="summary" label="服务简介">
+                <Input.TextArea
+                  rows={2}
+                  maxLength={200}
+                  showCount
+                  placeholder="一句话介绍，App 列表与详情使用"
+                />
+              </Form.Item>
+            </>
+          </div>
+
+          <div style={{ display: step === 1 ? 'block' : 'none' }}>
+            <>
+              <Form.Item
+                name="coverImage"
+                label="服务封面图（必填，用于 C 端首页卡片展示）"
+                rules={[{ required: true, message: '请上传服务封面图' }]}
+              >
+                <CoverPicker />
+              </Form.Item>
+              <Form.Item
+                name="images"
+                label="服务轮播图（必填，用于 C 端详情页顶部轮播，支持多图）"
+                rules={[{ required: true, message: '请至少上传一张轮播图' }]}
+              >
+                <ImagePicker max={9} />
+              </Form.Item>
+              <Form.Item
+                name="detailImages"
+                label="详情长图 / 营销图（非必填，用于 C 端营销区块展示，支持多图）"
+              >
+                <ImagePicker max={30} />
+              </Form.Item>
+              <Space style={{ display: 'flex' }} align="start">
+                <Form.Item
+                  name="basePrice"
+                  label="现价（RM，0 表示 0 元预约）"
+                  rules={[{ required: true, message: '请输入现价' }]}
+                  style={{ width: 220 }}
+                >
+                  <InputNumber
+                    min={0}
+                    precision={2}
+                    style={{ width: '100%' }}
+                    addonBefore="RM"
+                  />
+                </Form.Item>
+                <Form.Item
+                  name="originalPrice"
+                  label="原价（RM）"
+                  style={{ width: 220 }}
+                >
+                  <InputNumber
+                    min={0}
+                    precision={2}
+                    style={{ width: '100%' }}
+                    addonBefore="RM"
+                  />
+                </Form.Item>
+                <Form.Item
+                  name="durationMin"
+                  label="预计工时（分钟）"
+                  rules={[{ required: true, message: '请输入预计工时' }]}
+                  style={{ width: 180 }}
+                >
+                  <InputNumber
+                    min={10}
+                    max={10000}
+                    step={15}
+                    style={{ width: '100%' }}
+                  />
+                </Form.Item>
+              </Space>
+              <Form.Item name="warranty" label="质保期">
+                <Input maxLength={64} placeholder="如：10 个月" />
+              </Form.Item>
+            </>
+          </div>
+
+          <div style={{ display: step === 2 ? 'block' : 'none' }}>
+            <>
+              <Form.Item
+                name="popular"
+                label="首页推荐位设置"
+                valuePropName="checked"
+              >
+                <Checkbox>
+                  设为首页推荐服务（进入「更多热销服务推荐」）
+                </Checkbox>
+              </Form.Item>
+              <Form.Item
+                name="homeShortcut"
+                label="首页金刚区快捷入口"
+                valuePropName="checked"
+              >
+                <Checkbox>展示在首页第一排分类下方的小图标区</Checkbox>
+              </Form.Item>
+              <Form.Item name="homeShortcutBadge" label="快捷入口角标">
+                <Input
+                  maxLength={8}
+                  placeholder="如：补贴 / 暖冬（可选）"
+                  style={{ width: 200 }}
+                />
+              </Form.Item>
+              <Form.Item
+                name="homeShortcutIcon"
+                label="快捷入口图标"
+                extra="上传 256px 透明底 PNG；未配置时 App 按服务自动匹配内置图标"
+              >
+                <IconPicker />
+              </Form.Item>
+              <Form.Item name="homeSort" label="快捷入口排序">
+                <InputNumber
+                  min={0}
+                  max={999}
+                  placeholder="数字越小越靠前"
+                  style={{ width: 200 }}
+                />
+              </Form.Item>
+              <Form.Item name="homeBadge" label="首页卡片角标">
+                <Input
+                  maxLength={16}
+                  placeholder="如：任选1件（可选）"
+                  style={{ width: 260 }}
+                />
+              </Form.Item>
+              <Form.Item name="homeSection" label="首页展示板块">
+                <Select
+                  allowClear
+                  options={HOME_SECTION_OPTIONS}
+                  placeholder="选择首页展示板块"
+                />
+              </Form.Item>
+              <Form.Item name="features" label="服务保障标签">
+                <Select
+                  mode="tags"
+                  tokenSeparators={[',']}
+                  placeholder="输入后回车，如 持证上岗"
+                />
+              </Form.Item>
+              <Form.Item
+                name="bookingSteps"
+                label="预约流程说明（每行一个步骤）"
+              >
+                <StepsTextArea />
+              </Form.Item>
+              <Form.Item name="description" label="服务说明">
+                <Input.TextArea
+                  rows={4}
+                  maxLength={4000}
+                  showCount
+                  placeholder="详情页的服务说明文字（可选）"
+                />
+              </Form.Item>
+            </>
+          </div>
+
+          <div style={{ display: step === 3 ? 'block' : 'none' }}>
+            <>
+              <Form.Item name="storeIds" label="适用门店（多选）">
+                <Select
+                  mode="multiple"
+                  optionFilterProp="label"
+                  loading={centersQuery.isLoading}
+                  options={centers.map((center) => ({
+                    value: center.id,
+                    label: `${center.name}（${center.city}）${center.status === 'OPEN' ? '' : ' · 未营业'}`,
+                  }))}
+                  placeholder="选择可提供该服务的业务中心"
+                />
+              </Form.Item>
+              <Form.Item label="付款节点配置（签约模式）">
+                <Form.List name="paymentNodes">
+                  {(fields, { add, remove }) => (
+                    <Space
+                      direction="vertical"
+                      size={8}
+                      style={{ width: '100%' }}
+                    >
+                      {fields.map(({ key, name, ...rest }) => (
+                        <Space
+                          key={key}
+                          align="baseline"
+                          style={{ width: '100%' }}
+                        >
+                          <Form.Item
+                            {...rest}
+                            name={[name, 'name']}
+                            rules={[
+                              { required: true, message: '请输入节点名称' },
+                            ]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <Input
+                              placeholder="节点名称，如 首付款"
+                              style={{ width: 220 }}
+                            />
+                          </Form.Item>
+                          <Form.Item
+                            {...rest}
+                            name={[name, 'percent']}
+                            rules={[{ required: true, message: '请输入比例' }]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <InputNumber
+                              min={1}
+                              max={100}
+                              addonAfter="%"
+                              style={{ width: 140 }}
+                            />
+                          </Form.Item>
+                          <Button
+                            type="link"
+                            danger
+                            onClick={() => remove(name)}
+                          >
+                            删除
+                          </Button>
+                        </Space>
+                      ))}
+                      <Button
+                        type="dashed"
+                        block
+                        icon={<PlusOutlined />}
+                        onClick={() => add({ name: '', percent: 0 })}
+                      >
+                        添加付款节点
+                      </Button>
+                      {fields.length > 0 ? (
+                        <Alert
+                          type={
+                            Math.abs(paymentTotal - 100) < 0.01
+                              ? 'success'
+                              : 'error'
+                          }
+                          showIcon
+                          message={`比例总和必须为 100%，当前：${paymentTotal}%`}
+                        />
+                      ) : (
+                        <Text type="secondary">
+                          未配置付款节点时，订单默认一次性全款支付。
+                        </Text>
+                      )}
+                    </Space>
+                  )}
+                </Form.List>
+              </Form.Item>
+            </>
+          </div>
+        </Form>
+      </Modal>
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <PageContainer
+      title={mode === 'pricing' ? '价格体系' : '服务项目'}
+      parents={['服务与配置管理']}
+      description={
+        mode === 'pricing'
+          ? '基础价、含 SST（8% 服务税）价格与会员价对照'
+          : '维护平台可售卖的服务项目、图片、价格与履约信息'
+      }
+      extra={addButton}
+    >
+      {body}
+    </PageContainer>
+  );
+}

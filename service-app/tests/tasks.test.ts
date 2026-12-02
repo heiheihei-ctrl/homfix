@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  EXAM_PASS_RATIO,
+  QUOTE_LABOR_RANGE,
+  REJECT_CREDIT_PENALTY,
+  acceptBlockReason,
+  completionGaps,
+  creditAfterReject,
+  earningsSummary,
+  isTrainingComplete,
+  nextStatusAfterAction,
+  quoteNeedsReview,
+  quoteRepairFee,
+  quoteTotal,
+  scoreExam,
+  skillMatch,
+  checkinGaps,
+} from '../src/lib/tasks.ts';
+
+const courses = (flags: boolean[]) => flags.map((completed) => ({ completed, examPassed: true }));
+
+test('required training is complete when every course is done or none is required', () => {
+  assert.equal(isTrainingComplete(courses([])), true);
+  assert.equal(isTrainingComplete(courses([true, true])), true);
+  assert.equal(isTrainingComplete(courses([true, false])), false);
+  assert.equal(isTrainingComplete([{ completed: true, examPassed: false }]), false);
+});
+
+test('skill matching uses any overlap between worker and task skills', () => {
+  assert.equal(skillMatch(['plumbing', 'masonry'], ['plumbing']), true);
+  assert.equal(skillMatch(['plumbing'], ['masonry', 'waterproofing']), false);
+  assert.equal(skillMatch([], ['plumbing']), false);
+  assert.equal(skillMatch(['plumbing'], []), false);
+});
+
+test('accept is blocked when the task is not pending or training is unfinished', () => {
+  assert.equal(acceptBlockReason({ status: 'todo', trainingComplete: true }), null);
+  assert.equal(acceptBlockReason({ status: 'doing', trainingComplete: true }), 'not_pending');
+  assert.equal(acceptBlockReason({ status: 'done', trainingComplete: true }), 'not_pending');
+  assert.equal(acceptBlockReason({ status: 'todo', trainingComplete: false }), 'training');
+  assert.equal(
+    acceptBlockReason({ status: 'doing', trainingComplete: false }),
+    'not_pending',
+  );
+});
+
+test('check-in requires location and at least one before photo', () => {
+  assert.deepEqual(checkinGaps({ hasLocation: true, beforePhotos: 1 }), []);
+  assert.deepEqual(checkinGaps({ hasLocation: false, beforePhotos: 0 }), [
+    'location',
+    'before_photo',
+  ]);
+  assert.deepEqual(checkinGaps({ hasLocation: true, beforePhotos: 0 }), ['before_photo']);
+  assert.deepEqual(checkinGaps({ hasLocation: false, beforePhotos: 2 }), ['location']);
+});
+
+test('repair fee excludes the call-out fee, total includes it', () => {
+  const quote = { visitFee: 100, laborFee: 500, auxFee: 150, urgentFee: 50 };
+  assert.equal(quoteRepairFee(quote), 700);
+  assert.equal(quoteTotal(quote), 800);
+  assert.equal(quoteRepairFee({ visitFee: 0, laborFee: 0, auxFee: 0, urgentFee: 0 }), 0);
+});
+
+test('labour outside the reference range needs review; boundaries are inclusive', () => {
+  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.min), false);
+  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.max), false);
+  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.min - 1), true);
+  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.max + 1), true);
+});
+
+test('completion gaps differ for repair, construction and designer work', () => {
+  const repair = completionGaps({
+    role: 'tech',
+    kind: 'repair',
+    afterPhotos: 0,
+    oldPartPhotos: 0,
+    designFiles: 0,
+    surveyReport: false,
+  });
+  assert.deepEqual(repair, ['after_photo', 'old_part_photo']);
+
+  assert.deepEqual(
+    completionGaps({
+      role: 'tech',
+      kind: 'repair',
+      afterPhotos: 2,
+      oldPartPhotos: 1,
+      designFiles: 0,
+      surveyReport: false,
+    }),
+    [],
+  );
+
+  assert.deepEqual(
+    completionGaps({
+      role: 'tech',
+      kind: 'construction',
+      afterPhotos: 1,
+      oldPartPhotos: 0,
+      designFiles: 0,
+      surveyReport: false,
+    }),
+    ['old_part_photo'],
+  );
+
+  assert.deepEqual(
+    completionGaps({
+      role: 'designer',
+      kind: 'design',
+      afterPhotos: 0,
+      oldPartPhotos: 0,
+      designFiles: 0,
+      surveyReport: true,
+    }),
+    ['design_file'],
+  );
+
+  assert.deepEqual(
+    completionGaps({
+      role: 'designer',
+      kind: 'survey',
+      afterPhotos: 0,
+      oldPartPhotos: 0,
+      designFiles: 0,
+      surveyReport: false,
+    }),
+    ['survey_report'],
+  );
+});
+
+test('earnings summary splits settled and pending amounts', () => {
+  const summary = earningsSummary([
+    { laborFee: 1500, settled: true },
+    { laborFee: 2500, settled: false },
+    { laborFee: 1100, settled: true },
+  ]);
+  assert.deepEqual(summary, { settled: 2600, pending: 2500, total: 5100 });
+  assert.deepEqual(earningsSummary([]), { settled: 0, pending: 0, total: 0 });
+});
+
+test('rejecting a job deducts credit but never goes below zero', () => {
+  assert.equal(creditAfterReject(95), 95 - REJECT_CREDIT_PENALTY);
+  assert.equal(creditAfterReject(1), 0);
+  assert.equal(creditAfterReject(0), 0);
+});
+
+test('exam scoring passes only at or above the pass ratio', () => {
+  const key = [0, 1, 2, 3, 0];
+  const allRight = scoreExam([0, 1, 2, 3, 0], key);
+  assert.equal(allRight.correct, 5);
+  assert.equal(allRight.ratio, 1);
+  assert.equal(allRight.passed, true);
+
+  const fourRight = scoreExam([0, 1, 2, 3, 1], key);
+  assert.equal(fourRight.correct, 4);
+  assert.equal(fourRight.ratio, EXAM_PASS_RATIO);
+  assert.equal(fourRight.passed, true);
+
+  const threeRight = scoreExam([0, 1, 2, 9, 9], key);
+  assert.equal(threeRight.ratio, 0.6);
+  assert.equal(threeRight.passed, false);
+
+  assert.deepEqual(scoreExam([], []), { correct: 0, total: 0, ratio: 0, passed: false });
+});
+
+test('task status transitions follow the action taken', () => {
+  assert.equal(nextStatusAfterAction('todo', 'accept'), 'doing');
+  assert.equal(nextStatusAfterAction('todo', 'reject'), 'rejected');
+  assert.equal(nextStatusAfterAction('doing', 'complete'), 'waiting_confirm');
+  assert.equal(nextStatusAfterAction('doing', 'unable'), 'unable');
+  assert.equal(nextStatusAfterAction('waiting_confirm', 'complete'), 'waiting_confirm');
+  assert.equal(nextStatusAfterAction('done', 'accept'), 'done');
+});

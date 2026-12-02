@@ -1,0 +1,50 @@
+{
+  "tech": {
+    "id": "WK-T-0001",
+    "name": { "en": "Wong Theng", "ms": "Wong Theng", "zh": "黄师傅" },
+    "avatarInitial": "W",
+    "phone": "+60128888001",
+    "role": "tech",
+    "roles": ["tech", "designer"],
+    "creditScore": 95,
+    "todayEarnings": 450,
+    "verificationLabel": { "en": "Platform verified partner", "ms": "Rakan disahkan platform", "zh": "平台认证服务者" },
+    "skills": [
+      { "en": "Masonry", "ms": "Kerja bata", "zh": "泥瓦工" },
+      { "en": "Plumbing", "ms": "Paip", "zh": "水管维修" }
+    ],
+    "centerId": "kl-central",
+    "stats": {
+      "todayTasks": 3,
+      "monthCompleted": 12,
+      "monthEarnings": 8500,
+      "grabCount": 5,
+      "rejectCount": 1,
+      "avgRating": 4.8
+    }
+  },
+  "designer": {
+    "id": "WK-D-0002",
+    "name": { "en": "Wang Design", "ms": "Wang Design", "zh": "设计师王" },
+    "avatarInitial": "W",
+    "phone": "+60128888005",
+    "role": "designer",
+    "roles": ["tech", "designer"],
+    "creditScore": 90,
+    "todayEarnings": 800,
+    "verificationLabel": { "en": "Platform verified partner", "ms": "Rakan disahkan platform", "zh": "平台认证服务者" },
+    "skills": [
+      { "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" },
+      { "en": "3D modelling", "ms": "Pemodelan 3D", "zh": "3D建模" }
+    ],
+    "centerId": "kl-central",
+    "stats": {
+      "todayTasks": 2,
+      "monthCompleted": 8,
+      "monthEarnings": 12000,
+      "grabCount": 3,
+      "rejectCount": 0,
+      "avgRating": 4.9
+    }
+  }
+}

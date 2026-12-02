@@ -1,0 +1,59 @@
+name: homfix
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-homfix}
+      TZ: Asia/Kuala_Lumpur
+      PGTZ: Asia/Kuala_Lumpur
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-homfix}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-homfix}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-please-change-this-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      ASSURE_PAY_AK: ${ASSURE_PAY_AK:-}
+      ASSURE_PAY_SK: ${ASSURE_PAY_SK:-}
+      ASSURE_PAY_CRYPTO_KEY: ${ASSURE_PAY_CRYPTO_KEY:-}
+      ASSURE_PAY_BASE_URL: ${ASSURE_PAY_BASE_URL:-}
+      ASSURE_PAY_NOTIFY_URL: ${ASSURE_PAY_NOTIFY_URL:-}
+      ASSURE_PAY_SETTLE_CURRENCY: ${ASSURE_PAY_SETTLE_CURRENCY:-CNY}
+      SEED_ON_START: ${SEED_ON_START:-false}
+      TZ: Asia/Kuala_Lumpur
+    expose:
+      - "3000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  pgdata:

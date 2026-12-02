@@ -1,0 +1,72 @@
+[
+  {
+    "id": "cpn-new-50",
+    "code": "NEW50",
+    "title": {
+      "en": "RM 50 off your first order",
+      "ms": "RM 50 potongan pesanan pertama",
+      "zh": "新用户首单立减"
+    },
+    "value": 50,
+    "minSpend": 150,
+    "expiresAt": "2026-12-31",
+    "status": "unused"
+  },
+  {
+    "id": "cpn-reno-300",
+    "code": "RENO300",
+    "title": {
+      "en": "RM 300 off renovation",
+      "ms": "RM 300 potongan ubah suai",
+      "zh": "局改满减券"
+    },
+    "value": 300,
+    "minSpend": 3000,
+    "expiresAt": "2027-01-31",
+    "status": "unused"
+  },
+  {
+    "id": "cpn-repair-30",
+    "code": "FIX30",
+    "title": { "en": "RM 30 off repairs", "ms": "RM 30 potongan pembaikan", "zh": "维修折扣券" },
+    "value": 30,
+    "minSpend": 100,
+    "expiresAt": "2026-12-31",
+    "status": "unused"
+  },
+  {
+    "id": "cpn-clean-100",
+    "code": "FRESH100",
+    "title": {
+      "en": "RM 100 off deep cleaning",
+      "ms": "RM 100 potongan pembersihan mendalam",
+      "zh": "深度保洁券"
+    },
+    "value": 100,
+    "minSpend": 250,
+    "expiresAt": "2027-02-28",
+    "status": "unused"
+  },
+  {
+    "id": "cpn-move-50",
+    "code": "MOVE50",
+    "title": { "en": "RM 50 off moving", "ms": "RM 50 potongan pemindahan", "zh": "搬家优惠券" },
+    "value": 50,
+    "minSpend": 300,
+    "expiresAt": "2026-11-30",
+    "status": "used"
+  },
+  {
+    "id": "cpn-reno-200",
+    "code": "RENO200",
+    "title": {
+      "en": "RM 200 off renovation",
+      "ms": "RM 200 potongan ubah suai",
+      "zh": "局改大额券"
+    },
+    "value": 200,
+    "minSpend": 5000,
+    "expiresAt": "2026-10-31",
+    "status": "expired"
+  }
+]

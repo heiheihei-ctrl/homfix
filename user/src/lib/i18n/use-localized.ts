@@ -1,0 +1,25 @@
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { normalizeLocale } from '@/lib/i18n';
+import type { AppLocale, LocalizedText } from '@/types';
+
+export function localizeText(text: LocalizedText | string | undefined, locale: AppLocale): string {
+  if (!text) return '';
+  if (typeof text === 'string') return text;
+  // 繁体优先用后台提供的 zh-TW，没有则回退简体，再到英文
+  if (locale === 'zh-TW') return text['zh-TW'] || text.zh || text.en;
+  return text[locale] || text.en;
+}
+
+export function useLocalized() {
+  const { i18n } = useTranslation();
+  const locale = normalizeLocale(i18n.language);
+
+  const tl = useCallback(
+    (text: LocalizedText | string | undefined) => localizeText(text, locale),
+    [locale],
+  );
+
+  return { locale, tl };
+}

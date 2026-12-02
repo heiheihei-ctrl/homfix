@@ -1,0 +1,656 @@
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, View } from 'react-native';
+import { TextInput } from 'react-native-paper';
+
+import { AppButton } from '@/components/ui/app-button';
+import { AppIcon } from '@/components/ui/app-icon';
+import { AppText } from '@/components/ui/app-text';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { PhotoViewer } from '@/components/ui/photo-viewer';
+import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
+import { colors } from '@/constants/theme';
+import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
+import { useLocalized } from '@/lib/i18n/use-localized';
+import type { Order, OrderAddition, OrderState } from '@/types';
+
+export function HighlightBanner({ state, amount }: { state: OrderState; amount?: number }) {
+  const { t } = useTranslation();
+  const copy: Partial<
+    Record<OrderState, { key: string; icon: string; tone: string; value?: { amount: number } }>
+  > = {
+    design_confirm: {
+      key: 'orderDetail.highlightDesign',
+      icon: 'file-eye-outline',
+      tone: 'bg-sky-50 border-sky-100',
+    },
+    pay_first: {
+      key: 'orderDetail.highlightPay',
+      icon: 'credit-card-clock-outline',
+      tone: 'bg-danger-50 border-danger-50',
+      value: { amount: amount ?? 0 },
+    },
+    repair_quote: {
+      key: 'orderDetail.highlightQuote',
+      icon: 'receipt-text-outline',
+      tone: 'bg-sun-50 border-sun-100',
+    },
+    material_confirm: {
+      key: 'orderDetail.highlightMaterial',
+      icon: 'package-variant-closed',
+      tone: 'bg-sky-50 border-sky-100',
+    },
+    construction: {
+      key: 'orderDetail.highlightConstruction',
+      icon: 'hammer-wrench',
+      tone: 'bg-brand-50 border-brand-100',
+    },
+    repairing: {
+      key: 'orderDetail.highlightRepairing',
+      icon: 'progress-wrench',
+      tone: 'bg-brand-50 border-brand-100',
+    },
+    acceptance: {
+      key: 'orderDetail.highlightAcceptance',
+      icon: 'clipboard-check-outline',
+      tone: 'bg-sun-50 border-sun-100',
+    },
+    repair_acceptance: {
+      key: 'orderDetail.highlightAcceptance',
+      icon: 'clipboard-check-outline',
+      tone: 'bg-sun-50 border-sun-100',
+    },
+    completed: {
+      key: 'orderDetail.highlightCompleted',
+      icon: 'check-decagram-outline',
+      tone: 'bg-ink-100 border-ink-100',
+    },
+    after_sale: {
+      key: 'orders.state.after_sale',
+      icon: 'lifebuoy',
+      tone: 'bg-danger-50 border-danger-50',
+    },
+    refund_pending: {
+      key: 'orders.state.refund_pending',
+      icon: 'cash-refund',
+      tone: 'bg-danger-50 border-danger-50',
+    },
+  };
+
+  const entry = copy[state];
+  if (!entry) return null;
+
+  return (
+    <View className={`flex-row items-center gap-3 rounded-2xl border px-3.5 py-3 ${entry.tone}`}>
+      <AppIcon name={entry.icon} size={20} color={colors.ink} />
+      <AppText variant="body" weight="semibold" className="flex-1">
+        {entry.value ? t(entry.key, entry.value) : t(entry.key)}
+      </AppText>
+    </View>
+  );
+}
+
+export function TechnicianCard({
+  order,
+  onCall,
+}: {
+  order: Order;
+  onCall: (phone: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { tl } = useLocalized();
+  const technician = order.technician;
+  if (!technician) return null;
+
+  return (
+    <Card className="flex-row items-center gap-3">
+      <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-50">
+        <AppIcon name="account-hard-hat" size={24} color={colors.brandDark} />
+      </View>
+      <View className="flex-1">
+        <AppText variant="caption" tone="muted">
+          {t('orderDetail.technician')}
+        </AppText>
+        <View className="flex-row items-center gap-1.5">
+          <AppText variant="label">{technician.name}</AppText>
+          <AppIcon name="star" size={11} color={colors.sun} />
+          <AppText variant="caption" tone="muted">
+            {`${technician.rating} · ${technician.jobs} jobs`}
+          </AppText>
+        </View>
+        <AppText variant="caption" tone="muted" numberOfLines={1}>
+          {technician.skills.map((skill) => tl(skill)).join(' · ')}
+        </AppText>
+      </View>
+      <Pressable
+        onPress={() => onCall(technician.phone)}
+        className="flex-row items-center gap-1 rounded-full bg-brand-500 px-3 py-2"
+      >
+        <AppIcon name="phone" size={14} color={colors.white} />
+        <AppText className="text-[12px] font-bold text-white">{t('orderDetail.call')}</AppText>
+      </Pressable>
+    </Card>
+  );
+}
+
+export function QuoteCard({
+  order,
+  onApprove,
+  onDecline,
+  busy,
+}: {
+  order: Order;
+  onApprove: () => void;
+  onDecline: () => void;
+  busy: boolean;
+}) {
+  const { t } = useTranslation();
+  const quote = order.repairQuote;
+  if (!quote) return null;
+
+  const rows = [
+    { label: t('orderDetail.visitFee'), value: quote.visitFee },
+    { label: t('orderDetail.laborFee'), value: quote.laborFee },
+    { label: t('orderDetail.auxFee'), value: quote.auxFee },
+    { label: t('orderDetail.urgentFee'), value: quote.urgentFee },
+  ];
+
+  return (
+    <Card>
+      <AppText variant="subtitle" className="mb-2">
+        {t('orderDetail.quoteTitle')}
+      </AppText>
+      {rows.map((row) => (
+        <View key={row.label} className="flex-row justify-between py-1">
+          <AppText variant="body" tone="muted">
+            {row.label}
+          </AppText>
+          <AppText variant="body" weight="semibold">
+            {formatCurrency(row.value)}
+          </AppText>
+        </View>
+      ))}
+      <View className="mt-2 flex-row justify-between border-t-2 border-brand-500 pt-2.5">
+        <AppText variant="label">{t('orderDetail.repairTotal')}</AppText>
+        <AppText className="text-[17px] font-bold text-brand-600">
+          {formatCurrency(quote.total)}
+        </AppText>
+      </View>
+      <AppText variant="caption" tone="muted" className="mt-2">
+        {t('orderDetail.quoteNote')}
+      </AppText>
+      <View className="mt-3 gap-2">
+        <AppButton
+          label={t('orderDetail.agreeAndPay')}
+          onPress={onApprove}
+          loading={busy}
+          compact
+        />
+        <AppButton
+          label={t('orderDetail.declinePayVisit')}
+          variant="outline"
+          onPress={onDecline}
+          compact
+        />
+      </View>
+    </Card>
+  );
+}
+
+export function ApprovalCard({
+  kind,
+  title,
+  body,
+  buttonLabel,
+  onConfirm,
+  busy,
+  note,
+}: {
+  kind: 'design' | 'material';
+  title: string;
+  body: string;
+  buttonLabel: string;
+  onConfirm: () => void;
+  busy: boolean;
+  note?: string;
+}) {
+  return (
+    <Card>
+      <AppText variant="subtitle" className="mb-2">
+        {title}
+      </AppText>
+      <View
+        className={`items-center gap-2 rounded-2xl p-4 ${
+          kind === 'design' ? 'bg-sky-50' : 'bg-sun-50'
+        }`}
+      >
+        <AppIcon
+          name={kind === 'design' ? 'floor-plan' : 'package-variant-closed'}
+          size={34}
+          color={kind === 'design' ? colors.sky : colors.sun}
+        />
+        <AppText variant="body" tone="muted" className="text-center">
+          {body}
+        </AppText>
+      </View>
+      {note ? (
+        <AppText variant="caption" tone="muted" className="mt-2 text-center">
+          {note}
+        </AppText>
+      ) : null}
+      <View className="mt-3">
+        <AppButton label={buttonLabel} onPress={onConfirm} loading={busy} compact />
+      </View>
+    </Card>
+  );
+}
+
+export function AdditionsCard({
+  additions,
+  onApprove,
+  onReject,
+  busy,
+}: {
+  additions: OrderAddition[];
+  onApprove: (id: string) => void;
+  onReject: (id: string) => void;
+  busy: boolean;
+}) {
+  const { t } = useTranslation();
+  const { tl } = useLocalized();
+  const pending = additions.filter((item) => item.status === 'pending');
+  if (pending.length === 0) return null;
+
+  return (
+    <Card>
+      <AppText variant="subtitle" className="mb-2">
+        {t('orderDetail.additionsTitle')}
+      </AppText>
+      <View className="gap-3">
+        {pending.map((addition) => (
+          <View key={addition.id} className="rounded-2xl bg-sand-100 p-3">
+            <View className="flex-row items-start justify-between gap-2">
+              <AppText variant="label" className="flex-1">
+                {tl(addition.name)}
+              </AppText>
+              <AppText className="text-[14px] font-bold text-ink-900">
+                {formatCurrency(addition.amount)}
+              </AppText>
+            </View>
+            <AppText variant="caption" tone="muted" className="mt-1">
+              {tl(addition.description)}
+            </AppText>
+            <View className="mt-1.5 flex-row items-center gap-1">
+              <AppIcon
+                name={addition.skillMatched ? 'account-check-outline' : 'alert-outline'}
+                size={12}
+                color={addition.skillMatched ? colors.brand : colors.sun}
+              />
+              <AppText
+                className={`text-[10px] font-semibold ${
+                  addition.skillMatched ? 'text-brand-600' : 'text-sun-600'
+                }`}
+              >
+                {addition.skillMatched
+                  ? t('orderDetail.skillMatched')
+                  : t('orderDetail.skillPending')}
+              </AppText>
+            </View>
+            <View className="mt-2.5 flex-row gap-2">
+              <View className="flex-1">
+                <AppButton
+                  label={t('orderDetail.approvePay')}
+                  onPress={() => onApprove(addition.id)}
+                  loading={busy}
+                  compact
+                />
+              </View>
+              <View className="flex-1">
+                <AppButton
+                  label={t('orderDetail.reject')}
+                  variant="outline"
+                  onPress={() => onReject(addition.id)}
+                  compact
+                />
+              </View>
+            </View>
+          </View>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+export function PhotosCard({ order }: { order: Order }) {
+  const { t } = useTranslation();
+  const [viewer, setViewer] = useState<{ photos: string[]; index: number } | null>(null);
+  const groups = [
+    { key: 'user', label: t('orderDetail.photosUser'), items: order.photoWall.user },
+    { key: 'before', label: t('orderDetail.photosBefore'), items: order.photoWall.before },
+    { key: 'during', label: t('orderDetail.photosDuring'), items: order.photoWall.during },
+    { key: 'after', label: t('orderDetail.photosAfter'), items: order.photoWall.after },
+  ]
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .map((item) => resolveAssetUrl(item))
+        .filter((item): item is string => Boolean(item)),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  if (groups.length === 0) return null;
+
+  const photos = groups.flatMap((group) => group.items);
+  const offsets: number[] = [];
+  let cursor = 0;
+  for (const group of groups) {
+    offsets.push(cursor);
+    cursor += group.items.length;
+  }
+
+  return (
+    <>
+      <Card>
+        <AppText variant="subtitle" className="mb-3">
+          {t('orderDetail.photoWall')}
+        </AppText>
+        <View className="gap-3">
+          {groups.map((group, groupIndex) => (
+            <View key={group.key}>
+              <AppText variant="caption" tone="muted" className="mb-1.5">
+                {group.label}
+              </AppText>
+              <View className="flex-row flex-wrap gap-2">
+                {group.items.map((uri, index) => (
+                  <Pressable
+                    key={`${group.key}-${index}`}
+                    accessibilityRole="imagebutton"
+                    onPress={() => setViewer({ photos, index: offsets[groupIndex] + index })}
+                  >
+                    <RemoteImage uri={uri} width={64} height={64} borderRadius={12} />
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      {viewer ? (
+        <PhotoViewer
+          photos={viewer.photos}
+          initialIndex={viewer.index}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const AFTER_SALE_TYPE_KEYS: Record<string, string> = {
+  quality: 'orderDetail.afterSaleTypeQuality',
+  material: 'orderDetail.afterSaleTypeMaterial',
+  incomplete: 'orderDetail.afterSaleTypeIncomplete',
+  other: 'orderDetail.afterSaleTypeOther',
+};
+
+/** 售后进度卡片：展示提交的问题与照片，并允许取消申请 */
+export function AfterSaleCard({
+  order,
+  busy,
+  onCancel,
+}: {
+  order: Order;
+  busy: boolean;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const [viewer, setViewer] = useState<{ photos: string[]; index: number } | null>(null);
+  const afterSale = order.afterSale;
+  if (!afterSale) return null;
+
+  const photos = (afterSale.photos ?? [])
+    .map((item) => resolveAssetUrl(item))
+    .filter((item): item is string => Boolean(item));
+  const typeKey = AFTER_SALE_TYPE_KEYS[afterSale.type ?? ''] ?? AFTER_SALE_TYPE_KEYS.other;
+
+  return (
+    <>
+      <Card>
+        <View className="flex-row items-center gap-2">
+          <AppIcon name="clipboard-alert-outline" size={20} color={colors.sun} />
+          <AppText variant="subtitle" className="flex-1">
+            {t('orderDetail.afterSaleProgress')}
+          </AppText>
+          <Badge label={t('orderDetail.afterSaleOpen')} tone="sun" size="md" />
+        </View>
+
+        <View className="mt-3 gap-2.5 border-t border-ink-100 pt-3">
+          <View className="flex-row items-start gap-2">
+            <AppText variant="caption" tone="muted" className="w-[68px]">
+              {t('orderDetail.afterSaleTypeLabel')}
+            </AppText>
+            <AppText variant="body" className="flex-1">
+              {t(typeKey)}
+            </AppText>
+          </View>
+          <View className="flex-row items-start gap-2">
+            <AppText variant="caption" tone="muted" className="w-[68px]">
+              {t('orderDetail.afterSaleReasonLabel')}
+            </AppText>
+            <AppText variant="body" className="flex-1">
+              {afterSale.reason}
+            </AppText>
+          </View>
+          <View className="flex-row items-start gap-2">
+            <AppText variant="caption" tone="muted" className="w-[68px]">
+              {t('orderDetail.afterSaleRequestedAt')}
+            </AppText>
+            <AppText variant="body" className="flex-1">
+              {formatDateTime(afterSale.requestedAt)}
+            </AppText>
+          </View>
+          {photos.length ? (
+            <View className="flex-row flex-wrap gap-2">
+              {photos.map((uri, index) => (
+                <Pressable
+                  key={`${index}-${uri.slice(-8)}`}
+                  accessibilityRole="imagebutton"
+                  onPress={() => setViewer({ photos, index })}
+                >
+                  <RemoteImage uri={uri} width={56} height={56} borderRadius={10} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </View>
+
+        <AppText variant="caption" tone="muted" className="mt-3">
+          {t('orderDetail.cancelAfterSaleHint')}
+        </AppText>
+        <Pressable
+          onPress={onCancel}
+          disabled={busy}
+          className={`mt-2 items-center rounded-full border border-danger-500/40 py-2.5 ${
+            busy ? 'opacity-60' : 'active:opacity-80'
+          }`}
+        >
+          <AppText className="text-[13px] font-semibold text-danger-500">
+            {t('orderDetail.cancelAfterSale')}
+          </AppText>
+        </Pressable>
+      </Card>
+
+      {viewer ? (
+        <PhotoViewer
+          photos={viewer.photos}
+          initialIndex={viewer.index}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function TimelineCard({ order }: { order: Order }) {
+  const { t } = useTranslation();
+  const { tl } = useLocalized();
+  if (order.logs.length === 0) return null;
+
+  // 后台部分动态只存了动作名（如 approve_quote），这里映射成可读文案
+  const logLabel = (value: Order['logs'][number]['text']) => {
+    const raw = tl(value);
+    return t(`orderDetail.logs.${raw}`, { defaultValue: raw });
+  };
+
+  return (
+    <Card>
+      <AppText variant="subtitle" className="mb-2">
+        {t('orderDetail.timeline')}
+      </AppText>
+      <View className="gap-3">
+        {order.logs.map((log, index) => (
+          <View key={log.id} className="flex-row gap-2.5">
+            <View className="items-center self-stretch">
+              <View
+                className={`mt-1 h-2 w-2 rounded-full ${
+                  log.type === 'success'
+                    ? 'bg-brand-500'
+                    : log.type === 'warning'
+                      ? 'bg-sun-500'
+                      : 'bg-ink-300'
+                }`}
+              />
+              {index < order.logs.length - 1 ? (
+                <View className="mt-1 w-px flex-1 bg-ink-100" />
+              ) : null}
+            </View>
+            <View className="flex-1 pb-1">
+              <AppText variant="body">{logLabel(log.text)}</AppText>
+              <AppText variant="caption" tone="muted">
+                {formatDateTime(log.time)}
+              </AppText>
+            </View>
+          </View>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+export function ReviewCard({
+  order,
+  rating,
+  review,
+  photos,
+  onRatingChange,
+  onReviewChange,
+  onPhotosChange,
+  onSubmit,
+  busy,
+  submittedLabel,
+}: {
+  order: Order;
+  rating: number;
+  review: string;
+  photos: string[];
+  onRatingChange: (value: number) => void;
+  onReviewChange: (value: string) => void;
+  onPhotosChange: (value: string[]) => void;
+  onSubmit: () => void;
+  busy: boolean;
+  submittedLabel: string;
+}) {
+  const { t } = useTranslation();
+
+  const pickReviewPhoto = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.6,
+      base64: true,
+      allowsMultipleSelection: false,
+    });
+    if (result.canceled) return;
+    const encoded = result.assets[0]?.base64;
+    const uri = encoded ? `data:image/jpeg;base64,${encoded}` : undefined;
+    if (uri) onPhotosChange([...photos, uri].slice(0, 3));
+  };
+
+  return (
+    <Card>
+      <AppText variant="subtitle">{t('orderDetail.ratingTitle')}</AppText>
+      <AppText variant="caption" tone="muted" className="mt-1">
+        {t('orderDetail.ratingHint')}
+      </AppText>
+      <View className="mt-3 flex-row justify-center gap-2">
+        {[1, 2, 3, 4, 5].map((value) => (
+          <Pressable
+            key={value}
+            onPress={() => onRatingChange(value)}
+            accessibilityRole="button"
+            accessibilityLabel={`${value}`}
+            hitSlop={4}
+          >
+            <AppIcon
+              name={value <= (order.rating ?? rating) ? 'star' : 'star-outline'}
+              size={30}
+              color={colors.sun}
+            />
+          </Pressable>
+        ))}
+      </View>
+      <View className="mt-3">
+        <TextInput
+          mode="outlined"
+          multiline
+          numberOfLines={3}
+          value={review || order.review || ''}
+          onChangeText={onReviewChange}
+          placeholder={t('orderDetail.reviewPlaceholder')}
+          outlineStyle={{ borderRadius: 14 }}
+          outlineColor={colors.line}
+          activeOutlineColor={colors.brand}
+        />
+      </View>
+      <View className="mt-3 flex-row flex-wrap gap-2">
+        {photos.map((uri, index) => (
+          <View key={`${index}-${uri.slice(-8)}`} className="relative">
+            <Image source={{ uri }} style={{ width: 64, height: 64, borderRadius: 12 }} />
+            <Pressable
+              onPress={() => onPhotosChange(photos.filter((_, itemIndex) => itemIndex !== index))}
+              className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full bg-danger-500"
+            >
+              <AppIcon name="close" size={12} color={colors.white} />
+            </Pressable>
+          </View>
+        ))}
+        {photos.length < 3 ? (
+          <Pressable
+            onPress={() => void pickReviewPhoto()}
+            className="h-16 w-16 items-center justify-center rounded-xl border border-dashed border-ink-200 bg-white"
+          >
+            <AppIcon name="camera-plus-outline" size={20} color={colors.inkMuted} />
+          </Pressable>
+        ) : null}
+      </View>
+      <View className="mt-3">
+        <AppButton
+          label={order.rating ? submittedLabel : t('orderDetail.submitReview')}
+          onPress={onSubmit}
+          loading={busy}
+          compact
+        />
+      </View>
+      <AppText variant="caption" tone="muted" className="mt-2 text-center">
+        {order.warrantyUntil
+          ? t('orderDetail.warranty', { date: formatDate(order.warrantyUntil) })
+          : ''}
+      </AppText>
+    </Card>
+  );
+}

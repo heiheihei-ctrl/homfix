@@ -1,0 +1,703 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Dialog, Portal } from 'react-native-paper';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { TaskActionSheet } from '@/components/task-action-sheet';
+import { AppButton } from '@/components/ui/app-button';
+import { AppIcon } from '@/components/ui/app-icon';
+import { AppText } from '@/components/ui/app-text';
+import { Badge } from '@/components/ui/badge';
+import { ErrorState } from '@/components/ui/empty-state';
+import { RemoteImage, Avatar } from '@/components/ui/remote-image';
+import { Skeleton } from '@/components/ui/skeleton';
+import { colors } from '@/constants/theme';
+import { getApiErrorMessage } from '@/lib/api/client';
+import { workerApi } from '@/lib/api/worker';
+import { LOCATION_ENABLED } from '@/lib/device/location';
+import { formatCurrency, formatDateTime } from '@/lib/format';
+import { useLocalized } from '@/lib/i18n/use-localized';
+import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
+import { STATUS_TONE } from '@/lib/task-display';
+import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
+import { usePreferencesStore } from '@/stores/preferences';
+import { toast } from '@/stores/toast';
+import type { LocalizedText } from '@/types';
+
+/** Actions the backend writes into a task's timeline log. */
+const LOG_ACTIONS = new Set<string>([
+  'accept',
+  'reject',
+  'checkin',
+  'verify',
+  'detect',
+  'quote',
+  'survey',
+  'design',
+  'log',
+  'addition',
+  'unable',
+  'complete',
+]);
+
+export default function TaskDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, tl, locale, tSkill } = useLocalized();
+  const role = usePreferencesStore((state) => state.activeRole);
+  const insets = useSafeAreaInsets();
+
+  // The backend stores the raw action code ('accept') in task logs; show it in the UI language.
+  const tLog = (text: LocalizedText | string | undefined) => {
+    const raw = typeof text === 'string' ? text : (text?.en ?? '');
+    return raw && LOG_ACTIONS.has(raw) ? t(`actions.${raw}`) : tl(text);
+  };
+  const queryClient = useQueryClient();
+  const [sheetAction, setSheetAction] = useState<TaskAction | null>(null);
+  const [declineTaskId, setDeclineTaskId] = useState<string | null>(null);
+
+  const taskQuery = useQuery({
+    queryKey: ['task', id],
+    queryFn: () => workerApi.task(id),
+    enabled: Boolean(id),
+  });
+  const boardQuery = useQuery({
+    queryKey: ['workboard', role],
+    queryFn: () => workerApi.workboard(role),
+  });
+
+  const task = taskQuery.data;
+
+  const refreshAll = () => {
+    void queryClient.invalidateQueries({ queryKey: ['task', id] });
+    void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    void queryClient.invalidateQueries({ queryKey: ['workboard'] });
+  };
+
+  const decide = useMutation({
+    mutationFn: (action: 'accept' | 'reject') => workerApi.taskAction({ taskId: id, action }),
+    onSuccess: (_data, action) => {
+      if (action === 'reject') setDeclineTaskId(null);
+      toast(t(action === 'accept' ? 'tasks.accepted' : 'tasks.declined'));
+      refreshAll();
+    },
+    onError: (error) => toast(getApiErrorMessage(error)),
+  });
+
+  const actions = task
+    ? availableActions({
+        role,
+        status: task.status,
+        kind: task.kind,
+        checkinDone: Boolean(task.checkin),
+        verified: Boolean(task.verification),
+        detected: Boolean(task.detection),
+        hasQuote: Boolean(task.quote),
+        quoteAccepted: task.quote?.status === 'confirmed',
+        trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
+      }).filter((action) => LOCATION_ENABLED || action !== 'checkin')
+    : [];
+
+  // Accept/decline is a binary decision: put decline on the left and accept on the right.
+  const binaryDecision =
+    actions.length === 2 && actions.includes('accept') && actions.includes('reject');
+  const declineOpen = declineTaskId === id && actions.includes('reject');
+
+  const handleAction = (action: TaskAction) => {
+    if (decide.isPending) return;
+    if (action === 'reject') setDeclineTaskId(id);
+    else if (action === 'accept') decide.mutate(action);
+    else setSheetAction(action);
+  };
+
+  const dismissDecline = () => {
+    if (!decide.isPending) setDeclineTaskId(null);
+  };
+
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  if (taskQuery.isError) {
+    return (
+      <SafeAreaView className="flex-1 bg-steel-100">
+        <ErrorState
+          message={getApiErrorMessage(taskQuery.error)}
+          retryLabel={t('common.retry')}
+          onRetry={() => void taskQuery.refetch()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
+      <ScrollView contentContainerClassName="pb-40" showsVerticalScrollIndicator={false}>
+        <View className="bg-white px-5 pb-5 pt-4">
+          <View className="flex-row items-center gap-3">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              onPress={goBack}
+              hitSlop={8}
+              className="h-11 w-11 items-center justify-center rounded-full bg-steel-100"
+            >
+              <AppIcon name="chevron-left" size={24} color={colors.ink} />
+            </Pressable>
+            <View className="flex-1">
+              {task ? (
+                <AppText variant="caption" tone="muted" numberOfLines={1}>
+                  {t('taskDetail.orderNo', { id: task.orderId })}
+                </AppText>
+              ) : (
+                <Skeleton height={11} width={110} />
+              )}
+            </View>
+            {task ? <Badge label={t(`status.${task.status}`)} tone={STATUS_TONE[task.status]} size="md" /> : null}
+          </View>
+
+          <View className="mt-4 gap-2">
+            {task ? (
+              <AppText variant="display" numberOfLines={3}>
+                {tl(task.title)}
+              </AppText>
+            ) : (
+              <Skeleton height={26} width="85%" />
+            )}
+            <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
+              <View className="flex-row items-center gap-1.5">
+                <AppIcon name="calendar-clock" size={15} color={colors.inkMuted} />
+                <AppText variant="caption" tone="muted">
+                  {task ? formatDateTime(task.scheduledAt, locale) : '—'}
+                </AppText>
+              </View>
+              {task ? (
+                <View className="flex-row items-center gap-1.5">
+                  <AppIcon name="tag-outline" size={15} color={colors.inkMuted} />
+                  <AppText variant="caption" tone="muted">
+                    {t(`kind.${task.kind}`)}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </View>
+
+        <View className="gap-4 px-5 pt-4">
+          {/* Contact + navigation: 44pt targets, the three things done on arrival. */}
+          <View className="flex-row gap-2">
+            <QuickAction
+              icon="phone-outline"
+              label={t('taskDetail.call')}
+              onPress={() => task && void Linking.openURL(buildCallUrl(task.phone))}
+            />
+            <QuickAction
+              icon="whatsapp"
+              label={t('support.whatsapp')}
+              onPress={() => task && void Linking.openURL(`https://wa.me/${task.phone.replace(/\D/g, '')}`)}
+            />
+            {MAP_NAVIGATION_ENABLED ? (
+              <QuickAction
+                icon="navigation-variant-outline"
+                label={t('taskDetail.navigate')}
+                onPress={() => task && void openAddressInMaps(task.address)}
+              />
+            ) : null}
+          </View>
+
+          <Card>
+            <AppText variant="micro">{t('taskDetail.customer')}</AppText>
+            <View className="mt-2 flex-row items-center gap-3">
+              {task ? <Avatar seed={task.customerName} size={40} /> : <Skeleton height={40} width={40} radius={20} />}
+              <View className="flex-1">
+                <AppText variant="subtitle" numberOfLines={1}>
+                  {task?.customerName ?? '—'}
+                </AppText>
+                <AppText variant="caption" tone="muted" numberOfLines={1}>
+                  {task?.phone ?? '—'}
+                </AppText>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('taskDetail.copyAddress')}
+                onPress={async () => {
+                  if (!task) return;
+                  await Clipboard.setStringAsync(task.address);
+                  toast(t('taskDetail.copied'));
+                }}
+                hitSlop={8}
+                className="h-11 w-11 items-center justify-center rounded-full bg-steel-100"
+              >
+                <AppIcon name="content-copy" size={18} color={colors.inkSecondary} />
+              </Pressable>
+            </View>
+
+            <View className="mt-3 gap-1 border-t border-ink-100 pt-3">
+              <AppText variant="micro">{t('taskDetail.address')}</AppText>
+              <AppText variant="body">{task?.address ?? '—'}</AppText>
+            </View>
+
+            <View className="mt-3 flex-row items-center gap-2">
+              <AppIcon
+                name={task?.checkin ? 'map-marker-check' : 'map-marker-question-outline'}
+                size={16}
+                color={task?.checkin ? colors.brand : colors.inkMuted}
+              />
+              <AppText variant="caption" tone={task?.checkin ? 'brand' : 'muted'}>
+                {task?.checkin
+                  ? t('taskDetail.checkinAt', {
+                      time: formatDateTime(task.checkin.at, locale),
+                    })
+                  : t('taskDetail.notCheckedIn')}
+              </AppText>
+            </View>
+          </Card>
+
+          <Card>
+            <AppText variant="micro">{t('taskDetail.requirements')}</AppText>
+            <View className="mt-2 flex-row flex-wrap gap-1.5">
+              {task && task.requiredSkills.length > 0 ? (
+                task.requiredSkills.map((skill) => (
+                  <View key={skill.en} className="rounded-full bg-brand-50 px-3 py-1">
+                    <AppText className="text-[12px] font-semibold text-brand-700">{tSkill(skill)}</AppText>
+                  </View>
+                ))
+              ) : (
+                <AppText variant="caption" tone="muted">
+                  {t('taskDetail.skillsEmpty')}
+                </AppText>
+              )}
+            </View>
+          </Card>
+
+          {task?.worksheet ? (
+            <Card>
+              <View className="flex-row items-center justify-between gap-2">
+                <AppText variant="micro">{t('taskDetail.worksheet')}</AppText>
+                <Badge
+                  label={t(task.worksheet.status === 'completed' ? 'taskDetail.worksheetDone' : 'taskDetail.worksheetOpen')}
+                  tone={task.worksheet.status === 'completed' ? 'brand' : 'sun'}
+                />
+              </View>
+              <AppText variant="subtitle" className="mt-1">
+                {task.worksheet.no}
+              </AppText>
+              <AppText variant="caption" tone="muted">
+                {task.worksheet.orderNo ?? task.orderId}
+              </AppText>
+            </Card>
+          ) : null}
+
+          {task?.verification ? (
+            <Card>
+              <AppText variant="micro">{t('taskDetail.verification')}</AppText>
+              <View className="mt-2 gap-1.5">
+                {(['identity', 'order', 'address'] as const).map((key) => (
+                  <View key={key} className="flex-row items-center gap-2">
+                    <AppIcon name="check-circle-outline" size={16} color={colors.brand} />
+                    <AppText variant="body">{t(`taskDetail.verify_${key}`)}</AppText>
+                  </View>
+                ))}
+                {task.verification.product.model || task.verification.product.serial ? (
+                  <InfoRow
+                    label={t('taskDetail.productSpec')}
+                    value={[task.verification.product.model, task.verification.product.serial, task.verification.product.spec]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  />
+                ) : null}
+                <InfoRow
+                  label={t('taskDetail.recording')}
+                  value={task.verification.recording.consent ? t('taskDetail.recordingConsent') : '—'}
+                />
+              </View>
+            </Card>
+          ) : null}
+
+          {task?.detection ? (
+            <Card>
+              <AppText variant="micro">{t('taskDetail.detection')}</AppText>
+              <AppText variant="subtitle" className="mt-1">
+                {task.detection.result}
+              </AppText>
+              <View className="mt-2 flex-row flex-wrap gap-1.5">
+                {task.detection.items.map((item) => (
+                  <View key={item} className="rounded-full bg-brand-50 px-3 py-1">
+                    <AppText className="text-[12px] font-semibold text-brand-700">{item}</AppText>
+                  </View>
+                ))}
+              </View>
+              {task.detection.note ? (
+                <AppText variant="caption" tone="muted" className="mt-2">
+                  {task.detection.note}
+                </AppText>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {task?.quote ? (
+            <Card>
+              <View className="flex-row items-center justify-between">
+                <AppText variant="heading">{t('quote.breakdown')}</AppText>
+                <Badge
+                  label={t(task.quote.status === 'confirmed' ? 'taskDetail.quoteConfirmed' : 'taskDetail.quoteWaiting')}
+                  tone={task.quote.status === 'confirmed' ? 'brand' : 'sun'}
+                />
+              </View>
+              <View className="mt-3 gap-2">
+                <PriceRow label={t('quote.visitFee')} value={task.quote.visitFee} locale={locale} />
+                <PriceRow label={t('quote.laborFee')} value={task.quote.laborFee} locale={locale} />
+                {task.quote.auxFee > 0 ? (
+                  <PriceRow label={t('quote.auxFee')} value={task.quote.auxFee} locale={locale} />
+                ) : null}
+                {task.quote.urgentFee > 0 ? (
+                  <PriceRow label={t('quote.urgentFee')} value={task.quote.urgentFee} locale={locale} />
+                ) : null}
+                <View className="mt-1 flex-row items-center justify-between border-t border-ink-100 pt-2">
+                  <AppText variant="subtitle">{t('quote.repairFee')}</AppText>
+                  <AppText variant="subtitle" tone="brand">
+                    {formatCurrency(quoteRepairFee(task.quote), locale)}
+                  </AppText>
+                </View>
+                <View className="flex-row items-center justify-between">
+                  <AppText variant="caption" tone="muted">
+                    {t('quote.total')}
+                  </AppText>
+                  <AppText variant="caption" tone="muted">
+                    {formatCurrency(quoteTotal(task.quote), locale)}
+                  </AppText>
+                </View>
+              </View>
+            </Card>
+          ) : null}
+
+          {task?.surveyResult ? (
+            <Card>
+              <AppText variant="micro">{t('taskDetail.surveyResult')}</AppText>
+              <View className="mt-2 gap-2">
+                <PriceRow
+                  label={t('taskDetail.surveyPrice')}
+                  value={task.surveyResult.estimatedPrice}
+                  locale={locale}
+                />
+                <InfoRow label={t('taskDetail.surveyDiagnosis')} value={tl(task.surveyResult.diagnosis)} />
+                <InfoRow label={t('taskDetail.surveyMaterials')} value={tl(task.surveyResult.materials)} />
+                {tl(task.surveyResult.solution) ? (
+                  <InfoRow label={t('taskDetail.surveySolution')} value={tl(task.surveyResult.solution)} />
+                ) : null}
+              </View>
+            </Card>
+          ) : null}
+
+          {task && task.additions.length > 0 ? (
+            <Card>
+              <AppText variant="micro">{t('taskDetail.additions')}</AppText>
+              <View className="mt-2 gap-3">
+                {task.additions.map((addition) => (
+                  <View key={addition.id} className="gap-1">
+                    <View className="flex-row items-center justify-between gap-2">
+                      <AppText variant="subtitle" className="flex-1" numberOfLines={1}>
+                        {tl(addition.name)}
+                      </AppText>
+                      <AppText variant="subtitle" tone="brand">
+                        {formatCurrency(addition.amount, locale)}
+                      </AppText>
+                    </View>
+                    <AppText variant="caption" tone="muted" numberOfLines={2}>
+                      {tl(addition.reason)}
+                    </AppText>
+                    <Badge
+                      label={t(
+                        addition.status === 'approved'
+                          ? 'taskDetail.additionApproved'
+                          : addition.status === 'rejected'
+                            ? 'taskDetail.additionRejected'
+                            : 'taskDetail.additionPending',
+                      )}
+                      tone={addition.status === 'approved' ? 'brand' : addition.status === 'rejected' ? 'danger' : 'sun'}
+                    />
+                    {!addition.skillMatched && addition.requiredSkill ? (
+                      <AppText variant="caption" tone="sun">
+                        {t('taskDetail.additionCrossSkill', { skill: tl(addition.requiredSkill) })}
+                      </AppText>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            </Card>
+          ) : null}
+
+          {task ? (
+            <PhotoArchive
+              task={task}
+              title={t('taskDetail.photoArchive')}
+              titles={{
+                before: t('taskDetail.photosBefore'),
+                during: t('taskDetail.photosDuring'),
+                after: t('taskDetail.photosAfter'),
+                oldPart: t('taskDetail.photosOldPart'),
+              }}
+              emptyLabel={t('taskDetail.photosEmpty')}
+            />
+          ) : null}
+
+          {task ? (
+            <Card>
+              <AppText variant="micro">{t('taskDetail.timeline')}</AppText>
+              <View className="mt-2 gap-3">
+                {task.logs.map((log, index) => (
+                  <View key={log.id} className="flex-row gap-3">
+                    <View className="items-center">
+                      <View
+                        className={`mt-1.5 h-2 w-2 rounded-full ${
+                          log.type === 'success'
+                            ? 'bg-brand-500'
+                            : log.type === 'warning'
+                              ? 'bg-sun-500'
+                              : 'bg-ink-300'
+                        }`}
+                      />
+                      {index < task.logs.length - 1 ? (
+                        <View className="mt-1 w-px flex-1 bg-ink-100" />
+                      ) : null}
+                    </View>
+                    <View className="flex-1 pb-1">
+                      <AppText variant="body">{tLog(log.text)}</AppText>
+                      <AppText variant="caption" tone="muted" className="mt-0.5">
+                        {formatDateTime(log.at, locale)}
+                      </AppText>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </Card>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      {/* Action bar: the primary step stays pinned; secondary steps stay reachable but quiet. */}
+      {task && actions.length > 0 ? (
+        <View
+          className="absolute inset-x-0 bottom-0 border-t border-ink-100 bg-white px-5 pt-3"
+          style={{ paddingBottom: insets.bottom + 12 }}
+        >
+          {binaryDecision ? (
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <PrimaryAction
+                  action="reject"
+                  busy={decide.isPending}
+                  label={t('actions.reject')}
+                  onPress={() => handleAction('reject')}
+                />
+              </View>
+              <View className="flex-1">
+                <PrimaryAction
+                  action="accept"
+                  busy={decide.isPending}
+                  label={t('actions.accept')}
+                  onPress={() => handleAction('accept')}
+                />
+              </View>
+            </View>
+          ) : (
+            <>
+              <PrimaryAction
+                action={actions[0]}
+                busy={decide.isPending}
+                label={t(`actions.${actions[0]}`)}
+                onPress={() => handleAction(actions[0])}
+              />
+              {actions.length > 1 ? (
+                <View className="mt-2 flex-row flex-wrap gap-2">
+                  {actions.slice(1).map((action) => (
+                    <Pressable
+                      key={action}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(`actions.${action}`)}
+                      onPress={() => handleAction(action)}
+                      className="min-h-[40px] flex-row items-center rounded-full border border-ink-200 px-4 active:opacity-80"
+                    >
+                      <AppText variant="label" tone="muted">
+                        {t(`actions.${action}`)}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          )}
+        </View>
+      ) : null}
+
+      <Portal>
+        <Dialog visible={declineOpen} onDismiss={dismissDecline} dismissable={!decide.isPending}>
+          <Dialog.Title>{t('actions.rejectConfirmTitle')}</Dialog.Title>
+          <Dialog.Content>
+            <AppText>{t('actions.rejectConfirmMessage')}</AppText>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <AppButton
+              label={t('common.cancel')}
+              variant="ghost"
+              fullWidth={false}
+              compact
+              disabled={decide.isPending}
+              onPress={dismissDecline}
+            />
+            <AppButton
+              label={t('actions.rejectConfirm')}
+              variant="danger"
+              fullWidth={false}
+              compact
+              loading={decide.isPending}
+              onPress={() => {
+                if (declineOpen && !decide.isPending) decide.mutate('reject');
+              }}
+            />
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+
+      {task && sheetAction ? (
+        <TaskActionSheet
+          key={`${task.id}-${sheetAction}`}
+          task={task}
+          action={sheetAction}
+          onDismiss={() => setSheetAction(null)}
+          onCompleted={() => {
+            setSheetAction(null);
+            refreshAll();
+          }}
+        />
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return <View className="rounded-2xl border border-ink-100 bg-white p-4">{children}</View>;
+}
+
+function QuickAction({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="min-h-[44px] flex-1 items-center gap-1 rounded-2xl border border-ink-100 bg-white py-2.5 active:opacity-90"
+    >
+      <AppIcon name={icon} size={20} color={colors.brandDark} />
+      <AppText className="text-[11px] font-semibold text-ink-700" numberOfLines={1}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+function PriceRow({ label, value, locale }: { label: string; value: number; locale: 'en' | 'ms' | 'zh-CN' | 'zh-TW' }) {
+  return (
+    <View className="flex-row items-center justify-between gap-3">
+      <AppText variant="body" tone="muted" className="flex-1" numberOfLines={1}>
+        {label}
+      </AppText>
+      <AppText variant="body">{formatCurrency(value, locale)}</AppText>
+    </View>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="gap-0.5">
+      <AppText variant="caption" tone="muted">
+        {label}
+      </AppText>
+      <AppText variant="body">{value}</AppText>
+    </View>
+  );
+}
+
+function PrimaryAction({
+  action,
+  label,
+  busy,
+  onPress,
+}: {
+  action: TaskAction;
+  label: string;
+  busy: boolean;
+  onPress: () => void;
+}) {
+  const tone = action === 'reject' ? 'danger' : 'primary';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={busy}
+      onPress={onPress}
+      className={`min-h-[50px] items-center justify-center rounded-full ${
+        tone === 'danger' ? 'border border-danger-500 bg-white' : 'bg-brand-500'
+      } ${busy ? 'opacity-60' : 'active:opacity-90'}`}
+    >
+      <AppText variant="subtitle" style={{ color: tone === 'danger' ? colors.danger : colors.white }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+function PhotoArchive({
+  task,
+  title,
+  titles,
+  emptyLabel,
+}: {
+  task: { photos: { before: string[]; during: string[]; after: string[]; oldPart: string[] } };
+  title: string;
+  titles: { before: string; during: string; after: string; oldPart: string };
+  emptyLabel: string;
+}) {
+  const groups = [
+    { key: 'before', title: titles.before, uris: task.photos.before },
+    { key: 'during', title: titles.during, uris: task.photos.during },
+    { key: 'after', title: titles.after, uris: task.photos.after },
+    { key: 'oldPart', title: titles.oldPart, uris: task.photos.oldPart },
+  ].filter((group) => group.uris.length > 0);
+
+  return (
+    <Card>
+      <AppText variant="micro">{title}</AppText>
+      {groups.length === 0 ? (
+        <AppText variant="caption" tone="muted">
+          {emptyLabel}
+        </AppText>
+      ) : (
+        groups.map((group) => (
+          <View key={group.key} className="mt-2 gap-2">
+            <AppText variant="caption" tone="muted">
+              {group.title} · {group.uris.length}
+            </AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+              {group.uris.map((uri, index) => (
+                <RemoteImage
+                  key={`${group.key}-${index}`}
+                  uri={uri}
+                  className="rounded-xl"
+                  style={{ width: 88, height: 88, borderRadius: 12 }}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        ))
+      )}
+    </Card>
+  );
+}

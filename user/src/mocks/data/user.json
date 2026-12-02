@@ -1,0 +1,13 @@
+{
+  "id": "usr-aisha",
+  "name": "Aisha Rahman",
+  "phone": "+60123456789",
+  "email": "aisha.rahman@example.com",
+  "verified": true,
+  "memberLevel": { "en": "Homfix Plus", "ms": "Homfix Plus", "zh": "Homfix Plus 会员" },
+  "centerId": "kl-central",
+  "referralCode": "AISHA30",
+  "addressesCount": 3,
+  "couponsCount": 4,
+  "favoritesCount": 6
+}

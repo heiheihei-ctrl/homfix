@@ -1,0 +1,58 @@
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Query } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import type { PageResult } from '../common/dto/pagination.dto';
+import { scopeCity, type AuthenticatedUser } from '../common/types/authenticated-user';
+import { AssignOrderDto, QueryOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
+import { OrdersService, type OrderView } from './orders.service';
+
+@Controller('orders')
+export class OrdersController {
+  constructor(private readonly ordersService: OrdersService) {}
+
+  /** GET /api/orders?page=1&pageSize=10&status=PENDING&city=Penang&keyword=xxx */
+  @Get()
+  list(
+    @Query() query: QueryOrderDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<PageResult<OrderView>> {
+    return this.ordersService.list(query, scopeCity(user));
+  }
+
+  /** GET /api/orders/summary 各状态订单数 */
+  @Get('summary')
+  summary(@CurrentUser() user: AuthenticatedUser): ReturnType<OrdersService['summary']> {
+    return this.ordersService.summary(scopeCity(user));
+  }
+
+  @Get(':id')
+  detail(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<OrderView> {
+    return this.ordersService.detail(id, scopeCity(user));
+  }
+
+  /** 派单 */
+  @Patch(':id/assign')
+  @Roles(Role.admin, Role.manager, Role.staff, Role.branch)
+  assign(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AssignOrderDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<OrderView> {
+    return this.ordersService.assign(id, dto, scopeCity(user));
+  }
+
+  /** 状态流转（完成 / 取消） */
+  @Patch(':id/status')
+  @Roles(Role.admin, Role.manager, Role.branch)
+  updateStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateOrderStatusDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<OrderView> {
+    return this.ordersService.updateStatus(id, dto, scopeCity(user));
+  }
+}

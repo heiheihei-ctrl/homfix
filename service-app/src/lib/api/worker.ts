@@ -1,0 +1,239 @@
+import { api } from '@/lib/api/client';
+import type {
+  AdditionInput,
+  AuxMaterial,
+  CertApplication,
+  CertRecord,
+  CertUploadInput,
+  CertificationCenter,
+  CheckinInput,
+  CompletionInput,
+  Course,
+  EarningRow,
+  ExamQuestion,
+  GrabJob,
+  Insurance,
+  InsuranceSubmission,
+  LearningExam,
+  LogInput,
+  MainMaterialInput,
+  PageResult,
+  QuoteInput,
+  Rating,
+  RealNameAuth,
+  RealNameSubmission,
+  SurveyInput,
+  Task,
+  TaskStatus,
+  UnableInput,
+  WorkerProfile,
+  WorkerRole,
+  WorkerSession,
+  WorkboardData,
+  Withdrawal,
+} from '@/types';
+
+export interface ExamResult {
+  correct: number;
+  total: number;
+  ratio: number;
+  passed: boolean;
+}
+
+export interface EarningsResult extends PageResult<EarningRow> {
+  withdrawable: number;
+  requested: number;
+  withdrawals: Withdrawal[];
+}
+
+export const workerApi = {
+  async sendOtp(phone: string) {
+    const { data } = await api.post<{
+      success: boolean;
+      expiresIn: number;
+      /** 仅本地/联调环境返回，用于免短信登录 */
+      demoCode?: string;
+    }>('/auth/otp/send', { phone });
+    return data;
+  },
+
+  async login(input: { phone: string; code: string }) {
+    const { data } = await api.post<WorkerSession>('/auth/worker-login', input);
+    return data;
+  },
+
+  async session() {
+    const { data } = await api.get<WorkerSession>('/auth/worker-session');
+    return data;
+  },
+
+  async profile(role: WorkerRole) {
+    const { data } = await api.get<WorkerProfile>('/worker/profile', { params: { role } });
+    return data;
+  },
+
+  async workboard(role: WorkerRole) {
+    const { data } = await api.get<WorkboardData>('/worker/workboard', { params: { role } });
+    return data;
+  },
+
+  async tasks(params: { role: WorkerRole; status?: TaskStatus }) {
+    const { data } = await api.get<PageResult<Task>>('/worker/tasks', { params });
+    return data;
+  },
+
+  async task(id: string) {
+    const { data } = await api.get<Task>(`/worker/tasks/${id}`);
+    return data;
+  },
+
+  async taskAction(
+    input: {
+      taskId: string;
+      action:
+        | 'accept'
+        | 'reject'
+        | 'checkin'
+        | 'verify'
+        | 'detect'
+        | 'quote'
+        | 'survey'
+        | 'design'
+        | 'log'
+        | 'addition'
+        | 'unable'
+        | 'complete'
+        | 'main-material';
+    } & Record<string, unknown>,
+  ) {
+    const { taskId, action, ...payload } = input;
+    const { data } = await api.post<Task>(`/worker/tasks/${taskId}/actions`, {
+      action,
+      payload,
+    });
+    return data;
+  },
+
+  async acceptGrab(jobId: string) {
+    const { data } = await api.post<{ task: Task; grabCount: number }>(
+      `/worker/grab/${jobId}/accept`,
+    );
+    return data;
+  },
+
+  async declineGrab(jobId: string) {
+    const { data } = await api.post<{ creditScore: number }>(`/worker/grab/${jobId}/decline`);
+    return data;
+  },
+
+  async courses() {
+    const { data } = await api.get<PageResult<Course>>('/worker/courses');
+    return data;
+  },
+
+  async watchChapter(courseId: string, chapterIndex: number) {
+    const { data } = await api.post<Course>(`/worker/courses/${courseId}/progress`, {
+      chapterIndex,
+    });
+    return data;
+  },
+
+  async learningExams() {
+    const { data } = await api.get<LearningExam[]>('/worker/learning-exams');
+    return data;
+  },
+
+  async examQuestions(courseId: string) {
+    const { data } = await api.get<Array<Omit<ExamQuestion, 'answerIndex'>>>(
+      `/worker/exams/${courseId}`,
+    );
+    return data;
+  },
+
+  async submitExam(courseId: string, answers: number[]) {
+    const { data } = await api.post<ExamResult>(`/worker/exams/${courseId}/submit`, { answers });
+    return data;
+  },
+
+  async certCenters() {
+    const { data } = await api.get<{
+      centers: CertificationCenter[];
+      sessions: string[];
+    }>('/worker/cert-centers');
+    return data;
+  },
+
+  async applyCert(input: CertApplication) {
+    const { data } = await api.post<{ success: boolean }>('/worker/cert-applications', input);
+    return data;
+  },
+
+  async certs(role: WorkerRole) {
+    const { data } = await api.get<PageResult<CertRecord>>('/worker/certs', { params: { role } });
+    return data;
+  },
+
+  async uploadCert(input: CertUploadInput) {
+    const { data } = await api.post<CertRecord>('/worker/certs', input);
+    return data;
+  },
+
+  async realName(role: WorkerRole) {
+    const { data } = await api.get<RealNameAuth>('/worker/real-name', { params: { role } });
+    return data;
+  },
+
+  async submitRealName(role: WorkerRole, input: RealNameSubmission) {
+    const { data } = await api.post<RealNameAuth>('/worker/real-name', { role, ...input });
+    return data;
+  },
+
+  async insurance(role: WorkerRole) {
+    const { data } = await api.get<Insurance>('/worker/insurance', { params: { role } });
+    return data;
+  },
+
+  async submitInsurance(role: WorkerRole, input: InsuranceSubmission) {
+    const { data } = await api.post<Insurance>('/worker/insurance', { role, ...input });
+    return data;
+  },
+
+  async earnings(role: WorkerRole) {
+    const { data } = await api.get<EarningsResult>('/worker/earnings', { params: { role } });
+    return data;
+  },
+
+  async withdraw(input: { amount: number; method?: string; account?: string }) {
+    const { data } = await api.post<{ id: string; amount: number; status: string }>(
+      '/worker/withdrawals',
+      input,
+    );
+    return data;
+  },
+
+  async ratings(role: WorkerRole) {
+    const { data } = await api.get<PageResult<Rating>>('/worker/ratings', { params: { role } });
+    return data;
+  },
+
+  async auxMaterials() {
+    const { data } = await api.get<AuxMaterial[]>('/worker/aux-materials');
+    return data;
+  },
+
+  async grabJobs(role: WorkerRole) {
+    const { data } = await api.get<GrabJob[]>('/worker/grab', { params: { role } });
+    return data;
+  },
+};
+
+export type {
+  AdditionInput,
+  CheckinInput,
+  CompletionInput,
+  LogInput,
+  MainMaterialInput,
+  QuoteInput,
+  SurveyInput,
+  UnableInput,
+};

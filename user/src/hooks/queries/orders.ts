@@ -1,0 +1,72 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { orderApi, type OrderAction } from '@/lib/api/orders';
+import type { CreateOrderInput, Order, OrderFilter } from '@/types';
+
+import { queryKeys } from './keys';
+
+export function useOrders(filter: OrderFilter = 'all') {
+  return useQuery({
+    queryKey: queryKeys.orders(filter),
+    queryFn: () => orderApi.list(filter),
+  });
+}
+
+export function useOrder(id: string | undefined, watchPayment = false) {
+  return useQuery({
+    queryKey: queryKeys.order(id ?? ''),
+    queryFn: () => orderApi.detail(id as string),
+    enabled: Boolean(id),
+    refetchInterval: (query) =>
+      watchPayment && query.state.data?.payments.some((payment) => payment.status === 'pending')
+        ? 4000
+        : false,
+  });
+}
+
+function useInvalidateOrders() {
+  const queryClient = useQueryClient();
+  return (order?: Order) => {
+    void queryClient.invalidateQueries({ queryKey: ['orders'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.home });
+    if (order) {
+      queryClient.setQueryData(queryKeys.order(order.id), order);
+    }
+  };
+}
+
+export function useCreateOrder() {
+  const invalidate = useInvalidateOrders();
+  return useMutation({
+    mutationFn: (input: CreateOrderInput) => orderApi.create(input),
+    onSuccess: (order) => invalidate(order),
+  });
+}
+
+export function useOrderAction(id: string) {
+  const invalidate = useInvalidateOrders();
+  return useMutation({
+    mutationFn: (input: { action: OrderAction; payload?: Record<string, unknown> }) =>
+      orderApi.action(id, input.action, input.payload),
+    onSuccess: (order) => invalidate(order),
+  });
+}
+
+export function useOrderCheckout(id: string) {
+  const invalidate = useInvalidateOrders();
+  return useMutation({
+    mutationFn: () => orderApi.checkout(id),
+    onSuccess: (result) => {
+      if ('order' in result) invalidate(result.order);
+    },
+  });
+}
+
+export function useSubmitReview(id: string) {
+  const invalidate = useInvalidateOrders();
+  return useMutation({
+    mutationFn: (input: { rating: number; review?: string; photos?: string[] }) =>
+      orderApi.review(id, input.rating, input.review, input.photos),
+    onSuccess: (order) => invalidate(order),
+  });
+}

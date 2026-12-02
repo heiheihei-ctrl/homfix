@@ -1,0 +1,669 @@
+[
+  {
+    "id": "HMF-2026-1001",
+    "type": "renovation",
+    "serviceId": "svc-bathroom-renovation",
+    "serviceName": { "en": "Bathroom renovation", "ms": "Ubah suai bilik air", "zh": "卫生间翻新" },
+    "state": "design_confirm",
+    "centerId": "kl-central",
+    "centerName": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 5000,
+    "cover": "shower",
+    "createdAt": "2026-11-08T10:20:00+08:00",
+    "scheduledAt": "2026-11-24T09:00:00+08:00",
+    "address": "3A, Jalan Bukit Bintang 88, 55100 Kuala Lumpur",
+    "contactName": "Aisha Rahman",
+    "contactPhone": "+60123456789",
+    "notes": "Please protect the corridor tiles during works.",
+    "photos": ["Existing shower area", "Ceiling damp patch"],
+    "payments": [
+      {
+        "id": "pay-1001-1",
+        "name": { "en": "First payment", "ms": "Bayaran pertama", "zh": "首付款" },
+        "amount": 2500,
+        "status": "paid",
+        "dueAt": "2026-11-10"
+      },
+      {
+        "id": "pay-1001-2",
+        "name": { "en": "Second payment", "ms": "Bayaran kedua", "zh": "二期款" },
+        "amount": 2000,
+        "status": "pending",
+        "dueAt": "2026-11-26"
+      },
+      {
+        "id": "pay-1001-3",
+        "name": { "en": "Final payment", "ms": "Bayaran akhir", "zh": "尾款" },
+        "amount": 500,
+        "status": "frozen",
+        "dueAt": "2026-12-03"
+      }
+    ],
+    "additions": [],
+    "designConfirmed": false,
+    "materialConfirmed": false,
+    "contractNo": "HT-U2026-1001",
+    "technician": {
+      "id": "tech-hafiz",
+      "name": "Hafiz",
+      "phone": "+60127778888",
+      "rating": 4.9,
+      "jobs": 286,
+      "skills": [
+        { "en": "Waterproofing", "ms": "Kalis air", "zh": "防水" },
+        { "en": "Tiling", "ms": "Jubin", "zh": "瓷砖" },
+        { "en": "Bathroom renovation", "ms": "Ubah suai bilik air", "zh": "卫生间翻新" }
+      ]
+    },
+    "logs": [
+      {
+        "id": "log-1001-1",
+        "time": "2026-11-08T10:20:00+08:00",
+        "text": {
+          "en": "Booking received and site survey scheduled.",
+          "ms": "Tempahan diterima dan tinjauan tapak dijadualkan.",
+          "zh": "预约已收到，勘测已安排。"
+        },
+        "type": "info"
+      },
+      {
+        "id": "log-1001-2",
+        "time": "2026-11-10T11:00:00+08:00",
+        "text": {
+          "en": "Site measured and first payment received.",
+          "ms": "Tapak diukur dan bayaran pertama diterima.",
+          "zh": "已完成现场测量并收到首付款。"
+        },
+        "type": "success"
+      },
+      {
+        "id": "log-1001-3",
+        "time": "2026-11-20T18:40:00+08:00",
+        "text": {
+          "en": "3D design drawings uploaded for your approval.",
+          "ms": "Lukisan reka bentuk 3D dimuat naik untuk kelulusan anda.",
+          "zh": "3D 设计图已上传，等待你确认。"
+        },
+        "type": "info"
+      }
+    ],
+    "photoWall": {
+      "user": ["Booking photo 1", "Booking photo 2"],
+      "before": ["Existing bathroom", "Demolition area"],
+      "during": [],
+      "after": []
+    }
+  },
+  {
+    "id": "HMF-2026-1002",
+    "type": "repair",
+    "serviceId": "svc-pipe-repair",
+    "serviceName": { "en": "Pipe repair", "ms": "Pembaikan paip", "zh": "水管维修" },
+    "state": "repair_quote",
+    "centerId": "kl-central",
+    "centerName": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 720,
+    "cover": "pipe-wrench",
+    "createdAt": "2026-11-19T08:10:00+08:00",
+    "scheduledAt": "2026-11-21T14:00:00+08:00",
+    "address": "3A, Jalan Bukit Bintang 88, 55100 Kuala Lumpur",
+    "contactName": "Aisha Rahman",
+    "contactPhone": "+60123456789",
+    "notes": "Water pooling under the kitchen sink since yesterday.",
+    "photos": ["Under-sink leak", "Cabinet water stain"],
+    "payments": [
+      {
+        "id": "pay-1002-1",
+        "name": { "en": "Call-out fee", "ms": "Bayaran kunjungan", "zh": "上门费" },
+        "amount": 80,
+        "status": "pending"
+      },
+      {
+        "id": "pay-1002-2",
+        "name": { "en": "Repair fee", "ms": "Bayaran pembaikan", "zh": "维修费" },
+        "amount": 640,
+        "status": "pending"
+      }
+    ],
+    "repairQuote": {
+      "visitFee": 80,
+      "laborFee": 480,
+      "auxFee": 160,
+      "urgentFee": 0,
+      "total": 720
+    },
+    "additions": [],
+    "designConfirmed": false,
+    "materialConfirmed": false,
+    "technician": {
+      "id": "tech-kumar",
+      "name": "Kumar",
+      "phone": "+60136667777",
+      "rating": 4.8,
+      "jobs": 194,
+      "skills": [
+        { "en": "Plumbing", "ms": "Paip", "zh": "管道" },
+        { "en": "Leak detection", "ms": "Kesan kebocoran", "zh": "漏水检测" }
+      ]
+    },
+    "checkInTime": "2026-11-21T14:05:00+08:00",
+    "logs": [
+      {
+        "id": "log-1002-1",
+        "time": "2026-11-19T08:10:00+08:00",
+        "text": { "en": "Booking received.", "ms": "Tempahan diterima.", "zh": "预约已收到。" },
+        "type": "info"
+      },
+      {
+        "id": "log-1002-2",
+        "time": "2026-11-21T13:05:00+08:00",
+        "text": {
+          "en": "Kumar is on the way.",
+          "ms": "Kumar dalam perjalanan.",
+          "zh": "Kumar 正在上门途中。"
+        },
+        "type": "info"
+      },
+      {
+        "id": "log-1002-3",
+        "time": "2026-11-21T14:05:00+08:00",
+        "text": {
+          "en": "Technician checked in and inspected the leak.",
+          "ms": "Juruteknik daftar masuk dan memeriksa kebocoran.",
+          "zh": "技师已到场并检查漏水情况。"
+        },
+        "type": "success"
+      },
+      {
+        "id": "log-1002-4",
+        "time": "2026-11-21T14:35:00+08:00",
+        "text": {
+          "en": "Repair quote sent for your approval.",
+          "ms": "Sebut harga pembaikan dihantar untuk kelulusan anda.",
+          "zh": "维修报价已发送，等待确认。"
+        },
+        "type": "warning"
+      }
+    ],
+    "photoWall": {
+      "user": ["Under-sink leak", "Water stain"],
+      "before": ["Pipe joint close-up"],
+      "during": [],
+      "after": []
+    }
+  },
+  {
+    "id": "HMF-2026-1003",
+    "type": "renovation",
+    "serviceId": "svc-kitchen-renovation",
+    "serviceName": { "en": "Kitchen renovation", "ms": "Ubah suai dapur", "zh": "厨房翻新" },
+    "state": "construction",
+    "centerId": "kl-central",
+    "centerName": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 8000,
+    "cover": "silverware-fork-knife",
+    "createdAt": "2026-10-22T15:30:00+08:00",
+    "scheduledAt": "2026-11-18T08:30:00+08:00",
+    "address": "3A, Jalan Bukit Bintang 88, 55100 Kuala Lumpur",
+    "contactName": "Aisha Rahman",
+    "contactPhone": "+60123456789",
+    "notes": "Keep the service balcony accessible for material deliveries.",
+    "photos": ["Old kitchen layout"],
+    "payments": [
+      {
+        "id": "pay-1003-1",
+        "name": { "en": "First payment", "ms": "Bayaran pertama", "zh": "首付款" },
+        "amount": 4000,
+        "status": "paid",
+        "dueAt": "2026-10-30"
+      },
+      {
+        "id": "pay-1003-2",
+        "name": { "en": "Second payment", "ms": "Bayaran kedua", "zh": "二期款" },
+        "amount": 3200,
+        "status": "paid",
+        "dueAt": "2026-11-18"
+      },
+      {
+        "id": "pay-1003-3",
+        "name": { "en": "Final payment", "ms": "Bayaran akhir", "zh": "尾款" },
+        "amount": 800,
+        "status": "frozen",
+        "dueAt": "2026-12-02"
+      }
+    ],
+    "additions": [
+      {
+        "id": "add-1003-1",
+        "name": {
+          "en": "Extra electrical point",
+          "ms": "Titik elektrik tambahan",
+          "zh": "增加电路点位"
+        },
+        "amount": 280,
+        "description": {
+          "en": "Two additional sockets are needed for the new counter appliances.",
+          "ms": "Dua soket tambahan diperlukan untuk peralatan kaunter baharu.",
+          "zh": "新台面电器需要增加两个插座。"
+        },
+        "photos": ["Socket position", "Old wiring"],
+        "skillMatched": true,
+        "status": "pending"
+      }
+    ],
+    "designConfirmed": true,
+    "materialConfirmed": true,
+    "contractNo": "HT-U2026-1003",
+    "technician": {
+      "id": "tech-siti",
+      "name": "Siti",
+      "phone": "+60139998888",
+      "rating": 4.9,
+      "jobs": 231,
+      "skills": [
+        { "en": "Carpentry", "ms": "Pertukangan", "zh": "木工" },
+        { "en": "Kitchen fitting", "ms": "Pemasangan dapur", "zh": "厨房安装" }
+      ]
+    },
+    "checkInTime": "2026-11-18T08:30:00+08:00",
+    "logs": [
+      {
+        "id": "log-1003-1",
+        "time": "2026-10-22T15:30:00+08:00",
+        "text": { "en": "Booking received.", "ms": "Tempahan diterima.", "zh": "预约已收到。" },
+        "type": "info"
+      },
+      {
+        "id": "log-1003-2",
+        "time": "2026-10-30T10:00:00+08:00",
+        "text": {
+          "en": "Contract signed and first payment received.",
+          "ms": "Kontrak ditandatangani dan bayaran pertama diterima.",
+          "zh": "合同已签署，首付款已到账。"
+        },
+        "type": "success"
+      },
+      {
+        "id": "log-1003-3",
+        "time": "2026-11-18T08:30:00+08:00",
+        "text": {
+          "en": "Siti checked in and started demolition.",
+          "ms": "Siti daftar masuk dan memulakan perobohan.",
+          "zh": "Siti 已到场，开始拆除旧橱柜。"
+        },
+        "type": "info"
+      },
+      {
+        "id": "log-1003-4",
+        "time": "2026-11-20T16:20:00+08:00",
+        "text": {
+          "en": "Cabinets delivered. Installation starts tomorrow.",
+          "ms": "Kabinet dihantar. Pemasangan bermula esok.",
+          "zh": "橱柜已到场，明天开始安装。"
+        },
+        "type": "success"
+      }
+    ],
+    "photoWall": {
+      "user": ["Old kitchen"],
+      "before": ["Demolition", "Wall opening"],
+      "during": ["Cabinet delivery", "Base installation"],
+      "after": []
+    }
+  },
+  {
+    "id": "HMF-2026-1004",
+    "type": "repair",
+    "serviceId": "svc-electrical-repair",
+    "serviceName": { "en": "Electrical repair", "ms": "Pembaikan elektrik", "zh": "电路维修" },
+    "state": "repairing",
+    "centerId": "kl-central",
+    "centerName": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 300,
+    "cover": "flash",
+    "createdAt": "2026-11-20T09:40:00+08:00",
+    "scheduledAt": "2026-11-21T10:00:00+08:00",
+    "address": "3A, Jalan Bukit Bintang 88, 55100 Kuala Lumpur",
+    "contactName": "Aisha Rahman",
+    "contactPhone": "+60123456789",
+    "notes": "Kitchen breaker trips when the kettle and microwave are used together.",
+    "photos": ["Distribution board"],
+    "payments": [
+      {
+        "id": "pay-1004-1",
+        "name": { "en": "Call-out fee", "ms": "Bayaran kunjungan", "zh": "上门费" },
+        "amount": 0,
+        "status": "paid"
+      },
+      {
+        "id": "pay-1004-2",
+        "name": { "en": "Repair fee", "ms": "Bayaran pembaikan", "zh": "维修费" },
+        "amount": 300,
+        "status": "paid"
+      }
+    ],
+    "additions": [],
+    "designConfirmed": false,
+    "materialConfirmed": false,
+    "technician": {
+      "id": "tech-lim",
+      "name": "Lim",
+      "phone": "+60125556666",
+      "rating": 4.7,
+      "jobs": 167,
+      "skills": [
+        { "en": "Electrical", "ms": "Elektrik", "zh": "电路" },
+        { "en": "Safety inspection", "ms": "Pemeriksaan keselamatan", "zh": "安全检查" }
+      ]
+    },
+    "checkInTime": "2026-11-21T10:02:00+08:00",
+    "logs": [
+      {
+        "id": "log-1004-1",
+        "time": "2026-11-20T09:40:00+08:00",
+        "text": {
+          "en": "Booking received. Visit confirmed for 10:00 am.",
+          "ms": "Tempahan diterima. Lawatan disahkan pada 10:00 pagi.",
+          "zh": "预约已收到，上午 10:00 上门。"
+        },
+        "type": "info"
+      },
+      {
+        "id": "log-1004-2",
+        "time": "2026-11-21T10:02:00+08:00",
+        "text": {
+          "en": "Lim checked in and is testing the circuit.",
+          "ms": "Lim daftar masuk dan sedang menguji litar.",
+          "zh": "Lim 已到场，正在检测线路。"
+        },
+        "type": "info"
+      },
+      {
+        "id": "log-1004-3",
+        "time": "2026-11-21T10:25:00+08:00",
+        "text": {
+          "en": "Faulty breaker confirmed. Replacement in progress.",
+          "ms": "Pemutus litar rosak disahkan. Penggantian sedang dijalankan.",
+          "zh": "确认断路器老化，正在更换。"
+        },
+        "type": "success"
+      }
+    ],
+    "photoWall": {
+      "user": ["Distribution board"],
+      "before": ["Breaker panel"],
+      "during": ["Breaker replacement"],
+      "after": []
+    }
+  },
+  {
+    "id": "HMF-2026-1005",
+    "type": "renovation",
+    "serviceId": "svc-bathroom-renovation",
+    "serviceName": { "en": "Bathroom renovation", "ms": "Ubah suai bilik air", "zh": "卫生间翻新" },
+    "state": "completed",
+    "centerId": "kl-central",
+    "centerName": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 5000,
+    "cover": "shower",
+    "createdAt": "2026-08-10T11:00:00+08:00",
+    "scheduledAt": "2026-08-20T09:00:00+08:00",
+    "address": "3A, Jalan Bukit Bintang 88, 55100 Kuala Lumpur",
+    "contactName": "Aisha Rahman",
+    "contactPhone": "+60123456789",
+    "notes": "Walk-in shower, no bathtub.",
+    "photos": ["Old bathroom"],
+    "payments": [
+      {
+        "id": "pay-1005-1",
+        "name": { "en": "First payment", "ms": "Bayaran pertama", "zh": "首付款" },
+        "amount": 2500,
+        "status": "paid",
+        "dueAt": "2026-08-12"
+      },
+      {
+        "id": "pay-1005-2",
+        "name": { "en": "Second payment", "ms": "Bayaran kedua", "zh": "二期款" },
+        "amount": 2000,
+        "status": "paid",
+        "dueAt": "2026-08-28"
+      },
+      {
+        "id": "pay-1005-3",
+        "name": { "en": "Final payment", "ms": "Bayaran akhir", "zh": "尾款" },
+        "amount": 500,
+        "status": "released",
+        "dueAt": "2026-09-02"
+      }
+    ],
+    "additions": [],
+    "designConfirmed": true,
+    "materialConfirmed": true,
+    "contractNo": "HT-U2026-1005",
+    "technician": {
+      "id": "tech-hafiz",
+      "name": "Hafiz",
+      "phone": "+60127778888",
+      "rating": 4.9,
+      "jobs": 286,
+      "skills": [
+        { "en": "Waterproofing", "ms": "Kalis air", "zh": "防水" },
+        { "en": "Tiling", "ms": "Jubin", "zh": "瓷砖" }
+      ]
+    },
+    "logs": [
+      {
+        "id": "log-1005-1",
+        "time": "2026-08-20T09:00:00+08:00",
+        "text": { "en": "Works started.", "ms": "Kerja bermula.", "zh": "工程开工。" },
+        "type": "info"
+      },
+      {
+        "id": "log-1005-2",
+        "time": "2026-08-29T17:00:00+08:00",
+        "text": {
+          "en": "Tiling and sanitaryware completed.",
+          "ms": "Jubin dan kelengkapan selesai.",
+          "zh": "瓷砖与卫浴安装完成。"
+        },
+        "type": "success"
+      },
+      {
+        "id": "log-1005-3",
+        "time": "2026-09-02T11:00:00+08:00",
+        "text": {
+          "en": "Handover accepted and final payment released.",
+          "ms": "Serahan diterima dan bayaran akhir dilepaskan.",
+          "zh": "验收通过，尾款已释放。"
+        },
+        "type": "success"
+      }
+    ],
+    "photoWall": {
+      "user": ["Old bathroom"],
+      "before": ["Demolition", "Waterproofing"],
+      "during": ["Tiling", "Shower installation"],
+      "after": ["Finished bathroom", "Walk-in shower"]
+    },
+    "rating": 5,
+    "review": "Excellent workmanship and very clean. The team kept us updated every day.",
+    "warrantyUntil": "2027-09-02"
+  },
+  {
+    "id": "HMF-2026-1006",
+    "type": "repair",
+    "serviceId": "svc-ac-cleaning",
+    "serviceName": {
+      "en": "Air-conditioner cleaning",
+      "ms": "Cuci penghawa dingin",
+      "zh": "空调清洗"
+    },
+    "state": "completed",
+    "centerId": "kl-central",
+    "centerName": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 140,
+    "cover": "air-purifier",
+    "createdAt": "2026-11-13T19:20:00+08:00",
+    "scheduledAt": "2026-11-15T10:00:00+08:00",
+    "address": "3A, Jalan Bukit Bintang 88, 55100 Kuala Lumpur",
+    "contactName": "Aisha Rahman",
+    "contactPhone": "+60123456789",
+    "photos": ["Bedroom unit"],
+    "payments": [
+      {
+        "id": "pay-1006-1",
+        "name": { "en": "Service fee", "ms": "Bayaran perkhidmatan", "zh": "服务费" },
+        "amount": 140,
+        "status": "paid"
+      }
+    ],
+    "additions": [],
+    "designConfirmed": false,
+    "materialConfirmed": false,
+    "technician": {
+      "id": "tech-siti",
+      "name": "Siti",
+      "phone": "+60139998888",
+      "rating": 4.9,
+      "jobs": 231,
+      "skills": [
+        { "en": "Air-conditioning", "ms": "Penghawa dingin", "zh": "空调" },
+        { "en": "Cleaning", "ms": "Pembersihan", "zh": "清洗" }
+      ]
+    },
+    "checkInTime": "2026-11-15T10:00:00+08:00",
+    "logs": [
+      {
+        "id": "log-1006-1",
+        "time": "2026-11-15T10:00:00+08:00",
+        "text": {
+          "en": "Technician checked in.",
+          "ms": "Juruteknik daftar masuk.",
+          "zh": "技师已到场。"
+        },
+        "type": "info"
+      },
+      {
+        "id": "log-1006-2",
+        "time": "2026-11-15T10:55:00+08:00",
+        "text": {
+          "en": "Cleaning completed and unit tested.",
+          "ms": "Pembersihan selesai dan unit diuji.",
+          "zh": "清洗完成并通过运行测试。"
+        },
+        "type": "success"
+      }
+    ],
+    "photoWall": {
+      "user": ["Bedroom unit"],
+      "before": ["Dirty filter"],
+      "during": ["Chemical wash"],
+      "after": ["Clean unit"]
+    },
+    "rating": 4,
+    "review": "Good cleaning, but arrived 15 minutes later than the slot.",
+    "warrantyUntil": "2027-02-15"
+  },
+  {
+    "id": "HMF-2026-1007",
+    "type": "repair",
+    "serviceId": "svc-water-heater",
+    "serviceName": {
+      "en": "Water heater repair",
+      "ms": "Pembaikan pemanas air",
+      "zh": "热水器维修"
+    },
+    "state": "after_sale",
+    "centerId": "pj-center",
+    "centerName": {
+      "en": "Petaling Jaya Service Center",
+      "ms": "Pusat Perkhidmatan Petaling Jaya",
+      "zh": "八打灵再也业务中心"
+    },
+    "amount": 190,
+    "cover": "water-boiler",
+    "createdAt": "2026-10-28T08:00:00+08:00",
+    "scheduledAt": "2026-10-30T09:00:00+08:00",
+    "address": "3A, Jalan Bukit Bintang 88, 55100 Kuala Lumpur",
+    "contactName": "Aisha Rahman",
+    "contactPhone": "+60123456789",
+    "notes": "The heater makes a knocking sound after heating.",
+    "photos": ["Water heater unit"],
+    "payments": [
+      {
+        "id": "pay-1007-1",
+        "name": { "en": "Repair fee", "ms": "Bayaran pembaikan", "zh": "维修费" },
+        "amount": 190,
+        "status": "paid"
+      }
+    ],
+    "additions": [],
+    "designConfirmed": false,
+    "materialConfirmed": false,
+    "technician": {
+      "id": "tech-lim",
+      "name": "Lim",
+      "phone": "+60125556666",
+      "rating": 4.7,
+      "jobs": 167,
+      "skills": [
+        { "en": "Electrical", "ms": "Elektrik", "zh": "电路" },
+        { "en": "Water heater", "ms": "Pemanas air", "zh": "热水器" }
+      ]
+    },
+    "logs": [
+      {
+        "id": "log-1007-1",
+        "time": "2026-10-30T09:00:00+08:00",
+        "text": {
+          "en": "Heating element replaced.",
+          "ms": "Elemen pemanas diganti.",
+          "zh": "已更换加热元件。"
+        },
+        "type": "success"
+      },
+      {
+        "id": "log-1007-2",
+        "time": "2026-11-16T20:10:00+08:00",
+        "text": {
+          "en": "After-sale request received: knocking noise returned.",
+          "ms": "Permohonan selepas jualan diterima: bunyi ketukan kembali.",
+          "zh": "收到售后申请：异响再次出现。"
+        },
+        "type": "warning"
+      }
+    ],
+    "photoWall": {
+      "user": ["Water heater unit"],
+      "before": ["Old element"],
+      "during": ["Element replacement"],
+      "after": []
+    },
+    "rating": 4,
+    "warrantyUntil": "2027-01-30"
+  }
+]

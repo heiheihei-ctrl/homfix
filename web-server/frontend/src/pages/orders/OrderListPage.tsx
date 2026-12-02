@@ -1,0 +1,433 @@
+import { useMemo, useState } from 'react';
+import {
+  App,
+  AutoComplete,
+  Badge,
+  Button,
+  Card,
+  Input,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Table,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd';
+import type { TableColumnsType } from 'antd';
+import {
+  ReloadOutlined,
+  RobotOutlined,
+  SearchOutlined,
+  UserSwitchOutlined,
+} from '@ant-design/icons';
+import dayjs from 'dayjs';
+import { useSearchParams } from 'react-router-dom';
+import PageContainer from '@/components/PageContainer';
+import {
+  useAssignOrder,
+  useAvailableTechnicians,
+  useOrders,
+  useOrderSummary,
+  useUpdateOrderStatus,
+  type Order,
+  type OrderQuery,
+} from '@/api/modules';
+import {
+  CITY_OPTIONS,
+  ORDER_STATUS,
+  ORDER_STATUS_OPTIONS,
+  SERVICE_CATEGORY,
+  type OrderStatus,
+} from '@/constants/enums';
+import { formatCurrency } from '@/utils/format';
+import { useAuthStore } from '@/stores/auth';
+import OrderDetailDrawer from './OrderDetailDrawer';
+
+const { Text } = Typography;
+
+/** App 下单写入的付款明细（Service fee / 增项等） */
+interface MobilePayment {
+  status?: string;
+  amount?: unknown;
+}
+
+function readPayments(order: Order): MobilePayment[] {
+  const data = order.mobileData;
+  if (!data || typeof data !== 'object') return [];
+  const payments = (data as { payments?: unknown }).payments;
+  return Array.isArray(payments)
+    ? payments.filter((item): item is MobilePayment => !!item && typeof item === 'object')
+    : [];
+}
+
+/** 后台列表展示的支付状态：与 App 订单详情「付款信息」一致 */
+function paymentSummary(order: Order): { label: string; color: string } {
+  const payments = readPayments(order);
+  if (!payments.length) return { label: '未支付', color: 'default' };
+  const paid = payments.filter((item) => item.status === 'paid').length;
+  const pending = payments.filter((item) => item.status === 'pending').length;
+  const refunded = payments.filter((item) => item.status === 'refunded').length;
+  if (pending && paid) return { label: '部分支付', color: 'warning' };
+  if (pending) return { label: '待付', color: 'warning' };
+  if (paid) return { label: '已付', color: 'success' };
+  if (refunded) return { label: '已退款', color: 'error' };
+  return { label: '未支付', color: 'default' };
+}
+
+interface Props {
+  /** 子菜单预设状态（如"待派单"），不传则展示全部并显示 Tab */
+  presetStatus?: OrderStatus;
+  title: string;
+}
+
+export default function OrderListPage({ presetStatus, title }: Props): JSX.Element {
+  const { message } = App.useApp();
+  const role = useAuthStore((state) => state.user?.role);
+  const canAssign = role === 'admin' || role === 'manager' || role === 'staff' || role === 'branch';
+  const canChangeStatus = role === 'admin' || role === 'manager' || role === 'branch';
+
+  const [searchParams] = useSearchParams();
+  const [query, setQuery] = useState<OrderQuery>({
+    page: 1,
+    pageSize: 10,
+    status: presetStatus,
+    // 支持从地图/其他页面带城市跳转：/orders/list?city=Penang
+    city: searchParams.get('city') ?? undefined,
+  });
+  const [keywordInput, setKeywordInput] = useState('');
+  const [detail, setDetail] = useState<Order | null>(null);
+  const [assignTarget, setAssignTarget] = useState<Order | null>(null);
+  const [selectedTech, setSelectedTech] = useState<string>();
+
+  const ordersQuery = useOrders(query);
+  const summaryQuery = useOrderSummary();
+  const assignMutation = useAssignOrder();
+  const statusMutation = useUpdateOrderStatus();
+  const techniciansQuery = useAvailableTechnicians(
+    assignTarget?.city,
+    assignTarget?.requiredSkills,
+    !!assignTarget,
+  );
+
+  const patchQuery = (patch: Partial<OrderQuery>): void =>
+    setQuery((prev) => ({ ...prev, ...patch, page: patch.page ?? 1 }));
+
+  const changeStatus = async (order: Order, status: OrderStatus): Promise<void> => {
+    await statusMutation.mutateAsync({ id: order.id, status });
+    message.success(`订单 ${order.orderNo} 已${ORDER_STATUS[status].label}`);
+  };
+
+  const handleAssign = async (): Promise<void> => {
+    if (!assignTarget || !selectedTech) return;
+    await assignMutation.mutateAsync({ id: assignTarget.id, technicianName: selectedTech });
+    message.success(`已派单给 ${selectedTech}`);
+    setAssignTarget(null);
+    setSelectedTech(undefined);
+  };
+
+  /**
+   * 智能派单建议：候选项已由后端按「城市 + 服务技能」过滤（设计师不受技能限制），
+   * 这里直接取评分最高的可接单人员。
+   */
+  const suggestTechnician = (): void => {
+    const list = techniciansQuery.data ?? [];
+    if (!list.length) {
+      message.warning('该城市暂无可接单人员');
+      return;
+    }
+    const best = [...list].sort((a, b) => b.rating - a.rating)[0];
+    setSelectedTech(best.name);
+    message.success(
+      `已推荐评分最高且技能匹配的${best.role === 'DESIGNER' ? '设计师' : '技师'}：${best.name}`,
+    );
+  };
+
+  const columns = useMemo<TableColumnsType<Order>>(
+    () => [
+      {
+        title: '订单号',
+        dataIndex: 'orderNo',
+        width: 150,
+        fixed: 'left',
+        render: (value: string, record) => (
+          <Typography.Link onClick={() => setDetail(record)}>{value}</Typography.Link>
+        ),
+      },
+      {
+        title: '客户',
+        dataIndex: 'customerName',
+        width: 170,
+        render: (value: string, record) => (
+          <Space direction="vertical" size={0}>
+            <Text>{value}</Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {record.phone}
+            </Text>
+          </Space>
+        ),
+      },
+      {
+        title: '服务项目',
+        dataIndex: 'serviceName',
+        width: 170,
+        render: (value: string, record) => (
+          <Space size={4} wrap>
+            <span>{value}</span>
+            <Tag bordered={false} color={SERVICE_CATEGORY[record.category].color}>
+              {SERVICE_CATEGORY[record.category].label}
+            </Tag>
+          </Space>
+        ),
+      },
+      { title: '城市', dataIndex: 'city', width: 120 },
+      {
+        title: '金额',
+        dataIndex: 'amount',
+        width: 120,
+        align: 'right',
+        render: (value: number) => <Text strong>{formatCurrency(value)}</Text>,
+      },
+      {
+        title: '师傅',
+        dataIndex: 'technicianName',
+        width: 150,
+        render: (value: string | null) => value ?? <Text type="secondary">未派单</Text>,
+      },
+      {
+        title: '支付状态',
+        key: 'paymentStatus',
+        width: 110,
+        render: (_, record) => {
+          const status = paymentSummary(record);
+          return (
+            <Tag color={status.color} bordered={false}>
+              {status.label}
+            </Tag>
+          );
+        },
+      },
+      {
+        title: '状态',
+        dataIndex: 'status',
+        width: 100,
+        render: (value: OrderStatus) => (
+          <Tag color={ORDER_STATUS[value].color}>{ORDER_STATUS[value].label}</Tag>
+        ),
+      },
+      {
+        title: '下单时间',
+        dataIndex: 'createdAt',
+        width: 150,
+        render: (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm'),
+      },
+      {
+        title: '操作',
+        key: 'action',
+        width: 170,
+        fixed: 'right',
+        render: (_, record) => (
+          <Space size={4}>
+            <Button type="link" size="small" onClick={() => setDetail(record)}>
+              详情
+            </Button>
+            {record.status === 'PENDING' && canAssign && (
+              <Button type="link" size="small" onClick={() => setAssignTarget(record)}>
+                派单
+              </Button>
+            )}
+            {record.status === 'PROCESSING' && canChangeStatus && (
+              <Popconfirm
+                title="确认该订单已完工？"
+                onConfirm={() => changeStatus(record, 'COMPLETED')}
+              >
+                <Button type="link" size="small">
+                  完工
+                </Button>
+              </Popconfirm>
+            )}
+            {(record.status === 'PENDING' || record.status === 'PROCESSING') && canChangeStatus && (
+              <Popconfirm
+                title="确定取消该订单？"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => changeStatus(record, 'CANCELLED')}
+              >
+                <Button type="link" size="small" danger>
+                  取消
+                </Button>
+              </Popconfirm>
+            )}
+          </Space>
+        ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [canAssign, canChangeStatus],
+  );
+
+  const summary = summaryQuery.data;
+  const tabItems = [
+    { key: 'ALL', label: '全部', count: summary?.ALL },
+    ...ORDER_STATUS_OPTIONS.map((option) => ({
+      key: option.value,
+      label: option.label,
+      count: summary?.[option.value],
+    })),
+  ].map((item) => ({
+    key: item.key,
+    label: (
+      <Space size={6}>
+        {item.label}
+        <Badge
+          count={item.count ?? 0}
+          overflowCount={999}
+          showZero
+          color={item.key === 'PENDING' ? '#faad14' : '#d9d9d9'}
+          style={{ color: item.key === 'PENDING' ? '#fff' : '#595959' }}
+        />
+      </Space>
+    ),
+  }));
+
+  return (
+    <PageContainer
+      title={title}
+      parents={['订单管理']}
+      description="管理客户下单、派单给师傅以及履约状态流转"
+    >
+      <Card variant="borderless" styles={{ body: { paddingTop: presetStatus ? 20 : 4 } }}>
+        {!presetStatus && (
+          <Tabs
+            activeKey={query.status ?? 'ALL'}
+            items={tabItems}
+            onChange={(key) => patchQuery({ status: key === 'ALL' ? undefined : (key as OrderStatus) })}
+          />
+        )}
+
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="订单号 / 客户 / 电话 / 服务"
+            style={{ width: 260 }}
+            value={keywordInput}
+            onChange={(event) => setKeywordInput(event.target.value)}
+            onPressEnter={() => patchQuery({ keyword: keywordInput })}
+            onClear={() => patchQuery({ keyword: undefined })}
+          />
+          <AutoComplete
+            allowClear
+            placeholder="城市（可选可输入）"
+            style={{ width: 180 }}
+            options={CITY_OPTIONS}
+            value={query.city}
+            onChange={(city?: string) => patchQuery({ city })}
+          />
+          <Button type="primary" onClick={() => patchQuery({ keyword: keywordInput })}>
+            查询
+          </Button>
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={() => {
+              setKeywordInput('');
+              setQuery({ page: 1, pageSize: query.pageSize, status: presetStatus });
+            }}
+          >
+            重置
+          </Button>
+        </Space>
+
+        <Table<Order>
+          rowKey="id"
+          size="middle"
+          columns={columns}
+          dataSource={ordersQuery.data?.list}
+          loading={ordersQuery.isFetching}
+          scroll={{ x: 1460 }}
+          pagination={{
+            current: query.page,
+            pageSize: query.pageSize,
+            total: ordersQuery.data?.total ?? 0,
+            showSizeChanger: true,
+            showTotal: (total) => `共 ${total} 条`,
+            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
+          }}
+        />
+      </Card>
+
+      {/* 订单详情 */}
+      <OrderDetailDrawer order={detail} onClose={() => setDetail(null)} />
+
+      {/* 派单 */}
+      <Modal
+        title={
+          <Space>
+            <UserSwitchOutlined />
+            派单 · {assignTarget?.orderNo}
+          </Space>
+        }
+        open={!!assignTarget}
+        okText="确认派单"
+        okButtonProps={{ disabled: !selectedTech, loading: assignMutation.isPending }}
+        onOk={() => void handleAssign()}
+        onCancel={() => {
+          setAssignTarget(null);
+          setSelectedTech(undefined);
+        }}
+        destroyOnClose
+      >
+        <Space direction="vertical" style={{ width: '100%' }} size={12}>
+          <Text type="secondary">
+            {assignTarget?.serviceName} · {assignTarget?.city} · {assignTarget?.address}
+          </Text>
+          {assignTarget?.requiredSkills.length ? (
+            <Space size={4} wrap>
+              <Text type="secondary">技能要求：</Text>
+              {assignTarget.requiredSkills.map((skill) => (
+                <Tag key={skill} bordered={false} color="blue">
+                  {skill}
+                </Tag>
+              ))}
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                仅技师需匹配，设计师不受限制
+              </Text>
+            </Space>
+          ) : (
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              该服务项目未配置技能要求，可派给任意可接单人员
+            </Text>
+          )}
+          <Space.Compact style={{ width: '100%' }}>
+            <Select
+              showSearch
+              placeholder={`选择 ${assignTarget?.city ?? ''} 可接单人员`}
+              style={{ flex: 1 }}
+              loading={techniciansQuery.isLoading}
+              value={selectedTech}
+              onChange={setSelectedTech}
+              optionFilterProp="label"
+              notFoundContent={
+                assignTarget?.requiredSkills.length
+                  ? `该城市暂无具备「${assignTarget.requiredSkills.join('、')}」技能的技师`
+                  : '该城市暂无可接单人员'
+              }
+              options={(techniciansQuery.data ?? []).map((tech) => ({
+                value: tech.name,
+                label: `[${tech.role === 'DESIGNER' ? '设计师' : '技师'}] ${tech.name}  ★${tech.rating.toFixed(1)}${
+                  tech.skills.length ? `  ${tech.skills.join(' / ')}` : ''
+                }`,
+              }))}
+            />
+            <Button icon={<RobotOutlined />} onClick={suggestTechnician}>
+              智能推荐
+            </Button>
+          </Space.Compact>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            列表已按「订单城市 + 服务所需技能」过滤；技师必须命中至少一项技能，设计师可接所有服务。
+          </Text>
+        </Space>
+      </Modal>
+    </PageContainer>
+  );
+}

@@ -1,0 +1,562 @@
+[
+  {
+    "code": "C02",
+    "chapters": [
+      {
+        "name": "叶轮拆洗",
+        "content": "叶轮的方向、定位和原有平衡状态会影响转动噪声。接单时拍摄铭牌，核对对应机型的维护范围，并在隔离电源、设备冷却后查看滤网内侧。用户说明只允许拆滤网时，内部叶轮由品牌授权或受训维修人员处理。可拆零件应记录原位和方向，使用机型允许的清洁方式，保护平衡配重、紧固件和轴孔。复装验收记录异响和振动。如叶片变形、配重松动或出现摩擦，暂停交付，由维修人员复查。\n\n本课的部件名称用于识别和验收。所引制造商资料适用于示例机型，具体作业以现场机型资料及授权范围为准。\n\n资料出处\n- [Bosch 抽油烟机《Use and Care Manual》](https://media3.bosch-home.com/Documents/9000949654_D.pdf)",
+        "question": [
+          "油垢旁有一块固定的小金属片，怎样处理？",
+          "记下位置并保留，交给受训维修人员识别",
+          "一并刮掉以减轻负载",
+          "挪到对称叶片上",
+          "贴胶带覆盖后开机"
+        ]
+      },
+      {
+        "name": "蜗壳拆洗",
+        "content": "蜗壳引导叶轮排风，弯角、接缝和底部容易积油。先识别可清洁的金属表面和必须保持干燥的电机、线束及控制区，按说明保护灶面并布置接液。带电接线或内部检修超出普通清洁范围时，隔离后移交维修。清洁后用照明检查折边残油、密封松脱及积液，拍摄隐蔽位置并确认干燥。复装前核对螺钉和密封位置，发现线束受潮时安排检查再试机。\n\n资料出处\n- [Bosch 抽油烟机《Use and Care Manual》](https://media3.bosch-home.com/Documents/9000949654_D.pdf)",
+        "question": [
+          "清洁后发现蜗壳边的线束接头有水迹，应怎么办？",
+          "保持断电并交维修人员检查",
+          "试机发热烘干",
+          "盖住接头直接交付",
+          "喷更多清洁剂冲掉水迹"
+        ]
+      },
+      {
+        "name": "高温蒸汽",
+        "content": "高温蒸汽可能造成烫伤，也可能经接缝凝结在电路板或电机中。先核对整机说明和清洗设备说明，只有两者明确允许的适用部位才可按规定处理。某些博世型号的说明禁止使用蒸汽清洗，遇到禁止或资料不清楚时应改用说明允许的方法。问清灶台和插座的布置，划出操作区，防止旁人接触热部件。清洁完成后确认各处无积液，再由合适人员检查复装和试机条件。\n\n资料出处\n- [Bosch 抽油烟机《Use and Care Manual》](https://media3.bosch-home.com/Documents/9000949654_D.pdf)",
+        "question": [
+          "示例机型说明禁止蒸汽清洗，怎样继续？",
+          "使用该机型明确允许的清洁方法",
+          "只缩短蒸汽接触时间",
+          "用布包住蒸汽喷嘴",
+          "在低风速下喷蒸汽"
+        ]
+      },
+      {
+        "name": "油污处理",
+        "content": "油脂可使作业台和地面变滑，也会污染火源附近的区域。清除冷却后可收集的厚油，再按机型说明选用和表面材质相容的去油剂，按标签控制用量、接触时间及擦除要求。铝质滤网、不锈钢饰面和塑料按键的耐受性不同，先识别材质，在允许区域试擦。用密闭容器收集油渣和废液并按当地要求处理，防止进入水槽。验收时检查按键、滤网边角和灶面，避免残剂落到烹饪区域。\n\n资料出处\n- [Bosch 抽油烟机《Use and Care Manual》](https://media3.bosch-home.com/Documents/9000949654_D.pdf)\n- [CDC《Cleaning and Disinfecting with Bleach》](https://www.cdc.gov/hygiene/about/cleaning-and-disinfecting-with-bleach.html)",
+        "question": [
+          "怎样避免清洗后的油渣堵塞水槽？",
+          "收集油渣和废液并按当地要求处理",
+          "用热水把油冲入水槽",
+          "与其他清洗剂混合后倒掉",
+          "用大量清水稀释后排入雨水口"
+        ]
+      }
+    ],
+    "scenario": [
+      "客户希望上门时顺便拆下叶轮，但无法确认机型，也找不到维护说明。应如何界定作业？",
+      "先做说明和范围明确的外部清洁，内部维护移交受训维修人员",
+      "参考外形相近的机型直接拆解",
+      "先试拆接线，再决定是否继续",
+      "用蒸汽从进风口清洁内部"
+    ]
+  },
+  {
+    "code": "C03",
+    "chapters": [
+      {
+        "name": "内外筒拆解",
+        "content": "洗涤内筒相对外筒转动，外筒及其密封件承担盛水功能，部分机型的外筒采用封合组件。记录型号、漏水和振动情况，按说明断开供电与供水，防止残水外溢。只维护说明书允许触及的部件。需要移动重件、调整悬挂、打开电气区或拆轴封时，转交受训维修人员按该机型维修资料处理。记录每道密封和连接的复装检查，出现渗漏或异常位移应停机。\n\n制造商公开资料示范用户可做的维护；内部维修范围和复装条件以现场机型资料为准。\n\n资料出处\n- [Samsung《Cleaning the Door and Drum of your Samsung Washing Machine》](https://www.samsung.com/au/support/home-appliances/clean-door-and-drum/)",
+        "question": [
+          "外筒属于封合组件且缺少维修资料，应怎样做？",
+          "暂停开筒，交授权或受训维修人员诊断",
+          "切开外筒，清洁后用胶封住",
+          "沿门封缝撬出内筒",
+          "强制启动脱水检查能否松开"
+        ]
+      },
+      {
+        "name": "夹层清洗",
+        "content": "内筒后侧和外筒低点容易聚积洗涤剂残留、纤维及水垢。若机型提供筒自洁，先核对空筒条件和清洁剂限制，记录处理前后的气味和可见残渣。需深拆时，由受训人员确认机型与可拆范围，并保护密封面、水位通道和线束。对排下的纤维与固形物先集中收集，避免冲入泵体。复装后检查规定运行周期中的进水、排水、漏水和异常噪声。\n\n资料出处\n- [Samsung《Cleaning the Door and Drum of your Samsung Washing Machine》](https://www.samsung.com/au/support/home-appliances/clean-door-and-drum/)",
+        "question": [
+          "机型说明规定筒自洁周期禁止加清洁剂，学员应怎样做？",
+          "按机型说明运行空筒程序",
+          "加入半量去垢剂增强效果",
+          "加入两种温和清洁剂",
+          "把清洁剂直接倒进夹层"
+        ]
+      },
+      {
+        "name": "污垢清理",
+        "content": "洗衣机异味可能源于门封积水、投放盒残留或排水不畅。查看说明允许清洁的门封褶边、投放盒和可维护滤器，记录污垢分布以判断最可能来源。先收集硬币、线头等异物，再用适合对应材质的软布和获准用品清理，防止刮破密封件。发现门封破裂、持续积水或反复溢流，应转入故障检查。清洁结束后记录滤器复位和外部干燥，并向住户交代机型建议的维护周期。\n\n资料出处\n- [Samsung《Cleaning the Door and Drum of your Samsung Washing Machine》](https://www.samsung.com/au/support/home-appliances/clean-door-and-drum/)",
+        "question": [
+          "清理门封时发现贯穿裂口，应怎样处理？",
+          "记录裂口并转交更换和漏水检查",
+          "用加倍浓度清洗剂掩盖异味",
+          "继续脱水直到裂口变干",
+          "用钢刷打磨裂口边缘"
+        ]
+      },
+      {
+        "name": "消毒剂使用",
+        "content": "清洁先带走污垢，必要时再根据实际用途和机型说明决定是否做卫生处理。筒自洁的用剂限制因机型而异，使用外表面消毒剂也要确认材质适用性、标签规定的接触时间和后续擦洗要求。处理时保持通风，按标签佩戴必要防护，使用原标签容器或合规标识，避免混配。遇到来源不明的残液应暂停并识别，发现刺激性气味或人员不适时撤离并依现场应急程序处理。\n\n资料出处\n- [Samsung《Cleaning the Door and Drum of your Samsung Washing Machine》](https://www.samsung.com/au/support/home-appliances/clean-door-and-drum/)\n- [CDC《Cleaning and Disinfecting with Bleach》](https://www.cdc.gov/hygiene/about/cleaning-and-disinfecting-with-bleach.html)",
+        "question": [
+          "瓶中残留液体无法识别，应怎样做？",
+          "停止使用并隔离标识，按要求确认或处置",
+          "加漂白剂继续使用",
+          "利用嗅闻判断成分",
+          "倒入机器运行高温程序"
+        ]
+      }
+    ],
+    "scenario": [
+      "空筒程序后仍有积水，门封外侧偶尔滴水。怎样处理才适合交付？",
+      "暂停交付并安排排水和密封检查，故障处理后再复验",
+      "加消毒剂后直接交付",
+      "向住户保证气味会自行消失",
+      "只擦干门封并删除故障记录"
+    ]
+  },
+  {
+    "code": "C04",
+    "chapters": [
+      {
+        "name": "冰箱除霜",
+        "content": "先区分自动除霜机型和手动除霜机型，查看说明书的清空、断电、排水及重新启动要求，再安排易腐食物的冷藏转移。用接水设施保护地面，保留风道和排水口的位置记录。用机型允许的自然化霜方式处理，尖锐器具可能刺穿制冷管路，外加热源也可能损坏内胆。无霜机型反复结厚霜或积水时，记录积霜部位并转维修。待清洁、干燥及冷藏温度达到要求再放回食物。\n\n制造商说明决定机型保养操作；食品处置和清洁剂使用应分别遵循适用指引。\n\n资料出处\n- [Samsung《Frost forms in the Samsung freezer, refrigerator, or ice bucket》](https://www.samsung.com/us/support/troubleshoot/TSG10007222/)",
+        "question": [
+          "冷冻室霜层很厚，如何处理？",
+          "按机型说明接水并等待化霜",
+          "用金属刮刀撬开冰层",
+          "用热风工具集中加热内胆",
+          "敲击带冰部位加速剥落"
+        ]
+      },
+      {
+        "name": "冰箱除菌",
+        "content": "先移出食品并区分可安全保留、应丢弃或涉及召回的食品，防止清洗期间温度失控及污染物扩散。搁架和抽屉按说明移出，冷玻璃先按要求回温以避免温差破裂。清理污物后，在确有需要且机型允许时，按标签处理食品接触面，遵守接触时间、冲洗和干燥要求。清洁门把手与相邻台面，分开处理污染用品，待冷藏环境恢复后再整理食品，并记录污染位置和处置范围。\n\n资料出处\n- [CDC《How to Clean Your Refrigerator Because of a Food Recall》](https://www.cdc.gov/food-safety/communication-resources/clean-refrigerator-steps.html)",
+        "question": [
+          "处理召回食品后，应该先做什么？",
+          "移出相关食品并清除污染物，再按指引完成卫生处理",
+          "直接把消毒剂喷到全部食品上",
+          "只清理冰箱门外侧",
+          "等污渍晾干后继续使用"
+        ]
+      },
+      {
+        "name": "清洗剂选择",
+        "content": "先识别接触面是食品区内胆、透明搁板、门封、不锈钢外壳还是电控面板，再阅读家电说明和清洗剂标签的适用范围。食品接触面用品还需核对使用后的冲洗要求，避免香味或残剂转移到食品。优先使用该机型允许且满足去污目的的用品，试用时在经过许可的隐蔽位置观察失光、泛白或变软。选用记录应写明产品、适用区域和最终清除方式，便于住户日后维护。\n\n资料出处\n- [CDC《How to Clean Your Refrigerator Because of a Food Recall》](https://www.cdc.gov/food-safety/communication-resources/clean-refrigerator-steps.html)\n- [CDC《Cleaning and Disinfecting with Bleach》](https://www.cdc.gov/hygiene/about/cleaning-and-disinfecting-with-bleach.html)",
+        "question": [
+          "标有强力厨房去油的产品，能否据此用于冰箱食品接触面？",
+          "须核对食品接触面标签、机型兼容性及冲洗要求",
+          "厨房适用就可直接喷内胆",
+          "只要无香味就可使用",
+          "缩短接触时间即可通用"
+        ]
+      },
+      {
+        "name": "安全使用",
+        "content": "保持标签可读，按产品说明确定用量、通风和防护用品。喷雾、擦拭及残液收集应避免让药剂进入电控区、通风缝和接线部位。不同清洗剂及消毒剂分开保管使用，防止混合后产生刺激性气体。遇到破损插头、局部焦味或清洗液进入电气区时，在安全情况下保持设备隔离并交维修人员检查。收尾确认外壳与可接触部位干燥，并向住户说明何时通电和恢复存放。\n\n资料出处\n- [CDC《Cleaning and Disinfecting with Bleach》](https://www.cdc.gov/hygiene/about/cleaning-and-disinfecting-with-bleach.html)",
+        "question": [
+          "使用清洁剂后闻到强烈刺激性气味，应怎样做？",
+          "停止操作，撤离暴露区域并按现场应急程序处理",
+          "继续操作直至气味减轻",
+          "凑近辨认气味",
+          "添加另一种清洁剂中和"
+        ]
+      }
+    ],
+    "scenario": [
+      "断电除霜后搁板已经装回，但易腐食品曾在室温下放置较久，且箱内温度尚未恢复。怎样交付？",
+      "按食品安全指引评估食物，并待冰箱恢复规定温度后再存放可保留食品",
+      "将所有食品立即放回以加快降温",
+      "只看食物外观来决定是否可以食用",
+      "用消毒剂擦包装后直接冷藏"
+    ]
+  },
+  {
+    "code": "R01",
+    "chapters": [
+      {
+        "name": "空鼓处理",
+        "content": "先用侧光查看起鼓、粉化、变色，再在安全可接近范围内轻查声响差异并标记边界。结合裂纹、潮湿和楼上用水时间判断是否需要进一步追查，不能单凭空响决定开凿深度。高处松动、大片脱层或疑似结构异常时先围挡并交专业人员评估。获准局部修整后记录实际基层、界面修补材料和养护状态。完工复查平整度以及与周边饰面的衔接，把处理范围和观察时点留给住户。\n\nCIDB QLASSIC 提供完工质量评价框架，修补方法、材料和允差应以项目批准文件为准。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [CIDB《Safety and Health Assessment System in Construction（SHASSIC）》](https://www.cidb.gov.my/eng/safety-and-health-shassic/)",
+        "question": [
+          "顶面出现大片隆起和松动，应如何处理？",
+          "隔离下方区域并请专业人员评估",
+          "继续敲击确认整片边界",
+          "先刷底漆固定表面",
+          "用腻子压平隆起处"
+        ]
+      },
+      {
+        "name": "裂缝与霉斑处理",
+        "content": "裂纹记录应包括位置、走向、宽度变化和伴随变形。贯通、反复发展或邻近承重构件的裂缝交专业人员评估。出现霉斑时先追查渗水、冷凝或通风问题，待水源处理和基层干燥后，再按实际污染范围安排清理和修补。大面积、隐蔽或涉及污水的污染应交专业人员处理。清理后核查基层是否仍潮湿，记录修复日期、范围和复查条件，便于区分旧痕与复发。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [美国 EPA《A Brief Guide to Mold, Moisture and Your Home》](https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home)",
+        "question": [
+          "刚清理的霉斑在雨后又出现，下一步是什么？",
+          "排查雨水进入路径并处理水源",
+          "直接加涂两道面漆",
+          "用干砂纸扩大打磨范围",
+          "调整面漆颜色遮盖痕迹"
+        ]
+      },
+      {
+        "name": "批腻子打磨",
+        "content": "腻子用于修整已稳定的基层，施工前核对底材、底涂和面漆的相容性。按产品说明分层施工和安排干燥，边界过渡尽量平缓。打磨前隔离粉尘活动路径并按风险评估配备集尘和防护，疑似有害旧涂层时暂停打磨并转专业评估。粉尘清除后借侧光检查针孔、刮痕和波浪，必要时局部复修。把样板、产品和施工条件写入记录，以便配色和交付时复核。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [美国 EPA《Addressing Indoor Environmental Concerns During Remodeling》](https://www.epa.gov/indoor-air-quality-iaq/addressing-indoor-environmental-concerns-during-remodeling)",
+        "question": [
+          "旧涂层成分不明且疑似有害时，如何处理？",
+          "暂停打磨并安排专业评估",
+          "打开窗就继续干磨",
+          "提高磨机转速缩短时间",
+          "先磨一小块再凭气味判断"
+        ]
+      },
+      {
+        "name": "乳胶漆施工",
+        "content": "施工前确认基层干燥、坚实和洁净，用小样核对颜色、光泽和周边老化色差。保护插座周围、家具和地面，依同一涂料体系的资料掌握底漆、面漆及重涂时间。滚刷保持接槎连续，喷涂须评估雾化暴露并安排隔离、通风及合适防护。验收应在约定光线和干燥条件下查看漏涂、流挂、明显接槎及成品污染，记录色号和局部刷新边界，方便后续补漆。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [CIDB《Safety and Health Assessment System in Construction（SHASSIC）》](https://www.cidb.gov.my/eng/safety-and-health-shassic/)",
+        "question": [
+          "补刷结束后涂膜尚湿，何时检查最终色差？",
+          "按产品要求待干燥，在约定光线下复查",
+          "立刻按湿漆色相验收",
+          "关闭所有光源后用手摸验收",
+          "喷一层清水后看最终颜色"
+        ]
+      }
+    ],
+    "scenario": [
+      "旧房窗洞上方出现反复增大的斜裂缝，室内同时有发潮气味。客户要求当天刷完。怎样处理？",
+      "记录并隔离异常区域，安排裂缝和水源评估，处理完成再做饰面",
+      "先补腻子当天交付，来年再复查",
+      "用厚质涂料同时解决裂缝及发潮",
+      "盖防水墙纸并删除裂缝照片"
+    ]
+  },
+  {
+    "code": "R02",
+    "chapters": [
+      {
+        "name": "旧墙纸铲除",
+        "content": "先在小区试揭，分辨面层、背纸、胶层以及石膏板面纸。根据墙纸及基层选择移除方式，控制湿润范围，避免水分进入电气点位或使基层起皮。涉及插座盖板和固定电气部件时安排合格电工处理。遇到墙面软化、异常潮斑、疑似有害旧材或大面积隐蔽霉斑时暂停。清除松散背纸和残胶后，记录空鼓、潮湿及破损处，再决定能否进入基层修补和上基膜。\n\nCIDB QLASSIC 可作饰面观感核查参考，铺贴工艺以墙纸、胶和基层产品资料及项目要求为准。\n\n资料出处\n- [ROMAN Products《Wallpaper Installation, Removal, and Primer FAQ》](https://romandecoratingproducts.com/pages/faqs)\n- [美国 EPA《Addressing Indoor Environmental Concerns During Remodeling》](https://www.epa.gov/indoor-air-quality-iaq/addressing-indoor-environmental-concerns-during-remodeling)",
+        "question": [
+          "试揭时发现石膏板面纸随旧墙纸一起剥落，应怎样做？",
+          "暂停扩大铲除，确认基层状况并调整方案",
+          "加大用水量让基层更软",
+          "用力把整幅快速撕下",
+          "直接在破损处贴新纸"
+        ]
+      },
+      {
+        "name": "基膜涂刷",
+        "content": "基膜帮助稳定墙面吸收并配合后续胶层使用。先确认基层干燥、坚实、无尘且无松散旧胶，核对基膜、胶和墙纸厂家的配套要求。选择隐蔽位置试涂，待达到产品要求后复查是否起皮、遇水软化或局部吸收过快。分别记录修补处和原墙的状态，避免只看平均观感。遇到潮湿反复、底材疏松或材料不明时应先诊断，待满足施工条件再放行。\n\n资料出处\n- [ROMAN Products《Wallpaper Installation, Removal, and Primer FAQ》](https://romandecoratingproducts.com/pages/faqs)",
+        "question": [
+          "上一层膜已经表干，何时可以上胶？",
+          "根据基膜及胶的配套说明确认可施工时间和底面状态",
+          "触摸不粘就一定能贴",
+          "加水让未干区域与其他部位一致",
+          "直接增加胶量覆盖差异"
+        ]
+      },
+      {
+        "name": "墙纸铺贴",
+        "content": "在自然光下比对卷材批号、图案方向和颜色，再规划拼缝位置和用料。第一幅以独立垂直基准对齐，随后检查对花和拼缝。上胶位置、润纸时间和可调整时间按具体墙纸与胶的说明执行。压平时观察气泡和溢胶，采用面材允许的方法及时处理，避免拉伸或擦损印花。样板稳定后验收对花、垂直度和表面状态，发现重复性偏差时先停下复核基准。\n\n资料出处\n- [ROMAN Products《Wallpaper Installation, Removal, and Primer FAQ》](https://romandecoratingproducts.com/pages/faqs)",
+        "question": [
+          "连续两幅图案在下端错位，下一步如何做？",
+          "暂停铺贴并复核垂直基准、幅面方向和对花",
+          "继续贴满后统一切掉错位处",
+          "拉伸卷材消除对花误差",
+          "加压把下端图案推齐"
+        ]
+      },
+      {
+        "name": "收边处理",
+        "content": "阴阳角、门框和踢脚线上口容易出现翘边、毛口或溢胶。先确认接边位置和材料收缩特性，在允许的调整时间内沿可靠基准修边，避免伤到基层和线管。插座和开关附近保留安全作业边界，需要拆卸电气部件时移交合格人员。收尾在约定光线下检查角部鼓包、外露胶印和边线连续性，按材料说明安排通风和干燥，并记录余料批号供以后修补。\n\n资料出处\n- [ROMAN Products《Wallpaper Installation, Removal, and Primer FAQ》](https://romandecoratingproducts.com/pages/faqs)\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)",
+        "question": [
+          "门框边缘翘起时首先应检查什么？",
+          "边缘表面状态、胶层相容性及施工时间",
+          "是否能靠钉子固定全部墙纸",
+          "能否用任意密封胶遮住翘边",
+          "是否可用热风持续加热门框"
+        ]
+      }
+    ],
+    "scenario": [
+      "拆除旧墙布后发现墙角潮湿，住户希望先刷基膜再贴布以按期完工。怎样处理？",
+      "记录潮湿范围，查明并解决水源，基层达到材料要求后再铺贴",
+      "先贴墙布，交付后再测潮湿",
+      "改用厚胶遮住水迹",
+      "用靠墙家具遮挡潮湿处"
+    ]
+  },
+  {
+    "code": "R03",
+    "chapters": [
+      {
+        "name": "美缝剂施工",
+        "content": "先确定普通砖缝、转角及设计中的变形缝，依验收要求选相容材料并用小样检查色泽、清理性和砖面污染。普通砖缝需要达到产品要求的清洁、深度和干燥条件，固化前控制开放时间。设计的变形缝采用经确认的柔性构造。湿区如持续渗漏应调查防水系统，事务记录分开列明缝面外观和水密问题。验收查看凹陷、断点、溢料和边缘粘附。\n\nCIDB QLASSIC 提供建筑饰面质量评价框架，接缝材料、工法和验收限值以批准设计、项目要求及产品说明为准。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [LATICRETE《Movement Joints in Residential and Light Commercial Applications》TDS 256](https://cdn-global.laticrete.com/-/media/project/laticrete-international/shared/files/support-and-downloads/technical-datasheets/tds256.ashx?la=en)",
+        "question": [
+          "两面墙交接处被设计为变形缝，应选什么做法？",
+          "按批准的柔性接缝做法施工",
+          "与普通砖缝一起灌满刚性材料",
+          "用碎砖卡死接缝",
+          "用薄涂层跨过缝口封死"
+        ]
+      },
+      {
+        "name": "空鼓砖更换",
+        "content": "敲查声响是定位线索，应结合砖面松动、裂缝、范围和使用条件判断。先记录同批备用砖、尺寸和图案方向，并确认基层、防水层及暗埋管线位置。墙砖有脱落风险时立即隔离。湿区或邻近管线的拆除需由适合人员按批准方法实施，发现防水破损或基层开裂便暂停并安排修复。新砖验收观察平整、顺直和相邻高差，结合养护时点安排释放区域。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [CIDB《Technical Publications》防水技术资料目录](https://www.cidb.gov.my/eng/technical-publications/)",
+        "question": [
+          "淋浴区拆砖时发现防水层被划破，应怎样处理？",
+          "暂停覆盖并安排防水修复和适用的验收",
+          "直接覆盖新砖后增加美缝剂",
+          "只贴一条胶带继续铺砖",
+          "只补齐砖角颜色后交付"
+        ]
+      },
+      {
+        "name": "瓷砖修补",
+        "content": "用照明查看缺口是否只有釉面擦伤，还是伴随松动、尖锐边缘、贯穿裂纹或同一区域反复开裂。薄层表面修补只适用于已判明稳定且允许修补的部位，优先试验相容性、色差和耐日常清洁能力。发现锐利破口、湿区渗漏或多片位移时隔离并进一步诊断。验收记录修补位置、是否影响走行或清洁以及材料允许的恢复使用时间。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)",
+        "question": [
+          "地砖裂缝两侧有明显高差并会晃动，应怎样处理？",
+          "隔离通行并检查砖与基层后决定修复方案",
+          "用颜料涂覆裂缝",
+          "增加美缝剂遮盖位移",
+          "铺薄地毯后继续使用"
+        ]
+      },
+      {
+        "name": "成品保护",
+        "content": "根据砖面及填缝材料的固化要求安排隔离、覆护和通行恢复时间。覆盖物应与成品相容，固定处避开新填缝和易受胶污染的表面。后续搬运区要分配路线，防止硬砂和集中荷载划伤或压裂。拆除保护后，在约定光线下检查污染、破损、空缺及转角连续性。记录保护撤除日期、清洁禁忌和正式开放条件，交给下一道工序及住户。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [LATICRETE《Cement Grouts FAQ》](https://cdn.laticrete.com/support-and-training/downloads-and-faq/faqs/troubleshooting-a-project/cement-grouts)",
+        "question": [
+          "填缝后送货人员要立刻推车经过，怎样做？",
+          "维持隔离并安排其他路线或等到允许通行",
+          "直接推车通过再补缝",
+          "撒干粉加速硬化后运货",
+          "用胶带跨过新缝让车通过"
+        ]
+      }
+    ],
+    "scenario": [
+      "浴室墙缝开裂，邻室墙脚同时出现水迹。客户要求今天换美缝剂。怎样处理？",
+      "暂停覆盖并排查漏水、防水及接缝构造，修复并复验后恢复饰面",
+      "换颜色较深的填缝剂盖住裂纹",
+      "紧闭卫生间让水迹自然消失",
+      "只更换邻室踢脚线"
+    ]
+  },
+  {
+    "code": "R04",
+    "chapters": [
+      {
+        "name": "测量放线",
+        "content": "确认最新图纸、施工范围和基准点，再分别测量开间、标高、洞口及现状偏差。记录完成面厚度对门扇、踢脚线和设备净空的影响。图纸与现场不符时用尺寸、照片和位置标注提出确认；管线位置仅凭旧图不能放行开孔。拆改或开孔前应复核隐蔽设施及荷载条件。把确认过的基准转交各工种，并在施工期间保护标记以便复验。\n\nCIDB SHASSIC 提供施工安全与健康评价框架，工作责任须按适用法规及项目安排落实。\n\n资料出处\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)\n- [马来西亚 DOSH《Occupational Safety and Health (Construction Work) (Design and Management) Regulations 2024》](https://dosh.gov.my/en/perundangan/peraturan/peraturan-di-bawah-akta-keselamatan-dan-kesihatan-pekerjaan-1994-akta-514/)",
+        "question": [
+          "实测与图纸的墙长不符，且柜体已下单，应怎样做？",
+          "标注现场尺寸与影响，确认变更后再安排后续工序",
+          "按图纸尺寸保持原方案",
+          "用柜体挡板隐藏所有偏差",
+          "把偏差平均分摊给相邻房间"
+        ]
+      },
+      {
+        "name": "拆改施工",
+        "content": "拆改前由项目责任人员核实批准范围、结构条件和隐蔽设施，安排有关人员完成必要隔离，布置围护和清运路线。拆开后发现疑似承重构件、未知线管、有害旧材或明显变形，应停止相关作业、隔离并等待适合人员评估。按批准的方案分段施工，记录停工发现及责任人答复。恢复下道工序前检查周边受损、隔离状态及应验收的隐蔽部位。\n\n资料出处\n- [马来西亚 DOSH《Occupational Safety and Health (Construction Work) (Design and Management) Regulations 2024》](https://dosh.gov.my/en/perundangan/peraturan/peraturan-di-bawah-akta-keselamatan-dan-kesihatan-pekerjaan-1994-akta-514/)\n- [CIDB《Safety and Health Assessment System in Construction（SHASSIC）》](https://www.cidb.gov.my/eng/safety-and-health-shassic/)",
+        "question": [
+          "拆除饰面时发现图纸未标注的管线，应如何处理？",
+          "停工保护现场并由合格人员确认管线及隔离状态",
+          "向前拆一段以观察管线去向",
+          "按管线外观判断为废弃",
+          "用夹具折弯管线腾出位置"
+        ]
+      },
+      {
+        "name": "边住边改工艺",
+        "content": "施工区与居住区应有可执行的物理隔离，明确出入口、清运路线、作业时段及临时服务中断的通知办法。提前约定儿童、宠物和行动不便住户的通行与撤离方式。控制粉尘、噪声和气味，安排每日清洁检查。若无法维持疏散路径、基本安全或有效隔离，应暂停受影响的施工并重新安排居住或施工时序。交接时记录哪一区能开放以及何时恢复使用。\n\n资料出处\n- [马来西亚 DOSH《Occupational Safety and Health (Construction Work) (Design and Management) Regulations 2024》](https://dosh.gov.my/en/perundangan/peraturan/peraturan-di-bawah-akta-keselamatan-dan-kesihatan-pekerjaan-1994-akta-514/)\n- [美国 EPA《Addressing Indoor Environmental Concerns During Remodeling》](https://www.epa.gov/indoor-air-quality-iaq/addressing-indoor-environmental-concerns-during-remodeling)",
+        "question": [
+          "当天唯一疏散通道必须封闭才能继续作业，应怎样安排？",
+          "暂停涉及封闭的作业并先落实安全通行或临时安置",
+          "封闭后留一块提示牌",
+          "要求住户原地等待一天",
+          "把施工围挡当作应急出口"
+        ]
+      },
+      {
+        "name": "工期控制",
+        "content": "把拆除、基层修复、隐蔽验收、养护和成品安装画成有先后关系的工序。预留材料到货、住户交接和异常处理时间，每天核对计划、实绩和下一项开工条件。发生缺料或现场条件变化时，优先调整相互独立的工作，不压缩材料养护，也不跳过安全放行和隐蔽检查。书面记录变化、责任人和预期开放时间，让住户和各工种使用同一计划。\n\n资料出处\n- [马来西亚 DOSH《Occupational Safety and Health (Construction Work) (Design and Management) Regulations 2024》](https://dosh.gov.my/en/perundangan/peraturan/peraturan-di-bawah-akta-keselamatan-dan-kesihatan-pekerjaan-1994-akta-514/)\n- [CIDB《Safety and Health Assessment System in Construction（SHASSIC）》](https://www.cidb.gov.my/eng/safety-and-health-shassic/)",
+        "question": [
+          "某区域基层尚未达到覆盖条件，怎样追回进度？",
+          "调度独立区域的工序并更新交付时间",
+          "直接覆盖基层锁定进度",
+          "倒签隐蔽验收日期",
+          "用强制加热替代约定养护条件"
+        ]
+      }
+    ],
+    "scenario": [
+      "旧房仍有人居住，拆开墙面后发现未知电线，同时灰尘已扩散到住户通道。怎样恢复施工？",
+      "先停工隔离，由合格人员确认线路，重新验证防尘和通行安排后再复工",
+      "用布包电线并继续通知住户避让",
+      "只清理通道后立即恢复拆除",
+      "先赶完拆除再对照电气图"
+    ]
+  },
+  {
+    "code": "I01",
+    "chapters": [
+      {
+        "name": "打孔与支架安装",
+        "content": "选址时核对设备质量、墙体或基础条件、服务净空、排水和外机检修路径。由相关专业人员确认结构和暗埋管线后，按机型和批准方案定位；可疑承重部位、走线不明或没有安全作业平台时停止打孔或吊装。支架规格和锚固方式由适合人员按底材及荷载确定。复查固定、设备水平和冷凝水路径，留存位置与隐蔽照片。涉及外立面和高处，应先落实许可、防坠及下方隔离。\n\n示例机型的安装手册可用于识别检查项目，实际安装和作业资格以现场机型及项目所在地适用法规为准。\n\n资料出处\n- [Daikin《FTXN-L / RXN-L Installation Manual》示例机型](https://my.daikin.eu/content/dam/document-library/installation-manuals/ac/split/ftxn-l/FTXN-L-RXN-L_Installation%20manuals_English.pdf)\n- [马来西亚 DOSH《Occupational Safety and Health (Construction Work) (Design and Management) Regulations 2024》](https://dosh.gov.my/en/perundangan/peraturan/peraturan-di-bawah-akta-keselamatan-dan-kesihatan-pekerjaan-1994-akta-514/)",
+        "question": [
+          "计划孔位与不明暗埋线重叠，应该怎样做？",
+          "暂停打孔，由有关人员查明并确认改位方案",
+          "用小钻头试探暗埋线",
+          "把钻头调快以缩短接触时间",
+          "靠肉眼选墙面最薄处钻孔"
+        ]
+      },
+      {
+        "name": "铜管连接",
+        "content": "制冷管的规格、允许走向和连接方法取决于机型、制冷剂和当地要求。学员应会核对内外机铭牌、管路长度、弯曲变形及保温连续性。由具相应能力的制冷人员按制造商安装资料处理管路，并完成要求的检查和记录。发现旧管规格不明、折扁、异物或系统漏失，应停止连接并由技术人员判断能否复用。封闭线槽前核对接头检查及冷凝控制记录。\n\n资料出处\n- [Daikin《FTXN-L / RXN-L Installation Manual》示例机型](https://my.daikin.eu/content/dam/document-library/installation-manuals/ac/split/ftxn-l/FTXN-L-RXN-L_Installation%20manuals_English.pdf)\n- [马来西亚环境局《Environmental Quality (Refrigerant Management) Regulations 2020》](https://www.doe.gov.my/wp-content/uploads/2021/10/pua_20200302_PUA-79-refrigeran-2020.pdf)",
+        "question": [
+          "旧铜管局部已折扁，学员该如何做？",
+          "停止复用并交制冷人员核对管路适用性",
+          "靠加厚保温包裹变形处",
+          "直接充注后判断风温",
+          "用吊带把管子拉直后封槽"
+        ]
+      },
+      {
+        "name": "抽真空",
+        "content": "气密检查和真空干燥分别用于确认密封性及减少系统中的空气与水分。制冷人员应使用与机型及冷媒相容的仪表和设备，按厂商要求记录测试依据、读数和稳定情况。监测结果异常时先停止调试，由人员排查管路、接头或测试设备，再按规定复验。以释放制冷剂代替真空干燥会带来安全与环境风险。交付记录应能说明何时达标及由谁确认。\n\n资料出处\n- [Daikin《FTXN-L / RXN-L Installation Manual》示例机型](https://my.daikin.eu/content/dam/document-library/installation-manuals/ac/split/ftxn-l/FTXN-L-RXN-L_Installation%20manuals_English.pdf)\n- [马来西亚环境局《Environmental Quality (Refrigerant Management) Regulations 2020》](https://www.doe.gov.my/wp-content/uploads/2021/10/pua_20200302_PUA-79-refrigeran-2020.pdf)",
+        "question": [
+          "真空检查读数未能稳定，下一步是什么？",
+          "停止调试，由制冷人员排查并复验",
+          "立即开机获取制冷数据",
+          "延后填写记录并封闭管路",
+          "用释放制冷剂替代复验"
+        ]
+      },
+      {
+        "name": "接线与移机",
+        "content": "移机前核对两处的安装条件、设备与制冷剂型号，分别安排制冷和电气责任人员。固定接线由具相应资质人员按机型图纸和当地要求处理，并完成供电隔离与规定测试。原机拆移涉及冷媒时由有能力人员按适用规则处理。新址交付前复核支架、冷凝水排放和运行记录。发现接地资料不全、线路受损或冷媒种类不明时暂停调试，待需要的资料与检测齐备再恢复。\n\n资料出处\n- [马来西亚能源委员会《Register as Electrical Competent Person》](https://www.st.gov.my/stakeholders/electricity/register-as-competent-person)\n- [马来西亚环境局《Environmental Quality (Refrigerant Management) Regulations 2020》](https://www.doe.gov.my/wp-content/uploads/2021/10/pua_20200302_PUA-79-refrigeran-2020.pdf)",
+        "question": [
+          "新址固定线路的接地情况未核实，应怎么办？",
+          "暂停通电并安排合格电气人员核实与测试",
+          "使用延长线绕开固定线路",
+          "先以低功率运行",
+          "只检查遥控器后就交付"
+        ]
+      }
+    ],
+    "scenario": [
+      "移机复装后排水正常，但制冷人员的气密检查尚未通过，住户催促试机。怎样处理？",
+      "保持调试停止，安排排查和复验并更新交付时间",
+      "先短时制冷确认出风",
+      "以排水合格视为整机通过",
+      "只把问题写在保修单上后通电"
+    ]
+  },
+  {
+    "code": "I02",
+    "chapters": [
+      {
+        "name": "电热水器安装",
+        "content": "浴室湿区增加触电风险。先收集机型、额定参数、安装位置和既有回路资料，确认制造商说明及适用当地要求。固定电气安装交有相应资质的人员，他们应检查回路、接地及适配的剩余电流保护，并按要求测试。承重、供排水和机身漏水也须检查。交付以电气及水路测试记录和操作演示为准。保护或接地资料不足、试机漏水或有异常发热时，保持设备隔离并安排检查。\n\nCIDB 的一般安全和质量概念可用于交付核对；受监管作业按设备说明和项目所在地法规交具相应资格的人员实施。\n\n资料出处\n- [马来西亚能源委员会《Guideline for The Design, Installation, Inspection, Testing, Operation and Maintenance of Water Heater Systems》](https://www.st.gov.my/resources/guideline-design-installation-inspection-testing-operation-and-maintenance-water-heater)\n- [马来西亚能源委员会《Register as Electrical Competent Person》](https://www.st.gov.my/stakeholders/electricity/register-as-competent-person)",
+        "question": [
+          "旧回路没有可核实的剩余电流保护资料，应怎样做？",
+          "暂停通电，由合格电气人员核查并完成测试",
+          "只在干燥时段试机",
+          "使用普通插排临时代替",
+          "确认有热水后补记录"
+        ]
+      },
+      {
+        "name": "燃气热水器安装",
+        "content": "先确认燃气种类、机型适用性、安装位置、新风及燃烧废气排放条件。排气路径与设备须符合机型说明及当地要求，并由有能力人员确认。如涉及受监管的管道燃气安装，应安排注册承包商及相应燃气合格人员。交付需留存按规定完成的检查和试验记录。气种不符、排气受阻或通风未确认时停止安装和点火，及时说明复工所需条件。\n\n资料出处\n- [马来西亚能源委员会《Register as Gas Competent Person》](https://www.st.gov.my/stakeholders/gas/register-competent-person)",
+        "question": [
+          "新热水器的铭牌气种与供气资料不一致，应怎样做？",
+          "暂停安装和点火，交燃气合格人员核实适配性",
+          "以火焰颜色测试能否兼容",
+          "将调节阀开到最小后使用",
+          "先固定排气管再直接点火"
+        ]
+      },
+      {
+        "name": "烟机灶具安装",
+        "content": "施工前根据实际机型核对烟机和灶具的安装间距、固定条件、散热和排风要求。量测橱柜开口并确认可接近电源与燃气隔离点。固定电路及受监管的燃气作业分别由具相应资格人员承担。验收记录紧固、排风模式、操作和适用的检测结果。遇到烟道用途不明、燃气软管有破损或安装净空不足时，应暂停对应工序并由负责人员确认修正方案。\n\n资料出处\n- [Bosch 抽油烟机《Use and Care Manual》](https://media3.bosch-home.com/Documents/9000949654_D.pdf)\n- [马来西亚能源委员会《Register as Gas Competent Person》](https://www.st.gov.my/stakeholders/gas/register-competent-person)",
+        "question": [
+          "橱柜开口满足灶具尺寸，但烟机最低安装高度不足，应怎样做？",
+          "暂停固定，按两台设备说明复核并确认调整方案",
+          "缩小烟机风量后继续安装",
+          "依住户身高决定接受差距",
+          "通过增大风管直径抵消高度不足"
+        ]
+      },
+      {
+        "name": "燃气安全",
+        "content": "开工前知道如何识别燃气异常和联系物业、供应商及紧急服务。闻到疑似燃气味时立即停工，避免在危险区操作电器开关、使用手机、吸烟或点火。仅在安全且不延误撤离时关闭可安全接近的阀门，撤到安全处再求助。由适任人员检查并确认安全后才能恢复供气或重新试机。交付时给住户演示日常操作和异常处置，记录检测与告知日期。\n\n资料出处\n- [马来西亚能源委员会《Webinar Keselamatan Sistem Gas Berpaip 2021》](https://www.st.gov.my/en/contents/files/download/186/Tajuk_1_Keperluan_Perundangan_dan_Piawaian_dari_aspek_Keselamatan_Gas_Berpaip.pdf)",
+        "question": [
+          "施工中闻到疑似燃气味，应在哪里打电话求助？",
+          "撤离到安全区域后联系物业、供应商或紧急服务",
+          "在灶台旁立即打电话",
+          "开启排风机后在厨房打电话",
+          "先点燃灶具判断是否漏气"
+        ]
+      }
+    ],
+    "scenario": [
+      "燃气热水器已挂上，但排气路径未确认，住户想先烧热水试试。怎样处理？",
+      "保持停用，安排合格人员确认排气并完成适用的检查后再试机",
+      "开窗并短时间点火",
+      "只看火焰颜色决定是否交付",
+      "把房门打开后让住户自行试用"
+    ]
+  },
+  {
+    "code": "I03",
+    "chapters": [
+      {
+        "name": "灯具安装",
+        "content": "先核对灯具质量、安装环境、固定基础和机型允许的支撑方式。由合格电气人员隔离并确认电路安全，再按说明和适用要求完成固定线路作业。检查湿区适用性、接地和固定可靠性，交付时记录由谁完成电气测试和功能检查。旧线绝缘损伤、固定基础不明或不能确认安全隔离时应停工。观察灯光功能时还要留意异常闪烁或异味，出现异常应停用并安排复查。\n\nCIDB QLASSIC 的建筑成品评价可作交付参考；电气资格、门用途和设备要求以适用法规及项目资料为准。\n\n资料出处\n- [马来西亚能源委员会《Register as Electrical Competent Person》](https://www.st.gov.my/stakeholders/electricity/register-as-competent-person)\n- [CIDB《CIS 7:2021 QLASSIC》公开预览](https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf)",
+        "question": [
+          "灯具点位的旧线绝缘已龟裂，应怎样做？",
+          "保持隔离并交合格电气人员处理",
+          "用装饰罩盖住后通电",
+          "先装低功率灯泡试用",
+          "喷涂保护漆后直接封闭"
+        ]
+      },
+      {
+        "name": "智能锁安装",
+        "content": "按产品模板核对门厚、开向、孔位、锁体和扣板，检查门扇是否下垂及锁舌能否自由运动。涉及防火门、疏散门或物业管控门时，应先由责任方核实改造限制，取得许可后才加工。普通适配安装也要先核对门内结构，保留内侧安全开启功能。装配后开门检查锁舌行程、连线夹压和固定状态，正常后再小心进行关门功能复查并留存测试结果。\n\n资料出处\n- [Schlage《Encode Smart WiFi Lever Quick Start Guide》示例机型](https://www.schlage.com/content/dam/sch-us/documents/pdf/installation-manuals/47376548_Schlage_Encode_Lever_QSG.pdf)",
+        "question": [
+          "客户要求在带防火标识的门上扩孔，应怎样做？",
+          "暂停加工，请责任方确认门及锁具的合规条件和许可",
+          "按普通木门模板直接扩孔",
+          "只要孔位能被锁盖挡住就继续",
+          "先拆掉防火标识再试装"
+        ]
+      },
+      {
+        "name": "智能锁调试",
+        "content": "按机型说明在门保持开启时先测试锁舌，再测试关门状态下的开锁及内侧逃生功能。交付时由业主设置并保管管理权限，确认低电量提示、机械备援及适用的断网运行方式。安装测试所用临时权限经业主确认后撤销，验收记录仅写测试结果和账号交接状态。锁舌卡阻、内侧无法开启或备援失败需停用并排查门扇和扣板等机械条件。\n\n资料出处\n- [Schlage《Encode Smart WiFi Lever Quick Start Guide》示例机型](https://www.schlage.com/content/dam/sch-us/documents/pdf/installation-manuals/47376548_Schlage_Encode_Lever_QSG.pdf)",
+        "question": [
+          "开门测试顺畅但关门时锁舌卡住，下一步是什么？",
+          "暂停交付并检查扣板对位、门扇偏移及机械阻力",
+          "用连续多次电动上锁磨合",
+          "删除低电提示后继续试机",
+          "增加电池数量提高推力"
+        ]
+      },
+      {
+        "name": "验收交付",
+        "content": "交付应区分外观、功能和安全证据。灯具核对固定与电气测试记录，给用户说明允许的使用及更换条件；智能锁核对开门、关门、内侧开启和备援功能，确认业主已经掌握账号和日常维护。列明型号、保修信息、发现的问题和解决情况，避免在交付照片或表单中记录密码。发现漏测或故障时安排责任人员处理并约定复验条件，再确认交付。\n\n资料出处\n- [Schlage《Encode Smart WiFi Lever Quick Start Guide》示例机型](https://www.schlage.com/content/dam/sch-us/documents/pdf/installation-manuals/47376548_Schlage_Encode_Lever_QSG.pdf)\n- [马来西亚能源委员会《Register as Electrical Competent Person》](https://www.st.gov.my/stakeholders/electricity/register-as-competent-person)",
+        "question": [
+          "交付记录里应该留下哪项智能锁信息？",
+          "机型、授权交接状态和各项测试结果",
+          "业主管理密码的照片",
+          "业主临时访客码",
+          "安装人员保留的远程访问凭证"
+        ]
+      }
+    ],
+    "scenario": [
+      "门锁的指纹和手机控制都能工作，但关门后内侧把手无法正常开启。应怎样交付？",
+      "暂停交付和使用，排查机构及门扇适配，验证内侧开启后复验",
+      "先交付并请住户靠手机开门",
+      "将把手故障记为外观缺陷",
+      "关闭内侧开启功能以免再次误操作"
+    ]
+  }
+]

@@ -1,0 +1,618 @@
+[
+  {
+    "code": "W01",
+    "chapters": [
+      {
+        "name": "家庭电路排障",
+        "content": "先收集停电范围、开始时间、当时使用的电器和配电箱外部可见的保护器状态。整户熄灯、单个回路失电和单台设备无反应应分别登记，比较是否有共同的供电点。闻到焦味、发现进水或箱体发热时，人员离开危险区并交由有资格的电气人员处理。固定线路要由其识别供电来源、安全隔离并确认无电后检查。工单记录现象和复验结果，以便他人复核判断。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "两间房同时停电，接单时最值得先问什么？",
+          "哪些用电点受影响及故障出现时正在使用哪些设备",
+          "住户准备换什么颜色的插座",
+          "最早是哪一年装修墙面",
+          "哪一盏灯的瓦数最高"
+        ]
+      },
+      {
+        "name": "万用表使用",
+        "content": "在低压教学板上辨认电压、阻值和通断模式，分别说明各读数能支持什么判断。表体、探针和引线的额定等级都要满足测量位置要求，发现外皮破损或档位不明时停止使用。阻值和通断测量须在断电且确认安全的对象上进行，意外从电流插孔接入电压源会造成危险。固定线路测量和确认无电由有资格的电气人员使用适当仪器按程序完成，记录量程、单位和测点。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "测量前发现表笔绝缘层裂开，应怎样处理？",
+          "停用该表笔并更换匹配测量等级的完好表笔",
+          "用手捏住裂纹继续测量",
+          "改用最低电压档继续测量",
+          "把裂纹转向背面继续测量"
+        ]
+      },
+      {
+        "name": "短路/断路/漏电诊断",
+        "content": "短路可能使过电流保护动作，断路会让负载失去正常的电流通路，漏电是电流经非预定路径流动，有时伴随漏电保护动作。同一跳闸现象还可能涉及过载、设备状态或多个问题。记录出问题的时机、保护器类别和受影响范围，交给有资格的电气人员结合隔离和测试判断。反复跳闸、潮湿和异常发热都应保留现场状态并暂停复位尝试。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "雨天某回路的漏电保护反复动作，应如何处理？",
+          "停用受影响回路并交由有资格电气人员调查湿气与绝缘",
+          "连续复位观察能否保持",
+          "改大保护器额定值缩短停电",
+          "用普通开关临时代替漏电保护"
+        ]
+      },
+      {
+        "name": "线路检修",
+        "content": "有资格的电气人员先核对回路标识和实际走向，按安全程序隔离、验证无电并防止意外恢复供电。修复时确认受损范围和诱因，按设计选择相容的导体及配件，固定端接并保持防护外壳完整。发现受热变色时，还应检查相邻端子、绝缘和负载情况。复电前完成适用的保护导体连续性、绝缘与极性检查，恢复后核验功能，并记录变更位置。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "发现一个端子变色且邻近绝缘变脆，应怎样处理？",
+          "隔离后由合资格人员确认受损范围和发热原因，再修复和复验",
+          "只擦去端子上的黑印",
+          "用胶带盖住变脆部分直接送电",
+          "只换外盖并补写标签"
+        ]
+      }
+    ],
+    "scenario": [
+      "热水器启用后保护器跳闸，附近墙脚还出现积水，最稳妥的行动是什么？",
+      "隔离现场，停用设备并通知合资格电气人员和给排水人员协同查明原因",
+      "擦干墙脚再连续开机",
+      "从另一个房间引延长线继续使用",
+      "将该保护器换成容量更大的型号"
+    ]
+  },
+  {
+    "code": "W02",
+    "chapters": [
+      {
+        "name": "开关插座接线",
+        "content": "更换配件前先由有资格的电气人员核实回路功能、安装环境、额定值及配件端子标识。旧线色、邻近插座的位置和旧配件的接法都只能作为追溯线索，尤其旧装修可能改变线路用途。核对保护导体、盒内绝缘、端子固定和配件覆盖情况，并按产品要求处理端接。若有焦黑、水分或导线用途无法确认，暂停更换，查清线路与环境问题后再继续。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "旧插座的导线颜色与图纸不同，应怎样做？",
+          "请合资格人员验证导线用途后按配件标识安装",
+          "以旧线颜色直接照接",
+          "按插座外观猜测端子",
+          "先通电试错再决定"
+        ]
+      },
+      {
+        "name": "灯具更换",
+        "content": "先核对灯具的重量、安装基面、供电规格、环境防护等级和驱动器兼容性。带金属外壳的灯具应由有资格人员确认是否需要连接保护导体。灯具的机械支撑应由适当的构件承担，天花的装饰板和电线都可能承受不了新灯重量。固定线路更换由有资格人员安全隔离并完成检查，最终核验外罩固定、开关功能和安装记录。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "新灯明显比原灯重，安装前应重点核实什么？",
+          "安装基面、支撑件与固定方式能否承担新灯重量",
+          "灯泡点亮后颜色是否相似",
+          "旧开关是否还有保护膜",
+          "外包装上的运输重量能否省略"
+        ]
+      },
+      {
+        "name": "双控电路",
+        "content": "两个位置控制同一盏灯时，每个位置的开关状态都可能改变灯的通断。用无市电训练板把两个开关的全部组合列成表，观察每操作任一开关，灯的状态应随之改变。现场旧开关的公共端和转换端可能与新件位置不同，须按端子图和实际回路确认。合资格人员完成安装后逐组合验证，并记录现场位置和回路标识。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "双控灯在其中一处操作正常，交付时还要怎样查？",
+          "逐一检查两个位置和所有开关组合",
+          "只从离门最近的一处反复按",
+          "只记录灯罩外观",
+          "观察白天灯具是否发亮"
+        ]
+      },
+      {
+        "name": "多控电路",
+        "content": "三个及以上位置控制同一盏灯时，传统有线方案通常含两端转换和中间转换，采用继电器或智能控制的系统还应核对其独立的设计和配件。先画位置与功能表，在断电训练板确认每一处的作用，避免凭开关面板数量选型。现场由有资格人员识别线路并调试，验证各位置在不同初始状态下都能改变灯的状态，并保存实际接线图。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "第三处开关装完后仅在另外两处某些位置有效，应先做什么？",
+          "由合资格人员按实际回路和各开关功能检查并遍历测试",
+          "更换全部灯泡提高负载",
+          "把某个开关固定在常开位置",
+          "只在有效组合下办理交付"
+        ]
+      }
+    ],
+    "scenario": [
+      "浴室更换灯具时发现天花受潮，原灯又依靠导线悬挂，应怎样处理？",
+      "暂停安装，查明进水原因并由合资格人员核实供电防护与机械固定",
+      "选更轻的灯继续用导线悬挂",
+      "先装上灯，再从外侧封住天花",
+      "更换防水灯后沿用无支撑的固定方式"
+    ]
+  },
+  {
+    "code": "W03",
+    "chapters": [
+      {
+        "name": "漏保空开选型",
+        "content": "小型断路器 MCB 根据过电流条件保护线路，RCD 检测剩余电流，RCBO 组合过电流和剩余电流保护。选型由有资格人员依据回路用途、导线承载能力、预期故障电流、负载特性、安装位置和保护配合确定。额定工作电流、剩余动作电流和分断能力各有不同意义，不能从壳体形状或尺寸推断。记录所用型号及选择依据便于交接。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "只知道两个器件尺寸一样，能否直接互换？",
+          "须核对保护类型、额定参数、安装兼容性和回路设计",
+          "尺寸一样即可互换",
+          "品牌一样即可互换",
+          "只要标签颜色一致即可互换"
+        ]
+      },
+      {
+        "name": "漏保空开更换",
+        "content": "配电箱内可能存在其他供电来源或在局部断电时仍带电的进线端。更换工作由适当资格人员执行，识别电源、隔离、防止误合闸并验证安全后，核对新器件与箱体、导轨、母排及端接要求的兼容性。换件前调查原器件的跳闸或损坏原因。恢复供电前核查端接与保护，完成适用的动作测试、回路功能验证和变更记录。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "箱内某断路器拨到断开位置即可拆换吗？",
+          "有资格人员须确认所有相关电源并按程序验证隔离",
+          "拨下该断路器后可直接拆",
+          "穿普通手套即可拆",
+          "请另一人按住开关便可拆"
+        ]
+      },
+      {
+        "name": "回路分配",
+        "content": "比较照明、插座和固定设备的设计负载与使用时段，识别会影响其他房间用电的共用回路。由合资格人员按负载、导体敷设条件和保护配置判断是否应设置专用回路，同时考虑维护隔离和故障影响范围。新增设备时核对配电容量及现有回路记录。竣工将标签对照实际用电点，留下识别清晰的回路表及验证日期。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "新增大功率固定设备后原回路频繁跳闸，怎样处理？",
+          "由合资格人员复核负载、导线及保护配置并评估专用回路",
+          "增大空开标称电流即可",
+          "从另一插座并接给同一设备",
+          "将负载名称从标签上删除"
+        ]
+      },
+      {
+        "name": "接地检测",
+        "content": "保护接地为故障电流提供预期路径并配合保护装置工作。保护导体连续性、接地极性能以及故障回路条件对应不同问题，应由有资格人员按实际接地系统选择测试方法与仪器。接地线外观看似牢固仍可能存在接点腐蚀、断线或不可靠连接。记录测试方法、位置和读数，发现异常时保持相关设备停用，处理后再复测。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚能源委员会《住宅电气布线指南》 https://www.st.gov.my/sites/default/files/2026-04/Garis-Panduan-Pendawaian-Elektrik-Pepasangan-Domestik.pdf\n马来西亚能源委员会《电气合资格人员注册》 https://www.st.gov.my/stakeholders/electricity/register-as-competent-person",
+        "question": [
+          "看到插座有接地端子，怎样判断保护连接是否可靠？",
+          "由合资格人员查明接地系统并做适当的测试",
+          "只查看端子上是否有螺钉",
+          "让设备运行数分钟确认",
+          "按一下普通开关确认"
+        ]
+      }
+    ],
+    "scenario": [
+      "住户新增烘干机后经常跳闸，希望同时保留其他插座使用，最合适的处理方案是什么？",
+      "由合资格人员核查设备、现有回路与容量，并据此确定合适的回路和保护配置",
+      "把保护器调到更不易跳闸的规格",
+      "每次只复位并继续运行",
+      "借用隔壁单位的插座供电"
+    ]
+  },
+  {
+    "code": "W04",
+    "chapters": [
+      {
+        "name": "PPR/PVC/铝塑管",
+        "content": "读取管体印字、口径、用途等级和系统标识，并核对水温、工作压力与饮用水适用性。外径相近的管材仍可有不同壁厚和接口结构，PPR、PVC 与铝塑管应分别按其产品系统选用接头和工具。既有管路标识磨损时，追溯竣工资料或请合资格人员辨认。跨材质连接应使用已确认相容的过渡件，维修前说明需隔离的供水范围及复验方法。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "两段旧管外径相近但材质不同，应怎样选择接头？",
+          "核实材料与规格后选用两端均相容的过渡接头",
+          "选内径最接近的接头",
+          "一律使用硬质 PVC 胶",
+          "从旧件上锯下一段套住"
+        ]
+      },
+      {
+        "name": "热熔接头",
+        "content": "热熔连接依靠匹配管件和正确的加热、插合与冷却条件形成接合面。施工前查本系统工艺说明，确认切口方正、焊接区域干净并核对适用尺寸的插入深度。歪斜或插入过深可使有效截面变小，接头尚热时受力也会改变形状。由受训人员操作设备，冷却完成后检查外观，按核准方案试水并留下隐蔽接头的位置资料。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "热熔后发现管件歪斜，接头已冷却，应怎么做？",
+          "隔离并由受训人员按系统说明切除重做，重新检验",
+          "重新加热后强行扳正",
+          "靠管卡把歪斜接头拉直",
+          "涂一层胶遮住接缝"
+        ]
+      },
+      {
+        "name": "卡套接头",
+        "content": "卡套接头通过相容的螺母、卡环及密封组件实现固定和密封，常见失效来自管端变形、旧卡环损伤或拧紧方式不当。辨认产品型号后处理管口，确认是否需要内衬套及专用工具。组装时控制接头方向和配管应力，按制造商规定紧固。完成后缓慢恢复供水，擦干接头并观察静压和用水状态下有无新水珠。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "按规定安装后接头滴水，首先应怎么做？",
+          "关水卸压后核查管端、密封件与安装条件",
+          "反复加力拧到完全转不动",
+          "在运行中向缝里塞胶带",
+          "用布包住滴水处"
+        ]
+      },
+      {
+        "name": "暗管与明管维修",
+        "content": "明管可逐段查看支撑、接头和外伤，暗管则先用管线图、分段测试与仪器结果缩小范围。墙面湿斑可能沿空腔转移，单看湿斑容易开错位置。定点开孔前核对结构、邻近电线和其他管线，并征得管理方同意。复原前须完成适用的试验与照片记录，标示新接头的位置；明管同时复核支撑与维护空间。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "暗管修复后尚未试水，下一步该怎么安排？",
+          "先按方案测试并记录，再恢复墙面",
+          "立即封墙保护修复段",
+          "只检查旁边的明管接头",
+          "先粉刷并等待住户使用反馈"
+        ]
+      }
+    ],
+    "scenario": [
+      "旧公寓内暗管漏水，墙上有水迹且缺少图纸，应如何组织维修？",
+      "协调停水并确认其他设施，先分段定位，再定点开修和验收",
+      "从湿斑最高处盲钻",
+      "整面墙封涂防水材料",
+      "拆除相邻明管再观察"
+    ]
+  },
+  {
+    "code": "W05",
+    "chapters": [
+      {
+        "name": "龙头更换",
+        "content": "从原龙头的固定方式、台面孔径、厚度和下面的操作空间确认替换件规格。作业前核实冷热水的隔离范围并放掉余压，拆下后检查基面腐蚀、残留胶料和紧固部位状态。按产品说明放置垫片并固定龙头，使手柄能完整转动，软管保持自然弯度。恢复供水后逐侧切换冷热水并检查台下接头，留意使用时台面水会不会向下渗。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "更换龙头前，怎样避免装到一半发现尺寸不合？",
+          "先测安装孔、台面厚度和台下空间并核对替换件",
+          "仅按龙头外观挑选",
+          "只看包装盒的尺寸",
+          "先把固定孔扩大再选购"
+        ]
+      },
+      {
+        "name": "角阀更换",
+        "content": "角阀更换前确认上游隔离有效，打开下游用水点释放残压。观察墙内接口有无腐蚀或松动，若转动角阀时墙内配件也随动，应暂停请合资格人员处理。选用相容螺纹及合适的密封方法，避免连接部承受不必要的扭力。恢复供水后检查角阀开关功能，以及阀体、墙侧接口和出水端是否有渗漏。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "拆角阀时墙内接口跟着转动怎么办？",
+          "暂停用力，保持隔离并请合资格人员检查墙内连接",
+          "用更长扳手一次拧到底",
+          "打开总阀利用水压固定接口",
+          "先封住瓷砖缝再继续拆"
+        ]
+      },
+      {
+        "name": "软管更换",
+        "content": "核对新软管的两端接口、长度、温度和压力等级，并确认适用于供水用途。长度应允许自然转弯和维修，避免软管拉紧、扭转、折弯或接触锐边。按产品要求判断密封来源，平垫片密封的接口重点查垫片及接触面。安装后打开对应阀门，检查软管走向和两端的渗水情况，再让水龙头工作一次后复查。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "安装软管后发现急弯压扁，应怎样处理？",
+          "调整走向或选合适长度与规格的软管",
+          "用扎带把急弯固定住",
+          "开水把折痕顶回去",
+          "在急弯外面缠胶带"
+        ]
+      },
+      {
+        "name": "渗漏处理",
+        "content": "先擦干台面和配件，从高到低观察第一个变湿的位置，依次区分阀体、墙接口、软管接头、龙头底座和台面溅水。用干纸辅助定位时保持测点分开，记录是静置时滴漏还是开水后出现。确认接头漏水后，先关闭水源并卸压，再按产品要求检查垫片、螺纹和密封面。修复后做相同条件的观察，记录是否复现。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "柜底积水时什么办法有助确认漏点？",
+          "擦干各部件后分位置观察最先出现水迹之处",
+          "直接看柜底水洼最深处",
+          "同时给所有接头补胶",
+          "只在柜底铺吸水垫"
+        ]
+      }
+    ],
+    "scenario": [
+      "更换龙头后只有洗手时柜内出现水迹，角阀和软管静置时干燥，下一步应做什么？",
+      "分开验证龙头出水时的各接口、底座与台面溅水路径",
+      "认定墙内给水管漏水并开墙",
+      "直接紧固所有接头",
+      "给柜底板刷防水涂料"
+    ]
+  },
+  {
+    "code": "W06",
+    "chapters": [
+      {
+        "name": "测漏仪使用",
+        "content": "声学仪器能帮助比较异常声，读数会受材质、管压、接触方式和机械噪声干扰。沿已知走向建立背景读数，使用一致的接触条件比较多个测点，避开泵、风机等干扰源并在安静时重测。湿度仪只能辅助描述受潮分布。将信号强度、重复性、设备状态和管路分段结果一并分析，注明无法接触的区域和推断置信程度。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "抽水泵启动后多个测点信号同时升高，怎样判断？",
+          "标记泵的干扰并在运行条件可比时重复比对",
+          "选最高读数立即开孔",
+          "把所有升高的点都列为漏点",
+          "增加增益直到每处都有明显声响"
+        ]
+      },
+      {
+        "name": "压力测试",
+        "content": "先确认测试段边界、管材系统、最弱部件、测试媒介和允许参数，由合资格人员按制造商与项目方案准备测试。在符合方案的水压测试中排除积气并记录稳定过程，读数受水温、软管膨胀或隔离阀泄漏影响。记录起止时间及读数，异常时先核查仪表和封闭边界。出现异常位移、异响或疑似失稳时撤离危险区，依程序安全卸压。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "测试压力缓慢下降，怎样解释较合理？",
+          "先核查温度、仪表与隔离边界，再结合复测判断",
+          "压力下降一定是墙深处漏水",
+          "立即加到仪表最大读数",
+          "一分钟后将测试标记为正常"
+        ]
+      },
+      {
+        "name": "漏点定位",
+        "content": "用供水分区和管线资料对照漏水事件，先判断受影响的是哪一段，再用两种可互相校验的证据缩小范围。例如把静态压力变化与局部可重复异常声放在同一平面图标注。水可能沿坡度、套管和缝隙迁移，应给出优先核查位置、可信程度及假设。开孔前与管理方核对其他管线与结构，并按授权安排最小必要范围的验证。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "湿斑离重复异常声的位置一米远，应怎样判断？",
+          "结合管线走向和分段数据判断，先核实水迹迁移可能",
+          "只在湿斑中心钻孔",
+          "只根据最大声响开整条槽",
+          "选两点的正中作为精确漏点"
+        ]
+      },
+      {
+        "name": "检测报告",
+        "content": "用可复核的语言记录委托问题、检查范围、现场状态、仪表标识和测试条件，附测点图与照片编号。把直接观察到的水迹、读数和基于数据推断的疑似位置清楚标记，说明无法进入的区域以及可能的误差来源。给出开孔核查或追加测试的建议，并约定修复后用相同条件复验。保存原始读数，避免只留一句漏水结论。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSPAN《供水管网与管道统一技术指南》（供水系统技术背景） https://www.mygp.gov.my/uniform-technical-guidelines-water-reticulation-and-plumbing",
+        "question": [
+          "哪项报告表述最便于他人复核？",
+          "记录分段边界、仪表和测点，以及起止读数与现场限制",
+          "管道可能有问题，请维修",
+          "测漏仪响得很大，确定漏点",
+          "房间潮湿，因此已确认水管破裂"
+        ]
+      }
+    ],
+    "scenario": [
+      "试压有下降，声学信号只在电机运转时出现，应如何安排下一步？",
+      "核实试压条件和隔离边界，并在排除电机干扰后复测，再决定验证位置",
+      "直接在声音最强点破墙",
+      "把试压下降写成具体接头泄漏",
+      "改用更高测试压力以放大声响"
+    ]
+  },
+  {
+    "code": "F01",
+    "chapters": [
+      {
+        "name": "渗漏诊断",
+        "content": "把出水相关的活动拆开观察，记录洗澡、冲厕、积水和无人用水时湿斑是否变化。安排楼下配合查看并记录出现时间，检查水迹是否沿吊顶或管线迁移。先调查支管和排水连接，再决定是否需要分区验证防水层。若渗水接近灯具或插座，应停止用水和现场测试、保护现场并通知合资格电气人员。保留各次测试条件，降低多个水源同时出现造成的误判。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "楼下只有冲厕后出现水迹，先查什么？",
+          "分开验证马桶连接和排水路径并记录反应时间",
+          "立刻注浆到全部瓷砖缝",
+          "把卫生间地面全部蓄水",
+          "先更换洗手盆龙头"
+        ]
+      },
+      {
+        "name": "注浆工艺",
+        "content": "注浆适合由受训团队针对确认的裂缝或渗水路径采用相容材料，需先判断裂缝性质和水源。开孔前核对防水体系、管线和结构，评估浆液扩散及与既有材料的相容性。按批准方案和材料说明选择设备，检查化学品安全数据表和通风。出现异常鼓胀、位移或浆液从未知位置冒出时立即停工。完工需记录范围并按原工况验证。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "注浆时相邻地砖突然鼓起，怎样处理？",
+          "立即停工并由专业人员评估压力和浆液路径",
+          "加快注浆让浆液尽快流走",
+          "按住地砖并继续",
+          "等待地砖回落后直接交付"
+        ]
+      },
+      {
+        "name": "防水层修复",
+        "content": "先判断基层稳固程度、湿度和原防水体系，再确定修补区与完好层的衔接方式。墙地转角、地漏法兰、穿管口和门槛容易形成贯通路径，应在盖面前核对连续性。按系统要求处理基层并留足固化条件，协调楼下和管理方后采用适合现场的复验方法。发现大面积空鼓或接口无法建立可靠搭接时，应扩大专业评估并调整施工范围。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "局部修补层与旧层无法可靠衔接，应怎样处理？",
+          "暂停覆盖，由专业人员调整修补范围或系统方案",
+          "增加面层瓷砖厚度",
+          "只擦干边缘并涂漆",
+          "直接缩短固化时间"
+        ]
+      },
+      {
+        "name": "免砸砖施工",
+        "content": "施工前设置判断条件，核对瓷砖是否牢固、表面系统能否附着、排水是否畅通，以及裂缝是否持续活动。仅当缺陷范围可控且工法与基面相容时，才安排试做和局部验证。疑似管道故障、基层松动或隐蔽层无法形成连续防水时，应评估可达性和开拆范围。完成后记录材料、处理边界、固化条件与实际复测结果。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "大量地砖空鼓且疑似暗管漏水，怎样处理？",
+          "暂停表面覆盖，先确认管道及基层，再确定工法",
+          "把所有砖缝用透明胶封住",
+          "先刷两层覆盖料再调查",
+          "延长表面晾干就可交付"
+        ]
+      }
+    ],
+    "scenario": [
+      "楼下天花有潮痕，关供水后变淡，地面尚未做独立测试，应如何安排？",
+      "先分段核查供水并记录，再用独立试验判断其他来源",
+      "立即给整面地砖注浆",
+      "凭潮痕位置更换地漏",
+      "先将楼下天花重刷观察"
+    ]
+  },
+  {
+    "code": "F02",
+    "chapters": [
+      {
+        "name": "外墙渗水诊断",
+        "content": "把降雨方向、持续时间、层间标高和室内水迹画在同一张图上。重点调查窗边、墙体裂缝、穿墙构件和上方节点，区分雨水进入、冷凝和设备排水。获准后分区开展受控验证，逐处改变一个条件并留出观察时间。外立面检查优先从安全位置进行，若缺少合格通道或防坠措施，停止高处检查，交由专业队伍组织。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "风雨时特定房间湿斑反复出现，怎样定位？",
+          "记录风雨方向并分区核查上方节点和现场水迹",
+          "随意从外墙最高处洒水",
+          "把一整面墙同时淋湿",
+          "按室内湿斑对应高度确定进水点"
+        ]
+      },
+      {
+        "name": "卷材防水",
+        "content": "按基面类型、使用环境和后续覆盖层确定卷材体系，同时查验底涂、接缝和收口配套材料。基层平整、干净且状态符合系统要求后，处理排水口、女儿墙收头、搭接和穿管等节点。搭接尺寸和固定方式依产品与图纸核验，覆盖前拍摄示意标尺和节点照片。采用涉及明火的体系时由专业人员按现场许可和消防控制措施组织。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "卷材即将覆盖，优先记录什么？",
+          "搭接、排水口、穿管和收头等隐蔽节点",
+          "保护层上的最终脚印",
+          "材料运输车辆的车牌",
+          "施工人员当日服装颜色"
+        ]
+      },
+      {
+        "name": "涂料防水",
+        "content": "确认防水涂层与旧涂层、底涂和最终保护层相容。处理灰尘、粉化、油污和不牢固材料，在符合说明的湿度和气候条件下进行试涂。记录配料、每道施工时间及厚度控制方式，转角和裂缝按体系要求增强。检查针孔、积料和漏涂，在达到固化条件后开展复验；雨天、结露或超过施工条件时暂停。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "基层出现结露但计划当日完成，怎么办？",
+          "暂停，待基层和环境满足产品要求后施工",
+          "增加涂料用量吸走水分",
+          "用更厚的第一道涂层封住结露",
+          "加快施工并用风扇吹表面"
+        ]
+      },
+      {
+        "name": "屋顶处理",
+        "content": "先核对屋面排水坡向和构造图，查看排水口、溢流口、女儿墙、设备基座及穿孔处是否积水或失去连续性。屋顶可能存在脆弱区域、边缘坠落和天气风险，作业前由专业团队确认通道、结构和防护安排。若遇强风、湿滑或疑似屋面失稳，应停止登顶。修复后验证排水流向和节点，屋面蓄水试验须先审查承载与受淹风险。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "屋顶低处积水且施工通道湿滑，怎样做？",
+          "停止登顶，安排安全进入后检查坡度和排水口",
+          "从无护栏处快速到低点",
+          "先封住溢流口让低点蓄满",
+          "雨中站在设备基座上处理"
+        ]
+      }
+    ],
+    "scenario": [
+      "顶层住户雨后漏水，屋面排水口附近积水且旁边有老化卷材收头，下一步是什么？",
+      "由专业队在安全条件下分别检查排水与收头，再针对证据修复和复验",
+      "只在室内湿斑刷漆",
+      "封住排水口阻挡渗漏",
+      "整面屋顶立即铺卷材覆盖所有证据"
+    ]
+  },
+  {
+    "code": "F03",
+    "chapters": [
+      {
+        "name": "窗框密封",
+        "content": "读懂框料、玻璃、窗洞口和外窗台之间的接口，确认产品排水孔和排水腔的作用。核查旧胶是否开裂、脱离或被后续涂层覆盖，同时观察窗台坡度和风雨方向。局部补修前核对胶材和铝型材或基层相容性，按要求清洁并处理接缝。作业期间保留窗框排水通道，涉及外立面或边缘高处由具备安全措施的团队操作。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "窗框底部发现一个出厂排水孔，怎样修补？",
+          "保持排水孔畅通并核对相邻密封与水路",
+          "填满排水孔避免风吹进雨",
+          "在孔外增加高胶坝",
+          "拆掉所有内部排水构造"
+        ]
+      },
+      {
+        "name": "阳台地面防水",
+        "content": "由地面坡向、水口标高、门槛和墙脚节点追踪水的行走路线，注意雨水能否顺畅流走。检查旧砖空鼓、裂缝及基层条件，通过体系方案确认泛水和地漏接口，覆盖前检查连续性。协调楼下与管理方后再选安全、适当的复验方法。发生明显积水或门槛过低时，先评估排水构造，准备同步修正方案。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "阳台表面平整但雨水流向室内门口，应优先查什么？",
+          "核对坡向、地漏和门槛构造并安排修正",
+          "沿内侧门框刷一次油漆",
+          "标记地砖颜色以便配料",
+          "在同一坡度上加厚覆盖层"
+        ]
+      },
+      {
+        "name": "硅胶收边",
+        "content": "判断接缝的材质、预计位移和室外暴露条件，再选择适用的密封剂。清理松脱胶和污染，基面状态符合产品说明后施工。按体系要求设背衬可控制胶缝深度与粘结面，让接缝移动时能合理变形。完成后检查密封连续、表面缺陷及边缘附着，留够固化时间并保护排水孔。专业人员完成高处外侧操作。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "新胶几天后从窗框边剥离，复做前先查什么？",
+          "核对基层清洁度、胶材相容性与接缝处理",
+          "仅换外观更亮的胶",
+          "马上在剥落胶上再涂一层",
+          "用油性清洁剂擦后带湿施工"
+        ]
+      },
+      {
+        "name": "渗水复检",
+        "content": "复检应尽量重现原来发生漏水的工况，明确试验范围、顺序和观察时间。逐段验证窗框接口、排水孔及墙脚，避免同时向多个区域供水而难以分辨来源。修复前后的拍照位置尽量一致，区分残留湿气和新出现的水迹。记录天气、用水方式及限定条件。若渗水只能在特定风雨下复现，交付时说明观察安排。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html",
+        "question": [
+          "复检怎么避免一旦进水就无法区分来源？",
+          "逐区测试并分别记录时间、现场条件与结果",
+          "所有窗与地面同时喷水",
+          "把所有排水口堵住后测试",
+          "只从窗内拍照不留测试记录"
+        ]
+      }
+    ],
+    "scenario": [
+      "风雨时窗角渗水，检查发现窗框排水孔被旧胶封死且窗台倒坡，如何安排？",
+      "恢复设计排水并评估修正窗台坡向，再分区复验",
+      "沿窗框全部加封一圈胶",
+      "只从内侧刷防水漆",
+      "将窗框所有缝与孔都塞严"
+    ]
+  },
+  {
+    "code": "F04",
+    "chapters": [
+      {
+        "name": "聚氨酯材料",
+        "content": "聚氨酯可作液态成膜体系，产品对底涂、基面含水、厚度和固化气候的要求各异。施工队按产品数据表核查适用位置、相容材料和保护层，按安全数据表识别吸入、接触及火灾风险。试涂并记录基层状态、用量和固化时间。受限空间通风不足或现场无法落实风险控制时应停止，并交由专业人员重新评估。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "能否直接沿用另一品牌聚氨酯的施工用量？",
+          "查本产品数据表并按实际体系控制厚度和用量",
+          "用原品牌用量即可",
+          "颜色越深用量越低",
+          "用气味强弱决定厚度"
+        ]
+      },
+      {
+        "name": "JS 防水材料",
+        "content": "聚合物水泥类防水材料通常由聚合物组分和水泥基粉料组成，具体性能由产品配方决定。核对适用的基面和使用位置，依厂商说明配比、拌和并控制可使用时间。基面处理、转角与穿管细节都要服从配套体系。施工时观察结块、开裂和漏刷，记录配料批次及养护条件，超过产品规定使用时间的拌料应按规定处置。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《SikaTop® Seal-107 (MY) 产品数据表》（聚合物水泥材料示例） https://mys.sika.com/dam/dms/my01/1/sikatop_seal-107my.pdf\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "材料拌好后已超过产品使用时间，应怎样处理？",
+          "按规定处置该批料并重新配料",
+          "加水搅拌后继续使用",
+          "与刚配好的料混合延长时间",
+          "加热恢复流动性"
+        ]
+      },
+      {
+        "name": "卷材材料",
+        "content": "卷材常见有沥青类与高分子类，各种黏结和焊接方法依系统而异。选择时核对暴露环境、基层条件、后道覆盖和接缝细节；入场检查外包装、批号、贮存与运输损伤。由受训人员按具体体系施工，并把搭接、破损处理和收边纳入盖面前验收。涉及热作的工法需要批准和消防控制，作业条件不具备时暂停。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "一卷材料边缘明显破损，入场后怎样处理？",
+          "隔离并记录，由负责人按产品与项目要求核查处置",
+          "铺在搭接边下掩盖破损",
+          "用胶条补一下即计为合格",
+          "边铺边拉伸使裂口合上"
+        ]
+      },
+      {
+        "name": "施工安全防护",
+        "content": "作业前盘点坠落、临时用电、化学品、粉尘、通风与火源，分配责任并现场确认措施有效。优先安排安全通道、护栏、隔离和通风，再依安全数据表、作业条件配戴合适的防护。每天检查天气与现场是否变化，面对邻近住户要明确隔离范围。出现强风、通风故障、火源失控或人员不适时停止作业并按应急计划处置。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nSika Malaysia《防水系统应用资料》（制造商体系示例） https://mys.sika.com/content/my/main/en/solutions-for-projects/waterproofing-from-basement-to-roof.html\nCIDB《建筑行业标准目录》CIS 10:2020 SHASSIC（施工安全与健康评估背景） https://www.cidb.gov.my/eng/construction-industry-standard-cis/\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "狭小空间内使用涂料时机械通风突然停止，应怎样处理？",
+          "停止作业并撤至安全区，恢复并核查控制措施后再评估",
+          "戴普通口罩完成当前区域",
+          "让工友在外面等待，继续施工",
+          "倒入更多稀释剂减少涂刷时间"
+        ]
+      }
+    ],
+    "scenario": [
+      "现场准备在排风不足的狭小区域施工，附近另有热作，应怎样处理？",
+      "暂停并重新评估材料风险、排风、火源隔离及相关作业安排",
+      "关门遮住气味后继续",
+      "两种作业同时加快完成",
+      "改由单人进入以减少暴露人数"
+    ]
+  },
+  {
+    "code": "D01",
+    "chapters": [
+      {
+        "name": "马桶堵塞疏通",
+        "content": "发现便盆水位异常升高时先停止冲水，并限制污水接触地面和住户。询问堵塞时间及异物可能性，同时用其他排水点既有的反流、异响或排水慢判断是否涉及公用管道。局部堵塞可由受训人员用适宜工具处理，发现已使用化学疏通剂应说明产品并防止飞溅，避免混合药剂。多个器具同时反流时通知管理方安排专业排查。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "马桶返水的同时淋浴地漏也冒污水，应怎样做？",
+          "停止相关用水并通知管理方排查共用排水路径",
+          "重复冲厕把污水压下去",
+          "向两个器具都倒强力药剂",
+          "单换马桶水箱零件"
+        ]
+      },
+      {
+        "name": "水箱配件维修",
+        "content": "持续进水时先打开安全可达的检修部位观察水位，判断水是否溢过溢流口或从排水密封处进入便盆。无溢流仍有水流时，检查排水密封件、按钮回位和冲水机构。按产品要求关水排空后检查阀座与配件，识别老化、沉积物和移位，选用合适替换件。修复后观察补水停止位置，并检查静置时便盆是否继续有细流。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "水箱水位始终低于溢流口，但便盆不断出现细流，应优先检查什么？",
+          "排水阀密封件、阀座和冲水机构是否复位",
+          "外部供水软管长度",
+          "便盆外观釉面",
+          "马桶盖的铰链"
+        ]
+      },
+      {
+        "name": "水箱配件安装",
+        "content": "根据型号核对进水阀入口方向、按钮或杠杆配套、溢流高度和可用空间。排空水箱后清理座面，按制造商说明定位密封件和机构，避免过度紧固令陶瓷开裂。调整水位和冲水行程时对照产品标记，结束后检查阀门开闭、冲水模式和外部接口。若发现陶瓷裂纹或零件调不到规定位置，应停止使用并复核。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "紧固水箱配件时出现新裂纹，怎么处理？",
+          "停止使用并隔离供水，安排检查和适当更换",
+          "在裂纹上多拧半圈固定",
+          "增加胶料后立即恢复使用",
+          "把水位调高以检验裂纹"
+        ]
+      },
+      {
+        "name": "试水检查",
+        "content": "在周围保持干燥的条件下缓慢恢复供水，记录首次停水水位。连续测试适用的冲水模式，观察便盆排放、补水停止、接口和地面。静置一段适当时间后查看便盆是否仍有流水及水箱外是否有新水迹。若怀疑地面水来自冷凝或接口，擦干后分阶段复测。交付记录测试次数、发现与处理结果，任何反流先停用并查排水段。\n\n参考资料\nCIDB《CIS 7:2021 QLASSIC》公开预览（施工质量评估背景） https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\n马来西亚职业安全与健康局《建筑行业职业安全与健康最佳实践》 https://dosh.gov.my/wp-content/uploads/2025/01/Amalan-Terbaik-Keselamatan-dan-Kesihatan-Pekerjaan-dalam-Industri-Pembinaan-2019-Eng.pdf",
+        "question": [
+          "一次冲水正常后交付前还要验证什么？",
+          "复查各冲水模式、停水水位、接口干燥和静置稳定性",
+          "只看按钮能否按下",
+          "把纸巾铺在箱盖上观察",
+          "提高水位再立刻关盖"
+        ]
+      }
+    ],
+    "scenario": [
+      "更换水箱配件后进水能正常停止，但冲水时底座出水，下一步是什么？",
+      "停用马桶并检查底座排水连接及相邻供水接口，修复后分阶段试水",
+      "提高水箱进水量冲走积水",
+      "用表面胶封住水迹后继续交付",
+      "只换进水阀浮子"
+    ]
+  }
+]

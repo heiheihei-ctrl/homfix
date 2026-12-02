@@ -1,0 +1,149 @@
+import {
+  All,
+  Body,
+  Controller,
+  ForbiddenException,
+  Headers,
+  Param,
+  Query,
+  Req,
+  NotFoundException,
+} from '@nestjs/common';
+import { Request } from 'express';
+import { Public } from '../common/decorators/public.decorator';
+import { MobileAuthService } from './mobile-auth.service';
+import { MobileCatalogService } from './mobile-catalog.service';
+import { MobileOrdersService } from './mobile-orders.service';
+import { MobileWorkerService } from './mobile-worker.service';
+import { MobilePersonalService } from './mobile-personal.service';
+import { MobileLearningService } from './mobile-learning.service';
+import { Document, document, records } from './mobile.utils';
+
+@Public()
+@Controller('mobile')
+export class MobileController {
+  constructor(
+    private readonly auth: MobileAuthService,
+    private readonly catalog: MobileCatalogService,
+    private readonly orders: MobileOrdersService,
+    private readonly worker: MobileWorkerService,
+    private readonly personal: MobilePersonalService,
+    private readonly learning: MobileLearningService,
+  ) {}
+
+  @All('*path')
+  async dispatch(
+    @Req() request: Request,
+    @Body() rawBody: unknown,
+    @Query() query: Document,
+    @Param('path') rawPath: string | string[],
+    @Headers('authorization') authorization?: string,
+  ): Promise<unknown> {
+    const path = Array.isArray(rawPath) ? rawPath : rawPath.split('/');
+    const route = path.join('/');
+    const method = request.method;
+    const body = document(rawBody);
+    if (method === 'POST') {
+      if (route === 'auth/otp/send') return this.auth.sendOtp(body);
+      if (route === 'auth/login') return this.auth.login(body, 'customer');
+      if (route === 'auth/register') return this.auth.login(body, 'customer', true);
+      if (route === 'auth/worker-login') return this.auth.login(body, 'worker');
+    }
+    const account = await this.auth.authenticate(authorization);
+    if (account.kind === 'worker') {
+      if (route === 'auth/worker-session' && method === 'GET') return this.auth.session(account);
+      if (path[0] !== 'worker') throw new ForbiddenException('Worker endpoint required.');
+      return this.workerRoute({ account, method, path: path.slice(1), body, query });
+    }
+    if (path[0] === 'worker' || route === 'auth/worker-session')
+      throw new ForbiddenException('Worker account required.');
+    if (method === 'POST' && route === 'quotes') return this.catalog.quote(body);
+    if (method === 'POST' && path[0] === 'coupons' && path[2] === 'claim')
+      return this.personal.claimCoupon(account, path[1]);
+    if (method === 'GET') {
+      if (route === 'auth/profile') return this.personal.profile(account);
+      if (route === 'home') return this.catalog.home(account.id);
+      if (route === 'categories') return this.catalog.categories();
+      if (path[0] === 'centers') {
+        const centers = await this.catalog.centers();
+        if (!path[1]) return centers;
+        const center = centers.find((entry) => entry.id === path[1]);
+        if (!center) throw new NotFoundException('Center not found.');
+        return center;
+      }
+      if (path[0] === 'services') {
+        if (path[2] === 'reviews') return this.serviceReviews(path[1]);
+        if (!path[1]) return this.catalog.services(query);
+        const service = await this.catalog.service(path[1]);
+        await this.personal.recordFootprint(account, service);
+        return service;
+      }
+      if (path[0] === 'cases') {
+        const cases = records(await this.catalog.content('cases'));
+        if (!path[1]) return cases;
+        const item = cases.find((entry) => entry.id === path[1]);
+        if (!item) throw new NotFoundException('Case not found.');
+        return item;
+      }
+    }
+    if (path[0] === 'orders') {
+      if (method === 'GET')
+        return path[1]
+          ? this.orders.view(await this.orders.find(path[1], account.id))
+          : this.orders.list(account, String(query.filter ?? 'all'));
+      if (method === 'POST' && !path[1]) return this.orders.create(account, body);
+      if (method === 'POST' && path[2] === 'actions')
+        return this.orders.action(account, path[1], body);
+      if (method === 'POST' && path[2] === 'review')
+        return this.orders.review(account, path[1], body);
+      throw new NotFoundException('Endpoint not found.');
+    }
+    return this.personal.handle({ account, method, path, body, query });
+  }
+
+  private async serviceReviews(serviceId: string) {
+    // 汇总所有已完成订单中的真实评分与文字评价
+    return this.catalog.reviews(serviceId);
+  }
+
+  private async workerRoute(
+    input: Parameters<MobileLearningService['handle']>[0] & { query: Document },
+  ): Promise<unknown> {
+    const { account, method, path, body, query } = input;
+    const [resource, id, action] = path;
+    if (method === 'GET' && resource === 'profile')
+      return this.worker.profile(account);
+    if (method === 'GET' && resource === 'workboard') return this.worker.workboard(account);
+    if (resource === 'tasks') {
+      if (method === 'GET')
+        return id
+          ? this.worker.view(await this.worker.task(account, id))
+          : this.worker.list(account, typeof query.status === 'string' ? query.status : undefined);
+      if (method === 'POST' && action === 'actions') return this.worker.action(account, id, body);
+    }
+    if (resource === 'grab') {
+      if (method === 'GET') return this.worker.grab(account);
+      if (method === 'POST' && action === 'accept') return this.worker.acceptGrab(account, id);
+      if (method === 'POST' && action === 'decline')
+        return { creditScore: document(account.profile).creditScore ?? 100 };
+    }
+    if (method === 'GET' && resource === 'earnings') return this.worker.earnings(account);
+    if (resource === 'real-name') {
+      if (method === 'GET') return this.worker.realName(account);
+      if (method === 'POST') return this.worker.submitRealName(account, body);
+    }
+    if (resource === 'certs') {
+      if (method === 'GET') return this.worker.certs(account);
+      if (method === 'POST') return this.worker.uploadCert(account, body);
+    }
+    if (resource === 'insurance') {
+      if (method === 'GET') return this.worker.insurance(account);
+      if (method === 'POST') return this.worker.submitInsurance(account, body);
+    }
+    if (method === 'POST' && resource === 'withdrawals') return this.worker.withdraw(account, body);
+    if (method === 'GET' && resource === 'withdrawals')
+      return (await this.worker.earnings(account)).withdrawals;
+    if (method === 'GET' && resource === 'ratings') return this.worker.ratings(account);
+    return this.learning.handle(input);
+  }
+}

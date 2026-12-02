@@ -1,0 +1,44 @@
+{
+  "hero": {
+    "badge": { "en": "Certified", "ms": "Bertauliah", "zh": "认证技师" },
+    "title": {
+      "en": "Trusted home repairs,\nmade effortless",
+      "ms": "Baik pulih rumah\nyang dipercayai",
+      "zh": "专业家庭维修\n让生活更省心"
+    },
+    "subtitle": {
+      "en": "Reliable · Efficient · Professional",
+      "ms": "Boleh dipercayai · Cekap · Profesional",
+      "zh": "可靠 · 高效 · 专业"
+    },
+    "cta": { "en": "Book now", "ms": "Tempah sekarang", "zh": "预约服务" },
+    "imageUrl": "",
+    "serviceId": "svc-free-inspection"
+  },
+  "floors": [
+    {
+      "id": "floor-inspection",
+      "title": {
+        "en": "Start with a check",
+        "ms": "Mulakan dengan semakan",
+        "zh": "先检查，再决定"
+      },
+      "serviceIds": ["svc-free-inspection", "svc-free-leak-check", "svc-free-electrical-check"]
+    },
+    {
+      "id": "floor-repair",
+      "title": { "en": "Everyday repairs", "ms": "Pembaikan harian", "zh": "日常维修" },
+      "serviceIds": ["svc-pipe-repair", "svc-electrical-repair", "svc-ac-repair"]
+    },
+    {
+      "id": "floor-renovation",
+      "title": { "en": "Small renovations", "ms": "Ubah suai kecil", "zh": "轻量局改" },
+      "serviceIds": ["svc-quick-makeover", "svc-wall-repaint", "svc-bathroom-renovation"]
+    },
+    {
+      "id": "floor-cleaning",
+      "title": { "en": "A cleaner home", "ms": "Rumah lebih bersih", "zh": "让家更干净" },
+      "serviceIds": ["svc-home-cleaning", "svc-ac-cleaning", "svc-deep-cleaning"]
+    }
+  ]
+}

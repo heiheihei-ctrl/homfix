@@ -1,0 +1,70 @@
+import { Button, ActivityIndicator } from 'react-native-paper';
+
+import { colors } from '@/constants/theme';
+
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+
+interface AppButtonProps {
+  label: string;
+  onPress?: () => void;
+  variant?: ButtonVariant;
+  disabled?: boolean;
+  loading?: boolean;
+  icon?: string;
+  compact?: boolean;
+  fullWidth?: boolean;
+}
+
+const variantStyles: Record<
+  ButtonVariant,
+  {
+    mode: 'contained' | 'outlined' | 'text';
+    buttonColor?: string;
+    textColor: string;
+    border?: string;
+  }
+> = {
+  primary: { mode: 'contained', buttonColor: colors.brand, textColor: colors.white },
+  secondary: { mode: 'contained', buttonColor: colors.brandTint, textColor: colors.brandDark },
+  outline: { mode: 'outlined', textColor: colors.brandDark, border: colors.brand },
+  ghost: { mode: 'text', textColor: colors.brandDark },
+  danger: { mode: 'outlined', textColor: colors.danger, border: colors.danger },
+};
+
+export function AppButton({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  loading = false,
+  icon,
+  compact = false,
+  fullWidth = true,
+}: AppButtonProps) {
+  const style = variantStyles[variant];
+  const isDisabled = disabled || loading;
+
+  return (
+    <Button
+      mode={style.mode}
+      onPress={onPress}
+      disabled={isDisabled}
+      icon={icon}
+      uppercase={false}
+      accessibilityRole="button"
+      style={{
+        width: fullWidth ? '100%' : undefined,
+        borderRadius: 999,
+        borderWidth: style.border ? 1.5 : 0,
+        borderColor: style.border,
+        opacity: isDisabled ? 0.55 : 1,
+      }}
+      contentStyle={{ height: compact ? 40 : 50, paddingHorizontal: compact ? 8 : 12 }}
+      labelStyle={{ fontSize: compact ? 13 : 15, fontWeight: '700', letterSpacing: 0 }}
+      buttonColor={style.mode === 'contained' ? style.buttonColor : undefined}
+      textColor={style.textColor}
+    >
+      {loading ? <ActivityIndicator size={18} color={style.textColor} /> : label}
+    </Button>
+  );
+}

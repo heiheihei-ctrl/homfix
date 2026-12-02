@@ -1,0 +1,106 @@
+{
+  "C004": [
+    {
+      "id": "C004-Q1",
+      "prompt": { "en": "What is the most common cause of a pipe leak?", "ms": "Apakah punca paling biasa kebocoran paip?", "zh": "水管漏水最常见的原因是什么？" },
+      "options": [
+        { "en": "Loose joints", "ms": "Penyambung longgar", "zh": "接头松动" },
+        { "en": "Cracked pipe wall", "ms": "Dinding paip retak", "zh": "管壁破裂" },
+        { "en": "High water pressure", "ms": "Tekanan air tinggi", "zh": "水压过高" }
+      ],
+      "answerIndex": 0
+    },
+    {
+      "id": "C004-Q2",
+      "prompt": { "en": "What temperature is used to fuse PPR pipe?", "ms": "Suhu berapakah untuk melebur paip PPR?", "zh": "PPR 管的熔接温度应为？" },
+      "options": [
+        { "en": "260°C", "ms": "260°C", "zh": "260°C" },
+        { "en": "180°C", "ms": "180°C", "zh": "180°C" },
+        { "en": "300°C", "ms": "300°C", "zh": "300°C" }
+      ],
+      "answerIndex": 0
+    },
+    {
+      "id": "C004-Q3",
+      "prompt": { "en": "What must you do before cutting into a supply line?", "ms": "Apa yang perlu dibuat sebelum memotong paip bekalan?", "zh": "切割供水管之前必须做什么？" },
+      "options": [
+        { "en": "Shut off the main valve", "ms": "Tutup injap utama", "zh": "关闭总阀" },
+        { "en": "Call the customer", "ms": "Telefon pelanggan", "zh": "给客户打电话" },
+        { "en": "Apply sealant", "ms": "Sapu pengedap", "zh": "涂密封胶" }
+      ],
+      "answerIndex": 0
+    },
+    {
+      "id": "C004-Q4",
+      "prompt": { "en": "How long should a pressure test hold after repair?", "ms": "Berapa lama ujian tekanan perlu bertahan selepas pembaikan?", "zh": "维修后压力测试应保持多久？" },
+      "options": [
+        { "en": "30 seconds", "ms": "30 saat", "zh": "30 秒" },
+        { "en": "At least 15 minutes", "ms": "Sekurang-kurangnya 15 minit", "zh": "至少 15 分钟" },
+        { "en": "No test needed", "ms": "Tiada ujian diperlukan", "zh": "无需测试" }
+      ],
+      "answerIndex": 1
+    },
+    {
+      "id": "C004-Q5",
+      "prompt": { "en": "Which photo is required before requesting completion?", "ms": "Foto mana diperlukan sebelum memohon penyiapan?", "zh": "申请完工前必须上传哪种照片？" },
+      "options": [
+        { "en": "Selfie with the customer", "ms": "Swafoto dengan pelanggan", "zh": "与客户合影" },
+        { "en": "Receipt from the shop", "ms": "Resit kedai", "zh": "购物小票" },
+        { "en": "After photo and old part photo", "ms": "Foto selepas dan alat ganti lama", "zh": "完工照片与旧件回收照片" }
+      ],
+      "answerIndex": 2
+    }
+  ],
+  "default": [
+    {
+      "id": "GEN-Q1",
+      "prompt": { "en": "When should you check in on site?", "ms": "Bilakah anda perlu daftar masuk di lokasi?", "zh": "什么时候应该上门打卡？" },
+      "options": [
+        { "en": "On arrival, before any work", "ms": "Semasa tiba, sebelum kerja", "zh": "到达后、开工前" },
+        { "en": "After finishing the job", "ms": "Selepas siap kerja", "zh": "完工后" },
+        { "en": "Only if the customer asks", "ms": "Hanya jika pelanggan minta", "zh": "客户要求时才打卡" }
+      ],
+      "answerIndex": 0
+    },
+    {
+      "id": "GEN-Q2",
+      "prompt": { "en": "Labour above the reference range…", "ms": "Upah melebihi julat rujukan…", "zh": "手工费超出参考区间时……" },
+      "options": [
+        { "en": "Is sent straight to the customer", "ms": "Terus dihantar kepada pelanggan", "zh": "直接发给用户" },
+        { "en": "Needs operations review first", "ms": "Perlu semakan operasi dahulu", "zh": "需先经业务中心审核" },
+        { "en": "Is not allowed at all", "ms": "Tidak dibenarkan langsung", "zh": "完全不允许" }
+      ],
+      "answerIndex": 1
+    },
+    {
+      "id": "GEN-Q3",
+      "prompt": { "en": "What happens when you decline an assigned job?", "ms": "Apa berlaku apabila anda menolak tugasan?", "zh": "拒绝派单会发生什么？" },
+      "options": [
+        { "en": "Nothing", "ms": "Tiada apa-apa", "zh": "没有影响" },
+        { "en": "Your credit score is reduced", "ms": "Skor kredit dikurangkan", "zh": "扣除信用分" },
+        { "en": "You are paid a cancellation fee", "ms": "Anda dibayar yuran pembatalan", "zh": "获得取消费" }
+      ],
+      "answerIndex": 1
+    },
+    {
+      "id": "GEN-Q4",
+      "prompt": { "en": "Extra work needing another trade should be…", "ms": "Kerja tambahan yang memerlukan bidang lain perlu…", "zh": "需要其他工种的增项应当……" },
+      "options": [
+        { "en": "Done anyway", "ms": "Dibuat juga", "zh": "自己照做" },
+        { "en": "Ignored", "ms": "Diabaikan", "zh": "忽略" },
+        { "en": "Raised as an addition for reassignment", "ms": "Dilaporkan sebagai tambahan untuk diagih semula", "zh": "发起增项由系统转派" }
+      ],
+      "answerIndex": 2
+    },
+    {
+      "id": "GEN-Q5",
+      "prompt": { "en": "When is the final payment released?", "ms": "Bilakah bayaran akhir dilepaskan?", "zh": "尾款什么时候释放？" },
+      "options": [
+        { "en": "After the customer accepts the work", "ms": "Selepas pelanggan menerima kerja", "zh": "用户验收之后" },
+        { "en": "As soon as you check in", "ms": "Sebaik daftar masuk", "zh": "打卡后立即" },
+        { "en": "At the end of the year", "ms": "Pada hujung tahun", "zh": "年底统一" }
+      ],
+      "answerIndex": 0
+    }
+  ]
+}

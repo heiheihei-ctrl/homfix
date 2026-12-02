@@ -1,0 +1,35 @@
+import i18n from '@/lib/i18n';
+
+/**
+ * The worker API returns a machine code alongside the message so the client can
+ * translate it. Keeps error copy out of the backend.
+ */
+const ERROR_KEY_BY_CODE: Record<string, string> = {
+  training_required: 'actions.blockedTraining',
+  training_exam_unavailable: 'learn.finishBeforeExam',
+  not_pending: 'actions.alreadyDone',
+  checkin_location: 'checkin.needLocation',
+  checkin_photo: 'checkin.needPhoto',
+  complete_after_photo: 'complete.gapsAfter',
+  complete_old_part: 'complete.gapsOldPart',
+  complete_design: 'complete.gapsDesign',
+  complete_survey: 'complete.gapsSurvey',
+  invalid_quote: 'quote.invalid',
+  labor_too_low: 'quote.laborTooLow',
+  survey_required: 'survey.required',
+  addition_required: 'addition.required',
+  unable_required: 'unable.required',
+  material_required: 'mainMaterial.required',
+  log_required: 'log.required',
+  cert_required: 'cert.required',
+  realname_required: 'realName.required',
+  insurance_required: 'insurance.required',
+  exam_incomplete: 'exam.required',
+  grab_skill_mismatch: 'grab.skillMismatch',
+};
+
+export function translateErrorCode(code?: string): string | null {
+  if (!code) return null;
+  const key = ERROR_KEY_BY_CODE[code];
+  return key ? i18n.t(key) : null;
+}

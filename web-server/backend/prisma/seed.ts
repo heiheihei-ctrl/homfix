@@ -1,0 +1,269 @@
+import {
+  BusinessCenterStatus,
+  Prisma,
+  PrismaClient,
+  Role,
+  ServiceCategory,
+  TechnicianStatus,
+  WorkerRole,
+} from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import { ELECTIVE_COURSES } from './elective-courses';
+import { applyCidbCurriculum } from './cidb-curriculum';
+import { seedRequiredCourses } from './required-courses';
+
+const prisma = new PrismaClient();
+
+/**
+ * 基础数据初始化。
+ *
+ * 只写入系统运行必需的基础档案：业务中心、后台账号、服务目录、师傅档案。
+ * 订单、收款、线索等工作台业务数据不再生成，必须由客户下单和后台真实操作产生。
+ */
+let seedState = 20261121;
+function rand(): number {
+  seedState = (seedState * 1664525 + 1013904223) % 4294967296;
+  return seedState / 4294967296;
+}
+function randInt(min: number, max: number): number {
+  return Math.floor(rand() * (max - min + 1)) + min;
+}
+function pick<T>(list: readonly T[]): T {
+  return list[Math.floor(rand() * list.length)];
+}
+
+const CITIES = [
+  'Kuala Lumpur',
+  'Petaling Jaya',
+  'Shah Alam',
+  'Penang',
+  'Ipoh',
+  'Johor Bahru',
+  'Melaka',
+  'Seremban',
+];
+
+const FIRST_NAMES = [
+  'Ahmad', 'Siti', 'Muhammad', 'Nur', 'Tan', 'Lim', 'Lee', 'Wong', 'Chong', 'Ng',
+  'Raj', 'Kumar', 'Priya', 'Aisyah', 'Hafiz', 'Mei Ling', 'Wei Jie', 'Farah', 'Arjun', 'Daniel',
+];
+const LAST_NAMES = [
+  'Abdullah', 'Ismail', 'Rahman', 'Hassan', 'Ah Kow', 'Kok Wai', 'Chee Keong', 'Siew Mei',
+  'Subramaniam', 'Krishnan', 'Yusof', 'Hamid', 'Teoh', 'Ooi', 'Khoo', 'Goh',
+];
+
+function fullName(): string {
+  return `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
+}
+function phone(): string {
+  return `+60 1${randInt(0, 9)}-${randInt(100, 999)} ${String(randInt(0, 9999)).padStart(4, '0')}`;
+}
+
+/** 服务项目字典（基础价格体系） */
+const SERVICES: ReadonlyArray<{
+  code: string;
+  name: string;
+  category: ServiceCategory;
+  /** 「分类管理」中的分类标识 */
+  categoryId: string;
+  basePrice: number;
+  durationMin: number;
+  /** 所需技能：派单时技师需命中，设计师不受限制 */
+  skills: string[];
+}> = [
+  { code: 'AC-CLN', name: '空调清洗保养', category: ServiceCategory.AIRCON, categoryId: 'appliance', basePrice: 120, durationMin: 60, skills: ['空调'] },
+  { code: 'AC-INS', name: '空调安装', category: ServiceCategory.AIRCON, categoryId: 'appliance', basePrice: 450, durationMin: 180, skills: ['空调'] },
+  { code: 'PB-LEAK', name: '水管漏水维修', category: ServiceCategory.PLUMBING, categoryId: 'drain', basePrice: 150, durationMin: 90, skills: ['水电'] },
+  { code: 'EL-WIRE', name: '电路检修', category: ServiceCategory.ELECTRICAL, categoryId: 'electrical', basePrice: 160, durationMin: 90, skills: ['电工'] },
+  { code: 'CL-DEEP', name: '全屋深度保洁', category: ServiceCategory.CLEANING, categoryId: 'cleaning', basePrice: 380, durationMin: 300, skills: ['保洁'] },
+  { code: 'FN-ASM', name: '家具组装', category: ServiceCategory.FURNITURE, categoryId: 'repair', basePrice: 130, durationMin: 120, skills: ['木工'] },
+  { code: 'AP-WASH', name: '洗衣机维修', category: ServiceCategory.APPLIANCE, categoryId: 'appliance', basePrice: 140, durationMin: 60, skills: ['家电'] },
+  { code: 'RN-KITCHEN', name: '厨房翻新', category: ServiceCategory.FURNITURE, categoryId: 'renovation', basePrice: 12800, durationMin: 4800, skills: ['木工', '泥水'] },
+];
+
+const SKILL_LABEL: Record<ServiceCategory, string> = {
+  AIRCON: '空调',
+  PLUMBING: '水电',
+  ELECTRICAL: '电工',
+  CLEANING: '保洁',
+  FURNITURE: '木工',
+  APPLIANCE: '家电',
+};
+
+async function seedBusinessCenters(): Promise<void> {
+  const centers = [
+    {
+      code: 'KL',
+      name: '吉隆坡业务中心',
+      manager: '陈伟强',
+      status: BusinessCenterStatus.OPEN,
+      feeRate: new Prisma.Decimal('0.15'),
+      serviceArea: '吉隆坡市区及周边20km',
+      city: 'Kuala Lumpur',
+    },
+    {
+      code: 'PG',
+      name: '槟城业务中心',
+      manager: '林国强',
+      status: BusinessCenterStatus.OPEN,
+      feeRate: new Prisma.Decimal('0.12'),
+      serviceArea: '槟城乔治市及周边15km',
+      city: 'Penang',
+    },
+    {
+      code: 'JB',
+      name: '新山业务中心',
+      manager: '黄志明',
+      status: BusinessCenterStatus.CLOSED,
+      feeRate: new Prisma.Decimal('0.15'),
+      serviceArea: '新山柔佛市区及周边10km',
+      city: 'Johor Bahru',
+    },
+    {
+      code: 'IP',
+      name: '怡保业务中心',
+      manager: '赵明华',
+      status: BusinessCenterStatus.OPEN,
+      feeRate: new Prisma.Decimal('0.1'),
+      serviceArea: '怡保市区及周边8km',
+      city: 'Ipoh',
+    },
+  ];
+  for (const center of centers) {
+    await prisma.businessCenter.upsert({
+      where: { code: center.code },
+      update: center,
+      create: center,
+    });
+  }
+  console.log(`✓ 业务中心 ${centers.length} 个`);
+}
+
+async function seedUsers(): Promise<void> {
+  const centers = await prisma.businessCenter.findMany();
+  const centerId = (code: string): number | null =>
+    centers.find((center) => center.code === code)?.id ?? null;
+
+  const users: Array<{
+    username: string;
+    password: string;
+    role: Role;
+    businessCenterId?: number | null;
+  }> = [
+    { username: 'admin', password: 'admin123', role: Role.admin },
+    { username: 'manager', password: 'manager123', role: Role.manager },
+    { username: 'finance', password: 'finance123', role: Role.finance },
+    { username: 'staff', password: 'staff123', role: Role.staff },
+    { username: 'penang', password: 'penang123', role: Role.branch, businessCenterId: centerId('PG') },
+    { username: 'kl', password: 'kl123456', role: Role.branch, businessCenterId: centerId('KL') },
+    // 业务中心账号默认规则：账号 = 中心编码小写，密码 = 账号 + 123456
+    { username: 'jb', password: 'jb123456', role: Role.branch, businessCenterId: centerId('JB') },
+    { username: 'ip', password: 'ip123456', role: Role.branch, businessCenterId: centerId('IP') },
+  ];
+  for (const item of users) {
+    const hashed = await bcrypt.hash(item.password, 10);
+    await prisma.user.upsert({
+      where: { username: item.username },
+      update: { password: hashed, role: item.role, businessCenterId: item.businessCenterId ?? null },
+      create: { ...item, password: hashed, businessCenterId: item.businessCenterId ?? null },
+    });
+  }
+  console.log(`✓ 后台账号 ${users.length} 个`);
+}
+
+async function seedServices(): Promise<void> {
+  for (const { skills, ...service } of SERVICES) {
+    await prisma.serviceItem.upsert({
+      where: { code: service.code },
+      update: {
+        name: service.name,
+        category: service.category,
+        categoryId: service.categoryId,
+        basePrice: new Prisma.Decimal(service.basePrice),
+        durationMin: service.durationMin,
+        cities: CITIES,
+      },
+      create: {
+        ...service,
+        basePrice: new Prisma.Decimal(service.basePrice),
+        cities: CITIES,
+        enabled: true,
+        mobileData: { skills },
+      },
+    });
+  }
+  console.log(`✓ 服务项目 ${SERVICES.length} 个`);
+}
+
+async function seedTechnicians(): Promise<void> {
+  if ((await prisma.technician.count()) > 0) {
+    console.log('✓ 已存在师傅档案，跳过初始化');
+    return;
+  }
+  const centers = await prisma.businessCenter.findMany({
+    select: { city: true },
+    orderBy: { id: 'asc' },
+  });
+  const cities = centers.length ? centers.map((center) => center.city) : [...CITIES];
+  const categories = Object.values(ServiceCategory);
+  const perCity = 2;
+  const data = Array.from({ length: cities.length * perCity }, (_, index) => {
+    // 每城市第 2 位为设计师：设计师不区分技能，可接所有服务
+    const isDesigner = index % perCity === perCity - 1;
+    const skills = new Set<string>();
+    const skillCount = randInt(1, 3);
+    while (skills.size < skillCount) skills.add(SKILL_LABEL[pick(categories)]);
+    return {
+      name: fullName(),
+      phone: phone(),
+      city: cities[index % cities.length],
+      role: isDesigner ? WorkerRole.DESIGNER : WorkerRole.TECHNICIAN,
+      skills: isDesigner ? ['空间设计', '软装设计'] : [...skills],
+      rating: new Prisma.Decimal(0),
+      orderCount: 0,
+      status: TechnicianStatus.AVAILABLE,
+      joinedAt: new Date(),
+    };
+  });
+  await prisma.technician.createMany({ data });
+  console.log(`✓ 初始师傅档案 ${data.length} 名（每城市 ${perCity} 名）`);
+}
+
+async function seedCourses(): Promise<void> {
+  const existing = await prisma.managementRecord.findMany({ where: { module: 'courses' } });
+  const codes = new Set(
+    existing
+      .map((row) => (row.data as Record<string, unknown> | null)?.code)
+      .filter((code): code is string => typeof code === 'string'),
+  );
+  let created = 0;
+  for (const course of ELECTIVE_COURSES) {
+    if (codes.has(course.code)) continue;
+    await prisma.managementRecord.create({
+      data: { module: 'courses', data: course as unknown as Prisma.InputJsonValue },
+    });
+    created += 1;
+  }
+  console.log(`✓ 技师选修课 ${created} 门（已存在 ${ELECTIVE_COURSES.length - created} 门）`);
+  const curriculum = await applyCidbCurriculum(prisma, true);
+  await seedRequiredCourses(prisma);
+  console.log(`✓ 课程章节与题库 ${curriculum.courses} 门（更新 ${curriculum.changed} 门）`);
+}
+
+async function main(): Promise<void> {
+  await seedBusinessCenters();
+  await seedUsers();
+  await seedServices();
+  await seedCourses();
+  await seedTechnicians();
+  console.log('完成：未写入订单、收款、线索等演示业务数据。');
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error('基础数据写入失败：', error);
+    process.exitCode = 1;
+  })
+  .finally(() => {
+    void prisma.$disconnect();
+  });

@@ -1,0 +1,34 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import { AssurePayClient } from './assure-pay-client';
+import { PaymentCallbackController } from './payment-callback.controller';
+import { MobileAuthService } from './mobile-auth.service';
+import { MobileController } from './mobile.controller';
+import { MobileCatalogService } from './mobile-catalog.service';
+import { MobileOrdersService } from './mobile-orders.service';
+import { MobileWorkerService } from './mobile-worker.service';
+import { MobilePersonalService } from './mobile-personal.service';
+import { MobileLearningService } from './mobile-learning.service';
+
+@Module({
+  imports: [
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+      }),
+    }),
+  ],
+  controllers: [MobileController, PaymentCallbackController],
+  providers: [
+    AssurePayClient,
+    MobileAuthService,
+    MobileCatalogService,
+    MobileOrdersService,
+    MobileWorkerService,
+    MobilePersonalService,
+    MobileLearningService,
+  ],
+})
+export class MobileModule {}

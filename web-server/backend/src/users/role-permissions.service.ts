@@ -1,0 +1,107 @@
+import { Injectable } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+export interface RoleMenus {
+  role: Role;
+  menus: string[];
+}
+
+/** 后台菜单叶子节点（与 frontend/src/config/menu.tsx 保持一致） */
+const ADMIN_MENUS = [
+  '/admin/home',
+  '/admin/orders',
+  '/admin/service-config',
+  '/admin/home-banner',
+  '/marketing/coupons',
+  '/admin/business-centers',
+  '/admin/personnel',
+  '/admin/after-sales',
+  '/admin/warranty-rules',
+  '/admin/pricing-rules',
+  '/admin/settings',
+  '/admin/risk-control',
+  '/admin/blacklist',
+  '/admin/training-courses',
+  '/admin/training-certificates',
+  '/admin/cert-applications',
+  '/admin/cert-sessions',
+  '/admin/worker-credentials',
+  '/admin/worker-certs',
+  '/admin/skills',
+  '/admin/users',
+  '/admin/app-users',
+  '/admin/customer-service',
+  '/admin/finance',
+  '/admin/withdrawals',
+  '/admin/system',
+];
+
+const BRANCH_MENUS = [
+  '/branch/home',
+  '/branch/orders',
+  '/branch/services',
+  '/branch/after-sales',
+  '/branch/business-info',
+];
+
+/** 已合并/下线的菜单 → 现行菜单，读取历史权限时自动迁移 */
+const MENU_ALIASES: Record<string, string> = {
+  '/admin/services': '/admin/service-config',
+  '/admin/categories': '/admin/service-config',
+};
+
+function normalizeMenus(menus: string[]): string[] {
+  const mapped = menus.flatMap((menu) => MENU_ALIASES[menu] ?? menu);
+  return [...new Set(mapped)];
+}
+
+const ALL_MENUS = new Set([...ADMIN_MENUS, ...BRANCH_MENUS]);
+
+/** 未保存过自定义权限时的默认菜单 */
+const DEFAULT_MENUS: Record<Role, string[]> = {
+  admin: ADMIN_MENUS,
+  manager: ADMIN_MENUS.filter(
+    (menu) => !['/admin/users', '/admin/app-users', '/admin/system'].includes(menu),
+  ),
+  finance: ['/admin/home', '/admin/orders', '/admin/finance', '/admin/withdrawals'],
+  staff: [
+    '/admin/home',
+    '/admin/orders',
+    '/admin/service-config',
+    '/admin/personnel',
+    '/admin/customer-service',
+    '/admin/training-courses',
+    '/admin/training-certificates',
+  ],
+  branch: BRANCH_MENUS,
+};
+
+const ROLES: Role[] = [Role.admin, Role.manager, Role.finance, Role.staff, Role.branch];
+
+@Injectable()
+export class RolePermissionsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(): Promise<RoleMenus[]> {
+    const rows = await this.prisma.rolePermission.findMany();
+    const stored = new Map(rows.map((row) => [row.role, row.menus]));
+    return ROLES.map((role) => ({
+      role,
+      // 历史权限里的旧菜单（服务管理 / 分类管理）自动合并到「服务与配置管理」，并过滤已下线菜单
+      menus: normalizeMenus(stored.get(role) ?? DEFAULT_MENUS[role]).filter((menu) =>
+        ALL_MENUS.has(menu),
+      ),
+    }));
+  }
+
+  async save(role: Role, menus: string[]): Promise<RoleMenus> {
+    const cleaned = [...new Set(normalizeMenus(menus).filter((menu) => ALL_MENUS.has(menu)))];
+    const updated = await this.prisma.rolePermission.upsert({
+      where: { role },
+      create: { role, menus: cleaned },
+      update: { menus: cleaned },
+    });
+    return { role: updated.role, menus: updated.menus };
+  }
+}

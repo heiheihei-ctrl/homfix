@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-seed/
+*.log
+*.tsbuildinfo
+.env
+.env.local
+!.env.example
+# 本机开发用的独立 PostgreSQL 数据目录
+.pgdata/

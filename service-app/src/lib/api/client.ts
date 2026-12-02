@@ -1,0 +1,122 @@
+import { create, isAxiosError, type AxiosError } from 'axios';
+import { Platform } from 'react-native';
+
+import { translateErrorCode } from '@/lib/api/errors';
+import i18n from '@/lib/i18n';
+import { clearSessionTokens, getAccessToken } from '@/lib/storage/secure-store';
+import { setupMocks } from '@/mocks/setup';
+import type { ApiErrorBody } from '@/types';
+
+const fallbackBaseUrl = Platform.select({
+  android: 'http://10.0.2.2:3000/api',
+  default: 'http://localhost:3000/api',
+});
+
+export const API_BASE_URL = (
+  process.env.EXPO_PUBLIC_API_URL?.trim() ||
+  fallbackBaseUrl ||
+  'http://localhost:3000/api'
+).replace(/\/$/, '');
+
+export const USE_MOCK = process.env.EXPO_PUBLIC_USE_MOCK === 'true';
+
+/** Server origin without the `/api` prefix, used to resolve uploaded files. */
+const API_ORIGIN = (() => {
+  try {
+    return new URL(API_BASE_URL).origin;
+  } catch {
+    return '';
+  }
+})();
+
+/**
+ * Worker uploads are stored as `/uploads/...` relative paths, so the app must
+ * put the API host back in front of them before handing them to an image.
+ */
+export function resolveMediaUrl(uri?: string | null): string | undefined {
+  if (!uri) return undefined;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(uri) || uri.startsWith('//')) return uri;
+  return `${API_ORIGIN}/${uri.replace(/^\/+/, '')}`;
+}
+
+export const api = create({
+  baseURL: USE_MOCK ? API_BASE_URL : `${API_BASE_URL}/mobile`,
+  timeout: 15000,
+  headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+});
+
+let unauthorizedHandler: (() => void) | null = null;
+let handlingUnauthorized = false;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
+api.interceptors.request.use(async (config) => {
+  const token = await getAccessToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['Accept-Language'] = i18n.language || 'en';
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError<ApiErrorBody>) => {
+    const status = error.response?.status;
+    const url = error.config?.url ?? '';
+    const isAuthRequest = url.includes('/auth/');
+
+    if (status === 401 && !isAuthRequest && !handlingUnauthorized) {
+      handlingUnauthorized = true;
+      await clearSessionTokens();
+      unauthorizedHandler?.();
+      handlingUnauthorized = false;
+    }
+
+    return Promise.reject(error);
+  },
+);
+
+/**
+ * The worker API only returns English prose for a few state conflicts, and the
+ * client knows which step produced them, so map the known strings for the UI.
+ */
+const MESSAGE_KEY_BY_TEXT: Record<string, string> = {
+  'Complete required training first.': 'actions.blockedTraining',
+  'Task is not active.': 'actions.alreadyDone',
+  'Task is not pending.': 'actions.alreadyDone',
+  'Task is not in progress.': 'actions.alreadyDone',
+  'Complete the three-step verification first.': 'complete.needVerification',
+  'Submit the standard inspection result first.': 'complete.needDetection',
+  'Customer must confirm the quote first.': 'complete.needQuote',
+  'Worker account not registered.': 'auth.workerNotRegistered',
+  'Your account is pending verification.': 'auth.pendingVerification',
+  'This account has been disabled.': 'auth.accountDisabled',
+};
+
+export function getApiErrorMessage(error: unknown): string {
+  if (isAxiosError<ApiErrorBody & { code?: string }>(error)) {
+    const body = error.response?.data;
+    const translated = translateErrorCode(body?.code);
+    if (translated) return translated;
+
+    const message = body?.message;
+    if (Array.isArray(message) && message.length > 0) return message.join('\n');
+    if (typeof message === 'string' && message.trim()) {
+      const key = MESSAGE_KEY_BY_TEXT[message.trim()];
+      return key ? i18n.t(key) : message;
+    }
+
+    if (error.code === 'ECONNABORTED') return i18n.t('errors.timeout');
+    if (!error.response) return i18n.t('errors.network');
+    if ((error.response.status ?? 0) >= 500) return i18n.t('errors.server');
+    if (error.response.status === 401) return i18n.t('errors.unauthorized');
+  }
+
+  if (error instanceof Error && error.message) return error.message;
+  return i18n.t('common.somethingWentWrong');
+}
+
+if (USE_MOCK) {
+  setupMocks(api);
+}

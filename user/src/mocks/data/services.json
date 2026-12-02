@@ -1,0 +1,985 @@
+[
+  {
+    "id": "svc-pipe-repair",
+    "categoryId": "repair",
+    "name": { "en": "Pipe repair", "ms": "Pembaikan paip", "zh": "水管维修" },
+    "summary": {
+      "en": "Leak-free pipes, same day",
+      "ms": "Paip tanpa bocor, hari sama",
+      "zh": "当天解决管道漏水"
+    },
+    "description": {
+      "en": "Professional leak detection and pipe repair for kitchens, bathrooms and balconies. We locate the source, repair or replace the section and pressure-test before leaving.",
+      "ms": "Pengesanan kebocoran dan pembaikan paip profesional untuk dapur, bilik air dan balkoni. Kami mencari punca, membaiki atau menggantikan bahagian terlibat dan menguji tekanan sebelum beredar.",
+      "zh": "专业检测并维修厨房、卫生间和阳台的管道漏水。精准定位漏点，更换或修补管段，完工前进行压力测试。"
+    },
+    "price": 180,
+    "originalPrice": 240,
+    "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
+    "durationMinutes": 90,
+    "icon": "pipe-wrench",
+    "color": "#EFF8F2",
+    "features": [
+      { "en": "Leak source detection", "ms": "Pengesanan punca kebocoran", "zh": "漏水点精准定位" },
+      {
+        "en": "Pipe repair or replacement",
+        "ms": "Pembaikan atau penggantian paip",
+        "zh": "水管更换或修补"
+      },
+      {
+        "en": "Pressure test before handover",
+        "ms": "Ujian tekanan sebelum serahan",
+        "zh": "交付前压力测试"
+      }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 326,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-electrical-repair",
+    "categoryId": "repair",
+    "name": { "en": "Electrical repair", "ms": "Pembaikan elektrik", "zh": "电路维修" },
+    "summary": {
+      "en": "Tripping, sockets and wiring",
+      "ms": "Trip, soket dan pendawaian",
+      "zh": "跳闸、插座与线路"
+    },
+    "description": {
+      "en": "Certified electricians diagnose tripping breakers, dead sockets and faulty wiring, then repair and safety-test the circuit.",
+      "ms": "Juruteknik elektrik bertauliah mendiagnosis pemutus litar yang trip, soket rosak dan pendawaian bermasalah, kemudian membaiki dan menguji keselamatan litar.",
+      "zh": "持证电工排查跳闸、插座失灵与线路故障，完成维修后进行安全用电测试。"
+    },
+    "price": 220,
+    "originalPrice": 300,
+    "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
+    "durationMinutes": 90,
+    "icon": "flash",
+    "color": "#FFF8E8",
+    "features": [
+      { "en": "Circuit fault diagnosis", "ms": "Diagnosis kerosakan litar", "zh": "电路故障检测" },
+      {
+        "en": "Wiring and socket repair",
+        "ms": "Pembaikan pendawaian dan soket",
+        "zh": "线路与插座维修"
+      },
+      { "en": "Safety load test", "ms": "Ujian beban keselamatan", "zh": "安全负载测试" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 214,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-ac-repair",
+    "categoryId": "repair",
+    "name": { "en": "Air-conditioner repair", "ms": "Pembaikan penghawa dingin", "zh": "空调维修" },
+    "summary": {
+      "en": "Not cold? We fix it",
+      "ms": "Tidak sejuk? Kami baiki",
+      "zh": "不制冷？我们上门修"
+    },
+    "description": {
+      "en": "Diagnosis and repair for air-conditioners that are not cooling, leaking water or making noise. Includes gas pressure check and a full function test.",
+      "ms": "Diagnosis dan pembaikan untuk penghawa dingin yang tidak sejuk, bocor air atau berbunyi. Termasuk semakan tekanan gas dan ujian fungsi penuh.",
+      "zh": "针对不制冷、漏水、异响等问题进行检测维修，包含冷媒压力检查与整机功能测试。"
+    },
+    "price": 250,
+    "originalPrice": 330,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每台" },
+    "durationMinutes": 120,
+    "icon": "air-conditioner",
+    "color": "#EFF7FF",
+    "features": [
+      {
+        "en": "Cooling performance check",
+        "ms": "Semakan prestasi penyejukan",
+        "zh": "制冷性能检测"
+      },
+      {
+        "en": "Gas pressure and drainage",
+        "ms": "Tekanan gas dan saliran",
+        "zh": "冷媒压力与排水检查"
+      },
+      { "en": "Full function test", "ms": "Ujian fungsi penuh", "zh": "整机运行测试" }
+    ],
+    "rating": 4.9,
+    "reviewsCount": 412,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-lock-repair",
+    "categoryId": "repair",
+    "name": { "en": "Lock & key service", "ms": "Perkhidmatan kunci", "zh": "开锁换锁" },
+    "summary": {
+      "en": "Locked out? Help is near",
+      "ms": "Terperangkap? Bantuan berdekatan",
+      "zh": "被锁门外？快速上门"
+    },
+    "description": {
+      "en": "Emergency lock opening and lock replacement with identity verification. We work on wooden, metal and smart locks.",
+      "ms": "Pembukaan kunci kecemasan dan penggantian kunci dengan pengesahan identiti. Kami mengendalikan kunci kayu, logam dan pintar.",
+      "zh": "提供紧急开锁与换锁服务，严格核验身份。支持木门、铁门与智能锁。"
+    },
+    "price": 100,
+    "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
+    "durationMinutes": 45,
+    "icon": "lock-outline",
+    "color": "#F1EFFF",
+    "features": [
+      { "en": "Identity verification", "ms": "Pengesahan identiti", "zh": "身份核验" },
+      { "en": "Non-destructive opening", "ms": "Pembukaan tanpa rosak", "zh": "无损开锁" },
+      { "en": "New lock options", "ms": "Pilihan kunci baharu", "zh": "可选新锁具" }
+    ],
+    "rating": 4.6,
+    "reviewsCount": 188,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-door-window",
+    "categoryId": "repair",
+    "name": { "en": "Door & window repair", "ms": "Pembaikan pintu & tingkap", "zh": "门窗维修" },
+    "summary": {
+      "en": "Alignment, hinges and seals",
+      "ms": "Jajaran, engsel dan pengedap",
+      "zh": "校正、五金与密封"
+    },
+    "description": {
+      "en": "Fix sticking doors, broken hinges, faulty handles and leaking window seals. We adjust the frame and replace worn parts.",
+      "ms": "Baiki pintu tersekat, engsel rosak, pemegang bermasalah dan pengedap tingkap bocor. Kami melaras bingkai dan menggantikan bahagian haus.",
+      "zh": "解决门扇卡顿、合页损坏、把手失灵与窗框渗水问题，调整框架并更换磨损五金。"
+    },
+    "price": 160,
+    "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
+    "durationMinutes": 75,
+    "icon": "door",
+    "color": "#EFF8F2",
+    "features": [
+      {
+        "en": "Hinge and track adjustment",
+        "ms": "Pelarasan engsel dan trek",
+        "zh": "合页与轨道调整"
+      },
+      {
+        "en": "Handle and lock replacement",
+        "ms": "Penggantian pemegang dan kunci",
+        "zh": "把手与锁具更换"
+      },
+      { "en": "Weather seal renewal", "ms": "Pembaharuan pengedap cuaca", "zh": "更换密封条" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 96,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-toilet-repair",
+    "categoryId": "repair",
+    "name": { "en": "Toilet repair", "ms": "Pembaikan tandas", "zh": "马桶维修" },
+    "summary": {
+      "en": "Flushing and leak issues",
+      "ms": "Masalah siram dan bocor",
+      "zh": "冲水与漏水问题"
+    },
+    "description": {
+      "en": "Repair weak flushing, running water, leaking tanks and loose seats. Parts are quoted before replacement.",
+      "ms": "Baiki siraman lemah, air mengalir, tangki bocor dan tempat duduk longgar. Alat ganti disebut harga sebelum diganti.",
+      "zh": "维修冲水无力、长流水、水箱渗漏与座圈松动，更换配件前先报价。"
+    },
+    "price": 150,
+    "originalPrice": 190,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每个" },
+    "durationMinutes": 60,
+    "icon": "toilet",
+    "color": "#EFF7FF",
+    "features": [
+      { "en": "Flush valve repair", "ms": "Pembaikan injap siram", "zh": "冲水阀维修" },
+      { "en": "Tank leak fix", "ms": "Baiki kebocoran tangki", "zh": "水箱漏水修复" },
+      {
+        "en": "Seat and fitting check",
+        "ms": "Semakan tempat duduk dan kelengkapan",
+        "zh": "座圈与配件检查"
+      }
+    ],
+    "rating": 4.5,
+    "reviewsCount": 142,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-leak-detection",
+    "categoryId": "repair",
+    "name": { "en": "Leak detection", "ms": "Pengesanan kebocoran", "zh": "漏水检测" },
+    "summary": {
+      "en": "Find the hidden leak",
+      "ms": "Cari kebocoran tersembunyi",
+      "zh": "找出隐藏漏点"
+    },
+    "description": {
+      "en": "Non-destructive leak detection using moisture meters and thermal checks for ceilings, walls and floors.",
+      "ms": "Pengesanan kebocoran tanpa musnah menggunakan meter kelembapan dan semakan terma untuk siling, dinding dan lantai.",
+      "zh": "使用湿度仪与热成像检查天花板、墙体与地面，无损定位隐藏漏水点。"
+    },
+    "price": 120,
+    "unit": { "en": "per inspection", "ms": "setiap pemeriksaan", "zh": "每次检测" },
+    "durationMinutes": 60,
+    "icon": "water-alert",
+    "color": "#EFF7FF",
+    "features": [
+      { "en": "Moisture mapping", "ms": "Pemetaan kelembapan", "zh": "湿度分布检测" },
+      { "en": "Thermal spot check", "ms": "Semakan terma", "zh": "热点区域检查" },
+      { "en": "Written repair advice", "ms": "Nasihat pembaikan bertulis", "zh": "书面维修建议" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 77,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-gas-stove",
+    "categoryId": "repair",
+    "name": { "en": "Gas stove repair", "ms": "Pembaikan dapur gas", "zh": "燃气灶维修" },
+    "summary": {
+      "en": "Safe ignition and gas checks",
+      "ms": "Pencucuhan dan semakan gas selamat",
+      "zh": "点火与燃气安全检查"
+    },
+    "description": {
+      "en": "Repair ignition failure, weak flames and blocked burners, followed by a gas leak safety check.",
+      "ms": "Baiki kegagalan pencucuhan, api lemah dan pembakar tersumbat, diikuti semakan keselamatan kebocoran gas.",
+      "zh": "维修点火失败、火力不足与火盖堵塞，完工后进行燃气泄漏安全检查。"
+    },
+    "price": 140,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每台" },
+    "durationMinutes": 60,
+    "icon": "fire",
+    "color": "#FFF1F1",
+    "features": [
+      { "en": "Ignition repair", "ms": "Pembaikan pencucuhan", "zh": "点火系统维修" },
+      { "en": "Burner cleaning", "ms": "Pembersihan pembakar", "zh": "燃烧器清洁" },
+      { "en": "Gas leak safety check", "ms": "Semakan keselamatan gas", "zh": "燃气泄漏检查" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 83,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-water-heater",
+    "categoryId": "repair",
+    "name": { "en": "Water heater repair", "ms": "Pembaikan pemanas air", "zh": "热水器维修" },
+    "summary": { "en": "Hot water restored", "ms": "Air panas kembali", "zh": "恢复热水供应" },
+    "description": {
+      "en": "Diagnose heating failure, tripping and leaks in storage or instant water heaters. Electrical safety is checked after repair.",
+      "ms": "Diagnosis kegagalan pemanasan, trip dan kebocoran pada pemanas simpanan atau segera. Keselamatan elektrik disemak selepas pembaikan.",
+      "zh": "排查储水式与即热式热水器的加热故障、跳闸与漏水，维修后进行用电安全检查。"
+    },
+    "price": 190,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每台" },
+    "durationMinutes": 90,
+    "icon": "water-boiler",
+    "color": "#FFF8E8",
+    "features": [
+      { "en": "Heating element check", "ms": "Semakan elemen pemanas", "zh": "加热元件检查" },
+      {
+        "en": "Leak and valve repair",
+        "ms": "Pembaikan kebocoran dan injap",
+        "zh": "漏水与阀门维修"
+      },
+      { "en": "Electrical safety test", "ms": "Ujian keselamatan elektrik", "zh": "用电安全测试" }
+    ],
+    "rating": 4.6,
+    "reviewsCount": 59,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-bathroom-renovation",
+    "categoryId": "renovation",
+    "name": { "en": "Bathroom renovation", "ms": "Ubah suai bilik air", "zh": "卫生间翻新" },
+    "summary": {
+      "en": "Full makeover, one team",
+      "ms": "Ubah suai penuh, satu pasukan",
+      "zh": "一站式整体翻新"
+    },
+    "description": {
+      "en": "From demolition and waterproofing to tiling and sanitaryware installation. One project manager handles the schedule, materials and quality checks.",
+      "ms": "Dari perobohan dan kalis air hingga pemasangan jubin dan kelengkapan. Seorang pengurus projek mengendalikan jadual, bahan dan semakan kualiti.",
+      "zh": "从拆除、防水到瓷砖铺贴与卫浴安装，由专属项目经理统筹工期、材料与质量验收。"
+    },
+    "price": 4800,
+    "originalPrice": 6200,
+    "unit": { "en": "per bathroom", "ms": "setiap bilik air", "zh": "每间" },
+    "durationMinutes": 20160,
+    "icon": "shower",
+    "color": "#EFF8F2",
+    "features": [
+      {
+        "en": "Demolition and disposal",
+        "ms": "Perobohan dan pelupusan",
+        "zh": "旧卫生间拆除清运"
+      },
+      { "en": "Waterproofing and tiling", "ms": "Kalis air dan jubin", "zh": "防水层与瓷砖铺贴" },
+      { "en": "Sanitaryware installation", "ms": "Pemasangan kelengkapan", "zh": "卫浴设备安装" },
+      {
+        "en": "Project manager and warranty",
+        "ms": "Pengurus projek dan jaminan",
+        "zh": "项目经理与质保"
+      }
+    ],
+    "rating": 4.9,
+    "reviewsCount": 68,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-kitchen-renovation",
+    "categoryId": "renovation",
+    "name": { "en": "Kitchen renovation", "ms": "Ubah suai dapur", "zh": "厨房翻新" },
+    "summary": {
+      "en": "Cabinets, surfaces and layout",
+      "ms": "Kabinet, permukaan dan susun atur",
+      "zh": "橱柜、台面与动线"
+    },
+    "description": {
+      "en": "A complete kitchen refresh including cabinet replacement, countertops, backsplash, plumbing and electrical points.",
+      "ms": "Penyegaran dapur lengkap termasuk penggantian kabinet, permukaan meja, belakang dapur, paip dan titik elektrik.",
+      "zh": "厨房整体焕新，包含橱柜更换、台面、防溅墙、水电点位改造。"
+    },
+    "price": 7800,
+    "originalPrice": 9500,
+    "unit": { "en": "per kitchen", "ms": "setiap dapur", "zh": "每间" },
+    "durationMinutes": 30240,
+    "icon": "silverware-fork-knife",
+    "color": "#FFF8E8",
+    "features": [
+      { "en": "3D layout planning", "ms": "Perancangan susun atur 3D", "zh": "3D 布局规划" },
+      { "en": "Cabinet and countertop", "ms": "Kabinet dan permukaan meja", "zh": "橱柜与台面" },
+      {
+        "en": "Plumbing and electrical points",
+        "ms": "Titik paip dan elektrik",
+        "zh": "水电点位改造"
+      }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 42,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-quick-makeover",
+    "categoryId": "renovation",
+    "name": { "en": "Quick makeover", "ms": "Ubah suai pantas", "zh": "快修轻改套餐" },
+    "summary": {
+      "en": "Small fixes, big difference",
+      "ms": "Baiki kecil, beza besar",
+      "zh": "小改动，大不同"
+    },
+    "description": {
+      "en": "A budget-friendly package for small wall patches, tile replacement, hardware swaps and a final clean-up.",
+      "ms": "Pakej mesra bajet untuk tampalan dinding kecil, penggantian jubin, tukar perkakasan dan pembersihan akhir.",
+      "zh": "适合小面积墙面修补、瓷砖更换、五金换新的轻量改造套餐，含完工清洁。"
+    },
+    "price": 680,
+    "originalPrice": 880,
+    "unit": { "en": "per package", "ms": "setiap pakej", "zh": "每套" },
+    "durationMinutes": 480,
+    "icon": "home-edit",
+    "color": "#F1EFFF",
+    "features": [
+      {
+        "en": "Wall patch and touch-up",
+        "ms": "Tampalan dan sentuhan dinding",
+        "zh": "墙面修补与补漆"
+      },
+      { "en": "Small tile replacement", "ms": "Penggantian jubin kecil", "zh": "小面积瓷砖更换" },
+      { "en": "Hardware replacement", "ms": "Penggantian perkakasan", "zh": "五金件更换" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 121,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-wall-repaint",
+    "categoryId": "renovation",
+    "name": { "en": "Wall repainting", "ms": "Cat semula dinding", "zh": "墙面刷新" },
+    "summary": {
+      "en": "Clean lines, fresh finish",
+      "ms": "Garis kemas, hasil segar",
+      "zh": "线条干净，焕然一新"
+    },
+    "description": {
+      "en": "Surface preparation, crack filling and two-coat painting with low-odour paint. Furniture is covered and protected.",
+      "ms": "Penyediaan permukaan, menampal retak dan dua lapisan cat dengan cat kurang bau. Perabot ditutup dan dilindungi.",
+      "zh": "墙面基层处理、裂缝修补、两遍低味乳胶漆施工，家具全程遮蔽保护。"
+    },
+    "price": 1100,
+    "unit": { "en": "per room", "ms": "setiap bilik", "zh": "每间" },
+    "durationMinutes": 480,
+    "icon": "format-paint",
+    "color": "#EFF7FF",
+    "features": [
+      { "en": "Surface preparation", "ms": "Penyediaan permukaan", "zh": "基层处理" },
+      { "en": "Crack filling", "ms": "Menampal retak", "zh": "裂缝修补" },
+      {
+        "en": "Two-coat low-odour paint",
+        "ms": "Dua lapisan cat kurang bau",
+        "zh": "两遍低味乳胶漆"
+      }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 94,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-floor-replacement",
+    "categoryId": "renovation",
+    "name": { "en": "Floor replacement", "ms": "Ganti lantai", "zh": "地板更换" },
+    "summary": {
+      "en": "Vinyl, laminate or tile",
+      "ms": "Vinyl, laminat atau jubin",
+      "zh": "地板胶、复合木或瓷砖"
+    },
+    "description": {
+      "en": "Remove old flooring, level the base and install your chosen vinyl, laminate or tile with proper skirting.",
+      "ms": "Tanggalkan lantai lama, ratakan asas dan pasang vinil, laminat atau jubin pilihan anda dengan skirting yang betul.",
+      "zh": "拆除旧地板、找平基层，铺装所选地板胶、复合木地板或瓷砖，并安装踢脚线。"
+    },
+    "price": 3200,
+    "unit": { "en": "per room", "ms": "setiap bilik", "zh": "每间" },
+    "durationMinutes": 1440,
+    "icon": "floor-plan",
+    "color": "#EFF8F2",
+    "features": [
+      { "en": "Old floor removal", "ms": "Penyingkiran lantai lama", "zh": "旧地板拆除" },
+      { "en": "Base levelling", "ms": "Meratakan asas", "zh": "基层找平" },
+      { "en": "Skirting installation", "ms": "Pemasangan skirting", "zh": "踢脚线安装" }
+    ],
+    "rating": 4.6,
+    "reviewsCount": 37,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-home-cleaning",
+    "categoryId": "cleaning",
+    "name": { "en": "Home cleaning", "ms": "Pembersihan rumah", "zh": "家政保洁" },
+    "summary": {
+      "en": "A fresh home, top to bottom",
+      "ms": "Rumah segar sepenuhnya",
+      "zh": "全屋清新焕然"
+    },
+    "description": {
+      "en": "A two-person team cleans living areas, bedrooms, kitchen and bathrooms with eco-friendly supplies.",
+      "ms": "Pasukan dua orang membersihkan ruang tamu, bilik tidur, dapur dan bilik air dengan bekalan mesra alam.",
+      "zh": "双人保洁团队使用环保清洁用品，清洁客厅、卧室、厨房与卫生间。"
+    },
+    "price": 180,
+    "originalPrice": 240,
+    "unit": { "en": "per session", "ms": "setiap sesi", "zh": "每次" },
+    "durationMinutes": 240,
+    "icon": "spray-bottle",
+    "color": "#EFF8F2",
+    "features": [
+      {
+        "en": "Living and bedroom dusting",
+        "ms": "Menyapu habuk ruang tamu dan bilik",
+        "zh": "客厅与卧室除尘"
+      },
+      { "en": "Kitchen degreasing", "ms": "Nyahgris dapur", "zh": "厨房去油" },
+      { "en": "Bathroom sanitising", "ms": "Sanitasi bilik air", "zh": "卫生间消毒" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 503,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-deep-cleaning",
+    "categoryId": "cleaning",
+    "name": { "en": "Deep cleaning", "ms": "Pembersihan mendalam", "zh": "深度保洁" },
+    "summary": {
+      "en": "Move-in or festive clean",
+      "ms": "Bersih sebelum masuk atau perayaan",
+      "zh": "入住或节前深度清洁"
+    },
+    "description": {
+      "en": "Detailed cleaning of corners, grout, vents, inside cabinets and behind appliances. Ideal before moving in or after renovation.",
+      "ms": "Pembersihan terperinci sudut, grout, pengudaraan, dalam kabinet dan belakang peralatan. Sesuai sebelum masuk atau selepas ubah suai.",
+      "zh": "细致清洁死角、缝隙、通风口、柜内与家电后方，适合入住前或装修后。"
+    },
+    "price": 320,
+    "unit": { "en": "per session", "ms": "setiap sesi", "zh": "每次" },
+    "durationMinutes": 360,
+    "icon": "broom",
+    "color": "#FFF8E8",
+    "features": [
+      { "en": "Grout and corner detail", "ms": "Butiran grout dan sudut", "zh": "缝隙与死角清洁" },
+      { "en": "Inside cabinet cleaning", "ms": "Pembersihan dalam kabinet", "zh": "柜内清洁" },
+      { "en": "Appliance exterior", "ms": "Luar peralatan", "zh": "家电外部清洁" }
+    ],
+    "rating": 4.9,
+    "reviewsCount": 218,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-ac-cleaning",
+    "categoryId": "cleaning",
+    "name": { "en": "Air-conditioner cleaning", "ms": "Cuci penghawa dingin", "zh": "空调清洗" },
+    "summary": {
+      "en": "Better airflow, cleaner air",
+      "ms": "Aliran lebih baik, udara bersih",
+      "zh": "风量更大，空气更净"
+    },
+    "description": {
+      "en": "Chemical wash of filters, coils and drainage tray, with a water bag to keep your room dry.",
+      "ms": "Cucian kimia penapis, gegelung dan dulang saliran, dengan beg air untuk memastikan bilik kekal kering.",
+      "zh": "药水清洗滤网、蒸发器与接水盘，全程使用接水罩保护室内环境。"
+    },
+    "price": 120,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每台" },
+    "durationMinutes": 60,
+    "icon": "air-purifier",
+    "color": "#EFF7FF",
+    "features": [
+      {
+        "en": "Filter and coil wash",
+        "ms": "Cucian penapis dan gegelung",
+        "zh": "滤网与蒸发器清洗"
+      },
+      { "en": "Drainage clearing", "ms": "Pembersihan saliran", "zh": "排水疏通" },
+      { "en": "No-mess water bag", "ms": "Beg air tanpa kekotoran", "zh": "接水罩防污" }
+    ],
+    "rating": 4.9,
+    "reviewsCount": 367,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-hood-cleaning",
+    "categoryId": "cleaning",
+    "name": { "en": "Kitchen hood cleaning", "ms": "Cuci hud dapur", "zh": "油烟机清洗" },
+    "summary": {
+      "en": "Clear the grease build-up",
+      "ms": "Hilangkan lemak terkumpul",
+      "zh": "清除顽固油垢"
+    },
+    "description": {
+      "en": "Degrease the hood, filter and duct opening. We protect the hob and surrounding counters before starting.",
+      "ms": "Nyahgris hud, penapis dan bukaan saluran. Kami melindungi dapur dan permukaan sekeliling sebelum bermula.",
+      "zh": "拆洗油烟机、滤网与排风口，施工前对灶台与周边台面进行保护。"
+    },
+    "price": 100,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每台" },
+    "durationMinutes": 75,
+    "icon": "stove",
+    "color": "#FFF1F1",
+    "features": [
+      { "en": "Heavy grease removal", "ms": "Penyingkiran lemak tebal", "zh": "重油污清除" },
+      { "en": "Filter soak and rinse", "ms": "Rendam dan bilas penapis", "zh": "滤网浸泡冲洗" },
+      { "en": "Counter protection", "ms": "Perlindungan permukaan", "zh": "台面保护" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 154,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-sofa-cleaning",
+    "categoryId": "cleaning",
+    "name": { "en": "Sofa cleaning", "ms": "Cuci sofa", "zh": "沙发清洗" },
+    "summary": {
+      "en": "Lift stains and odours",
+      "ms": "Hilangkan kotoran dan bau",
+      "zh": "去渍除味，焕新布艺"
+    },
+    "description": {
+      "en": "Fabric-safe extraction cleaning for sofas and mattresses, with stain treatment and fast drying.",
+      "ms": "Pembersihan pengekstrakan selamat fabrik untuk sofa dan tilam, dengan rawatan kotoran dan pengeringan pantas.",
+      "zh": "布艺沙发与床垫安全抽洗，含污渍处理与快速干燥。"
+    },
+    "price": 140,
+    "unit": { "en": "per seat", "ms": "setiap tempat duduk", "zh": "每座" },
+    "durationMinutes": 90,
+    "icon": "sofa",
+    "color": "#F1EFFF",
+    "features": [
+      { "en": "Fabric-safe solution", "ms": "Larutan selamat fabrik", "zh": "布艺安全清洁剂" },
+      { "en": "Stain treatment", "ms": "Rawatan kotoran", "zh": "局部污渍处理" },
+      { "en": "Fast-dry extraction", "ms": "Pengekstrakan kering pantas", "zh": "快速抽干" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 86,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-home-moving",
+    "categoryId": "moving",
+    "name": { "en": "Home moving", "ms": "Pindah rumah", "zh": "搬家服务" },
+    "summary": {
+      "en": "Pack, move, settle in",
+      "ms": "Bungkus, pindah, susun",
+      "zh": "打包、搬运、复位"
+    },
+    "description": {
+      "en": "A trained crew packs, protects and moves your home, then reassembles furniture at the new place.",
+      "ms": "Krew terlatih membungkus, melindungi dan memindahkan rumah anda, kemudian memasang semula perabot di tempat baharu.",
+      "zh": "专业团队打包、防护、搬运，并在新居完成家具复位与安装。"
+    },
+    "price": 480,
+    "originalPrice": 600,
+    "unit": { "en": "per move", "ms": "setiap pemindahan", "zh": "每次" },
+    "durationMinutes": 360,
+    "icon": "truck-fast",
+    "color": "#EFF7FF",
+    "features": [
+      {
+        "en": "Packing materials included",
+        "ms": "Bahan pembungkusan disertakan",
+        "zh": "含打包材料"
+      },
+      { "en": "Furniture protection", "ms": "Perlindungan perabot", "zh": "家具防护" },
+      {
+        "en": "Reassembly at destination",
+        "ms": "Pemasangan semula di destinasi",
+        "zh": "新居家具复位"
+      }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 132,
+    "centerId": "kl-central",
+    "popular": true
+  },
+  {
+    "id": "svc-small-moving",
+    "categoryId": "moving",
+    "name": { "en": "Small move", "ms": "Pindah kecil", "zh": "小型搬家" },
+    "summary": {
+      "en": "Rooms, studios and offices",
+      "ms": "Bilik, studio dan pejabat",
+      "zh": "单间、公寓与小办公室"
+    },
+    "description": {
+      "en": "Ideal for a single room or studio with one truck and two movers, including basic wrapping.",
+      "ms": "Sesuai untuk satu bilik atau studio dengan satu lori dan dua pekerja, termasuk pembungkusan asas.",
+      "zh": "适合单间或小型公寓，一车两人，含基础包裹防护。"
+    },
+    "price": 280,
+    "unit": { "en": "per move", "ms": "setiap pemindahan", "zh": "每次" },
+    "durationMinutes": 180,
+    "icon": "package-variant",
+    "color": "#EFF8F2",
+    "features": [
+      { "en": "One truck, two movers", "ms": "Satu lori, dua pekerja", "zh": "一车两人" },
+      { "en": "Basic wrapping", "ms": "Pembungkusan asas", "zh": "基础包裹" },
+      { "en": "Same-day option", "ms": "Pilihan hari sama", "zh": "可预约当天" }
+    ],
+    "rating": 4.6,
+    "reviewsCount": 74,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-office-moving",
+    "categoryId": "moving",
+    "name": { "en": "Office moving", "ms": "Pindah pejabat", "zh": "办公搬迁" },
+    "summary": { "en": "Minimal downtime", "ms": "Masa henti minimum", "zh": "尽量减少停业时间" },
+    "description": {
+      "en": "After-hours office relocation with labelled crates, IT equipment protection and a site coordinator.",
+      "ms": "Pemindahan pejabat selepas waktu kerja dengan peti berlabel, perlindungan peralatan IT dan penyelaras tapak.",
+      "zh": "非营业时间搬迁，提供标签箱、IT 设备防护与现场协调员。"
+    },
+    "price": 780,
+    "unit": { "en": "per move", "ms": "setiap pemindahan", "zh": "每次" },
+    "durationMinutes": 480,
+    "icon": "office-building",
+    "color": "#F1EFFF",
+    "features": [
+      { "en": "Labelled crates", "ms": "Peti berlabel", "zh": "标签周转箱" },
+      { "en": "IT equipment protection", "ms": "Perlindungan peralatan IT", "zh": "IT 设备防护" },
+      { "en": "Site coordinator", "ms": "Penyelaras tapak", "zh": "现场协调员" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 29,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-furniture-assembly",
+    "categoryId": "moving",
+    "name": { "en": "Furniture assembly", "ms": "Pemasangan perabot", "zh": "家具拆装" },
+    "summary": {
+      "en": "Flat-pack, handled",
+      "ms": "Perabot pasang siap, diurus",
+      "zh": "板式家具安装"
+    },
+    "description": {
+      "en": "Assembly and disassembly of beds, wardrobes, desks and flat-pack furniture with the right tools.",
+      "ms": "Pemasangan dan pembongkaran katil, almari, meja dan perabot pasang siap dengan alat yang betul.",
+      "zh": "使用专业工具组装和拆卸床、衣柜、书桌及板式家具。"
+    },
+    "price": 120,
+    "unit": { "en": "per item", "ms": "setiap item", "zh": "每件" },
+    "durationMinutes": 90,
+    "icon": "tools",
+    "color": "#FFF8E8",
+    "features": [
+      { "en": "Professional tools", "ms": "Alat profesional", "zh": "专业工具" },
+      { "en": "Assembly and disassembly", "ms": "Pasang dan bongkar", "zh": "组装与拆卸" },
+      { "en": "Packaging clean-up", "ms": "Pembersihan pembungkusan", "zh": "包装清理" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 63,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-free-inspection",
+    "categoryId": "inspection",
+    "name": { "en": "Free home inspection", "ms": "Pemeriksaan rumah percuma", "zh": "免费检修" },
+    "summary": {
+      "en": "Know before you spend",
+      "ms": "Ketahui sebelum berbelanja",
+      "zh": "先检查，再决定"
+    },
+    "description": {
+      "en": "A specialist visits, checks the reported issue and gives you a written recommendation and fixed quote. No obligation to proceed.",
+      "ms": "Pakar datang, memeriksa masalah yang dilaporkan dan memberi cadangan bertulis serta sebut harga tetap. Tiada kewajipan untuk meneruskan.",
+      "zh": "技师上门检查问题，提供书面建议与固定报价。不满意可不维修，无任何义务。"
+    },
+    "price": 0,
+    "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
+    "durationMinutes": 45,
+    "icon": "magnify-scan",
+    "color": "#EFF8F2",
+    "features": [
+      { "en": "On-site inspection", "ms": "Pemeriksaan di lokasi", "zh": "上门检测" },
+      { "en": "Issue checklist", "ms": "Senarai semak masalah", "zh": "隐患排查清单" },
+      { "en": "Written quote", "ms": "Sebut harga bertulis", "zh": "书面报价" }
+    ],
+    "rating": 4.9,
+    "reviewsCount": 610,
+    "centerId": "kl-central",
+    "popular": true,
+    "freeInspection": true
+  },
+  {
+    "id": "svc-free-leak-check",
+    "categoryId": "inspection",
+    "name": { "en": "Free leak check", "ms": "Semakan kebocoran percuma", "zh": "免费漏水检测" },
+    "summary": {
+      "en": "Find the source for free",
+      "ms": "Cari punca secara percuma",
+      "zh": "免费定位漏水源头"
+    },
+    "description": {
+      "en": "Free moisture and leak check for visible damp patches, ceilings or pipe joints. Repair is quoted separately.",
+      "ms": "Semakan kelembapan dan kebocoran percuma untuk kesan lembap, siling atau sambungan paip. Pembaikan disebut harga berasingan.",
+      "zh": "针对墙面返潮、天花板水渍与管道接头提供免费湿度与漏水检查，维修另行报价。"
+    },
+    "price": 0,
+    "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
+    "durationMinutes": 45,
+    "icon": "water-check",
+    "color": "#EFF7FF",
+    "features": [
+      { "en": "Moisture reading", "ms": "Bacaan kelembapan", "zh": "湿度检测" },
+      { "en": "Visible leak review", "ms": "Semakan kebocoran", "zh": "可见漏点检查" },
+      { "en": "Repair options", "ms": "Pilihan pembaikan", "zh": "维修方案建议" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 201,
+    "centerId": "kl-central",
+    "freeInspection": true
+  },
+  {
+    "id": "svc-free-electrical-check",
+    "categoryId": "inspection",
+    "name": {
+      "en": "Free electrical check",
+      "ms": "Semakan elektrik percuma",
+      "zh": "免费电路检测"
+    },
+    "summary": {
+      "en": "Safety first, free check",
+      "ms": "Keselamatan dahulu, semakan percuma",
+      "zh": "安全第一，免费检查"
+    },
+    "description": {
+      "en": "A licensed electrician checks your distribution board, sockets and earthing, then explains any risks.",
+      "ms": "Juruteknik elektrik berlesen memeriksa papan agihan, soket dan pembumian anda, kemudian menerangkan sebarang risiko.",
+      "zh": "持证电工检查配电箱、插座与接地情况，并说明潜在风险。"
+    },
+    "price": 0,
+    "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
+    "durationMinutes": 45,
+    "icon": "flash-alert",
+    "color": "#FFF8E8",
+    "features": [
+      { "en": "Distribution board check", "ms": "Semakan papan agihan", "zh": "配电箱检查" },
+      { "en": "Socket safety test", "ms": "Ujian keselamatan soket", "zh": "插座安全测试" },
+      { "en": "Risk report", "ms": "Laporan risiko", "zh": "风险说明" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 143,
+    "centerId": "kl-central",
+    "freeInspection": true
+  },
+  {
+    "id": "svc-free-ac-check",
+    "categoryId": "inspection",
+    "name": {
+      "en": "Free AC check",
+      "ms": "Semakan penghawa dingin percuma",
+      "zh": "免费空调检测"
+    },
+    "summary": {
+      "en": "Check before summer",
+      "ms": "Semak sebelum cuaca panas",
+      "zh": "换季前先检查"
+    },
+    "description": {
+      "en": "Free assessment of cooling performance, drainage and filter condition. Cleaning or repair is quoted separately.",
+      "ms": "Penilaian percuma prestasi penyejukan, saliran dan keadaan penapis. Pembersihan atau pembaikan disebut harga berasingan.",
+      "zh": "免费评估制冷性能、排水与滤网状况，清洗或维修另行报价。"
+    },
+    "price": 0,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每台" },
+    "durationMinutes": 30,
+    "icon": "snowflake",
+    "color": "#EFF7FF",
+    "features": [
+      { "en": "Cooling test", "ms": "Ujian penyejukan", "zh": "制冷测试" },
+      { "en": "Drainage check", "ms": "Semakan saliran", "zh": "排水检查" },
+      { "en": "Filter condition", "ms": "Keadaan penapis", "zh": "滤网状况" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 118,
+    "centerId": "kl-central",
+    "freeInspection": true
+  },
+  {
+    "id": "svc-smart-lock",
+    "categoryId": "center",
+    "name": {
+      "en": "Smart lock installation",
+      "ms": "Pemasangan kunci pintar",
+      "zh": "智能门锁安装"
+    },
+    "summary": {
+      "en": "Keyless entry, done right",
+      "ms": "Masuk tanpa kunci, dipasang betul",
+      "zh": "无钥匙入户，专业安装"
+    },
+    "description": {
+      "en": "Supply and installation of smart locks with door compatibility checks, app setup and user training.",
+      "ms": "Bekalan dan pemasangan kunci pintar dengan semakan kesesuaian pintu, persediaan aplikasi dan latihan pengguna.",
+      "zh": "智能门锁供货与安装，含门体适配检查、App 配置与使用培训。"
+    },
+    "price": 750,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每套" },
+    "durationMinutes": 120,
+    "icon": "fingerprint",
+    "color": "#F1EFFF",
+    "features": [
+      { "en": "Door compatibility check", "ms": "Semakan kesesuaian pintu", "zh": "门体适配检查" },
+      {
+        "en": "App and access setup",
+        "ms": "Persediaan aplikasi dan akses",
+        "zh": "App 与权限配置"
+      },
+      { "en": "User walkthrough", "ms": "Penerangan pengguna", "zh": "使用教学" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 47,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-water-purifier",
+    "categoryId": "center",
+    "name": {
+      "en": "Water purifier installation",
+      "ms": "Pemasangan penapis air",
+      "zh": "净水器安装"
+    },
+    "summary": {
+      "en": "Clean water from day one",
+      "ms": "Air bersih dari hari pertama",
+      "zh": "安装当天即饮净水"
+    },
+    "description": {
+      "en": "Under-sink or countertop purifier installation with pressure test, flush and filter briefing.",
+      "ms": "Pemasangan penapis bawah sinki atau atas kaunter dengan ujian tekanan, bilas dan penerangan penapis.",
+      "zh": "厨下式或台式净水器安装，含压力测试、冲洗与滤芯说明。"
+    },
+    "price": 450,
+    "unit": { "en": "per unit", "ms": "setiap unit", "zh": "每台" },
+    "durationMinutes": 90,
+    "icon": "water-pump",
+    "color": "#EFF7FF",
+    "features": [
+      { "en": "Secure mounting", "ms": "Pemasangan kukuh", "zh": "牢固安装" },
+      {
+        "en": "Pressure and leak test",
+        "ms": "Ujian tekanan dan kebocoran",
+        "zh": "压力与漏水测试"
+      },
+      { "en": "Filter care guide", "ms": "Panduan penapis", "zh": "滤芯保养指导" }
+    ],
+    "rating": 4.7,
+    "reviewsCount": 55,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-custom-cabinet",
+    "categoryId": "center",
+    "name": { "en": "Custom cabinet", "ms": "Kabinet tersuai", "zh": "定制橱柜" },
+    "summary": {
+      "en": "Measured, made, installed",
+      "ms": "Diukur, dibuat, dipasang",
+      "zh": "测量、定制、安装"
+    },
+    "description": {
+      "en": "Made-to-measure wardrobes and kitchen cabinets with a site measurement, 3D design and professional installation.",
+      "ms": "Almari dan kabinet dapur dibuat mengikut ukuran dengan pengukuran tapak, reka bentuk 3D dan pemasangan profesional.",
+      "zh": "上门测量尺寸，提供 3D 设计，定制衣柜与厨柜并专业安装。"
+    },
+    "price": 2800,
+    "unit": { "en": "per project", "ms": "setiap projek", "zh": "每项" },
+    "durationMinutes": 4320,
+    "icon": "cupboard-outline",
+    "color": "#FFF8E8",
+    "features": [
+      { "en": "On-site measurement", "ms": "Pengukuran di lokasi", "zh": "上门测量" },
+      { "en": "3D design preview", "ms": "Pratonton reka bentuk 3D", "zh": "3D 设计预览" },
+      { "en": "Professional installation", "ms": "Pemasangan profesional", "zh": "专业安装" }
+    ],
+    "rating": 4.8,
+    "reviewsCount": 31,
+    "centerId": "kl-central"
+  },
+  {
+    "id": "svc-solar-panel",
+    "categoryId": "center",
+    "name": {
+      "en": "Solar panel installation",
+      "ms": "Pemasangan panel suria",
+      "zh": "太阳能安装"
+    },
+    "summary": {
+      "en": "Cut bills with sunshine",
+      "ms": "Kurangkan bil dengan cahaya matahari",
+      "zh": "用阳光降低电费"
+    },
+    "description": {
+      "en": "Roof assessment, system sizing and grid-connected solar installation with monitoring setup.",
+      "ms": "Penilaian bumbung, saiz sistem dan pemasangan suria bersambung grid dengan persediaan pemantauan.",
+      "zh": "屋顶评估、系统容量设计、并网太阳能安装与监控配置。"
+    },
+    "price": 1400,
+    "unit": { "en": "per kWp", "ms": "setiap kWp", "zh": "每千瓦" },
+    "durationMinutes": 2880,
+    "icon": "solar-power",
+    "color": "#EFF8F2",
+    "features": [
+      { "en": "Roof assessment", "ms": "Penilaian bumbung", "zh": "屋顶评估" },
+      { "en": "System sizing", "ms": "Saiz sistem", "zh": "系统容量设计" },
+      { "en": "Monitoring setup", "ms": "Persediaan pemantauan", "zh": "监控配置" }
+    ],
+    "rating": 4.9,
+    "reviewsCount": 18,
+    "centerId": "kl-central"
+  }
+]

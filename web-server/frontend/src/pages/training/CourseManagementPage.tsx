@@ -1,0 +1,637 @@
+import { useState, type ReactNode } from 'react';
+import {
+  App,
+  Button,
+  Card,
+  Col,
+  Form,
+  Image,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Select,
+  Space,
+  Statistic,
+  Table,
+  Tag,
+  Typography,
+  Upload,
+} from 'antd';
+import type { TableColumnsType } from 'antd';
+import {
+  DeleteOutlined,
+  EditOutlined,
+  PlusOutlined,
+  UploadOutlined,
+} from '@ant-design/icons';
+import PageContainer from '@/components/PageContainer';
+import {
+  useDeleteManagementRecord,
+  useManagementRecords,
+  useSaveManagementRecord,
+  useUploadCourseAsset,
+} from '@/api/modules';
+import ExamConfigModal from './ExamConfigModal';
+import {
+  courseChapterCount,
+  courseQuestionCount,
+  normalizeChapters,
+  numberValue,
+  readExam,
+  readText,
+  type CourseChapter,
+  type CourseRecord,
+} from './course-utils';
+
+const { Text } = Typography;
+
+const COURSE_TYPES = [
+  { label: '必修', value: 'required' },
+  { label: '选修', value: 'elective' },
+];
+
+const COURSE_STATUS = [
+  { label: '进行中', value: 'ONGOING' },
+  { label: '已结课', value: 'FINISHED' },
+];
+
+// 与《Homfix Technician Training Course Enhancement Plan》中的课程分类保持一致
+const COURSE_CATEGORIES = [
+  '水电维修',
+  '防水补漏',
+  '管道疏通',
+  '家电维修',
+  '家电清洗',
+  '墙面局改',
+  '家电安装',
+  '门窗家具',
+].map((value) => ({ label: value, value }));
+
+interface ChapterFormValue extends CourseChapter {
+  videoUrl?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
+}
+
+interface CourseFormValues {
+  name: string;
+  code?: string;
+  type: string;
+  category?: string;
+  lecturer?: string;
+  intro: string;
+  cover?: string;
+  status?: string;
+  chapters: ChapterFormValue[];
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+interface AssetUploadProps {
+  value?: string;
+  onChange?: (value: string) => void;
+  accept: string;
+  hint: string;
+  kind: 'image' | 'video' | 'attachment';
+}
+
+/** 课程封面 / 章节视频 / 配套附件上传：先传后端落盘，表单里只保存 /uploads/... 路径 */
+function AssetUpload({ value, onChange, accept, hint, kind }: AssetUploadProps): JSX.Element {
+  const { message } = App.useApp();
+  const upload = useUploadCourseAsset();
+
+  const handleUpload = async (file: File): Promise<void> => {
+    if (file.size > 12 * 1024 * 1024) {
+      message.error('单个文件不能超过 12MB');
+      return;
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const result = await upload.mutateAsync({ dataUrl, fileName: file.name });
+      onChange?.(result.url);
+      message.success(`${file.name} 上传成功`);
+    } catch {
+      // 请求拦截器已统一提示错误
+    }
+  };
+
+  return (
+    <Space direction="vertical" size={6} style={{ width: '100%' }}>
+      <Space size={4} wrap>
+        <Upload
+          accept={accept}
+          showUploadList={false}
+          beforeUpload={(file) => {
+            void handleUpload(file as unknown as File);
+            return Upload.LIST_IGNORE;
+          }}
+        >
+          <Button icon={<UploadOutlined />} loading={upload.isPending}>
+            上传文件
+          </Button>
+        </Upload>
+        {value ? (
+          <Button type="link" size="small" danger onClick={() => onChange?.('')}>
+            移除
+          </Button>
+        ) : null}
+      </Space>
+      {value ? (
+        kind === 'image' ? (
+          <Image
+            src={value}
+            width={132}
+            height={74}
+            style={{ objectFit: 'cover', borderRadius: 6 }}
+          />
+        ) : (
+          <Typography.Link href={value} target="_blank" ellipsis style={{ maxWidth: 260 }}>
+            {value.split('/').pop()}
+          </Typography.Link>
+        )
+      ) : (
+        <Text type="secondary" style={{ fontSize: 12 }}>
+          {hint}
+        </Text>
+      )}
+    </Space>
+  );
+}
+
+interface CourseEditModalProps {
+  open: boolean;
+  course: CourseRecord | null;
+  onClose: () => void;
+}
+
+function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.Element {
+  const { message } = App.useApp();
+  const [form] = Form.useForm<CourseFormValues>();
+  const saveMutation = useSaveManagementRecord('courses');
+
+  // 直接作为 Form 的初始值，避免在弹窗未挂载时 setFieldsValue 导致章节字段丢失
+  const initialValues: CourseFormValues = course
+    ? {
+        name: readText(course.name),
+        code: String(course.code ?? ''),
+        type: String(course.type ?? 'elective'),
+        category: String(course.category ?? ''),
+        lecturer: String(course.lecturer ?? ''),
+        intro: readText(course.intro),
+        cover: String(course.cover ?? ''),
+        status: String(course.status ?? 'ONGOING'),
+        chapters: normalizeChapters(course.chapters),
+      }
+    : {
+        name: '',
+        code: '',
+        type: 'elective',
+        lecturer: '',
+        intro: '',
+        cover: '',
+        status: 'ONGOING',
+        chapters: [{ name: '', content: '', videoUrl: '', attachmentUrl: '', attachmentName: '' }],
+      };
+
+  const handleSave = async (): Promise<void> => {
+    const values = await form.validateFields();
+    const originals = normalizeChapters(course?.chapters ?? []);
+    const chapters = values.chapters.map((chapter, index) => {
+      const content = chapter.content?.trim() ?? '';
+      // 中文内容改动后，旧的英/马来文翻译失效，交由后端按中文回退
+      const contentUnchanged = content === (originals[index]?.content ?? '').trim();
+      return {
+        name: chapter.name.trim(),
+        content,
+        contentEn: contentUnchanged ? (chapter.contentEn ?? '') : '',
+        contentMs: contentUnchanged ? (chapter.contentMs ?? '') : '',
+        videoUrl: chapter.videoUrl ?? '',
+        attachmentUrl: chapter.attachmentUrl ?? '',
+        attachmentName: chapter.attachmentName ?? '',
+      };
+    });
+    const data: Record<string, unknown> = {
+      name: values.name.trim(),
+      code: values.code?.trim() || String(course?.code ?? '') || `C${Date.now().toString().slice(-6)}`,
+      type: values.type,
+      category: values.category?.trim() ?? '',
+      lecturer: values.lecturer?.trim() ?? '',
+      intro: values.intro.trim(),
+      cover: values.cover ?? '',
+      status: values.status ?? 'ONGOING',
+      chapters,
+      enrolled: numberValue(course?.enrolled, 0),
+      completed: numberValue(course?.completed, 0),
+    };
+    if (course?.exam) data.exam = course.exam;
+    await saveMutation.mutateAsync({ id: course?.id, data });
+    message.success(course ? '课程已更新' : '课程已创建');
+    onClose();
+  };
+
+  return (
+    <Modal
+      title={course ? '编辑课程' : '新增课程'}
+      width={880}
+      open={open}
+      onCancel={onClose}
+      onOk={() => void handleSave()}
+      okText={course ? '保存课程' : '创建课程'}
+      confirmLoading={saveMutation.isPending}
+      destroyOnHidden
+      afterOpenChange={(visible) => {
+        if (visible) form.setFieldsValue(initialValues);
+      }}
+    >
+      <Form
+        key={course?.id ?? 'create'}
+        form={form}
+        layout="vertical"
+        preserve={false}
+        initialValues={initialValues}
+      >
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item
+              name="name"
+              label="课程名称"
+              rules={[{ required: true, message: '请输入课程名称' }]}
+            >
+              <Input placeholder="如 家庭电路故障排查与维修" />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name="type" label="课程类型" rules={[{ required: true }]}>
+              <Select options={COURSE_TYPES} />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name="code" label="课程编号">
+              <Input placeholder="留空自动生成" />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="category" label="分类">
+              <Select
+                options={COURSE_CATEGORIES}
+                placeholder="请选择分类"
+                allowClear
+              />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="lecturer" label="讲师">
+              <Input placeholder="讲师姓名" />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="status" label="状态">
+              <Select options={COURSE_STATUS} />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Form.Item
+          name="intro"
+          label="课程简介"
+          rules={[{ required: true, message: '请输入课程简介' }]}
+        >
+          <Input.TextArea rows={3} placeholder="显示在技师端课程卡片与详情页" />
+        </Form.Item>
+
+        <Form.Item
+          name="cover"
+          label="封面图"
+          rules={course ? [] : [{ required: true, message: '请上传课程封面' }]}
+          extra="建议尺寸 800×450，支持 JPG / PNG / WEBP"
+        >
+          <AssetUpload kind="image" accept="image/png,image/jpeg,image/webp" hint="点击上传封面图" />
+        </Form.Item>
+
+        <Typography.Title level={5} style={{ marginTop: 8 }}>
+          课程章节
+        </Typography.Title>
+        <Form.List name="chapters">
+          {(fields, { add, remove }) => (
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              {fields.map((field, index) => {
+                const { key, name, ...restField } = field;
+                return (
+                  <Card
+                    key={key}
+                    size="small"
+                    title={`第 ${index + 1} 章`}
+                    extra={
+                      fields.length > 1 ? (
+                        <Button
+                          type="link"
+                          size="small"
+                          danger
+                          icon={<DeleteOutlined />}
+                          onClick={() => remove(name)}
+                        >
+                          删除章节
+                        </Button>
+                      ) : null
+                    }
+                  >
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'name']}
+                      label="章节名称"
+                      rules={[{ required: true, message: '请输入章节名称' }]}
+                    >
+                      <Input placeholder="如 家庭电路排障基础" />
+                    </Form.Item>
+                    <Form.Item
+                      {...restField}
+                      name={[name, 'content']}
+                      label="章节内容"
+                      extra="填写学习要点、操作步骤、安全要求与验收标准"
+                    >
+                      <Input.TextArea
+                        rows={3}
+                        placeholder="如 施工前核对订单与图纸、佩戴 PPE、按 CIDB 标准完成验收"
+                      />
+                    </Form.Item>
+                    <Row gutter={16}>
+                      <Col span={12}>
+                        <Form.Item {...restField} name={[name, 'videoUrl']} label="章节视频">
+                          <AssetUpload
+                            kind="video"
+                            accept="video/mp4,video/webm,video/quicktime"
+                            hint="支持 MP4 / WEBM / MOV，单个不超过 12MB"
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'attachmentUrl']}
+                          label="配套附件"
+                        >
+                          <AssetUpload
+                            kind="attachment"
+                            accept=".pdf,.ppt,.pptx"
+                            hint="支持 PDF / PPT / PPTX 课件"
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                    <Form.Item {...restField} name={[name, 'attachmentName']} hidden>
+                      <Input />
+                    </Form.Item>
+                    <Form.Item {...restField} name={[name, 'contentEn']} hidden>
+                      <Input />
+                    </Form.Item>
+                    <Form.Item {...restField} name={[name, 'contentMs']} hidden>
+                      <Input />
+                    </Form.Item>
+                  </Card>
+                );
+              })}
+              <Button
+                type="dashed"
+                block
+                icon={<PlusOutlined />}
+                onClick={() =>
+                  add({
+                    name: '',
+                    content: '',
+                    contentEn: '',
+                    contentMs: '',
+                    videoUrl: '',
+                    attachmentUrl: '',
+                    attachmentName: '',
+                  })
+                }
+              >
+                添加新章节
+              </Button>
+            </Space>
+          )}
+        </Form.List>
+      </Form>
+    </Modal>
+  );
+}
+
+export default function CourseManagementPage(): JSX.Element {
+  const { message } = App.useApp();
+  const query = useManagementRecords('courses');
+  const deleteMutation = useDeleteManagementRecord('courses');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editing, setEditing] = useState<CourseRecord | null>(null);
+  const [examCourse, setExamCourse] = useState<CourseRecord | null>(null);
+
+  const courses = (query.data?.items ?? []) as CourseRecord[];
+  const requiredCount = courses.filter((course) => String(course.type) !== 'elective').length;
+  const electiveCount = courses.filter((course) => String(course.type) === 'elective').length;
+  const examCount = courses.filter((course) => courseQuestionCount(course) > 0).length;
+
+  const openCreate = (): void => {
+    setEditing(null);
+    setEditOpen(true);
+  };
+
+  const openEdit = (course: CourseRecord): void => {
+    setEditing(course);
+    setEditOpen(true);
+  };
+
+  const handleDelete = async (course: CourseRecord): Promise<void> => {
+    await deleteMutation.mutateAsync(course.id);
+    message.success('课程已删除');
+  };
+
+  const columns: TableColumnsType<CourseRecord> = [
+    {
+      title: '封面',
+      dataIndex: 'cover',
+      width: 110,
+      render: (value: unknown) =>
+        value ? (
+          <Image src={String(value)} width={76} height={44} style={{ objectFit: 'cover', borderRadius: 4 }} />
+        ) : (
+          <Tag bordered={false}>未上传</Tag>
+        ),
+    },
+    {
+      title: '课程名称',
+      dataIndex: 'name',
+      width: 260,
+      render: (value: unknown, record) => (
+        <Space direction="vertical" size={0}>
+          <Text strong>{readText(value)}</Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            {String(record.code ?? record.id)}
+          </Text>
+        </Space>
+      ),
+    },
+    {
+      title: '类型',
+      dataIndex: 'type',
+      width: 90,
+      render: (value: unknown) =>
+        String(value) === 'elective' ? (
+          <Tag bordered={false}>选修</Tag>
+        ) : (
+          <Tag bordered={false} color="blue">
+            必修
+          </Tag>
+        ),
+    },
+    { title: '分类', dataIndex: 'category', width: 100 },
+    {
+      title: '章节',
+      key: 'chapters',
+      width: 80,
+      align: 'right',
+      render: (_, record) => `${courseChapterCount(record)} 节`,
+    },
+    {
+      title: '报名 / 完成',
+      key: 'progress',
+      width: 120,
+      align: 'right',
+      render: (_, record) =>
+        `${numberValue(record.enrolled)} / ${numberValue(record.completed)}`,
+    },
+    {
+      title: '考试',
+      key: 'exam',
+      width: 150,
+      render: (_, record) => {
+        const exam = readExam(record.exam);
+        return exam.questions.length ? (
+          <Space size={4} wrap>
+            <Tag bordered={false} color="purple">
+              {exam.questions.length} 题
+            </Tag>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              及格 {exam.passScore}%
+            </Text>
+          </Space>
+        ) : (
+          <Tag bordered={false} color="warning">
+            未配置
+          </Tag>
+        );
+      },
+    },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      width: 100,
+      render: (value: unknown) =>
+        String(value) === 'FINISHED' ? (
+          <Tag color="success">已结课</Tag>
+        ) : (
+          <Tag color="processing">进行中</Tag>
+        ),
+    },
+    {
+      title: '操作',
+      key: 'action',
+      width: 220,
+      fixed: 'right',
+      render: (_, record) => (
+        <Space size={2}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => openEdit(record)}
+          >
+            编辑
+          </Button>
+          <Button type="link" size="small" onClick={() => setExamCourse(record)}>
+            考试配置
+          </Button>
+          <Popconfirm title="删除该课程？" onConfirm={() => void handleDelete(record)}>
+            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <PageContainer
+      title="辅导课程"
+      parents={['就业辅导']}
+      description="技师端「就业辅导」展示的课程、章节、视频与配套附件（数据来自数据库）"
+      extra={
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          新增课程
+        </Button>
+      }
+    >
+      <Row gutter={16}>
+          <Col span={6}>
+            <Card variant="borderless">
+              <Statistic title="课程总数" value={courses.length} suffix="门" />
+            </Card>
+          </Col>
+          <Col span={6}>
+            <Card variant="borderless">
+              <Statistic title="必修课程" value={requiredCount} suffix="门" />
+            </Card>
+          </Col>
+          <Col span={6}>
+            <Card variant="borderless">
+              <Statistic title="选修课程" value={electiveCount} suffix="门" />
+            </Card>
+          </Col>
+          <Col span={6}>
+            <Card variant="borderless">
+              <Statistic title="已配置考试" value={examCount} suffix="门" />
+            </Card>
+          </Col>
+        </Row>
+
+      <Card variant="borderless">
+        <Table<CourseRecord>
+          rowKey="id"
+          size="middle"
+          columns={columns}
+          dataSource={courses}
+          loading={query.isFetching}
+          scroll={{ x: 1100 }}
+          pagination={{ pageSize: 10, showTotal: (total) => `共 ${total} 门课程` }}
+        />
+      </Card>
+
+      {editOpen && (
+        <CourseEditModal open={editOpen} course={editing} onClose={() => setEditOpen(false)} />
+      )}
+
+      <ExamConfigModal
+        open={!!examCourse}
+        course={examCourse}
+        onClose={() => setExamCourse(null)}
+      />
+    </PageContainer>
+  );
+}
+
+/** 保留给未来复用：统一渲染章节附件入口 */
+export function ChapterAttachment({ chapter }: { chapter: CourseChapter }): ReactNode {
+  if (!chapter.attachmentUrl) return <Text type="secondary">未上传</Text>;
+  return (
+    <Typography.Link href={chapter.attachmentUrl} target="_blank">
+      {chapter.attachmentName || chapter.attachmentUrl.split('/').pop()}
+    </Typography.Link>
+  );
+}

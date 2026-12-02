@@ -1,0 +1,424 @@
+export type AppLocale = 'zh-CN' | 'zh-TW' | 'en' | 'ms';
+
+/**
+ * Copy that ships with the record itself (API payloads and the bundled mock
+ * seeds). Chinese lives under `zh-CN`; the older seeds use the `zh` alias, which
+ * readers treat as Simplified Chinese. Anything missing falls back by locale
+ * chain (zh-TW → zh-CN → en), so a partial translation never renders blank.
+ */
+export interface LocalizedText {
+  en: string;
+  ms?: string;
+  'zh-CN'?: string;
+  'zh-TW'?: string;
+  /** Legacy alias for zh-CN, kept for the mock seed files. */
+  zh?: string;
+}
+
+export type WorkerRole = 'tech' | 'designer';
+
+export type TaskStatus = 'todo' | 'doing' | 'waiting_confirm' | 'done' | 'rejected' | 'unable';
+
+export type TaskKind = 'repair' | 'construction' | 'survey' | 'design' | 'delivery';
+
+export type TaskCategory = 'survey' | 'delivery' | 'construction';
+
+export type OrderType = 'repair' | 'renovation';
+
+export interface WorkerStats {
+  todayTasks: number;
+  monthCompleted: number;
+  monthEarnings: number;
+  grabCount: number;
+  rejectCount: number;
+  avgRating: number;
+}
+
+export interface WorkerProfile {
+  id: string;
+  name: LocalizedText;
+  avatarInitial: string;
+  phone: string;
+  role: WorkerRole;
+  roles: WorkerRole[];
+  creditScore: number;
+  todayEarnings: number;
+  verificationLabel: LocalizedText;
+  skills: LocalizedText[];
+  centerId: string;
+  stats: WorkerStats;
+}
+
+export interface CheckinRecord {
+  at: string;
+  latitude: number;
+  longitude: number;
+  address?: string;
+  photoCount: number;
+}
+
+export interface WorkPhotos {
+  before: string[];
+  during: string[];
+  after: string[];
+  oldPart: string[];
+}
+
+export interface AuxMaterial {
+  id: string;
+  name: LocalizedText;
+  qty: string;
+  unitPrice: number;
+}
+
+export type QuoteStatus = 'waiting_confirm' | 'confirmed' | 'rejected';
+
+export interface TaskQuote {
+  visitFee: number;
+  laborFee: number;
+  auxFee: number;
+  urgentFee: number;
+  laborMin: number;
+  laborMax: number;
+  status: QuoteStatus;
+  submittedAt: string;
+  materials: AuxMaterial[];
+}
+
+export type AdditionStatus = 'pending' | 'approved' | 'rejected';
+
+export interface TaskAddition {
+  id: string;
+  name: LocalizedText;
+  amount: number;
+  reason: LocalizedText;
+  skillMatched: boolean;
+  requiredSkill?: LocalizedText;
+  status: AdditionStatus;
+  createdAt: string;
+}
+
+export interface SurveyResult {
+  orderType: OrderType;
+  diagnosis: LocalizedText;
+  estimatedPrice: number;
+  materials: LocalizedText;
+  solution: LocalizedText;
+  submittedAt: string;
+}
+
+export interface UnableReport {
+  reason: LocalizedText;
+  photoCount: number;
+  reportedAt: string;
+}
+
+export type TaskLogType = 'info' | 'success' | 'warning';
+
+export interface TaskLog {
+  id: string;
+  at: string;
+  text: LocalizedText;
+  type: TaskLogType;
+}
+
+export interface TaskWorksheet {
+  no: string;
+  orderNo?: string;
+  generatedAt: string;
+  signedBy?: string;
+  signedAt?: string;
+  status: 'open' | 'completed';
+}
+
+export interface TaskVerification {
+  checks: { identity: boolean; order: boolean; address: boolean };
+  product: { model: string; serial: string; spec: string; photos: string[] };
+  recording: { consent: boolean; ref: string; startedAt: string };
+  verifiedAt: string;
+}
+
+export interface TaskDetection {
+  items: string[];
+  result: string;
+  note: string;
+  photos: string[];
+  detectedAt: string;
+}
+
+export interface Task {
+  id: string;
+  orderId: string;
+  kind: TaskKind;
+  orderType: OrderType;
+  title: LocalizedText;
+  customerName: string;
+  address: string;
+  phone: string;
+  scheduledAt: string;
+  status: TaskStatus;
+  requiredSkills: LocalizedText[];
+  taskCategory?: TaskCategory;
+  checkin?: CheckinRecord;
+  photos: WorkPhotos;
+  mainMaterial?: LocalizedText;
+  auxMaterials: AuxMaterial[];
+  quote?: TaskQuote;
+  additions: TaskAddition[];
+  surveyResult?: SurveyResult;
+  surveyReportSubmitted: boolean;
+  designFiles: string[];
+  logs: TaskLog[];
+  unableReport?: UnableReport;
+  completedAt?: string;
+  workNote?: LocalizedText;
+  worksheet?: TaskWorksheet;
+  verification?: TaskVerification;
+  detection?: TaskDetection;
+}
+
+export interface GrabJob {
+  id: string;
+  title: LocalizedText;
+  orderType: OrderType;
+  customerName: string;
+  address: string;
+  distanceKm: number;
+  amount: number;
+  requiredSkills: LocalizedText[];
+  createdAt: string;
+  scheduledAt?: string;
+}
+
+export type CourseType = 'required' | 'elective';
+
+export interface CourseChapter {
+  title: LocalizedText;
+  videoTitle: LocalizedText;
+  content: LocalizedText;
+}
+
+export interface Course {
+  id: string;
+  category?: string;
+  name: LocalizedText;
+  type: CourseType;
+  intro: LocalizedText;
+  progress: number;
+  /** 已观看的章节下标（0 开始） */
+  watchedChapters: number[];
+  completed: boolean;
+  examPassed: boolean;
+  chapters: CourseChapter[];
+}
+
+export type ExamState = 'not_taken' | 'pending' | 'passed' | 'failed';
+
+export interface LearningExam {
+  courseId: string;
+  courseName: LocalizedText;
+  learnProgress: number;
+  learnCompleted?: boolean;
+  onlineExam: ExamState;
+  offlineExam: ExamState;
+  offlineExamDate?: string;
+  certStatus: LocalizedText;
+}
+
+export interface ExamQuestion {
+  id: string;
+  prompt: LocalizedText;
+  options: LocalizedText[];
+  answerIndex: number;
+}
+
+export type CertStatus = 'approved' | 'pending' | 'expiring' | 'rejected';
+
+export interface CertRecord {
+  id: string;
+  kind: 'cidb' | 'other';
+  name: LocalizedText;
+  number: string;
+  validUntil: string;
+  status: CertStatus;
+  photoCount: number;
+}
+
+export interface RealNameAuth {
+  status: 'verified' | 'pending' | 'unverified';
+  name: string;
+  idNumber: string;
+  verifiedAt?: string;
+  idType: 'mykad' | 'passport';
+}
+
+export interface Insurance {
+  status: 'uploaded' | 'pending' | 'none';
+  provider: string;
+  policyNo: string;
+  coverage: LocalizedText;
+  validUntil: string;
+  photoCount: number;
+}
+
+export interface EarningRow {
+  id: string;
+  orderNo: string;
+  taskTitle: LocalizedText;
+  laborFee: number;
+  settled: boolean;
+  date: string;
+}
+
+export interface Withdrawal {
+  id: string;
+  amount: number;
+  status: 'PENDING' | 'PAID' | 'REJECTED';
+  requestedAt: string;
+}
+
+export interface Rating {
+  id: string;
+  taskId: string;
+  orderNo: string;
+  stars: number;
+  tags: LocalizedText[];
+  comment: LocalizedText;
+  customer: string;
+  date: string;
+}
+
+export interface CertificationCenter {
+  id: string;
+  name: LocalizedText;
+  city: LocalizedText;
+  nextSession: string;
+}
+
+export interface WorkerSession {
+  accessToken: string;
+  refreshToken?: string;
+  worker: WorkerProfile;
+}
+
+export interface CheckinInput {
+  taskId: string;
+  latitude: number;
+  longitude: number;
+  address?: string;
+  photos: string[];
+}
+
+export interface QuoteMaterialLine {
+  id: string;
+  quantity: number;
+}
+
+export interface QuoteInput {
+  taskId: string;
+  visitFee: number;
+  laborFee: number;
+  urgentFee: number;
+  materials: QuoteMaterialLine[];
+}
+
+export interface SurveyInput {
+  taskId: string;
+  orderType: OrderType;
+  diagnosis: string;
+  estimatedPrice: number;
+  materials: string;
+  solution: string;
+  photos: string[];
+}
+
+export interface AdditionInput {
+  taskId: string;
+  name: string;
+  amount: number;
+  reason: string;
+  photos: string[];
+}
+
+export interface CompletionInput {
+  taskId: string;
+  photos: string[];
+  oldPartPhotos: string[];
+  note?: string;
+}
+
+export interface UnableInput {
+  taskId: string;
+  reason: string;
+  photos: string[];
+}
+
+export interface MainMaterialInput {
+  taskId: string;
+  category: string;
+  model: string;
+  price: number;
+}
+
+export interface LogInput {
+  taskId: string;
+  description: string;
+  photos: string[];
+}
+
+export interface ExamSubmission {
+  courseId: string;
+  answers: number[];
+}
+
+export interface CertApplication {
+  courseId: string;
+  centerId: string;
+  session: string;
+}
+
+export interface CertUploadInput {
+  kind: 'cidb' | 'other';
+  name: string;
+  number: string;
+  validUntil: string;
+  photos: string[];
+}
+
+export interface RealNameSubmission {
+  name: string;
+  idType: 'mykad' | 'passport';
+  idNumber: string;
+  photos: string[];
+}
+
+export interface InsuranceSubmission {
+  provider: string;
+  policyNo: string;
+  coverage: string;
+  validUntil: string;
+  photos: string[];
+}
+
+export interface PageResult<T> {
+  items: T[];
+  total: number;
+}
+
+export interface ApiErrorBody {
+  statusCode: number;
+  error?: string;
+  message: string | string[];
+  path?: string;
+  timestamp?: string;
+}
+
+export interface WorkboardData {
+  worker: WorkerProfile;
+  stats: WorkerStats;
+  trainingComplete: boolean;
+  requiredCourses: Course[];
+  grabJobs: GrabJob[];
+  todoTasks: Task[];
+  unreadNotifications: number;
+}

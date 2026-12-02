@@ -1,0 +1,97 @@
+{
+  "expo": {
+    "name": "Homfix 居巧",
+    "slug": "homfix-user",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "homfixuser",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.homfix.user",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": ["comgooglemaps", "waze", "whatsapp"],
+        "NSLocationWhenInUseUsageDescription": "Homfix uses your location to match the nearest service center and to help technicians find your address.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Homfix uses your location to match the nearest service center and to help technicians find your address.",
+        "NSPhotoLibraryUsageDescription": "Homfix needs photo access so you can attach photos of the issue you want fixed.",
+        "NSCameraUsageDescription": "Homfix needs camera access so you can take photos of the issue you want fixed.",
+        "NSUserTrackingUsageDescription": "This identifier will only be used to deliver more relevant service recommendations."
+      }
+    },
+    "android": {
+      "package": "com.homfix.user",
+      "adaptiveIcon": {
+        "backgroundColor": "#2E8B57",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "build": {
+        "babel": {
+          "include": ["@expo/vector-icons"]
+        }
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2E8B57",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 88,
+          "dark": {
+            "backgroundColor": "#2E8B57",
+            "image": "./assets/images/splash-icon.png"
+          }
+        }
+      ],
+      "expo-secure-store",
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Homfix uses your location to match the nearest service center."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Homfix needs photo access so you can attach photos of the issue you want fixed.",
+          "cameraPermission": "Homfix needs camera access so you can take photos of the issue you want fixed."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#2E8B57"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": false
+    }
+  }
+}

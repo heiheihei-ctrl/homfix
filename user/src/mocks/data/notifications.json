@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ntf-1",
+    "title": {
+      "en": "Technician on the way",
+      "ms": "Juruteknik dalam perjalanan",
+      "zh": "技师正在路上"
+    },
+    "body": {
+      "en": "Kumar will arrive between 2:00 pm and 3:00 pm for your pipe repair.",
+      "ms": "Kumar akan tiba antara 2:00 petang dan 3:00 petang untuk pembaikan paip anda.",
+      "zh": "Kumar 将于下午 2:00–3:00 上门维修水管。"
+    },
+    "createdAt": "2026-11-21T13:05:00+08:00",
+    "read": false,
+    "type": "order",
+    "orderId": "HMF-2026-1002"
+  },
+  {
+    "id": "ntf-2",
+    "title": {
+      "en": "Drawings ready for review",
+      "ms": "Lukisan sedia untuk semakan",
+      "zh": "设计图待确认"
+    },
+    "body": {
+      "en": "Your bathroom design has been uploaded. Please review and approve it.",
+      "ms": "Reka bentuk bilik air anda telah dimuat naik. Sila semak dan sahkan.",
+      "zh": "卫生间设计方案已上传，请查看并确认。"
+    },
+    "createdAt": "2026-11-20T18:40:00+08:00",
+    "read": false,
+    "type": "order",
+    "orderId": "HMF-2026-1001"
+  },
+  {
+    "id": "ntf-3",
+    "title": { "en": "Construction update", "ms": "Kemas kini pembinaan", "zh": "施工进度更新" },
+    "body": {
+      "en": "Kitchen cabinets have arrived and installation starts tomorrow.",
+      "ms": "Kabinet dapur telah tiba dan pemasangan bermula esok.",
+      "zh": "厨房橱柜已到场，明天开始安装。"
+    },
+    "createdAt": "2026-11-20T16:20:00+08:00",
+    "read": true,
+    "type": "order",
+    "orderId": "HMF-2026-1003"
+  },
+  {
+    "id": "ntf-4",
+    "title": {
+      "en": "RM 100 cleaning voucher",
+      "ms": "Baucar pembersihan RM 100",
+      "zh": "RM 100 保洁优惠券"
+    },
+    "body": {
+      "en": "A fresh home for the holidays. Your voucher expires in 30 days.",
+      "ms": "Rumah segar untuk musim perayaan. Baucar anda tamat dalam 30 hari.",
+      "zh": "节前焕新家，优惠券 30 天后到期。"
+    },
+    "createdAt": "2026-11-18T09:00:00+08:00",
+    "read": true,
+    "type": "promo"
+  },
+  {
+    "id": "ntf-5",
+    "title": {
+      "en": "Rate your completed repair",
+      "ms": "Nilai pembaikan anda",
+      "zh": "为已完成的维修评分"
+    },
+    "body": {
+      "en": "How did we do? Your feedback takes less than a minute.",
+      "ms": "Bagaimana prestasi kami? Maklum balas anda kurang dari satu minit.",
+      "zh": "这次服务怎么样？花一分钟告诉我们。"
+    },
+    "createdAt": "2026-11-15T10:10:00+08:00",
+    "read": true,
+    "type": "order",
+    "orderId": "HMF-2026-1006"
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "house-home",
+    "label": "Home",
+    "contactName": "Aisha Rahman",
+    "phone": "+60123456789",
+    "addressLine": "3A, Jalan Bukit Bintang 88",
+    "city": "Kuala Lumpur",
+    "state": "WP Kuala Lumpur",
+    "postcode": "55100",
+    "latitude": 3.1466,
+    "longitude": 101.71,
+    "isDefault": true
+  },
+  {
+    "id": "house-parents",
+    "label": "Parents' place",
+    "contactName": "Rahman Ismail",
+    "phone": "+60129876543",
+    "addressLine": "12, Lebuh Chulia",
+    "city": "George Town",
+    "state": "Penang",
+    "postcode": "10200",
+    "latitude": 5.4141,
+    "longitude": 100.3327,
+    "isDefault": false
+  },
+  {
+    "id": "house-office",
+    "label": "Office",
+    "contactName": "Aisha Rahman",
+    "phone": "+60123456789",
+    "addressLine": "Level 15, Sunway Pyramid Tower",
+    "city": "Petaling Jaya",
+    "state": "Selangor",
+    "postcode": "47500",
+    "latitude": 3.0733,
+    "longitude": 101.6067,
+    "isDefault": false
+  }
+]

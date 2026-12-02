@@ -1,0 +1,37 @@
+{
+  "earnings": {
+    "tech": [
+      { "id": "E001", "orderNo": "ORD-2026-0201", "taskTitle": { "en": "Emergency pipe repair", "ms": "Pembaikan paip kecemasan", "zh": "水管紧急维修" }, "laborFee": 1100, "settled": true, "date": "2026-11-18" },
+      { "id": "E002", "orderNo": "ORD-2026-0202", "taskTitle": { "en": "Pipe leak inspection", "ms": "Pemeriksaan kebocoran paip", "zh": "水管漏水勘测" }, "laborFee": 120, "settled": true, "date": "2026-11-19" },
+      { "id": "E003", "orderNo": "ORD-2026-0209", "taskTitle": { "en": "Bathroom renovation works", "ms": "Kerja ubah suai bilik air", "zh": "卫生间翻新施工" }, "laborFee": 2500, "settled": false, "date": "2026-11-20" },
+      { "id": "E004", "orderNo": "ORD-2026-0213", "taskTitle": { "en": "Electrical fault check", "ms": "Pemeriksaan kerosakan elektrik", "zh": "电路检修" }, "laborFee": 800, "settled": false, "date": "2026-11-21" },
+      { "id": "E005", "orderNo": "ORD-2026-0188", "taskTitle": { "en": "Kitchen tiling", "ms": "Jubin dapur", "zh": "厨房贴砖" }, "laborFee": 1800, "settled": true, "date": "2026-11-12" }
+    ],
+    "designer": [
+      { "id": "E101", "orderNo": "ORD-2026-0275", "taskTitle": { "en": "Living room design", "ms": "Reka bentuk ruang tamu", "zh": "客厅设计出图" }, "laborFee": 3200, "settled": true, "date": "2026-11-18" },
+      { "id": "E102", "orderNo": "ORD-2026-0276", "taskTitle": { "en": "Bedroom design", "ms": "Reka bentuk bilik tidur", "zh": "卧室设计出图" }, "laborFee": 2400, "settled": true, "date": "2026-11-17" },
+      { "id": "E103", "orderNo": "ORD-2026-0288", "taskTitle": { "en": "Kitchen design drawings", "ms": "Lukisan reka bentuk dapur", "zh": "厨房设计出图" }, "laborFee": 3600, "settled": false, "date": "2026-11-21" }
+    ]
+  },
+  "ratings": {
+    "tech": [
+      { "id": "R001", "taskId": "T006", "orderNo": "ORD-2026-0201", "stars": 5, "tags": [{ "en": "On time", "ms": "Tepat masa", "zh": "准时上门" }, { "en": "Professional", "ms": "Profesional", "zh": "专业高效" }], "comment": { "en": "Very professional — the pipe was fixed fast and he cleaned up after.", "ms": "Sangat profesional — paip dibaiki dengan cepat dan dia membersihkan selepas itu.", "zh": "黄师傅非常专业，水管很快修好，还把现场收拾干净了！" }, "customer": "Chen Fang", "date": "2026-11-17" },
+      { "id": "R002", "taskId": "T004", "orderNo": "ORD-2026-0213", "stars": 4, "tags": [{ "en": "Skilled", "ms": "Mahir", "zh": "技术好" }, { "en": "Friendly", "ms": "Mesra", "zh": "态度友好" }], "comment": { "en": "Thorough electrical check, but arrived a little late.", "ms": "Pemeriksaan elektrik teliti, tetapi tiba sedikit lewat.", "zh": "电路检修很到位，但稍微迟到了一会儿。" }, "customer": "He Fang", "date": "2026-11-18" },
+      { "id": "R003", "taskId": "T003", "orderNo": "ORD-2026-0209", "stars": 5, "tags": [{ "en": "Excellent finish", "ms": "Kemasan cemerlang", "zh": "完美施工" }, { "en": "Recommended", "ms": "Disyorkan", "zh": "推荐" }], "comment": { "en": "The bathroom renovation is beautiful. Highly recommended!", "ms": "Ubah suai bilik air sangat cantik. Sangat disyorkan!", "zh": "卫生间翻新做得非常好，强烈推荐！" }, "customer": "Li Xiuying", "date": "2026-11-20" }
+    ],
+    "designer": [
+      { "id": "R004", "taskId": "D004", "orderNo": "ORD-2026-0275", "stars": 5, "tags": [{ "en": "Beautiful design", "ms": "Reka bentuk cantik", "zh": "设计精美" }, { "en": "Clear communication", "ms": "Komunikasi jelas", "zh": "沟通顺畅" }], "comment": { "en": "Very happy with the living room proposal!", "ms": "Sangat gembira dengan cadangan ruang tamu!", "zh": "客厅设计方案非常满意！" }, "customer": "Sun Mei", "date": "2026-11-18" },
+      { "id": "R005", "taskId": "D005", "orderNo": "ORD-2026-0276", "stars": 4, "tags": [{ "en": "Practical", "ms": "Praktikal", "zh": "专业设计" }, { "en": "Responsive", "ms": "Responsif", "zh": "响应及时" }], "comment": { "en": "Practical layout and the 3D view made it easy to decide.", "ms": "Susun atur praktikal dan pandangan 3D memudahkan keputusan.", "zh": "布局很实用，3D 效果图很直观，决定起来很容易。" }, "customer": "Liu Wen", "date": "2026-11-17" }
+    ]
+  },
+  "auxMaterialOptions": [
+    { "id": "M001", "name": { "en": "Seal ring", "ms": "Cincin pengedap", "zh": "密封圈" }, "price": 5 },
+    { "id": "M002", "name": { "en": "Cement", "ms": "Simen", "zh": "水泥" }, "price": 15 },
+    { "id": "M003", "name": { "en": "Waterproof coating", "ms": "Salutan kalis air", "zh": "防水涂料" }, "price": 80 },
+    { "id": "M004", "name": { "en": "Pipe joint", "ms": "Penyambung paip", "zh": "水管接头" }, "price": 8 },
+    { "id": "M005", "name": { "en": "Electrical wire (m)", "ms": "Wayar elektrik (m)", "zh": "电线（米）" }, "price": 12 },
+    { "id": "M006", "name": { "en": "Switch", "ms": "Suis", "zh": "开关" }, "price": 15 },
+    { "id": "M007", "name": { "en": "Fluorescent tube", "ms": "Tiub pendarfluor", "zh": "灯管" }, "price": 20 },
+    { "id": "M008", "name": { "en": "Adhesive", "ms": "Pelekat", "zh": "胶水" }, "price": 10 }
+  ]
+}

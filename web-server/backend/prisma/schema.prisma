@@ -1,0 +1,334 @@
+// Homfix 后台 - Prisma Schema
+// 文档: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  // linux-musl / debian 用于 Docker 镜像，native 用于本机开发
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// 系统角色（RBAC）
+enum Role {
+  admin // 超级管理员（管理后台）
+  manager // 运营经理
+  finance // 财务
+  staff // 客服
+  branch // 业务中心（独立后台）
+}
+
+/// 业务中心（马来西亚各城市加盟/直营网点）
+model BusinessCenter {
+  id          Int                  @id @default(autoincrement())
+  code        String               @unique @db.VarChar(16)
+  /// 中心名称，如「槟城业务中心」
+  name        String               @db.VarChar(64)
+  /// 负责人
+  manager     String               @db.VarChar(64)
+  /// 正常 / 闭店
+  status      BusinessCenterStatus @default(OPEN)
+  /// 平台管理费比例（0-1）
+  feeRate     Decimal              @map("fee_rate") @db.Decimal(4, 2)
+  /// 服务区域描述
+  serviceArea String               @map("service_area") @db.VarChar(120)
+  /// 覆盖城市（用于订单归属）
+  city        String               @db.VarChar(32)
+  /// 纬度（App 定位最近业务中心）
+  latitude    Float                @default(0)
+  /// 经度
+  longitude   Float                @default(0)
+  createdAt   DateTime             @default(now()) @map("created_at")
+
+  users User[]
+
+  @@map("business_centers")
+}
+
+/// 业务中心营业状态
+enum BusinessCenterStatus {
+  OPEN // 正常
+  CLOSED // 闭店
+}
+
+/// 后台用户
+model User {
+  id               Int             @id @default(autoincrement())
+  username         String          @unique @db.VarChar(64)
+  /// bcrypt 哈希后的密码，禁止明文存储
+  password         String
+  role             Role            @default(staff)
+  /// 业务中心账号归属
+  businessCenterId Int?            @map("business_center_id")
+  businessCenter   BusinessCenter? @relation(fields: [businessCenterId], references: [id])
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+/// 工作台每日统计快照（历史报表 / 缓存数据）
+model DashboardStats {
+  id                  Int      @id @default(autoincrement())
+  /// 统计日期（马来西亚时区的自然日）
+  statDate            DateTime @unique @map("stat_date") @db.Date
+  /// 累计总线索数
+  totalLeads          Int      @map("total_leads")
+  /// 当日新增线索
+  newLeads            Int      @default(0) @map("new_leads")
+  /// 累计合同金额（RM）
+  totalContractAmount Decimal  @map("total_contract_amount") @db.Decimal(14, 2)
+  /// 当日实收流水（RM）
+  todayReceived       Decimal  @map("today_received") @db.Decimal(14, 2)
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@map("dashboard_stats")
+}
+
+/// 订单状态
+enum OrderStatus {
+  PENDING // 待派单
+  PROCESSING // 服务中
+  COMPLETED // 已完成
+  CANCELLED // 已取消
+}
+
+/// 服务项目分类
+enum ServiceCategory {
+  AIRCON // 空调
+  PLUMBING // 水电
+  ELECTRICAL // 电工
+  CLEANING // 保洁
+  FURNITURE // 家具安装
+  APPLIANCE // 家电维修
+}
+
+/// 服务者类型
+enum WorkerRole {
+  TECHNICIAN // 技师
+  DESIGNER // 设计师
+}
+
+/// 师傅状态
+enum TechnicianStatus {
+  AVAILABLE // 可接单
+  BUSY // 服务中
+  PENDING_AUDIT // 待审核
+  DISABLED // 已停用
+}
+
+/// 收款方式
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  FPX
+  CARD
+  EWALLET
+}
+
+/// 收款状态
+enum PaymentStatus {
+  SUCCESS // 已到账
+  PENDING // 待确认
+  REFUNDED // 已退款
+}
+
+/// 线索来源
+enum LeadSource {
+  GOOGLE
+  FACEBOOK
+  REFERRAL
+  WHATSAPP
+  WALK_IN
+}
+
+/// 线索阶段
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUOTED
+  WON
+  LOST
+}
+
+/// 服务订单
+model Order {
+  id             Int             @id @default(autoincrement())
+  orderNo        String          @unique @map("order_no") @db.VarChar(32)
+  customerName   String          @map("customer_name") @db.VarChar(64)
+  phone          String          @db.VarChar(24)
+  serviceName    String          @map("service_name") @db.VarChar(64)
+  category       ServiceCategory
+  city           String          @db.VarChar(32)
+  address        String          @db.VarChar(200)
+  status         OrderStatus     @default(PENDING)
+  /// 合同金额（RM）
+  amount         Decimal         @db.Decimal(12, 2)
+  technicianName String?         @map("technician_name") @db.VarChar(64)
+  customerId     String?         @map("customer_id")
+  technicianId   Int?            @map("technician_id")
+  mobileData     Json            @default("{}") @map("mobile_data")
+  taskData       Json            @default("{}") @map("task_data")
+  scheduledAt    DateTime?       @map("scheduled_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  checkouts MobilePaymentCheckout[]
+
+  @@index([status])
+  @@index([city])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+/// 服务项目 / 价格体系
+model ServiceItem {
+  id          Int             @id @default(autoincrement())
+  code        String          @unique @db.VarChar(32)
+  name        String          @db.VarChar(64)
+  /// 历史分类枚举，仅用于订单展示与编码前缀，分类以 categoryId 为准
+  category    ServiceCategory
+  /// 关联「分类管理」中 mobile_content.categories 的分类标识
+  categoryId  String?         @map("category_id") @db.VarChar(32)
+  /// 基础价格（RM）
+  basePrice   Decimal         @map("base_price") @db.Decimal(10, 2)
+  /// 预计工时（分钟）
+  durationMin Int             @map("duration_min")
+  /// 覆盖城市
+  cities      String[]
+  enabled     Boolean         @default(true)
+  mobileData  Json            @default("{}") @map("mobile_data")
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  @@index([categoryId])
+  @@map("service_items")
+}
+
+/// 师傅 / 服务人员
+model Technician {
+  id         Int              @id @default(autoincrement())
+  name       String           @db.VarChar(64)
+  phone      String           @db.VarChar(24)
+  city       String           @db.VarChar(32)
+  skills     String[]
+  /// 服务者类型：技师 / 设计师
+  role       WorkerRole       @default(TECHNICIAN)
+  /// 评分 0-5
+  rating     Decimal          @db.Decimal(2, 1)
+  orderCount Int              @default(0) @map("order_count")
+  status     TechnicianStatus @default(AVAILABLE)
+  joinedAt   DateTime         @default(now()) @map("joined_at")
+
+  @@index([city])
+  @@index([role])
+  @@map("technicians")
+}
+
+/// 收款流水
+model Payment {
+  id           Int           @id @default(autoincrement())
+  receiptNo    String        @unique @map("receipt_no") @db.VarChar(32)
+  orderNo      String        @map("order_no") @db.VarChar(32)
+  customerName String        @map("customer_name") @db.VarChar(64)
+  /// 实收金额（RM）
+  amount       Decimal       @db.Decimal(12, 2)
+  method       PaymentMethod
+  status       PaymentStatus @default(SUCCESS)
+  paidAt       DateTime      @map("paid_at")
+
+  @@index([paidAt])
+  @@map("payments")
+}
+
+/// 客户线索
+model Lead {
+  id           Int        @id @default(autoincrement())
+  customerName String     @map("customer_name") @db.VarChar(64)
+  phone        String     @db.VarChar(24)
+  city         String     @db.VarChar(32)
+  source       LeadSource
+  status       LeadStatus @default(NEW)
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("leads")
+}
+
+model MobileAccount {
+  id           String   @id @default(cuid())
+  kind         String
+  phone        String
+  email        String?  @unique
+  passwordHash String?
+  technicianId Int?     @unique
+  /// 后台禁用后，App 端无法登录与调用接口
+  blocked      Boolean  @default(false)
+  profile      Json     @default("{}")
+  state        Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@unique([kind, phone])
+  @@map("mobile_accounts")
+}
+
+/// 后台「角色权限」：每个角色可见的菜单
+model RolePermission {
+  role      Role     @id
+  menus     String[]
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("role_permissions")
+}
+
+model MobileContent {
+  key   String @id
+  value Json
+
+  @@map("mobile_content")
+}
+
+model MobileOtp {
+  phone     String   @id
+  hash      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  sentAt    DateTime @default(now())
+
+  @@map("mobile_otps")
+}
+
+model ManagementRecord {
+  id        String   @id @default(cuid())
+  module    String
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([module])
+  @@map("management_records")
+}
+
+model TechnicianSettlement {
+  id           Int      @id @default(autoincrement())
+  orderNo      String   @unique
+  amount       Decimal  @db.Decimal(12, 2)
+  commission   Decimal  @db.Decimal(12, 2)
+  paidAt       DateTime?
+
+  @@map("technician_settlements")
+}
+
+model MobilePaymentCheckout {
+  invoice   String   @id @db.VarChar(32)
+  orderNo   String   @map("order_no") @db.VarChar(32)
+  amount    Decimal  @db.Decimal(12, 2)
+  order     Order    @relation(fields: [orderNo], references: [orderNo], onDelete: Restrict, onUpdate: NoAction)
+  entries   Json
+  payUnique String?  @unique @map("pay_unique") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orderNo])
+  @@map("mobile_payment_checkouts")
+}

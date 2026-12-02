@@ -1,0 +1,84 @@
+import '../global.css';
+import '@/lib/i18n';
+
+import { Stack, useRouter, type Href } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+import { BootScreen } from '@/components/ui/boot-screen';
+import { colors } from '@/constants/theme';
+import { setUnauthorizedHandler } from '@/lib/api/client';
+import {
+  addNotificationResponseListener,
+  configureNotificationHandler,
+} from '@/lib/device/notifications';
+import { AppProviders } from '@/providers/app-providers';
+import { useAuthStore } from '@/stores/auth';
+import { usePreferencesStore } from '@/stores/preferences';
+
+configureNotificationHandler();
+void SplashScreen.preventAutoHideAsync();
+
+function RootNavigator({ isAuthenticated }: { isAuthenticated: boolean }) {
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Protected guard={isAuthenticated} redirectTo="/login">
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!isAuthenticated} redirectTo="/">
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  const status = useAuthStore((state) => state.status);
+  const hydrate = useAuthStore((state) => state.hydrate);
+  const setLanguage = usePreferencesStore((state) => state.setLanguage);
+  const language = usePreferencesStore((state) => state.language);
+  const router = useRouter();
+
+  const ready = status === 'authenticated' || status === 'unauthenticated';
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  useEffect(() => {
+    setLanguage(language);
+  }, [language, setLanguage]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void useAuthStore.getState().signOut();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
+    return addNotificationResponseListener((url) => {
+      router.push(url as Href);
+    });
+  }, [router]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void SplashScreen.hideAsync();
+  }, [ready]);
+
+  const isAuthenticated = status === 'authenticated';
+
+  return (
+    <AppProviders>
+      <StatusBar style={isAuthenticated ? 'dark' : 'light'} />
+      {ready ? <RootNavigator isAuthenticated={isAuthenticated} /> : <BootScreen />}
+    </AppProviders>
+  );
+}

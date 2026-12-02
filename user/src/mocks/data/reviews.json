@@ -1,0 +1,50 @@
+[
+  {
+    "id": "rev-1",
+    "author": "Nurul A.",
+    "rating": 5,
+    "date": "2026-11-12",
+    "comment": {
+      "en": "Arrived on time, explained the issue clearly and cleaned up afterwards. The quote matched what I paid.",
+      "ms": "Tiba tepat pada masanya, menerangkan masalah dengan jelas dan membersihkan selepas selesai. Sebut harga sama dengan bayaran.",
+      "zh": "准时到达，问题解释得很清楚，完工后还清理了现场。最终价格与报价一致。"
+    },
+    "serviceId": "svc-pipe-repair"
+  },
+  {
+    "id": "rev-2",
+    "author": "Jason L.",
+    "rating": 5,
+    "date": "2026-10-28",
+    "comment": {
+      "en": "The technician found a leak two other contractors missed. Very tidy work.",
+      "ms": "Juruteknik menemui kebocoran yang terlepas oleh dua kontraktor lain. Kerja sangat kemas.",
+      "zh": "之前两个师傅都没找到的漏点，这次一次就定位了，施工很整洁。"
+    },
+    "serviceId": "svc-leak-detection"
+  },
+  {
+    "id": "rev-3",
+    "author": "Priya S.",
+    "rating": 4,
+    "date": "2026-10-19",
+    "comment": {
+      "en": "Great communication through the app and a thorough deep clean. Would book again.",
+      "ms": "Komunikasi yang baik melalui aplikasi dan pembersihan mendalam yang teliti. Akan tempah lagi.",
+      "zh": "App 内沟通很顺畅，深度保洁做得很仔细，还会再预约。"
+    },
+    "serviceId": "svc-deep-cleaning"
+  },
+  {
+    "id": "rev-4",
+    "author": "Ahmad F.",
+    "rating": 5,
+    "date": "2026-10-03",
+    "comment": {
+      "en": "They protected the floor and furniture before starting. The bathroom looks brand new.",
+      "ms": "Mereka melindungi lantai dan perabot sebelum bermula. Bilik air kelihatan baharu.",
+      "zh": "施工前把地板和家具都保护好了，卫生间像新的一样。"
+    },
+    "serviceId": "svc-bathroom-renovation"
+  }
+]

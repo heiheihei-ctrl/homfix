@@ -1,0 +1,38 @@
+[
+  {
+    "id": "repair",
+    "name": { "en": "Repairs", "ms": "Pembaikan", "zh": "维修" },
+    "icon": "wrench",
+    "color": "#EFF8F2"
+  },
+  {
+    "id": "renovation",
+    "name": { "en": "Renovation", "ms": "Ubah suai", "zh": "局改" },
+    "icon": "home-edit",
+    "color": "#FFF8E8"
+  },
+  {
+    "id": "cleaning",
+    "name": { "en": "Cleaning", "ms": "Pembersihan", "zh": "保洁" },
+    "icon": "spray-bottle",
+    "color": "#EFF7FF"
+  },
+  {
+    "id": "moving",
+    "name": { "en": "Moving", "ms": "Pemindahan", "zh": "搬家" },
+    "icon": "truck-fast",
+    "color": "#F1EFFF"
+  },
+  {
+    "id": "inspection",
+    "name": { "en": "Free checks", "ms": "Semakan percuma", "zh": "免费检测" },
+    "icon": "magnify-scan",
+    "color": "#EFF8F2"
+  },
+  {
+    "id": "center",
+    "name": { "en": "Center picks", "ms": "Pilihan pusat", "zh": "中心专属" },
+    "icon": "star-circle",
+    "color": "#FFF8E8"
+  }
+]

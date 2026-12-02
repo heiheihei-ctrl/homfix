@@ -1,0 +1,199 @@
+import { useMemo, useState } from 'react';
+import { App, Button, Card, Col, Modal, Row, Space, Table, Tag, Tree, Typography } from 'antd';
+import { CheckCircleOutlined, SafetyOutlined } from '@ant-design/icons';
+import PageContainer from '@/components/PageContainer';
+import { useRolePermissions, useRoles, useSaveRolePermissions, type RoleDefinition } from '@/api/modules';
+import { ROLE, type RoleValue } from '@/constants/enums';
+import { ADMIN_MENU_TREE, BRANCH_MENU_TREE, type MenuNode } from '@/config/menu';
+
+const { Text } = Typography;
+
+const leafKeys = (nodes: MenuNode[]): string[] =>
+  nodes.flatMap((node) => (node.children?.length ? leafKeys(node.children) : [node.key]));
+
+interface TreeNodeData {
+  key: string;
+  title: string;
+  children?: TreeNodeData[];
+}
+
+const toTreeData = (nodes: MenuNode[]): TreeNodeData[] =>
+  nodes.map((node) => ({
+    key: node.key,
+    title: node.label,
+    children: node.children?.length ? toTreeData(node.children) : undefined,
+  }));
+
+export default function RolesPage(): JSX.Element {
+  const { message } = App.useApp();
+  const { data = [], isLoading } = useRoles();
+  const permissionsQuery = useRolePermissions();
+  const saveMutation = useSaveRolePermissions();
+  const [assignRole, setAssignRole] = useState<RoleValue | null>(null);
+  const [checkedKeys, setCheckedKeys] = useState<string[]>([]);
+
+  const menusByRole = useMemo(() => {
+    const map = new Map<RoleValue, string[]>();
+    permissionsQuery.data?.forEach((item) => map.set(item.role, item.menus));
+    return map;
+  }, [permissionsQuery.data]);
+
+  const treeNodes = assignRole === 'branch' ? BRANCH_MENU_TREE : ADMIN_MENU_TREE;
+  const treeData = useMemo(() => toTreeData(treeNodes), [treeNodes]);
+  const validMenus = useMemo(() => new Set(leafKeys(treeNodes)), [treeNodes]);
+
+  const labelByKey = useMemo(() => {
+    const map = new Map<string, string>();
+    const walk = (nodes: MenuNode[]): void => {
+      nodes.forEach((node) => {
+        map.set(node.key, node.label);
+        if (node.children) walk(node.children);
+      });
+    };
+    walk(ADMIN_MENU_TREE);
+    walk(BRANCH_MENU_TREE);
+    return map;
+  }, []);
+
+  const roleLabels = (role: RoleDefinition): string[] => {
+    const assigned = menusByRole.get(role.role);
+    if (!assigned) return role.permissions;
+    return assigned.map((key) => labelByKey.get(key) ?? key);
+  };
+
+  const openAssign = (role: RoleValue): void => {
+    setAssignRole(role);
+    setCheckedKeys(menusByRole.get(role) ?? []);
+  };
+
+  const submitAssign = async (): Promise<void> => {
+    if (!assignRole) return;
+    try {
+      await saveMutation.mutateAsync({
+        role: assignRole,
+        menus: checkedKeys.filter((key) => validMenus.has(key)),
+      });
+      message.success('权限已更新');
+      setAssignRole(null);
+    } catch {
+      // 接口错误已由 request 拦截器统一提示
+    }
+  };
+
+  return (
+    <PageContainer
+      title="角色权限"
+      parents={['系统设置']}
+      description="为每个角色分配可见菜单；修改后对应角色重新登录或刷新页面即可生效（接口仍由后端 @Roles() 守卫控制）"
+    >
+      <Row gutter={[16, 16]}>
+        {data.map((role) => (
+          <Col xs={24} md={12} xl={6} key={role.role}>
+            <Card
+              variant="borderless"
+              title={
+                <Space>
+                  <Tag color={ROLE[role.role].color}>{role.name}</Tag>
+                </Space>
+              }
+              extra={
+                <Space size={8}>
+                  <Text type="secondary">{role.userCount} 人</Text>
+                  {role.role !== 'admin' && (
+                    <Button size="small" icon={<SafetyOutlined />} onClick={() => openAssign(role.role)}>
+                      分配权限
+                    </Button>
+                  )}
+                </Space>
+              }
+            >
+              <Text type="secondary">{role.description}</Text>
+              <div style={{ marginTop: 6 }}>
+                <Text type="secondary">
+                  已分配 {menusByRole.get(role.role)?.length ?? role.permissions.length} 个菜单
+                </Text>
+              </div>
+              <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {role.permissions.map((permission) => (
+                  <Space key={permission} size={6}>
+                    <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 12 }} />
+                    <span style={{ fontSize: 13 }}>{permission}</span>
+                  </Space>
+                ))}
+              </div>
+            </Card>
+          </Col>
+        ))}
+      </Row>
+
+      <Card variant="borderless" title="权限矩阵">
+        <Table<RoleDefinition>
+          rowKey="role"
+          size="middle"
+          loading={isLoading}
+          dataSource={data}
+          pagination={false}
+          columns={[
+            {
+              title: '角色',
+              dataIndex: 'role',
+              width: 160,
+              render: (_, record) => <Tag color={ROLE[record.role].color}>{record.name}</Tag>,
+            },
+            { title: '说明', dataIndex: 'description' },
+            { title: '账号数', dataIndex: 'userCount', width: 100, align: 'right' },
+            {
+              title: '可见菜单',
+              dataIndex: 'permissions',
+              render: (_: string[], record) => (
+                <Space size={[4, 4]} wrap>
+                  {roleLabels(record).map((permission) => (
+                    <Tag key={permission} bordered={false}>
+                      {permission}
+                    </Tag>
+                  ))}
+                </Space>
+              ),
+            },
+            {
+              title: '操作',
+              key: 'action',
+              width: 130,
+              render: (_, record) =>
+                record.role === 'admin' ? (
+                  <Text type="secondary">固定全部权限</Text>
+                ) : (
+                  <Button type="link" size="small" onClick={() => openAssign(record.role)}>
+                    分配权限
+                  </Button>
+                ),
+            },
+          ]}
+        />
+      </Card>
+
+      <Modal
+        title={`分配权限 · ${assignRole ? ROLE[assignRole].label : ''}`}
+        open={!!assignRole}
+        onCancel={() => setAssignRole(null)}
+        onOk={() => void submitAssign()}
+        okText="保存"
+        cancelText="取消"
+        confirmLoading={saveMutation.isPending}
+        width={560}
+      >
+        <Text type="secondary">勾选该角色登录后台后可见的菜单。</Text>
+        <Tree
+          checkable
+          defaultExpandAll
+          treeData={treeData}
+          checkedKeys={checkedKeys}
+          onCheck={(keys) =>
+            setCheckedKeys((Array.isArray(keys) ? keys : keys.checked).map(String))
+          }
+          style={{ marginTop: 12 }}
+        />
+      </Modal>
+    </PageContainer>
+  );
+}

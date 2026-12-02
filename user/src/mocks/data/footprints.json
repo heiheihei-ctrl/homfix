@@ -1,0 +1,66 @@
+[
+  {
+    "key": "today",
+    "title": { "en": "Today", "ms": "Hari ini", "zh": "今天" },
+    "items": [
+      {
+        "serviceId": "svc-pipe-repair",
+        "name": { "en": "Pipe repair", "ms": "Pembaikan paip", "zh": "水管维修" },
+        "price": 180,
+        "icon": "pipe-wrench",
+        "visitedAt": "2026-11-21T10:30:00+08:00"
+      },
+      {
+        "serviceId": "svc-ac-repair",
+        "name": {
+          "en": "Air-conditioner repair",
+          "ms": "Pembaikan penghawa dingin",
+          "zh": "空调维修"
+        },
+        "price": 250,
+        "icon": "air-conditioner",
+        "visitedAt": "2026-11-21T09:15:00+08:00"
+      }
+    ]
+  },
+  {
+    "key": "yesterday",
+    "title": { "en": "Yesterday", "ms": "Semalam", "zh": "昨天" },
+    "items": [
+      {
+        "serviceId": "svc-bathroom-renovation",
+        "name": { "en": "Bathroom renovation", "ms": "Ubah suai bilik air", "zh": "卫生间翻新" },
+        "price": 4800,
+        "icon": "shower",
+        "visitedAt": "2026-11-20T14:20:00+08:00"
+      },
+      {
+        "serviceId": "svc-home-cleaning",
+        "name": { "en": "Home cleaning", "ms": "Pembersihan rumah", "zh": "家政保洁" },
+        "price": 180,
+        "icon": "spray-bottle",
+        "visitedAt": "2026-11-20T11:00:00+08:00"
+      }
+    ]
+  },
+  {
+    "key": "earlier",
+    "title": { "en": "Earlier", "ms": "Lebih awal", "zh": "更早" },
+    "items": [
+      {
+        "serviceId": "svc-home-moving",
+        "name": { "en": "Home moving", "ms": "Pindah rumah", "zh": "搬家服务" },
+        "price": 480,
+        "icon": "truck-fast",
+        "visitedAt": "2026-11-12T16:40:00+08:00"
+      },
+      {
+        "serviceId": "svc-quick-makeover",
+        "name": { "en": "Quick makeover", "ms": "Ubah suai pantas", "zh": "快修轻改套餐" },
+        "price": 680,
+        "icon": "home-edit",
+        "visitedAt": "2026-11-08T09:30:00+08:00"
+      }
+    ]
+  }
+]

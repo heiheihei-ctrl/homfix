@@ -1,0 +1,92 @@
+{
+  "tech": [
+    {
+      "id": "G001",
+      "title": { "en": "Bathroom renovation", "ms": "Ubah suai bilik air", "zh": "卫生间翻新" },
+      "orderType": "renovation",
+      "customerName": "Liu Wen",
+      "address": "30 Jalan Ampang, 50450 Kuala Lumpur",
+      "distanceKm": 2.3,
+      "amount": 4200,
+      "requiredSkills": [
+        { "en": "Masonry", "ms": "Kerja bata", "zh": "泥瓦工" },
+        { "en": "Waterproofing", "ms": "Kalis air", "zh": "防水施工" }
+      ],
+      "createdAt": "2026-11-21T07:40:00+08:00"
+    },
+    {
+      "id": "G002",
+      "title": { "en": "Air-conditioner repair", "ms": "Pembaikan penghawa dingin", "zh": "空调维修" },
+      "orderType": "repair",
+      "customerName": "Zhou Qiang",
+      "address": "8 Jalan Penang, 10000 George Town",
+      "distanceKm": 4.1,
+      "amount": 2400,
+      "requiredSkills": [{ "en": "Air-conditioning", "ms": "Penghawa dingin", "zh": "空调维护" }],
+      "createdAt": "2026-11-21T08:05:00+08:00"
+    },
+    {
+      "id": "G003",
+      "title": { "en": "Kitchen tap replacement", "ms": "Penggantian paip dapur", "zh": "厨房龙头更换" },
+      "orderType": "repair",
+      "customerName": "Zheng Wei",
+      "address": "5 Jalan Sultan, 30000 Ipoh",
+      "distanceKm": 5.5,
+      "amount": 380,
+      "requiredSkills": [{ "en": "Plumbing", "ms": "Paip", "zh": "水管维修" }],
+      "createdAt": "2026-11-21T08:30:00+08:00"
+    },
+    {
+      "id": "G004",
+      "title": { "en": "Door frame repair", "ms": "Pembaikan bingkai pintu", "zh": "门窗维修" },
+      "orderType": "repair",
+      "customerName": "Lim Ah Kow",
+      "address": "11 Jalan Tun Razak, 50400 Kuala Lumpur",
+      "distanceKm": 3.0,
+      "amount": 1500,
+      "requiredSkills": [{ "en": "Carpentry", "ms": "Pertukangan", "zh": "木工" }],
+      "createdAt": "2026-11-21T09:00:00+08:00"
+    }
+  ],
+  "designer": [
+    {
+      "id": "DG001",
+      "title": { "en": "Bathroom renovation design", "ms": "Reka bentuk ubah suai bilik air", "zh": "卫生间翻新设计" },
+      "orderType": "renovation",
+      "customerName": "Liu Wen",
+      "address": "30 Jalan Ampang, 50450 Kuala Lumpur",
+      "distanceKm": 2.3,
+      "amount": 4200,
+      "requiredSkills": [{ "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" }],
+      "createdAt": "2026-11-21T07:50:00+08:00"
+    },
+    {
+      "id": "DG002",
+      "title": { "en": "Kitchen renovation design", "ms": "Reka bentuk ubah suai dapur", "zh": "厨房翻新设计" },
+      "orderType": "renovation",
+      "customerName": "Zhou Qiang",
+      "address": "8 Jalan Penang, 10000 George Town",
+      "distanceKm": 4.1,
+      "amount": 3600,
+      "requiredSkills": [
+        { "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" },
+        { "en": "3D modelling", "ms": "Pemodelan 3D", "zh": "3D建模" }
+      ],
+      "createdAt": "2026-11-21T08:20:00+08:00"
+    },
+    {
+      "id": "DG003",
+      "title": { "en": "Whole-house renovation design", "ms": "Reka bentuk ubah suai seluruh rumah", "zh": "全屋翻新设计" },
+      "orderType": "renovation",
+      "customerName": "Zheng Wei",
+      "address": "5 Jalan Sultan, 30000 Ipoh",
+      "distanceKm": 5.5,
+      "amount": 8000,
+      "requiredSkills": [
+        { "en": "Interior design", "ms": "Reka bentuk dalaman", "zh": "室内设计" },
+        { "en": "3D modelling", "ms": "Pemodelan 3D", "zh": "3D建模" }
+      ],
+      "createdAt": "2026-11-21T08:45:00+08:00"
+    }
+  ]
+}

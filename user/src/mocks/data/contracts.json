@@ -1,0 +1,110 @@
+[
+  {
+    "id": "HT-U2026-1001",
+    "orderId": "HMF-2026-1001",
+    "title": {
+      "en": "Bathroom renovation service contract",
+      "ms": "Kontrak perkhidmatan ubah suai bilik air",
+      "zh": "卫生间翻新服务合同"
+    },
+    "partyA": "Aisha Rahman",
+    "partyB": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 5000,
+    "signDate": "2026-11-08",
+    "pages": 8,
+    "status": "signed",
+    "summary": [
+      {
+        "en": "Work is completed in the agreed stages with a quality check at handover.",
+        "ms": "Kerja disiapkan mengikut peringkat yang dipersetujui dengan semakan kualiti semasa serahan.",
+        "zh": "工程按约定阶段完成，交付时进行质量验收。"
+      },
+      {
+        "en": "Payments are released from escrow only when the related stage is accepted.",
+        "ms": "Bayaran dilepaskan daripada eskrow hanya apabila peringkat berkaitan diterima.",
+        "zh": "相关阶段验收通过后，款项才会从托管中释放。"
+      },
+      {
+        "en": "Workmanship is warranted for 12 months from the handover date.",
+        "ms": "Kerja dijamin selama 12 bulan dari tarikh serahan.",
+        "zh": "自交付之日起提供 12 个月施工质保。"
+      }
+    ]
+  },
+  {
+    "id": "HT-U2026-1003",
+    "orderId": "HMF-2026-1003",
+    "title": {
+      "en": "Kitchen renovation service contract",
+      "ms": "Kontrak perkhidmatan ubah suai dapur",
+      "zh": "厨房翻新服务合同"
+    },
+    "partyA": "Aisha Rahman",
+    "partyB": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 8000,
+    "signDate": "2026-10-30",
+    "pages": 10,
+    "status": "signed",
+    "summary": [
+      {
+        "en": "Cabinet materials and finishes follow the approved material schedule.",
+        "ms": "Bahan dan kemasan kabinet mengikut jadual bahan yang diluluskan.",
+        "zh": "橱柜材料与饰面按已确认的材料清单执行。"
+      },
+      {
+        "en": "Additional works require written approval in the app before proceeding.",
+        "ms": "Kerja tambahan memerlukan kelulusan bertulis dalam aplikasi sebelum diteruskan.",
+        "zh": "增项须在 App 内书面确认后方可施工。"
+      },
+      {
+        "en": "A 24-month cabinet installation warranty applies.",
+        "ms": "Jaminan pemasangan kabinet 24 bulan terpakai.",
+        "zh": "橱柜安装提供 24 个月质保。"
+      }
+    ]
+  },
+  {
+    "id": "HT-U2026-1005",
+    "orderId": "HMF-2026-1005",
+    "title": {
+      "en": "Bathroom renovation service contract",
+      "ms": "Kontrak perkhidmatan ubah suai bilik air",
+      "zh": "卫生间翻新服务合同"
+    },
+    "partyA": "Aisha Rahman",
+    "partyB": {
+      "en": "KL Central Service Center",
+      "ms": "Pusat Perkhidmatan KL Central",
+      "zh": "吉隆坡中央业务中心"
+    },
+    "amount": 5000,
+    "signDate": "2026-08-12",
+    "pages": 8,
+    "status": "archived",
+    "summary": [
+      {
+        "en": "Project completed and accepted on 2026-09-02.",
+        "ms": "Projek selesai dan diterima pada 2026-09-02.",
+        "zh": "项目于 2026-09-02 完工验收。"
+      },
+      {
+        "en": "The final payment was released after acceptance.",
+        "ms": "Bayaran akhir dilepaskan selepas penerimaan.",
+        "zh": "尾款已于验收后释放。"
+      },
+      {
+        "en": "Workmanship warranty remains valid until 2027-09-02.",
+        "ms": "Jaminan kerja sah sehingga 2027-09-02.",
+        "zh": "施工质保有效至 2027-09-02。"
+      }
+    ]
+  }
+]

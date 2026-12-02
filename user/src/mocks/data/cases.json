@@ -1,0 +1,66 @@
+[
+  {
+    "id": "case-bathroom",
+    "title": {
+      "en": "Bathroom refreshed in 9 days",
+      "ms": "Bilik air diperbaharui dalam 9 hari",
+      "zh": "9 天焕新卫生间"
+    },
+    "description": {
+      "en": "Full waterproofing, new tiles and a walk-in shower for a 1990s terrace house.",
+      "ms": "Kalis air penuh, jubin baharu dan pancuran masuk untuk rumah teres era 1990-an.",
+      "zh": "90 年代排屋卫生间：整体防水、新瓷砖与步入式淋浴。"
+    },
+    "cost": 5500,
+    "icon": "shower",
+    "duration": { "en": "9 days", "ms": "9 hari", "zh": "9 天" },
+    "serviceId": "svc-bathroom-renovation"
+  },
+  {
+    "id": "case-kitchen",
+    "title": { "en": "Kitchen opened up", "ms": "Dapur lebih lapang", "zh": "开放式厨房改造" },
+    "description": {
+      "en": "Removed a partition, installed new cabinets and upgraded the electrical points.",
+      "ms": "Membuang sekatan, memasang kabinet baharu dan menaik taraf titik elektrik.",
+      "zh": "拆除隔墙，定制新橱柜，升级电路点位。"
+    },
+    "cost": 8200,
+    "icon": "silverware-fork-knife",
+    "duration": { "en": "14 days", "ms": "14 hari", "zh": "14 天" },
+    "serviceId": "svc-kitchen-renovation"
+  },
+  {
+    "id": "case-leak",
+    "title": {
+      "en": "Hidden leak found",
+      "ms": "Kebocoran tersembunyi ditemui",
+      "zh": "精准找到隐藏漏水"
+    },
+    "description": {
+      "en": "Ceiling stain traced to a joint behind the wall, repaired without demolition.",
+      "ms": "Kesan siling dikesan ke sambungan di belakang dinding, dibaiki tanpa perobohan.",
+      "zh": "天花板水渍追溯到墙内接头，无损修复，无需拆墙。"
+    },
+    "cost": 350,
+    "icon": "water-alert",
+    "duration": { "en": "1 day", "ms": "1 hari", "zh": "1 天" },
+    "serviceId": "svc-leak-detection"
+  },
+  {
+    "id": "case-deep-clean",
+    "title": {
+      "en": "Move-in deep clean",
+      "ms": "Pembersihan mendalam sebelum masuk",
+      "zh": "入住前深度保洁"
+    },
+    "description": {
+      "en": "A 1,200 sq ft apartment cleaned from top to bottom in one visit.",
+      "ms": "Apartmen 1,200 kaki persegi dibersihkan sepenuhnya dalam satu lawatan.",
+      "zh": "1,200 平方英尺公寓，一次上门全屋深度清洁。"
+    },
+    "cost": 420,
+    "icon": "broom",
+    "duration": { "en": "6 hours", "ms": "6 jam", "zh": "6 小时" },
+    "serviceId": "svc-deep-cleaning"
+  }
+]

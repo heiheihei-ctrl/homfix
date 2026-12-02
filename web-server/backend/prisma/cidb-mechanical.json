@@ -1,0 +1,618 @@
+[
+  {
+    "code": "D02",
+    "chapters": [
+      {
+        "name": "地漏疏通",
+        "content": "先问清积水出现的时间、是否近期装修，以及相邻器具有没有同时排水不畅。仅一个地漏变慢时，从可拆格栅和滤篮着手，戴手套收集可见毛发和泥砂，避免把杂物推入支管。清理后补足水封，先少量放水，再模拟正常使用，观察落水速度和是否回涌。如果相邻排水口同步冒泡或污水倒灌，应停止继续加水，请物业排查共用管段。\n\n延伸阅读\nIndah Water Konsortium《Individual Septic Tanks and Connected Systems》 https://iwk.com.my/ist-and-connected",
+        "question": [
+          "两个相邻排水口在放水时同步回涌，下一步是什么？",
+          "停止加水并排查共用管段",
+          "只更换地漏盖",
+          "同时向两处倒清洁剂",
+          "把水封部件长期取下"
+        ]
+      },
+      {
+        "name": "洗手盆疏通",
+        "content": "先区分排水口堵塞、弹跳塞开度不足和存水弯堵塞。观察塞子在开启时是否有足够空隙，再清理可见毛发和皂垢，并用少量水复查。准备拆可检修的存水弯前，询问是否倒过强酸、强碱等疏通剂。残液成分不明时停止拆卸和抽压，防止飞溅灼伤。排水恢复后再检查盆下接头有无渗漏，记录复测条件。\n\n延伸阅读\nRIDGID《K-45 Drain Cleaning Machine Operator’s Manual》 https://cdn2.ridgid.com/resources/media?key=1ee7321f-1276-4d61-a5bc-6bdba2694b1f&languageCode=en&type=document",
+        "question": [
+          "住户刚倒入不明疏通剂，维修人员应如何处理？",
+          "暂停拆卸和抽压并确认化学品",
+          "立即加另一种药剂中和",
+          "用力抽压加快反应",
+          "迅速拆下弯管倒掉残液"
+        ]
+      },
+      {
+        "name": "洗菜盆疏通",
+        "content": "先检查滤篮、尾管和可达存水弯，询问是否曾将烹调油倒入盆内。双槽共用支路时分别作低流量观察，若一侧放水从另一侧冒出，优先检查汇合点之后的路径。将取出的油垢、米粒和菜渣接住并按现场要求处置，避免把油污冲入下游。复测两槽各自排水和同用时的水位变化，并向住户说明厨余和烹调油应单独收集。\n\n延伸阅读\nIndah Water Konsortium《Other Businesses》 https://iwk.com.my/other-businesses",
+        "question": [
+          "双槽一侧放水从另一侧冒出，哪里应优先排查？",
+          "两槽汇合点之后的排水路径",
+          "其中一侧的供水龙头",
+          "台面的挡水边",
+          "厨房电源插座"
+        ]
+      },
+      {
+        "name": "存水弯清理",
+        "content": "可检修存水弯借留存的一段水隔离下水道气体。拆卸前拍下走向和密封件位置，在下方放接水容器，并检查有无腐蚀、开裂或药剂残留。清洗后按原方向复位垫圈与管段，让接头保持自然对中，避免借扭紧螺母弥补错位。补水后先观察静置是否渗漏，再正常放水，用干纸巾检查接头外侧。发现硬化或破损垫圈应更换匹配件。\n\n延伸阅读\nRIDGID《K-45 Drain Cleaning Machine Operator’s Manual》 https://cdn2.ridgid.com/resources/media?key=1ee7321f-1276-4d61-a5bc-6bdba2694b1f&languageCode=en&type=document",
+        "question": [
+          "复装存水弯后如何验证接头？",
+          "补水并分别检查静置和正常放水时的渗漏",
+          "只擦干外壁即交工",
+          "将水封彻底排空",
+          "继续旋紧所有接头直至无法转动"
+        ]
+      }
+    ],
+    "scenario": [
+      "住户称洗菜盆慢排，你发现双槽共用弯管，另一槽放水时也反涌。现场没有化学品残液记录。合理的处置是什么？",
+      "暂停放水，确认共用路径并在可安全检修处检查，恢复后对双槽复测",
+      "只清理首先报修的一槽滤篮",
+      "连续放水冲走堆积物",
+      "只更换两个下水塞"
+    ]
+  },
+  {
+    "code": "D03",
+    "chapters": [
+      {
+        "name": "高压清洗机操作",
+        "content": "主管道喷射清洗由受过对应设备训练的人员负责。开工前确认管材、清扫口、上下游和设备附件额定范围，检查高压软管是否磨损、鼓包或接头受损。设置防飞溅和防闯入隔离，掌握该机型的控制和卸压方法。喷嘴可能退出管口、软管异常跳动或控制失效时立即停机卸压。高压水造成的小针孔样伤口也应立即就医并说明为喷射伤。\n\n延伸阅读\nRIDGID《KJ-2200/KJ-3100 Water Jetting Machines Operator’s Manual》 https://cdn2.ridgid.com/resources/media?key=3403f2d3-b69f-4298-ab45-750e3623df08&languageCode=en&type=document",
+        "question": [
+          "高压软管出现鼓包，应怎么做？",
+          "停用设备，按说明卸压并更换合格软管",
+          "用胶带缠住后继续",
+          "摸着鼓包定位漏点",
+          "拆开仍带压的接头"
+        ]
+      },
+      {
+        "name": "主管道油污清理",
+        "content": "餐饮排水反复变慢时，核对隔油设施清掏记录、井位和各支管汇合关系。含油沉积常沿管壁延伸，局部通水可能仅表示形成细小通道。经过授权的操作者按管况和厂家要求选择方法，安排油泥截留与清运，并避免把剥离物送往下游形成二次堵塞。无法确认下游容量、管材劣化或污水开始越过作业边界时暂停，联系管理方处理。\n\n延伸阅读\nIndah Water Konsortium《Other Businesses》 https://iwk.com.my/other-businesses\nRIDGID《KJ-2200/KJ-3100 Water Jetting Machines Operator’s Manual》 https://cdn2.ridgid.com/resources/media?key=3403f2d3-b69f-4298-ab45-750e3623df08&languageCode=en&type=document",
+        "question": [
+          "油污段清洗中，剥离的油泥应如何处置？",
+          "安排截留收集并按现场要求清运",
+          "尽量推入下游管段",
+          "用未知药剂增加冲刷力",
+          "打开其他排口持续灌水"
+        ]
+      },
+      {
+        "name": "异物清除",
+        "content": "异物处理先判断物件性质和管段状态。抓不到的硬物、断裂管件和塌陷部位都可能表现为同一位置的阻力，宜由有权限的团队用可达观察口或管内影像确认位置。记录距离、管径变化及异物形状，明确回收路径，再决定使用抓取、清掏或管道修复。发现疑似破管、未知危险废物或需要进入检查井时停止普通疏通，启动专项评估。\n\n延伸阅读\nIndah Water Konsortium《Individual Septic Tanks and Connected Systems》 https://iwk.com.my/ist-and-connected\nCIDB《Safety and Health Assessment System in Construction (SHASSIC), CIS 10:2020》 https://www.cidb.gov.my/eng/safety-and-health-shassic/",
+        "question": [
+          "设备总在同一距离遇到硬性阻力，下一步是什么？",
+          "停机，确认障碍性质及管道状况",
+          "持续提高冲击力度",
+          "故意把阻力点穿透",
+          "直接进入检查井寻找障碍"
+        ]
+      },
+      {
+        "name": "清洗效果检查",
+        "content": "验收同时关注排水功能、残留沉积和下游影响。用相同排水口和近似负荷与作业前比较落水速度，观察上游回涌、下游带出物和接头渗漏；必要时用管内影像记录作业段。记录试验范围、流量条件、无法检查的位置和异常表现。若短时间复堵或镜头看到根系、错口和塌陷，应保留证据并通知责任方安排修复评估。\n\n延伸阅读\nIndah Water Konsortium《Individual Septic Tanks and Connected Systems》 https://iwk.com.my/ist-and-connected",
+        "question": [
+          "清洗后短时通畅，管内影像显示管道错口，如何记录？",
+          "记录已恢复通水及错口位置，提交修复评估",
+          "按结构完好签收",
+          "删除影像重新拍摄",
+          "只口头确认通水"
+        ]
+      }
+    ],
+    "scenario": [
+      "餐饮主管道有油泥，试清后流速恢复，检查影像仍见低洼段沉积并伴接头错口。应如何交接？",
+      "记录试排条件、残留和错口位置，安排油泥清运并提交修复评估",
+      "仅以流速恢复签收结构完好",
+      "提高压力直到影像看不见接缝",
+      "把剩余油泥冲到未知下游"
+    ]
+  },
+  {
+    "code": "D04",
+    "chapters": [
+      {
+        "name": "手摇疏通机",
+        "content": "手摇工具适用于管径、转弯条件与工具额定范围相符的小型支管。选用与排口和管材匹配的软轴及端头，先检查钢索锈蚀、折弯和锁紧件，收短露在排口外的自由长度，防止打圈。阻力突升时停止转动并按说明释放扭力，判断端头是遇到弯头还是卡住。取出残渣后低流量复测，记录遇阻位置，并按说明清洁干燥工具。\n\n延伸阅读\nRIDGID《K-45 Drain Cleaning Machine Operator’s Manual》 https://cdn2.ridgid.com/resources/media?key=1ee7321f-1276-4d61-a5bc-6bdba2694b1f&languageCode=en&type=document",
+        "question": [
+          "手摇软轴出现打圈趋势时应怎么做？",
+          "停转控制软轴，按说明释放扭力并检查",
+          "加快摇柄速度越过弯点",
+          "徒手捏住受扭弯圈",
+          "让同伴拉紧仍受扭的钢索"
+        ]
+      },
+      {
+        "name": "电动疏通机",
+        "content": "电动钢索可能在端头停转时继续积蓄扭矩，随后反弹或缠住人员。开工检查电源线、接地和适用的漏电保护，保持插接点远离污水。由受训人员按机型要求控制送索和启停，穿戴设备要求的贴合式专用手套，收拢衣袖与头发。发现钢索变形、机身移位或控制失效时停机隔离，待运动完全停止后依说明处理。\n\n延伸阅读\nRIDGID《K-45 Drain Cleaning Machine Operator’s Manual》 https://cdn2.ridgid.com/resources/media?key=1ee7321f-1276-4d61-a5bc-6bdba2694b1f&languageCode=en&type=document",
+        "question": [
+          "电动机仍在转而钢索端头疑似卡住，应做什么？",
+          "立即停机隔离并按说明排障",
+          "用布抓住旋转钢索",
+          "更换宽松手套继续推进",
+          "增加露在外面的钢索长度"
+        ]
+      },
+      {
+        "name": "高压设备操作",
+        "content": "开工前逐项核对软管、接头、喷嘴与控制装置是否属于该设备允许的组合，并划分操作者控制区与人员通道。加压前保证急停和卸压可用，遵照同型号手册防止喷嘴带压冲出管口。停机后验证系统压力已释放，再由受训人员拆接。汽油机排气含一氧化碳，设备若无法布置在允许且通风的位置，应暂停并更换作业方案。\n\n延伸阅读\nRIDGID《KJ-2200/KJ-3100 Water Jetting Machines Operator’s Manual》 https://cdn2.ridgid.com/resources/media?key=3403f2d3-b69f-4298-ab45-750e3623df08&languageCode=en&type=document",
+        "question": [
+          "什么时候才可以拆下高压接头？",
+          "停机并按说明确认系统已经卸压后",
+          "发动机刚降速时",
+          "脚阀松开但压力表异常时",
+          "用干布盖住接头时"
+        ]
+      },
+      {
+        "name": "安全规范",
+        "content": "应用 SHASSIC 的思路，把现场管理落实为可检查的证据。开工前确认人员训练、工具检查、应急联络、作业区隔离和停工条件，巡查时核查设备及人员的实际动作，再询问操作者是否能演示停机要求。污水外溢、未知药剂、喷射伤、触电或可能涉及受限空间时，执行对应应急和升级程序。CIS 10:2020 用于建筑工地安全与健康评估，设备细则以机型手册和适用规定为依据。\n\n延伸阅读\nCIDB《Safety and Health Assessment System in Construction (SHASSIC), CIS 10:2020》 https://www.cidb.gov.my/eng/safety-and-health-shassic/",
+        "question": [
+          "开工前发现急停失效，哪种做法合适？",
+          "停用并隔离设备，修复且验收后再开工",
+          "安排旁人拔插头代替急停",
+          "调低转速继续作业",
+          "只在记录上标明便可开工"
+        ]
+      }
+    ],
+    "scenario": [
+      "电动疏通机作业中，钢索停滞并开始打圈，同时排口有不明药剂残液溢出。怎么处理？",
+      "停机隔离能量与现场，按规定处理钢索和化学暴露风险",
+      "让助手抓住钢索并保持转动",
+      "切换反转后继续徒手拉索",
+      "向管内倒更多水后加速推进"
+    ]
+  },
+  {
+    "code": "A01",
+    "chapters": [
+      {
+        "name": "制冷原理",
+        "content": "蒸发器让低压制冷剂吸收室内空气的热量，压缩机推动循环并提高制冷剂压力，室外冷凝器释放热量，节流装置建立回到蒸发端的压力条件。实际制冷效果还取决于室内外换热器的空气流量。学习时可用送风温度、回风温度、风量及室外机状态绘制故障线索图；某一根铜管冷或结露，只能与工况一起解释。\n\n延伸阅读\nPanasonic Malaysia《Air Conditioner FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/air-conditioner.html",
+        "question": [
+          "空调运行时室内蒸发器的主要作用是什么？",
+          "从室内空气吸收热量",
+          "将热量排到室外",
+          "提高制冷剂压力",
+          "取代节流装置控制压力"
+        ]
+      },
+      {
+        "name": "不制冷诊断",
+        "content": "先确认室内外机型号、制冷模式和设定值，再询问故障从何时出现、是否间歇及是否有停电或清洗史。由可安全观察的滤网、进出风路径、室外散热和显示代码开始。记录环境、机组工况及回送风表现，形成气流、控制、供电和制冷回路几类假设。若跳闸、接线发热或制冷回路疑似泄漏，停止试机，转交有资质人员。\n\n延伸阅读\nPanasonic Malaysia《Air Conditioner FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/air-conditioner.html",
+        "question": [
+          "不制冷同时可见滤网厚积尘，什么证据应优先检查？",
+          "清洁和复装后在相同模式条件下复查气流与制冷表现",
+          "仅凭弱风断定需更换压缩机",
+          "见铜管结露就认定漏冷媒",
+          "继续反复合闸直至启动"
+        ]
+      },
+      {
+        "name": "加氟操作",
+        "content": "工单中的加氟通常指补充或重新充注铭牌指定型号的制冷剂。确认设备型号、制冷剂种类及制造商规定的充注条件，先由具备资格的技术人员查找泄漏并修复。随后按机型工艺及环境规定安排回收、检漏、抽真空和称量充注，记录回收量、充注量和适用依据。遇铭牌缺失、介质不明、设备不匹配或现场点火风险时停工，禁止随意排放或混充。\n\n延伸阅读\n马来西亚环境局《Environmental Quality (Refrigerant Management) Regulations 2020》 https://www.doe.gov.my/en/2021/10/26/environmental-quality-refrigerant-management-regulations-2020-3/",
+        "question": [
+          "低制冷量且怀疑泄漏，充注前的处置是什么？",
+          "由合格人员确认介质，定位并修复泄漏",
+          "随便补入压力相近的冷媒",
+          "混合两种介质以提高压力",
+          "先把旧制冷剂排至室外"
+        ]
+      },
+      {
+        "name": "电容与压缩机更换",
+        "content": "定频压缩机与变频压缩机的驱动方式不同，先根据线路图和型号判断是否存在适用的运行或启动电容。电容可在切断供电后保持储能，测量和更换应由合格人员按服务手册安全隔离、验证和处理。压缩机更换前确认供电、保护、驱动及回路故障依据，更换时核对匹配部件与介质，并安排相应制冷作业和复验，保留原故障记录。\n\n延伸阅读\n马来西亚能源委员会《Electricity Regulations 1994》 https://www.st.gov.my/contents/files/policies/nocategory/2024-12-19/Electricity%20Regulations%201994.pdf",
+        "question": [
+          "设备断电后，电容处理前还需要确认什么？",
+          "按服务手册验证储能已安全处理",
+          "只要指示灯灭即可触碰端子",
+          "只检查遥控器是否还能发讯号",
+          "把电容留在电路上随意短接"
+        ]
+      }
+    ],
+    "scenario": [
+      "住户报告空调风速弱且不制冷，滤网严重堵塞，但他要求直接补加制冷剂。恰当的服务路径是什么？",
+      "先恢复气流并同工况复测，剩余异常再据证据安排合格人员检修",
+      "凭主观感觉直接加制冷剂",
+      "同时更换压缩机和电容",
+      "只设最低温度交工"
+    ]
+  },
+  {
+    "code": "A02",
+    "chapters": [
+      {
+        "name": "变频板基础",
+        "content": "变频空调常把交流电整流成直流母线电压，再用功率器件产生受控的输出驱动压缩机。控制信号、供电和反馈问题都可能使输出禁止。板上的大电容在断电后仍可能残留危险电压，等待时间和验证方法应由合格人员按机型手册执行。入门学习优先使用方框图辨识供电、控制、执行三层，结合报码和运行记录决定是否进一步检测。\n\n延伸阅读\n马来西亚能源委员会《Electricity Regulations 1994》 https://www.st.gov.my/contents/files/policies/nocategory/2024-12-19/Electricity%20Regulations%201994.pdf",
+        "question": [
+          "变频机断电且显示熄灭后，哪一处仍可能存在危险储能？",
+          "直流母线电容",
+          "遥控器支架",
+          "塑料滤网",
+          "外壳铭牌"
+        ]
+      },
+      {
+        "name": "传感器检测",
+        "content": "室温和盘管传感器承担不同的测量任务。热敏电阻类传感器的读数应与测量时的真实温度配对，再对照该型号阻温表。安装位置松脱、接插件腐蚀或线束断续，可能造成与探头损坏相同的报警。合格人员在安全隔离后分别检查安装、线束与传感器，记录测量条件和变化趋势，避免仅凭一个瞬间读数更换控制板。\n\n延伸阅读\nPanasonic Malaysia《Air Conditioner Error Codes: Using the Self-Diagnosis Function》 https://www.panasonic.com/my/air-solutions/learn-more/panasonic-air-conditioner-error-codes-using-the-self-diagnosis-function.html",
+        "question": [
+          "核对热敏电阻读数时还需要哪项依据？",
+          "实测温度和同型号阻温表",
+          "遥控器标称温度即可",
+          "其他品牌固定电阻值",
+          "空调销售价格"
+        ]
+      },
+      {
+        "name": "故障码判读",
+        "content": "首先记下室内外机完整型号、显示方式、代码和出现时点，并区分当前故障与历史记录。对照该型号资料了解代码指向的异常类别，再检查环境和相邻系统。某些松下机型将 H11 归为室内外通信异常，可能需要核对电源、连接和匹配状态，单有报码不足以确定需换哪块板。交接时保留故障复现条件及已做检查。\n\n延伸阅读\nPanasonic Malaysia《Air Conditioner Error Codes: Using the Self-Diagnosis Function》 https://www.panasonic.com/my/air-solutions/learn-more/panasonic-air-conditioner-error-codes-using-the-self-diagnosis-function.html",
+        "question": [
+          "收到 H11 后，什么记录最能帮助下一步诊断？",
+          "完整机型、代码出现时点及通信相关检查结果",
+          "一律写室内板损坏",
+          "只写故障发生在夏天",
+          "删除历史代码后不做记录"
+        ]
+      },
+      {
+        "name": "常见故障处理",
+        "content": "间歇停机处理需要先区分达到设定温度、启动保护延时和异常停机。用事件表记录设定、实际表现、持续时间、代码和是否自动恢复。外观清洁且环境允许时，可按机型说明做一次受控复测。出现烧焦味、重复跳闸、进水或反复报警时停止通电，由合格人员依服务资料检查并在必要时安排板件匹配与参数确认。\n\n延伸阅读\nPanasonic Malaysia《Air Conditioner FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/air-conditioner.html",
+        "question": [
+          "机器反复跳闸并有焦味，应如何处置？",
+          "停止通电并转交有资质人员",
+          "不断重新合闸等待稳定",
+          "换大额定值保护器继续试机",
+          "清除故障记录后让客户观察"
+        ]
+      }
+    ],
+    "scenario": [
+      "一台变频空调只在下午炎热时停止，历史中有通信异常。上午测试运行正常。如何继续？",
+      "保留机型及历史记录，收集下午工况并由合格人员核查供电和通信路径",
+      "上午正常即可删除记录交付",
+      "看到通信码立即更换两块板",
+      "把启动延时取消后交客户试用"
+    ]
+  },
+  {
+    "code": "A03",
+    "chapters": [
+      {
+        "name": "制冷系统",
+        "content": "冰箱由密闭制冷回路、箱内空气循环、保温结构和控制系统共同维持温度。冷冻格与冷藏格在某些机型通过风道共享冷量，食物堵住送风口会使两格温差异常。核对该型号结构与铭牌介质后，先根据负载、门封与风道状态判断外部原因。确认需要开启密闭系统时交由合格服务人员，尤其应关注标有可燃制冷剂的设备及点火源控制。\n\n延伸阅读\nPanasonic Malaysia《Refrigerator FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/refrigerator.html\n马来西亚环境局《Environmental Quality (Refrigerant Management) Regulations 2020》 https://www.doe.gov.my/en/2021/10/26/environmental-quality-refrigerant-management-regulations-2020-3/",
+        "question": [
+          "某风冷机型冷冻正常但冷藏偏暖，先查什么？",
+          "冷藏送回风口是否被食物堵住",
+          "立即更换整个压缩机",
+          "把不同制冷剂混入管路",
+          "拆掉门封增加换气"
+        ]
+      },
+      {
+        "name": "不制冷诊断",
+        "content": "询问是否刚送电、刚放入大量温热物品或发生频繁开门。按说明留出温度稳定时间，在固定位置测量冷藏和冷冻区，记录环境与门封状态，必要时核对温控设置和供电。若一个分区异常，关注气流和局部控制；两个分区都升温时，再评估供电、散热与制冷系统。发现焦味、插头变色或管路意外损伤时停止试机并报修。\n\n延伸阅读\nPanasonic Malaysia《Refrigerator FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/refrigerator.html",
+        "question": [
+          "为了比较维修前后箱温，怎样记录最有效？",
+          "在相近负载和稳定时间下测量同一位置",
+          "只触摸外壳判断冷量",
+          "每次用不同设定和位置测量",
+          "不断开门观察瞬间温度"
+        ]
+      },
+      {
+        "name": "结冰与漏水诊断",
+        "content": "先确定冰和水分别在哪里出现。门边结霜可从密封与开门频率入手，后壁异常积冰可结合化霜和风道判断，地面积水还要区分融霜排水、接水盘和外部水源。记录停止或恢复运行前后的变化。按说明安全除霜并保护地面，禁止用尖锐物撬冰，避免刺穿蒸发器。若除霜后短期重现，应查找成因并记录复发时间。\n\n延伸阅读\nPanasonic Malaysia《Refrigerator FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/refrigerator.html",
+        "question": [
+          "厚冰附在疑似蒸发器附近，哪种操作适当？",
+          "按制造商说明安全除霜并定位原因",
+          "用金属螺丝刀撬下",
+          "用明火快速处理",
+          "在带电状态直接冲水"
+        ]
+      },
+      {
+        "name": "部件更换",
+        "content": "换件前记录整机型号、序列号、原件编号和故障证据。门封等可维修件须确认尺寸、结构和型号；风机、加热件及控制板还须确认电气兼容性和线束位置。合格人员先隔离电源并保留走线记录，更换后复核箱门闭合、部件固定和功能表现。涉及密闭回路时按机型与介质要求另行检修，交工记录应注明测试时间和可验证结果。\n\n延伸阅读\nPanasonic Malaysia《Refrigerator FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/refrigerator.html",
+        "question": [
+          "订购冰箱风机时应以哪项信息核对？",
+          "整机型号、原件编号及兼容性",
+          "只按外壳颜色",
+          "选择风叶最大的型号",
+          "只核对家用插头形式"
+        ]
+      }
+    ],
+    "scenario": [
+      "冰箱冷冻正常，冷藏后部被食品堵住，门边同时出现霜。怎样开展服务？",
+      "恢复通风间隙，检查门封及关门状态，并在稳定后复测两格温度",
+      "先灌注更多制冷剂",
+      "只观察冷冻格并更换压缩机",
+      "用尖锐工具去冰后立即交接"
+    ]
+  },
+  {
+    "code": "A04",
+    "chapters": [
+      {
+        "name": "波轮与滚筒结构",
+        "content": "波轮机通常通过竖直桶底的波轮推动水流和衣物，前开门滚筒则提升衣物后使其翻落。两者都可能有门盖或门锁保护，以及不同的排水、支撑和传动结构。记录完整机型和故障发生的阶段，避免把一种结构的检查顺序用于另一种。培训可先在断电样机上识别桶体、过滤件、减振或悬挂部件及排水路径。\n\n延伸阅读\nPanasonic《NA-V10FR1 Operating and Installation Instructions》 https://www.panasonic.com/content/dam/Panasonic/Global/Learn-More/support/manual-appguide/MY_Operating_Installation_Instructions_NA-V10FR1.pdf",
+        "question": [
+          "前开门滚筒洗涤时，衣物通常靠什么动作翻动？",
+          "滚筒提升衣物再使其翻落",
+          "固定内桶旁的送风机",
+          "排水泵不断注水",
+          "仅凭门锁来回运动"
+        ]
+      },
+      {
+        "name": "不脱水诊断",
+        "content": "核对程序是否允许高速脱水，再观察桶内剩水与门锁状态。若仍存水，先按本机说明检查排水管的走向和可维护滤件，停机断电并准备接水，热水应待冷却。若无积水且重负载时才停转，检查衣物是否偏在一侧、机器是否稳定。空载或平衡负载仍不脱水，记录报码和阶段，由合格人员检查门锁反馈、驱动或控制。\n\n延伸阅读\nPanasonic Malaysia《Washing Machine FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/washing-machine.html",
+        "question": [
+          "停在脱水前且桶内有水时，应优先核查什么？",
+          "排水路径是否受限",
+          "先更换滚筒电机",
+          "短接门锁强制高速运转",
+          "持续再加衣物"
+        ]
+      },
+      {
+        "name": "不进水诊断",
+        "content": "显示有电但进水迟缓时，先确认程序已启动、门盖达到允许条件，检查水龙头、现场供水及进水软管有无折扁。对可检修进水滤网，按机型说明先关水断电，防止拆接时漏水，再复位并检查接口。若供水正常而阀没有按程序启闭，记录报码和阶段，由合格人员检查阀、线束、控制及水位反馈。同时注明供水是在静止还是进水过程中检查的。\n\n延伸阅读\nPanasonic Malaysia《Washing Machine FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/washing-machine.html",
+        "question": [
+          "水龙头已打开，哪项外围检查可以先做？",
+          "检查进水软管是否折扁及供水是否实际畅通",
+          "拆开带电控制板",
+          "调高不相关的脱水转速",
+          "在端子间跨接电源"
+        ]
+      },
+      {
+        "name": "异响诊断",
+        "content": "让住户描述异响是进水、洗涤、排水还是高速脱水时出现。均匀短暂的泵声与持续刮擦、重击或严重振动应分别记录。新装滚筒要核对运输固定件是否按手册处理，检查脚座和地面，排查衣物内硬物。受控试验需保持外罩和门锁完好；出现漏水、机身剧烈移动或金属摩擦时停机并由专业人员检查。\n\n延伸阅读\nPanasonic《NA-V10FR1 Operating and Installation Instructions》 https://www.panasonic.com/content/dam/Panasonic/Global/Learn-More/support/manual-appguide/MY_Operating_Installation_Instructions_NA-V10FR1.pdf",
+        "question": [
+          "刚安装的滚筒机高速时剧烈振动，首要检查是什么？",
+          "停机，核对运输固定件和脚座安装状况",
+          "站在机身上压住振动",
+          "反复立即高速启动",
+          "拆开护罩后继续运转"
+        ]
+      }
+    ],
+    "scenario": [
+      "住户称机器不脱水，发现桶内剩水，同时排水软管被柜体夹扁。怎样验证问题？",
+      "停机断电后按说明复位软管，检查是否渗漏，再用受控程序观察排水和脱水",
+      "直接更换驱动电机",
+      "短接门锁做高速试验",
+      "增加洗涤剂后重新运行"
+    ]
+  },
+  {
+    "code": "A05",
+    "chapters": [
+      {
+        "name": "电热水器原理",
+        "content": "即热式机型通过水流确认及加热控制调节出水温度，储水式机型则将热量积存在水箱内。温度限制、接地和适用的漏电保护用于控制异常风险。诊断先核对型号、额定条件和表现，区分流量变化、设定不当以及保护动作。固定线路和保护器的检验应由符合适用监管要求的人员执行。发生触电感、外壳进水或反复跳闸立即停用。\n\n延伸阅读\n马来西亚能源委员会《Guideline for the Design, Installation, Inspection, Testing, Operation and Maintenance of Water Heater Systems》 https://www.st.gov.my/resources/guideline-design-installation-inspection-testing-operation-and-maintenance-water-heater",
+        "question": [
+          "使用电热水器时有人感觉触电，应采取什么行动？",
+          "立即停止使用，从安全处隔离电源并联系有资质人员",
+          "用手重复接触确认",
+          "改用更热设定",
+          "临时桥接漏电保护"
+        ]
+      },
+      {
+        "name": "燃气热水器原理",
+        "content": "燃气热水器协调水流需求、进气、点火、燃烧和排烟；火焰监测与安全控制在异常时关闭燃气。安装位置、进风及排烟路径须与机型和适用条件相符。了解机型与气源，观察可见通风条件和报警记录。出现燃气味、疑似排烟倒流或有人头痛头晕时，停止使用并撤离，避免在现场操作电气开关，从安全地点求助。\n\n延伸阅读\n马来西亚能源委员会《Safety Aspects in Gas Distribution for Residential and Commercial Customers》 https://www.st.gov.my/resources/safety-aspects-gas-distribution-residential-and-commercial-customers",
+        "question": [
+          "燃气热水器旁出现浓重燃气味，首先应怎么做？",
+          "停止使用并撤离，从安全地点求助",
+          "开启电风扇稀释",
+          "点火核对燃气供应",
+          "连续按点火键等待恢复"
+        ]
+      },
+      {
+        "name": "点火与水温故障",
+        "content": "区分完全无点火、点燃后熄火和出水忽冷忽热，记录机型、发生时的用水流量、设定及故障提示。先按使用说明查看外部水路与使用条件；仅部分用水点异常时还需考虑混水阀和局部流量。燃气压力、供气及排烟诊断由适用资质范围内的人员完成，禁止绕过点火和火焰保护。出现异常气味、熏黑或爆燃声立即停用。\n\n延伸阅读\n马来西亚能源委员会《Register as Gas Competent Person》 https://www.st.gov.my/stakeholders/gas/register-competent-person",
+        "question": [
+          "两个龙头只有其中一个出水忽冷忽热，先记录调查什么？",
+          "异常龙头的混水与流量条件，以及两个用水点的对比",
+          "擅自提高燃气压力",
+          "拆除温度和火焰保护部件",
+          "反复点火直至故障消失"
+        ]
+      },
+      {
+        "name": "安全检查",
+        "content": "电热水器的交工检查结合外观、供水、接线防水、保护接地和适用的漏电保护测试，记录由合格人员完成的结果。燃气型号应由相应人员按要求检查连接、气密、通风、排烟及安全动作。各项测试应注明型号、测试条件和仪器结果。任何保护项目未通过或证据不足时保持停用，明确告知住户隔离状态和整改责任。\n\n延伸阅读\n马来西亚能源委员会《Guideline for the Design, Installation, Inspection, Testing, Operation and Maintenance of Water Heater Systems》 https://www.st.gov.my/resources/guideline-design-installation-inspection-testing-operation-and-maintenance-water-heater",
+        "question": [
+          "漏电保护测试失败时，应如何交接？",
+          "保持停用并安排合格人员整改和复验",
+          "让住户穿鞋继续使用",
+          "只标记测试失败但马上恢复使用",
+          "通过加装胶带封住测试按钮"
+        ]
+      }
+    ],
+    "scenario": [
+      "浴室电热水器仍可加热，但按说明进行漏电保护测试未通过，用户坚持当晚使用。应如何交接？",
+      "由安全位置隔离设备，记录异常并安排合格人员整改复验",
+      "降低水温后交付",
+      "贴警示贴后继续淋浴",
+      "短接保护器确认仍能加热"
+    ]
+  },
+  {
+    "code": "A06",
+    "chapters": [
+      {
+        "name": "排烟故障",
+        "content": "先识别外排式或循环式机型。外排式检查可达过滤件、管路走向及外部出风是否受阻；循环式检查油网和该型号允许的活性炭滤件。电机声音变大但捕集效果下降时，优先核对堵塞、过滤件和装配位置。维护前断电，按说明复装干燥滤件。发现电气过热、管道脱开或需高处作业时先停机并安排适当人员。\n\n延伸阅读\nElectrolux Malaysia《Kitchen Hoods Support》 https://www.electrolux.com.my/support/kitchen-hoods/\n马来西亚能源委员会《Safety Aspects in Gas Distribution for Residential and Commercial Customers》 https://www.st.gov.my/resources/safety-aspects-gas-distribution-residential-and-commercial-customers",
+        "question": [
+          "循环式油烟机运行有风但除味效果下降，应先核对什么？",
+          "该机型的油网、活性炭件及维护状态",
+          "先拆掉全部过滤件试用",
+          "在墙上随意新增排气洞",
+          "提高燃气灶火力检验"
+        ]
+      },
+      {
+        "name": "点火故障",
+        "content": "先问只有一只炉头不点火，还是所有炉头都受影响。若没有异常气味并已关闭设备、冷却，可按产品说明查看可拆炉盖是否对位及是否因清洁而潮湿，记录有无点火声和故障规律。涉及供气压力、内部线路、喷嘴或安全装置时转交相应人员。闻到燃气味或出现异常迟燃声时停止尝试，撤离并从安全地点联系应急支援。\n\n延伸阅读\n马来西亚能源委员会《Register as Gas Competent Person》 https://www.st.gov.my/stakeholders/gas/register-competent-person",
+        "question": [
+          "清洁后仅一只炉头难点火且无燃气异味，先做什么？",
+          "关机冷却后对照说明检查该炉盖的装配和干燥状态",
+          "拆开喷嘴改变孔径",
+          "旁路火焰监测装置",
+          "长时间放气后再点火"
+        ]
+      },
+      {
+        "name": "燃气安全检查",
+        "content": "先识别设备使用的气源和连接方式，核对铭牌及现场适用规定，并记录软管和连件可见裂损、老化、受热与受压状况。打开阀件、改接燃气管路和进行气密检验，应由适用资质范围内的人员执行。发现燃气味时停止作业并撤离，避免按动电源开关、点火或在现场寻找疑似漏点，在安全位置通知供气方或应急服务。\n\n延伸阅读\n马来西亚能源委员会《Safety Aspects in Gas Distribution for Residential and Commercial Customers》 https://www.st.gov.my/resources/safety-aspects-gas-distribution-residential-and-commercial-customers",
+        "question": [
+          "怀疑燃气连接泄漏，哪种检查思路合适？",
+          "停止使用并撤离，由合格人员在确认安全后进行规定检验",
+          "拿打火机靠近接头观察",
+          "开启排烟机代替处理",
+          "松开接头闻闻浓度"
+        ]
+      },
+      {
+        "name": "维修后测试",
+        "content": "油烟机复装前确认滤件、护罩和接油容器已固定，随后按机型验证风速档位、照明及异常振动，记录外排或循环配置。燃气灶由适用人员完成必要的气密确认后，再验证点火、火焰稳定、熄火保护和关闭功能。记录机型、修理部位、测试条件与结果，发现焦味、异常火焰或测试不合格时保持停用并及时交接。\n\n延伸阅读\n马来西亚能源委员会《Register as Gas Competent Person》 https://www.st.gov.my/stakeholders/gas/register-competent-person",
+        "question": [
+          "燃气连接受过拆装后，功能点火试验前应完成什么？",
+          "由适用资质人员完成规定气密确认",
+          "只擦拭灶面",
+          "把火力旋钮调到最大",
+          "开启所有炉头同时排气"
+        ]
+      }
+    ],
+    "scenario": [
+      "油烟机换滤件后可正常运行，燃气灶维修时动过连接，但气密结果尚无记录。怎样交工？",
+      "记录油烟机结果，燃气灶保持停用，待有资质人员完成气密与功能验证",
+      "把两台设备一起标记合格",
+      "打开所有炉头观察是否都能点着",
+      "请住户用打火机检查接头"
+    ]
+  },
+  {
+    "code": "A07",
+    "chapters": [
+      {
+        "name": "微波炉维修",
+        "content": "先核对机型和症状，区分转盘、设置、门关闭和加热异常。关机断电后只检查说明允许的外部项目，如转盘是否就位、门封是否有污物或损伤。外壳内部可能有高压储能，门锁联动和屏蔽属于安全系统，擅自打开或旁路会带来危险。发现门体变形、门锁异常或腔体烧蚀立即停用，由授权人员进行修理及规定的安全测试。\n\n延伸阅读\nPanasonic Malaysia《NN-DS596 Microwave Oven Operating Instructions》 https://www.panasonic.com/content/dam/Panasonic/my/en/pdf/OI-NN-DS596.pdf",
+        "question": [
+          "微波炉门变形但还能启动，应如何处理？",
+          "立即停用，交有资质人员诊断并做安全测试",
+          "用手按紧炉门继续运转",
+          "短接门锁验证加热",
+          "移除密封部件后检查"
+        ]
+      },
+      {
+        "name": "电饭煲维修",
+        "content": "确认电饭煲是机械控温、电子控温还是感应加热型号，询问煮饭夹生、提前保温、过热或断电发生在哪个阶段。断电冷却后检查内胆是否为匹配件，底面有无变形或异物，蒸汽通道是否能按说明清洁。机座不得浸水。出现塑料熔化、焦味或电源线破损时停用，温控或热保护组件由合格人员核查并按机型更换。\n\n延伸阅读\nPanasonic Malaysia《SR-MG102/182 Rice Cooker Operating Instructions》 https://www.panasonic.com/content/dam/pim/my/en/SR/SR-MG1/SR-MG182/OI_RiceCooker_SR-MG182-MG102.pdf",
+        "question": [
+          "电饭煲提前跳到保温，适合先做什么？",
+          "断电冷却后核对内胆匹配、形状及接触面洁净",
+          "短接热熔断器",
+          "带电压住加热盘",
+          "把机座浸入水中清除异物"
+        ]
+      },
+      {
+        "name": "风扇维修",
+        "content": "低风量、摆头失效与异响应分别记录，先比对各档表现和摆头位置。断电并待叶片停止后，按产品说明查看可达网罩、叶片、附着物与紧固情况，复装后外罩和固定件应恢复原位。叶片变形、剧烈抖动或插头发热时停用。吊扇如有支架松动或安全吊挂异常，隔离下方区域并请相应人员检查，避免在悬挂件下继续试转。\n\n延伸阅读\nKDK Malaysia《Ceiling Fans Maintenance Guide》 https://www.kdk.com.my/customer-services/tips-guide/ceiling-fans/maintenance-guide/",
+        "question": [
+          "吊扇出现剧烈摇摆并伴支架异常，应怎样处理？",
+          "停用并隔离下方区域，安排专业检查固定件",
+          "加大风速使它平衡",
+          "将异物挂在叶片上配重",
+          "边运行边弯折叶片"
+        ]
+      },
+      {
+        "name": "常见故障诊断",
+        "content": "用设备型号、故障阶段、现场供电、使用环境和可复现条件建立工单。先做说明书允许的外观与操作检查，再由有资质人员判断有无必要进行内部检测。维修后按机型核对防护罩、线缆、绝缘或接地、温控和功能并留下证据。发现绝缘破坏、进液、冒烟或安全互锁失效时停止通电，向接手人员说明发生情境及已隔离状态。\n\n延伸阅读\n马来西亚能源委员会《Electricity Regulations 1994》 https://www.st.gov.my/contents/files/policies/nocategory/2024-12-19/Electricity%20Regulations%201994.pdf",
+        "question": [
+          "同时记录故障阶段和复现条件有什么价值？",
+          "能复现并比对维修前后的表现",
+          "可以替代全部安全测试",
+          "能通用判定任何零部件坏了",
+          "可以省略型号记录"
+        ]
+      }
+    ],
+    "scenario": [
+      "顾客带来微波炉，门锁偶发失效，他希望用胶带固定开关。服务方该如何处理？",
+      "保持停用，记录间歇表现，由授权人员维修联锁并完成安全验证",
+      "用胶带先固定位置",
+      "拆去联锁并缩短运行时间",
+      "只换维修标签便交付"
+    ]
+  },
+  {
+    "code": "C01",
+    "chapters": [
+      {
+        "name": "高温蒸洗",
+        "content": "计划使用蒸汽前，确认机型手册允许使用的部位、方法及材料限制，并结合蒸洗设备说明确定现场防护。设备出口标称温度不能代表盘管、塑料件和涂层可承受的温度。高温蒸汽可造成烫伤、部件变形或冷凝水进入电气区域。无明确许可时采用机型允许的维护方式。作业前安全隔离，保护周边，任何蒸汽泄漏或控压异常立即停机。\n\n延伸阅读\nPanasonic《How to Clean and Service Your Air Conditioner》 https://www.panasonic.com/mm/consumer/air-conditioners-learn/features-explanation/how-to-clean-your-ac-unit-servicing.html",
+        "question": [
+          "只看到蒸洗机标称 140℃，下一步是什么？",
+          "确认空调机型允许的方法和部位，证据不足时采用手册允许的方式",
+          "将 140℃ 作为所有机型的验收值",
+          "用蒸汽直冲电控区域",
+          "加长蒸喷时间替代材料检查"
+        ]
+      },
+      {
+        "name": "内机拆洗",
+        "content": "记录机型、外观和漏水历史并安全隔离电源。滤网、面板及其他可拆件按该机型说明逐层处理，保留卡扣、密封和线束位置记录，区分可水洗件与需保持干燥的区域。保护墙面并接集污水，避免湿气进入电控盒、电机和插接处。清洗后待部件干燥，确认卡扣、滤网及导风件复位，再在许可工况下复查送风、噪声和滴水。\n\n延伸阅读\nPanasonic《How to Clean and Service Your Air Conditioner》 https://www.panasonic.com/mm/consumer/air-conditioners-learn/features-explanation/how-to-clean-your-ac-unit-servicing.html",
+        "question": [
+          "内机拆洗后，恢复供电前应核对什么？",
+          "部件干燥、线束与防护复位、卡扣到位",
+          "只看过滤网上有没有灰",
+          "接水袋取下即可",
+          "电控盒仍潮湿时试转确认"
+        ]
+      },
+      {
+        "name": "外机拆洗",
+        "content": "在地面可安全接近时先观察散热面和进出风是否被遮挡、支架是否有腐蚀。作业需要高处或安全通道不足时，先安排具备能力的人员和防坠措施。清洗时按机型要求安全隔离，保护电气与风机区域，避免损坏翅片和冷媒管路。复装后观察散热路径、护罩固定和运行振动；见支架变形、管路损坏或电气进水则保留停用状态。\n\n延伸阅读\nPanasonic Malaysia《Air Conditioner FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/air-conditioner.html\nCIDB《Safety and Health Assessment System in Construction (SHASSIC), CIS 10:2020》 https://www.cidb.gov.my/eng/safety-and-health-shassic/",
+        "question": [
+          "外机悬在无安全通道的墙外，下一步是什么？",
+          "暂停并安排有能力的人员及安全作业条件",
+          "从窗内探身对准外机冲洗",
+          "徒手借冷媒管承重",
+          "让用户扶住窗框就地开工"
+        ]
+      },
+      {
+        "name": "接水盘清理",
+        "content": "区分接水盘积污、排水管堵塞或倒坡，以及本体裂损导致的滴水。安全隔离后记录盘体、接口及软管走向，按机型许可清理并收集污水，确保溢流或浮子保护件能按设计工作。复装后按手册做排水验证，目视确认水从正确末端流出且无盘边溢漏、墙面潮痕或接头渗水。QLASSIC CIS 7:2021 可帮助理解建筑工艺评估的范围，接水盘服务检查以机型资料和工单为准。\n\n延伸阅读\nCIDB《Quality Assessment System for Building Construction Work (QLASSIC), CIS 7:2021》 https://www.cidb.gov.my/wp-content/uploads/2023/08/PREVIEW-CIS7_2021.pdf\nPanasonic Malaysia《Air Conditioner FAQ》 https://www.panasonic.com/my/support/faq/home-appliances/air-conditioner.html",
+        "question": [
+          "清理接水盘后用什么证据确认排水恢复？",
+          "按手册验证排水末端出水，并检查盘边和接头",
+          "只听到排水声便签收",
+          "把排水管抬高防溢流",
+          "见盘干净就略过排水验证"
+        ]
+      }
+    ],
+    "scenario": [
+      "高温蒸洗机已经到场，外机型号手册缺失，内机漏水且靠近电源。怎样继续？",
+      "先安全隔离，查找该机型授权清洗方式并排查排水，具备安全条件后按说明复验",
+      "用最高温蒸汽同时清洗内外机",
+      "在通电时向电控附近喷水查漏",
+      "只擦去水迹即交接"
+    ]
+  }
+]
