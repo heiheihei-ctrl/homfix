@@ -4,7 +4,6 @@ set -euo pipefail
 root=/opt/homfix
 live=$root/web-server
 state=$root/releases
-repo=https://github.com/heiheihei-ctrl/homfix.git
 api=https://api.github.com/repos/heiheihei-ctrl/homfix
 umask 027
 mkdir -p "$state"
@@ -15,26 +14,18 @@ flock -n 9 || exit 0
 sha=$(curl -fsS --max-time 15 "$api/actions/workflows/deploy-web-server.yml/runs?branch=main&status=completed&per_page=1" |
   python3 -c 'import json,sys; runs=json.load(sys.stdin)["workflow_runs"]; print(runs[0]["head_sha"] if runs and runs[0]["conclusion"] == "success" else "")')
 [[ $sha =~ ^[0-9a-f]{40}$ ]] || exit 0
-[[ $(git ls-remote "$repo" refs/heads/main | cut -f1) == "$sha" ]] || exit 0
+main=$(curl -fsS --max-time 15 "$api/branches/main" |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"]["sha"])')
+[[ $main == "$sha" ]] || exit 0
 [[ ! -f $state/current || $(cat "$state/current") != "$sha" ]] || exit 0
-
-git_dir=$state/source.git
-[[ -d $git_dir ]] || git init --bare "$git_dir"
-git --git-dir="$git_dir" fetch --no-tags --depth=1 "$repo" "$sha"
-
-if [[ -f $state/current ]]; then
-  previous=$(cat "$state/current")
-  if git --git-dir="$git_dir" cat-file -e "$previous^{commit}" 2>/dev/null &&
-    git --git-dir="$git_dir" diff --quiet "$previous" "$sha" -- web-server; then
-    printf '%s\n' "$sha" > "$state/current"
-    exit 0
-  fi
-fi
 
 release=$(mktemp -d "$state/$sha.XXXXXX")
 chmod 750 "$release"
-git --git-dir="$git_dir" archive "$sha" web-server/backend web-server/frontend |
-  tar -x --no-same-owner -C "$release"
+archive="$release/source.tar.gz"
+curl -fsS --max-time 90 "https://codeload.github.com/heiheihei-ctrl/homfix/tar.gz/$sha" -o "$archive"
+tar -xzf "$archive" --no-same-owner --strip-components=1 -C "$release" \
+  "homfix-$sha/web-server/backend" "homfix-$sha/web-server/frontend"
+rm "$archive"
 sed -i '/^# syntax=/d; s|^FROM node:|FROM public.ecr.aws/docker/library/node:|; s|^FROM nginx:|FROM public.ecr.aws/docker/library/nginx:|'   "$release/web-server/backend/Dockerfile" "$release/web-server/frontend/Dockerfile"
 
 compose=(docker compose --project-directory "$live" -f "$live/docker-compose.yml" -f "$live/docker-compose.override.yml")
