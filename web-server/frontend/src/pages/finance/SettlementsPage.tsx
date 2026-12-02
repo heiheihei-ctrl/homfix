@@ -9,7 +9,7 @@ const { Text } = Typography;
 
 /** 导出 CSV（纯前端） */
 function exportCsv(rows: Settlement[]): void {
-  const header = ['师傅', '完成订单', '订单总额(RM)', '平台佣金(RM)', '应结算(RM)', '状态'];
+  const header = ['师傅', '完成订单', '订单总额(RM)', '平台管理费(RM)', '应结算(RM)', '状态'];
   const body = rows.map((row) => [
     row.technicianName,
     row.orderCount,
@@ -40,7 +40,7 @@ export default function SettlementsPage(): JSX.Element {
     <PageContainer
       title="结算单"
       parents={['财务中心']}
-      description="按师傅汇总已完成订单，扣除平台佣金 15% 后生成应结算金额"
+      description="按师傅汇总已完成订单，按服务分账规则计算应结算金额"
       extra={
         <Button
           icon={<DownloadOutlined />}
@@ -84,7 +84,7 @@ export default function SettlementsPage(): JSX.Element {
               render: (value: number) => formatCurrency(value, 2),
             },
             {
-              title: '平台佣金 (15%)',
+              title: '平台管理费',
               dataIndex: 'commission',
               align: 'right',
               render: (value: number) => <Text type="secondary">-{formatCurrency(value, 2)}</Text>,

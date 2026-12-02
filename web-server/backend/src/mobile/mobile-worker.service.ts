@@ -8,6 +8,7 @@ import { MobileAccount, Order } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { syncTechnicianStats } from '../technicians/technician-stats';
+import { loadWorkerEarnings } from '../common/utils/worker-earnings';
 import { serviceSkills, skillMatched } from '../common/utils/skills';
 import { loadCourses, requiredTrainingPassed } from './mobile-courses';
 import { storeImagesDeep } from './mobile-uploads';
@@ -214,16 +215,23 @@ export class MobileWorkerService {
   }
 
   async workboard(account: MobileAccount) {
-    const [tasks, grabJobs, courses, worker] = await Promise.all([
+    const [tasks, grabJobs, courses, worker, earnings] = await Promise.all([
       this.list(account),
       this.grab(account),
       loadCourses(this.prisma, account),
       this.profile(account),
+      loadWorkerEarnings(this.prisma, account),
     ]);
     const requiredCourses = courses.filter((course) => course.type === 'required');
+    // 收入按服务分账规则实时计算，覆盖账号初始化时的静态统计
+    const stats = {
+      ...document(worker.stats),
+      monthEarnings: earnings.monthEarnings,
+      todayEarnings: earnings.todayEarnings,
+    };
     return {
-      worker,
-      stats: document(worker.stats),
+      worker: { ...worker, stats },
+      stats,
       requiredCourses: requiredCourses.map(({ exam: _exam, ...course }) => course),
       // 没有必修课时视为培训要求已满足，避免技师被错误锁单
       trainingComplete: requiredTrainingPassed(requiredCourses),
@@ -243,30 +251,7 @@ export class MobileWorkerService {
   }
 
   async earnings(account: MobileAccount) {
-    const rows = await this.prisma.order.findMany({
-      where: { technicianId: account.technicianId ?? -1, status: 'COMPLETED' },
-    });
-    const items = await Promise.all(
-      rows.map(async (row) => {
-        const receipts = await this.prisma.payment.aggregate({
-          where: { orderNo: row.orderNo, status: 'SUCCESS' },
-          _sum: { amount: true },
-        });
-        return {
-          id: String(row.id),
-          orderNo: row.orderNo,
-          taskTitle: text(row.serviceName),
-          laborFee: Number(document(document(row.taskData).quote).laborFee ?? 0),
-          settled: Number(receipts._sum.amount ?? 0) >= Number(row.amount),
-          date: row.updatedAt.toISOString(),
-        };
-      }),
-    );
-    const total = items.reduce((sum, item) => sum + item.laborFee, 0);
-    const settled = items
-      .filter((item) => item.settled)
-      .reduce((sum, item) => sum + item.laborFee, 0);
-    const pending = total - settled;
+    const summary = await loadWorkerEarnings(this.prisma, account);
     const withdrawalRows = await this.prisma.managementRecord.findMany({
       where: { module: 'withdrawals' },
       orderBy: { createdAt: 'desc' },
@@ -278,12 +263,14 @@ export class MobileWorkerService {
       .filter((row) => String(row.status ?? 'PENDING') !== 'REJECTED')
       .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
     return {
-      items,
-      total,
-      settled,
-      pending,
+      items: summary.items,
+      total: summary.total,
+      settled: summary.settled,
+      pending: summary.pending,
+      monthEarnings: summary.monthEarnings,
+      todayEarnings: summary.todayEarnings,
       requested,
-      withdrawable: Math.max(0, Math.round((pending - requested) * 100) / 100),
+      withdrawable: Math.max(0, Math.round((summary.pending - requested) * 100) / 100),
       withdrawals,
     };
   }

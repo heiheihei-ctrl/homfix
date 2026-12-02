@@ -43,8 +43,6 @@ export default function BusinessCenterPage(): JSX.Element {
   const updateMutation = useUpdateBusinessCenter();
   const createMutation = useCreateBusinessCenter();
   const resetMutation = useResetBusinessCenterPassword();
-  const [feeTarget, setFeeTarget] = useState<BusinessCenter | null>(null);
-  const [form] = Form.useForm<{ feeRate: number }>();
   const [formTarget, setFormTarget] = useState<'create' | BusinessCenter | null>(null);
   const [centerForm] = Form.useForm<BusinessCenterInput>();
 
@@ -61,26 +59,9 @@ export default function BusinessCenterPage(): JSX.Element {
     }
   };
 
-  const openFeeModal = (record: BusinessCenter): void => {
-    setFeeTarget(record);
-    form.setFieldsValue({ feeRate: record.feeRate });
-  };
-
-  const submitFee = async (): Promise<void> => {
-    if (!feeTarget) return;
-    const values = await form.validateFields();
-    try {
-      await updateMutation.mutateAsync({ id: feeTarget.id, data: { feeRate: values.feeRate } });
-      message.success('平台管理费比例已更新');
-      setFeeTarget(null);
-    } catch {
-      message.error('更新失败，请稍后重试');
-    }
-  };
-
   const openCreate = (): void => {
     centerForm.resetFields();
-    centerForm.setFieldsValue({ feeRate: 15, status: 'OPEN' });
+    centerForm.setFieldsValue({ status: 'OPEN' });
     setFormTarget('create');
   };
 
@@ -91,7 +72,6 @@ export default function BusinessCenterPage(): JSX.Element {
       manager: record.manager,
       city: record.city,
       serviceArea: record.serviceArea,
-      feeRate: record.feeRate,
       latitude: record.latitude,
       longitude: record.longitude,
       status: record.status,
@@ -206,22 +186,6 @@ export default function BusinessCenterPage(): JSX.Element {
                 </Tag>
               ),
             },
-            {
-              title: '平台管理费比例',
-              dataIndex: 'feeRate',
-              width: 140,
-              align: 'right',
-              render: (value: number, record) => (
-                <span>
-                  {value}%
-                  {canEdit && (
-                    <Button type="link" size="small" onClick={() => openFeeModal(record)}>
-                      调整
-                    </Button>
-                  )}
-                </span>
-              ),
-            },
             { title: '服务区域', dataIndex: 'serviceArea', width: 170, ellipsis: true },
             {
               title: '经纬度',
@@ -293,25 +257,6 @@ export default function BusinessCenterPage(): JSX.Element {
       </Card>
 
       <Modal
-        title={`调整平台管理费比例 · ${feeTarget?.name ?? ''}`}
-        open={!!feeTarget}
-        onCancel={() => setFeeTarget(null)}
-        onOk={() => void submitFee()}
-        confirmLoading={updateMutation.isPending}
-        forceRender
-      >
-        <Form form={form} layout="vertical" preserve={false}>
-          <Form.Item
-            name="feeRate"
-            label="平台管理费比例（%）"
-            rules={[{ required: true, message: '请输入比例' }]}
-          >
-            <InputNumber min={1} max={50} precision={0} addonAfter="%" style={{ width: '100%' }} />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      <Modal
         title={
           formTarget === 'create'
             ? '新增业务中心'
@@ -328,7 +273,7 @@ export default function BusinessCenterPage(): JSX.Element {
           form={centerForm}
           layout="vertical"
           preserve={false}
-          initialValues={{ feeRate: 15, status: 'OPEN' }}
+          initialValues={{ status: 'OPEN' }}
           style={{ marginTop: 12 }}
         >
           {formTarget === 'create' && (
@@ -359,14 +304,6 @@ export default function BusinessCenterPage(): JSX.Element {
                     .includes(inputValue.toLowerCase())
                 }
               />
-            </Form.Item>
-            <Form.Item
-              name="feeRate"
-              label="平台管理费比例（%）"
-              rules={[{ required: true, message: '请输入比例' }]}
-              style={{ width: 220 }}
-            >
-              <InputNumber min={1} max={50} precision={0} addonAfter="%" style={{ width: '100%' }} />
             </Form.Item>
           </Space>
           <Form.Item

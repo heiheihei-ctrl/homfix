@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -201,6 +202,74 @@ export class CreateServiceDto {
   @ArrayMaxSize(10)
   paymentNodes?: Array<{ name: string; percent: number }>;
 
+  /** 服务手工费（RM），按比例且计算基数为服务手工费时使用 */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  laborFee?: number;
+
+  /** 设计师分账模式：固定金额 / 按比例 */
+  @IsOptional()
+  @IsIn(['FIXED', 'RATIO'])
+  designerMode?: 'FIXED' | 'RATIO';
+
+  /** 设计师固定金额（RM） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  designerFixedAmount?: number;
+
+  /** 设计师比例（百分比） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  designerRate?: number;
+
+  /** 设计师比例计算基数 */
+  @IsOptional()
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
+  designerBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+
+  /** 技师分账模式：固定金额 / 按比例 */
+  @IsOptional()
+  @IsIn(['FIXED', 'RATIO'])
+  technicianMode?: 'FIXED' | 'RATIO';
+
+  /** 技师固定金额（RM） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  technicianFixedAmount?: number;
+
+  /** 技师比例（百分比） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  technicianRate?: number;
+
+  /** 技师比例计算基数 */
+  @IsOptional()
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
+  technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+
+  /** 平台管理费比例（百分比），按订单总额计提 */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  platformRate?: number;
+
   @IsOptional()
   @IsBoolean()
   enabled?: boolean;
@@ -368,6 +437,74 @@ export class UpdateServiceDto {
   @IsArray()
   @ArrayMaxSize(10)
   paymentNodes?: Array<{ name: string; percent: number }>;
+
+  /** 服务手工费（RM），按比例且计算基数为服务手工费时使用 */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  laborFee?: number;
+
+  /** 设计师分账模式：固定金额 / 按比例 */
+  @IsOptional()
+  @IsIn(['FIXED', 'RATIO'])
+  designerMode?: 'FIXED' | 'RATIO';
+
+  /** 设计师固定金额（RM） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  designerFixedAmount?: number;
+
+  /** 设计师比例（百分比） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  designerRate?: number;
+
+  /** 设计师比例计算基数 */
+  @IsOptional()
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
+  designerBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+
+  /** 技师分账模式：固定金额 / 按比例 */
+  @IsOptional()
+  @IsIn(['FIXED', 'RATIO'])
+  technicianMode?: 'FIXED' | 'RATIO';
+
+  /** 技师固定金额（RM） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  technicianFixedAmount?: number;
+
+  /** 技师比例（百分比） */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  technicianRate?: number;
+
+  /** 技师比例计算基数 */
+  @IsOptional()
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
+  technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+
+  /** 平台管理费比例（百分比），按订单总额计提 */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  platformRate?: number;
 
   @IsOptional()
   @IsBoolean()

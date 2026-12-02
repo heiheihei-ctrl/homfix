@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ServiceCommissionFields, { commissionFields, commissionValues } from './ServiceCommissionFields';
 import {
   Alert,
   App,
@@ -339,7 +340,7 @@ const STEP_ITEMS = [
   { title: '基础信息' },
   { title: '图片与价格' },
   { title: '内容详情' },
-  { title: '履约与付款' },
+  { title: '履约与分账' },
 ];
 
 /** 各步骤需要校验的字段：只校验当前步骤，避免被后续步骤的必填项卡住 */
@@ -374,7 +375,7 @@ const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
     'bookingSteps',
     'description',
   ],
-  ['storeIds'],
+  ['storeIds', 'paymentNodes', ...commissionFields],
 ];
 
 export default function ServiceCatalogPage({
@@ -452,6 +453,7 @@ export default function ServiceCatalogPage({
             bookingSteps: [],
             storeIds: allStoreIds,
             paymentNodes: [],
+            ...commissionValues(),
           }
         : {
             name: item.name,
@@ -481,6 +483,7 @@ export default function ServiceCatalogPage({
             bookingSteps: item.bookingSteps,
             storeIds: item.storeIds,
             paymentNodes: item.paymentNodes,
+            ...commissionValues(item),
           },
     );
   };
@@ -1099,6 +1102,7 @@ export default function ServiceCatalogPage({
           </div>
 
           <div style={{ display: step === 3 ? 'block' : 'none' }}>
+            <ServiceCommissionFields form={form} />
             <>
               <Form.Item name="storeIds" label="适用门店（多选）">
                 <Select

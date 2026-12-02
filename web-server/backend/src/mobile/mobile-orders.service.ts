@@ -1,3 +1,4 @@
+import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -36,7 +37,7 @@ export class MobileOrdersService {
       ? await loadTechnicianStats(this.prisma, [technician.id])
       : null;
     const stats = technician ? technicianStats?.get(technician.id) : undefined;
-    const details = document(order.mobileData);
+    const { serviceSplit: _serviceSplit, ...details } = document(order.mobileData);
     const task = document(order.taskData);
     const state = mobileOrderState(order);
     return {
@@ -286,6 +287,15 @@ export class MobileOrdersService {
           },
         });
         details.afterSale = { ...afterSale, ticketId: record.id };
+      }
+
+      if (change.status === OrderStatus.COMPLETED && order.status !== OrderStatus.COMPLETED) {
+        details.serviceSplit = await snapshotOrderCommission(transaction, {
+          ...order,
+          amount: change.amount ?? order.amount,
+          mobileData: json(details),
+          taskData: json(task),
+        });
       }
 
       const updated = await transaction.order.update({

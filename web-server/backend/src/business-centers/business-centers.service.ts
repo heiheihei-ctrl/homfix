@@ -245,7 +245,7 @@ export class BusinessCentersService implements OnModuleInit {
               serviceArea: dto.serviceArea,
               latitude: dto.latitude,
               longitude: dto.longitude,
-              feeRate: new Prisma.Decimal(dto.feeRate).div(100),
+              feeRate: 0,
               status: dto.status ?? BusinessCenterStatus.OPEN,
             },
           });
@@ -379,7 +379,6 @@ export class BusinessCentersService implements OnModuleInit {
         latitude: dto.latitude,
         longitude: dto.longitude,
         status: dto.status,
-        feeRate: dto.feeRate === undefined ? undefined : new Prisma.Decimal(dto.feeRate).div(100),
       },
     });
     const list = await this.list();

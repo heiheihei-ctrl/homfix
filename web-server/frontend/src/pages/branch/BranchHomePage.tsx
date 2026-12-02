@@ -19,7 +19,7 @@ export default function BranchHomePage(): JSX.Element {
       title={center ? `${center.name} · 首页` : '业务中心首页'}
       description={
         center
-          ? `${center.serviceArea} ｜ 平台管理费比例 ${center.feeRate}%`
+          ? center.serviceArea
           : '本中心经营数据概览'
       }
       extra={
@@ -74,7 +74,6 @@ export default function BranchHomePage(): JSX.Element {
               { key: 'manager', label: '负责人', children: center.manager },
               { key: 'city', label: '覆盖城市', children: center.city },
               { key: 'area', label: '服务区域', children: center.serviceArea },
-              { key: 'fee', label: '平台管理费', children: `${center.feeRate}%` },
               { key: 'code', label: '中心编号', children: center.code },
             ]}
           />

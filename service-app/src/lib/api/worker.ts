@@ -40,7 +40,10 @@ export interface ExamResult {
   passed: boolean;
 }
 
-export interface EarningsResult extends PageResult<EarningRow> {
+export interface EarningsResult {
+  items: EarningRow[];
+  total: number;
+  settled: number;
   withdrawable: number;
   requested: number;
   withdrawals: Withdrawal[];

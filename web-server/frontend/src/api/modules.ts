@@ -136,7 +136,20 @@ export interface ServicePaymentNode {
   percent: number;
 }
 
-export interface ServiceItem {
+export interface ServiceCommission {
+  laborFee: number;
+  designerMode: 'FIXED' | 'RATIO';
+  designerFixedAmount: number;
+  designerRate: number;
+  designerBase: 'ORDER_TOTAL' | 'LABOR_FEE';
+  technicianMode: 'FIXED' | 'RATIO';
+  technicianFixedAmount: number;
+  technicianRate: number;
+  technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE';
+  platformRate: number;
+}
+
+export interface ServiceItem extends ServiceCommission {
   id: number;
   code: string;
   name: string;
@@ -180,7 +193,7 @@ export interface ServiceItem {
   createdAt: string;
 }
 
-export type ServiceInput = {
+export type ServiceInput = Partial<ServiceCommission> & {
   name: string;
   nameEn?: string;
   categoryId: string;
@@ -716,8 +729,6 @@ export interface BusinessCenter {
   name: string;
   manager: string;
   status: BusinessCenterStatus;
-  /** 平台管理费比例（百分比，如 15） */
-  feeRate: number;
   serviceArea: string;
   city: string;
   /** 纬度 */
@@ -767,8 +778,6 @@ export interface BusinessCenterInput {
   manager: string;
   city: string;
   serviceArea: string;
-  /** 平台管理费比例（百分比，如 15） */
-  feeRate: number;
   /** 纬度（-90 ~ 90） */
   latitude: number;
   /** 经度（-180 ~ 180） */

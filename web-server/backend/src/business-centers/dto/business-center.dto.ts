@@ -32,12 +32,6 @@ export class CreateBusinessCenterDto {
   @MaxLength(120)
   serviceArea!: string;
 
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1)
-  @Max(50)
-  feeRate!: number;
-
   /** 纬度：-90 ~ 90 */
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 6 })
@@ -99,11 +93,4 @@ export class UpdateBusinessCenterDto {
   @IsOptional()
   @IsEnum(BusinessCenterStatus)
   status?: BusinessCenterStatus;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1)
-  @Max(50)
-  feeRate?: number;
 }

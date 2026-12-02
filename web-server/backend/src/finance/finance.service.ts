@@ -1,3 +1,5 @@
+import { orderCommissionReader, validateOrderSplit } from '../services/order-commission';
+import { document, json } from '../mobile/mobile.utils';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus, PaymentStatus, Prisma, type Payment } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,7 +15,7 @@ export interface FinanceOverview {
   /** 应收未收：服务中订单合同额 - 已收定金 */
   receivable: number;
   refunded: number;
-  /** 平台抽成（按已收 15% 估算） */
+  /** 平台抽成（按当月实收和服务分账比例计算） */
   platformIncome: number;
 }
 
@@ -21,7 +23,7 @@ export interface SettlementView {
   technicianName: string;
   orderCount: number;
   grossAmount: number;
-  /** 平台佣金 15% */
+  /** 平台管理费 */
   commission: number;
   /** 应结算给师傅 */
   payable: number;
@@ -38,7 +40,6 @@ export interface StatementView {
   collectionRate: number;
 }
 
-const COMMISSION_RATE = 0.15;
 const MY_OFFSET_MS = 8 * 3600_000;
 
 @Injectable()
@@ -56,15 +57,32 @@ export class FinanceService {
       return decimalToNumber(result._sum.amount);
     };
 
-    const [todayReceived, monthReceived, refunded, processing] = await Promise.all([
+    const [todayReceived, monthPayments, refunded, processing, readSplit] = await Promise.all([
       sum({ status: PaymentStatus.SUCCESS, paidAt: { gte: today } }),
-      sum({ status: PaymentStatus.SUCCESS, paidAt: { gte: monthStartUtc } }),
+      this.prisma.payment.groupBy({
+        by: ['orderNo'],
+        where: { status: PaymentStatus.SUCCESS, paidAt: { gte: monthStartUtc } },
+        _sum: { amount: true },
+      }),
       sum({ status: PaymentStatus.REFUNDED }),
       this.prisma.order.findMany({
         where: { status: OrderStatus.PROCESSING },
         select: { orderNo: true, amount: true },
       }),
+      orderCommissionReader(this.prisma),
     ]);
+    const paidOrders = await this.prisma.order.findMany({
+      where: { orderNo: { in: monthPayments.map((payment) => payment.orderNo) } },
+    });
+    const ordersByNo = new Map(paidOrders.map((order) => [order.orderNo, order]));
+    let monthReceived = 0;
+    let platformIncome = 0;
+    for (const payment of monthPayments) {
+      const amount = decimalToNumber(payment._sum.amount);
+      monthReceived += amount;
+      const order = ordersByNo.get(payment.orderNo);
+      if (order) platformIncome += amount * readSplit(order).platformRatio;
+    }
 
     const processingNos = processing.map((order) => order.orderNo);
     const deposit = await sum({ status: PaymentStatus.SUCCESS, orderNo: { in: processingNos } });
@@ -75,7 +93,7 @@ export class FinanceService {
       monthReceived,
       receivable: Math.max(0, contract - deposit),
       refunded,
-      platformIncome: Math.round(monthReceived * COMMISSION_RATE * 100) / 100,
+      platformIncome: Math.round(platformIncome * 100) / 100,
     };
   }
 
@@ -113,38 +131,50 @@ export class FinanceService {
 
   /** 按师傅生成结算单（已完成订单），结算状态来自 technician_settlements 表 */
   async settlements(): Promise<SettlementView[]> {
-    const [orders, settledRows] = await Promise.all([
+    const [orders, settledRows, readSplit, designers] = await Promise.all([
       this.prisma.order.findMany({
         where: { status: OrderStatus.COMPLETED, technicianName: { not: null } },
-        select: { orderNo: true, technicianName: true, amount: true },
       }),
-      this.prisma.technicianSettlement.findMany({ select: { orderNo: true } }),
+      this.prisma.technicianSettlement.findMany(),
+      orderCommissionReader(this.prisma),
+      this.prisma.technician.findMany({ where: { role: 'DESIGNER' }, select: { id: true } }),
     ]);
-    const settledOrders = new Set(settledRows.map((row) => row.orderNo));
+    const settledOrders = new Map(settledRows.map((row) => [row.orderNo, row]));
+    const designerIds = new Set(designers.map((row) => row.id));
 
     const groups = new Map<
       string,
-      { orderCount: number; settledCount: number; grossAmount: number }
+      { orderCount: number; settledCount: number; grossAmount: number; commission: number; payable: number }
     >();
     for (const order of orders) {
       const name = order.technicianName ?? '-';
-      const group = groups.get(name) ?? { orderCount: 0, settledCount: 0, grossAmount: 0 };
+      const group = groups.get(name) ?? { orderCount: 0, settledCount: 0, grossAmount: 0, commission: 0, payable: 0 };
       group.orderCount += 1;
       group.grossAmount += decimalToNumber(order.amount);
-      if (settledOrders.has(order.orderNo)) group.settledCount += 1;
+      const split = readSplit(order);
+      const settlement = settledOrders.get(order.orderNo);
+      if (settlement) group.settledCount += 1;
+      if (settlement && !document(order.mobileData).serviceSplit) {
+        group.commission += Number(settlement.commission);
+        group.payable += Number(settlement.amount.minus(settlement.commission));
+      } else {
+        group.commission += split.platformAmount;
+        group.payable += designerIds.has(order.technicianId ?? -1)
+          ? split.designerAmount
+          : split.technicianAmount;
+      }
       groups.set(name, group);
     }
 
     return [...groups.entries()]
       .map(([technicianName, group]) => {
         const gross = Math.round(group.grossAmount * 100) / 100;
-        const commission = Math.round(gross * COMMISSION_RATE * 100) / 100;
         return {
           technicianName,
           orderCount: group.orderCount,
           grossAmount: gross,
-          commission,
-          payable: Math.round((gross - commission) * 100) / 100,
+          commission: Math.round(group.commission * 100) / 100,
+          payable: Math.round(group.payable * 100) / 100,
           status:
             group.orderCount > 0 && group.settledCount === group.orderCount
               ? ('SETTLED' as const)
@@ -156,26 +186,44 @@ export class FinanceService {
 
   /** 将某位师傅的全部已完成订单标记为已结算 */
   async settleTechnician(technicianName: string): Promise<SettlementView[]> {
-    const orders = await this.prisma.order.findMany({
-      where: { status: OrderStatus.COMPLETED, technicianName },
-      select: { orderNo: true, amount: true },
-    });
-    if (!orders.length) throw new NotFoundException('该师傅没有可结算的已完成订单');
-    const paidAt = new Date();
-    await this.prisma.$transaction(
-      orders.map((order) =>
-        this.prisma.technicianSettlement.upsert({
-          where: { orderNo: order.orderNo },
-          create: {
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders
+        WHERE technician_name = ${technicianName} AND status = 'COMPLETED'
+        ORDER BY id FOR UPDATE`;
+      const [orders, readSplit] = await Promise.all([
+        transaction.order.findMany({
+          where: { status: OrderStatus.COMPLETED, technicianName },
+        }),
+        orderCommissionReader(transaction),
+      ]);
+      if (!orders.length) throw new NotFoundException('该师傅没有可结算的已完成订单');
+      const existing = await transaction.technicianSettlement.findMany({
+        where: { orderNo: { in: orders.map((order) => order.orderNo) } },
+        select: { orderNo: true },
+      });
+      const settled = new Set(existing.map((row) => row.orderNo));
+      const paidAt = new Date();
+      for (const order of orders) {
+        if (settled.has(order.orderNo)) continue;
+        const split = readSplit(order);
+        validateOrderSplit(split);
+        const details = document(order.mobileData);
+        if (!details.serviceSplit) {
+          await transaction.order.update({
+            where: { id: order.id },
+            data: { mobileData: json({ ...details, serviceSplit: split }), updatedAt: order.updatedAt },
+          });
+        }
+        await transaction.technicianSettlement.create({
+          data: {
             orderNo: order.orderNo,
             amount: order.amount,
-            commission: order.amount.mul(COMMISSION_RATE),
+            commission: split.platformAmount,
             paidAt,
           },
-          update: { paidAt },
-        }),
-      ),
-    );
+        });
+      }
+    });
     return this.settlements();
   }
 

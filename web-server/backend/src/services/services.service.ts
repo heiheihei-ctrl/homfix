@@ -30,6 +30,7 @@ import type {
   QueryServiceDto,
   UpdateServiceDto,
 } from './dto/service.dto';
+import { DEFAULT_COMMISSION, readCommission } from './service-commission';
 
 /** 服务项目：基础字段 + mobileData 中维护的商品化信息 */
 export type ServiceView = Omit<ServiceItem, 'basePrice'> & {
@@ -77,6 +78,20 @@ export type ServiceView = Omit<ServiceItem, 'basePrice'> & {
   storeIds: number[];
   /** 付款节点 */
   paymentNodes: Array<{ name: string; percent: number }>;
+  /** 服务手工费（RM） */
+  laborFee: number;
+  /** 设计师分账模式 */
+  designerMode: 'FIXED' | 'RATIO';
+  designerFixedAmount: number;
+  designerRate: number;
+  designerBase: 'ORDER_TOTAL' | 'LABOR_FEE';
+  /** 技师分账模式 */
+  technicianMode: 'FIXED' | 'RATIO';
+  technicianFixedAmount: number;
+  technicianRate: number;
+  technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE';
+  /** 平台管理费比例（百分比） */
+  platformRate: number;
 };
 
 /** 取多语言文本里的中文（缺失时退回英文） */
@@ -208,6 +223,21 @@ export class ServicesService {
     return toPage(rows.map(toView), total, query);
   }
 
+  private validateCommission(details: unknown): void {
+    const commission = readCommission(details);
+    const designerRate =
+      commission.designerMode === 'RATIO' && commission.designerBase === 'ORDER_TOTAL'
+        ? commission.designerRate
+        : 0;
+    const technicianRate =
+      commission.technicianMode === 'RATIO' && commission.technicianBase === 'ORDER_TOTAL'
+        ? commission.technicianRate
+        : 0;
+    if (designerRate + technicianRate + commission.platformRate > 100) {
+      throw new BadRequestException('按订单总金额计算的比例合计不能超过 100%');
+    }
+  }
+
   async create(dto: CreateServiceDto): Promise<ServiceView> {
     const managed = await this.resolveCategory(dto.categoryId);
     const legacy = legacyCategoryOf(managed.id);
@@ -222,7 +252,22 @@ export class ServicesService {
       storeIds: dto.storeIds ?? [],
       paymentNodes: paymentNodesOf(dto.paymentNodes),
       popular: dto.popular === true,
+      laborFee: dto.laborFee ?? DEFAULT_COMMISSION.laborFee,
+      designerMode: dto.designerMode ?? DEFAULT_COMMISSION.designerMode,
+      designerFixedAmount:
+        dto.designerFixedAmount ?? DEFAULT_COMMISSION.designerFixedAmount,
+      designerRate: dto.designerRate ?? DEFAULT_COMMISSION.designerRate,
+      designerBase: dto.designerBase ?? DEFAULT_COMMISSION.designerBase,
+      technicianMode: dto.technicianMode ?? DEFAULT_COMMISSION.technicianMode,
+      technicianFixedAmount:
+        dto.technicianFixedAmount ?? DEFAULT_COMMISSION.technicianFixedAmount,
+      technicianRate:
+        dto.technicianRate ?? DEFAULT_COMMISSION.technicianRate,
+      technicianBase:
+        dto.technicianBase ?? DEFAULT_COMMISSION.technicianBase,
+      platformRate: dto.platformRate ?? DEFAULT_COMMISSION.platformRate,
     };
+    this.validateCommission(details);
     setLocalized(details, 'summary', dto.summary);
     setLocalized(details, 'description', dto.description);
     if (dto.businessType) details.businessType = dto.businessType;
@@ -345,6 +390,22 @@ export class ServicesService {
     if (dto.storeIds !== undefined) details.storeIds = dto.storeIds;
     if (dto.paymentNodes !== undefined)
       details.paymentNodes = paymentNodesOf(dto.paymentNodes);
+    if (dto.laborFee !== undefined) details.laborFee = dto.laborFee;
+    if (dto.designerMode !== undefined) details.designerMode = dto.designerMode;
+    if (dto.designerFixedAmount !== undefined)
+      details.designerFixedAmount = dto.designerFixedAmount;
+    if (dto.designerRate !== undefined) details.designerRate = dto.designerRate;
+    if (dto.designerBase !== undefined) details.designerBase = dto.designerBase;
+    if (dto.technicianMode !== undefined)
+      details.technicianMode = dto.technicianMode;
+    if (dto.technicianFixedAmount !== undefined)
+      details.technicianFixedAmount = dto.technicianFixedAmount;
+    if (dto.technicianRate !== undefined)
+      details.technicianRate = dto.technicianRate;
+    if (dto.technicianBase !== undefined)
+      details.technicianBase = dto.technicianBase;
+    if (dto.platformRate !== undefined) details.platformRate = dto.platformRate;
+    this.validateCommission(details);
 
     const updated = await this.prisma.serviceItem.update({
       where: { id },
@@ -531,5 +592,6 @@ function toView(item: ServiceItem): ServiceView {
           return { name: stringOf(node.name), percent: Number(node.percent) };
         })
       : [],
+    ...readCommission(details),
   };
 }

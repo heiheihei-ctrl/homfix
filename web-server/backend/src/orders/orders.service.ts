@@ -1,3 +1,5 @@
+import { document, json } from '../mobile/mobile.utils';
+import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus, Prisma, TechnicianStatus, type Order } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -109,7 +111,21 @@ export class OrdersService {
     if (dto.status === OrderStatus.PROCESSING && !order.technicianName) {
       throw new BadRequestException('请先派单给师傅');
     }
-    const updated = await this.prisma.order.update({ where: { id }, data: { status: dto.status } });
+    const updated = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const current = await transaction.order.findUniqueOrThrow({ where: { id } });
+      if (current.status !== order.status) {
+        throw new BadRequestException('订单状态已变更，请刷新后重试');
+      }
+      const details = document(current.mobileData);
+      if (dto.status === OrderStatus.COMPLETED) {
+        details.serviceSplit = await snapshotOrderCommission(transaction, current);
+      }
+      return transaction.order.update({
+        where: { id },
+        data: { status: dto.status, mobileData: json(details) },
+      });
+    });
     if (order.technicianId) await syncTechnicianStats(this.prisma, order.technicianId);
     return toView(updated, order.requiredSkills);
   }

@@ -10,6 +10,7 @@ import { Prisma, MobileAccount } from '@prisma/client';
 import { randomInt } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { loadWorkerEarnings } from '../common/utils/worker-earnings';
 import { Document, document, json, phoneNumber, required, text } from './mobile.utils';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -205,7 +206,23 @@ export class MobileAuthService {
         ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })
         : null;
       const role = technician?.role === 'DESIGNER' ? 'designer' : 'tech';
-      return { accessToken, worker: { ...profile, role, roles: [role] } };
+      // 登录态直接带回本月收入，服务者端「我的」页面无需额外请求
+      const earnings = account.technicianId
+        ? await loadWorkerEarnings(this.prisma, account)
+        : null;
+      const stats = {
+        ...document(document(account.profile).stats),
+        ...(earnings
+          ? {
+              monthEarnings: earnings.monthEarnings,
+              todayEarnings: earnings.todayEarnings,
+            }
+          : {}),
+      };
+      return {
+        accessToken,
+        worker: { ...profile, role, roles: [role], stats },
+      };
     }
     return { accessToken, user: profile };
   }

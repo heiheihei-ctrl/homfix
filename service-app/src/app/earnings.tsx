@@ -23,8 +23,8 @@ export default function EarningsScreen() {
   const rows = query.data?.items ?? [];
   const withdrawable = query.data?.withdrawable ?? 0;
   const withdrawals = query.data?.withdrawals ?? [];
-  const total = rows.reduce((sum, row) => sum + row.laborFee, 0);
-  const settled = rows.filter((row) => row.settled).reduce((sum, row) => sum + row.laborFee, 0);
+  const total = query.data?.total;
+  const settled = query.data?.settled;
 
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
@@ -53,7 +53,7 @@ export default function EarningsScreen() {
               {t('earnings.total')}
             </AppText>
             <AppText variant="title" className="mt-1">
-              {formatCurrency(total, locale)}
+              {total === undefined ? '—' : formatCurrency(total, locale)}
             </AppText>
           </Card>
           <Card className="flex-1">
@@ -61,7 +61,7 @@ export default function EarningsScreen() {
               {t('earnings.settled')}
             </AppText>
             <AppText variant="title" className="mt-1">
-              {formatCurrency(settled, locale)}
+              {settled === undefined ? '—' : formatCurrency(settled, locale)}
             </AppText>
           </Card>
         </View>
