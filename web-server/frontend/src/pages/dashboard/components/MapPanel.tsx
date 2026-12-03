@@ -24,15 +24,11 @@ import {
   ReloadOutlined,
   RightOutlined,
 } from '@ant-design/icons';
-import type { EChartsOption } from 'echarts';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import type { RegionDistribution } from '@/api/dashboard';
-import { useOrders, usePayments, type Order } from '@/api/modules';
-import EChart from '@/components/EChart';
+import { useBusinessCenters, useOrders, usePayments, type Order } from '@/api/modules';
 import AmapOrderMap from './AmapOrderMap';
-import { echarts } from '@/lib/echarts';
-import malaysiaGeo from '@/assets/geo/malaysia-states.json';
 import {
   ORDER_STATUS,
   ORDER_STATUS_OPTIONS,
@@ -47,9 +43,6 @@ import { formatCurrency, formatNumber } from '@/utils/format';
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
 
-// 注册马来西亚地图（16 个州 / 联邦直辖区）
-echarts.registerMap('malaysia', malaysiaGeo as unknown as Parameters<typeof echarts.registerMap>[1]);
-
 /** 订单状态对应的地图气泡 / 图例颜色 */
 const STATUS_COLOR: Record<OrderStatus, string> = {
   PENDING: '#faad14',
@@ -57,9 +50,6 @@ const STATUS_COLOR: Record<OrderStatus, string> = {
   COMPLETED: '#52c41a',
   CANCELLED: '#8c8c8c',
 };
-
-/** 地图配色梯度：州内订单越多颜色越深 */
-const COLOR_SCALE = ['#eef3fa', '#dbe8f7', '#bed5ef', '#98bce4', '#6f9dd5', '#477ec4'];
 
 interface MarkerItem {
   name: string;
@@ -74,7 +64,7 @@ function jitterCoord(
   seed: number,
 ): [number, number] {
   const angle = ((seed * 137.508) % 360) * (Math.PI / 180);
-  const radius = 0.012 + (seed % 7) * 0.007;
+  const radius = 0.001 + (seed % 7) * 0.0004;
   return [coord[0] + Math.cos(angle) * radius, coord[1] + Math.sin(angle) * radius * 0.7];
 }
 
@@ -361,38 +351,48 @@ interface Props {
  * - 订单以彩色气泡落在城市坐标上，点击气泡打开右侧「订单全息档案」
  */
 export default function MapPanel({ data, loading = false }: Props): JSX.Element {
-  const chartRef = useRef<echarts.ECharts | null>(null);
   const mapControls = useRef<{ zoomIn(): void; zoomOut(): void; reset(): void } | null>(null);
   const setMapControls = useCallback((controls: typeof mapControls.current) => {
     mapControls.current = controls;
   }, []);
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
-  const [cityFilter, setCityFilter] = useState<string>();
+  const [centerFilter, setCenterFilter] = useState<number>();
   const [detail, setDetail] = useState<Order | null>(null);
 
   const ordersQuery = useOrders({ page: 1, pageSize: 100 });
   const orders = ordersQuery.data?.list ?? [];
+  const role = useAuthStore((state) => state.user?.role);
+  const centersQuery = useBusinessCenters(role === 'admin' || role === 'manager');
+  const centers = centersQuery.data;
+  const selectedCenter = centers?.find((center) => center.id === centerFilter);
 
   const regionMap = useMemo(
     () => new Map(data.map((item) => [item.cityName, item])),
     [data],
   );
 
-  const cityOptions = useMemo(
-    () =>
-      data.map((item) => ({
-        label: `${item.cityName}业务中心`,
-        value: item.cityName,
-      })),
-    [data],
-  );
+  const centerOptions = centers?.map((center) => ({ label: center.name, value: center.id }));
+  const selectedCoordinates = useMemo<[number, number] | undefined>(() => {
+    if (!selectedCenter?.longitude || !selectedCenter.latitude) return undefined;
+    return [selectedCenter.longitude, selectedCenter.latitude];
+  }, [selectedCenter]);
 
   const baseOrders = useMemo(() => {
     const start = dateRange?.[0]?.startOf('day');
     const end = dateRange?.[1]?.endOf('day');
     return orders.filter((order) => {
-      if (cityFilter && order.city !== cityFilter) return false;
+      if (selectedCenter) {
+        const orderCenterId = order.mobileData?.centerId;
+        if (typeof orderCenterId === 'string' || typeof orderCenterId === 'number') {
+          if (String(orderCenterId) !== String(selectedCenter.id)) return false;
+        } else if (
+          order.city !== selectedCenter.city ||
+          centers?.filter((center) => center.city === order.city).length !== 1
+        ) {
+          return false;
+        }
+      }
       if (start || end) {
         const createdAt = dayjs(order.createdAt);
         if (start && createdAt.isBefore(start)) return false;
@@ -400,7 +400,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
       }
       return true;
     });
-  }, [orders, cityFilter, dateRange]);
+  }, [orders, centers, selectedCenter, dateRange]);
 
   const filteredOrders = useMemo(
     () =>
@@ -429,126 +429,41 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
     () =>
       filteredOrders.flatMap((order) => {
         const region = regionMap.get(order.city);
-        if (!region) return [];
+        const centerId = order.mobileData?.centerId;
+        const center = centers?.find((item) => String(item.id) === String(centerId));
+        const location = order.mobileData as { longitude?: number; latitude?: number } | undefined;
+        const coord: [number, number] | undefined =
+          typeof location?.longitude === 'number' && typeof location.latitude === 'number'
+            ? [location.longitude, location.latitude]
+            : center?.longitude && center.latitude
+              ? [center.longitude, center.latitude]
+              : region?.coord;
+        if (!coord || coord[0] < 113.7 || coord[0] > 114.7 || coord[1] < 22.4 || coord[1] > 22.9) {
+          return [];
+        }
         return [
           {
             name: order.orderNo,
-            value: jitterCoord(region.coord, order.id),
+            value: location?.longitude && location?.latitude ? coord : jitterCoord(coord, order.id),
             order,
             itemStyle: { color: STATUS_COLOR[order.status] },
           },
         ];
       }),
-    [filteredOrders, regionMap],
+    [filteredOrders, regionMap, centers],
   );
 
-  /** 按州统计筛选后的订单数，用于地图底色 */
-  const stateCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    filteredOrders.forEach((order) => {
-      const region = regionMap.get(order.city);
-      if (!region) return;
-      counts.set(region.state, (counts.get(region.state) ?? 0) + 1);
-    });
-    return counts;
-  }, [filteredOrders, regionMap]);
-
-  const option = useMemo<EChartsOption>(() => {
-    const maxCount = Math.max(...stateCounts.values(), 1);
-    const regions = [...stateCounts.entries()].map(([state, count]) => {
-      const ratio = count / maxCount;
-      const colorIndex = Math.min(
-        COLOR_SCALE.length - 1,
-        Math.floor(ratio * COLOR_SCALE.length),
-      );
-      return { name: state, itemStyle: { areaColor: COLOR_SCALE[colorIndex] } };
-    });
-
-    return {
-      animationDuration: 400,
-      tooltip: {
-        trigger: 'item',
-        borderWidth: 0,
-        backgroundColor: 'rgba(255,255,255,.97)',
-        textStyle: { color: '#1f1f1f', fontSize: 12 },
-        extraCssText:
-          'box-shadow:0 8px 24px rgba(0,21,41,.16);border-radius:10px;padding:10px 12px;',
-        formatter: (params: unknown) => {
-          const payload = params as { name?: string; data?: MarkerItem };
-          const order = payload.data?.order;
-          if (order) {
-            return [
-              `<b>${order.orderNo}</b>`,
-              `${order.customerName} · ${order.serviceName}`,
-              `状态：${ORDER_STATUS[order.status]?.label ?? order.status}`,
-              `金额：${formatCurrency(order.amount, 2)}`,
-              `<span style="color:#8c8c8c">点击查看订单全息档案</span>`,
-            ].join('<br/>');
-          }
-          return `${payload.name ?? ''}<br/>订单数：${stateCounts.get(payload.name ?? '') ?? 0}`;
-        },
-      },
-      geo: {
-        map: 'malaysia',
-        // 支持滚轮缩放 + 拖拽平移
-        roam: true,
-        scaleLimit: { min: 1, max: 12 },
-        zoom: 1.15,
-        layoutCenter: ['50%', '52%'],
-        layoutSize: '100%',
-        itemStyle: { areaColor: '#eef3fa', borderColor: '#a8c7ea', borderWidth: 1 },
-        label: { show: true, fontSize: 9, color: '#6b87a3' },
-        emphasis: {
-          itemStyle: { areaColor: '#dbe8f7' },
-          label: { show: true, color: '#0b2b4a', fontWeight: 600 },
-        },
-        regions,
-      },
-      series: [
-        {
-          name: '订单',
-          type: 'scatter',
-          coordinateSystem: 'geo',
-          geoIndex: 0,
-          data: markers,
-          symbolSize: 11,
-          itemStyle: {
-            borderColor: '#fff',
-            borderWidth: 2,
-            shadowBlur: 6,
-            shadowColor: 'rgba(0,0,0,.18)',
-          },
-          emphasis: { scale: 1.8 },
-        },
-      ],
-    };
-  }, [markers, stateCounts]);
-
-  /** 以当前缩放级别为基准缩放 */
   const zoomBy = useCallback((factor: number) => {
-    if (mapControls.current) {
-      if (factor > 1) mapControls.current.zoomIn();
-      else mapControls.current.zoomOut();
-      return;
-    }
-    const chart = chartRef.current;
-    if (!chart) return;
-    const geoOption = (chart.getOption() as { geo?: Array<{ zoom?: number }> }).geo;
-    const current = Number(geoOption?.[0]?.zoom ?? 1);
-    const next = Math.min(12, Math.max(1, current * factor));
-    chart.setOption({ geo: { zoom: next } });
+    if (factor > 1) mapControls.current?.zoomIn();
+    else mapControls.current?.zoomOut();
   }, []);
 
-  const resetView = useCallback(() => {
-    if (mapControls.current) return mapControls.current.reset();
-    chartRef.current?.dispatchAction({ type: 'restore' });
-    chartRef.current?.setOption(option);
-  }, [option]);
+  const resetView = useCallback(() => mapControls.current?.reset(), []);
 
   const resetFilters = (): void => {
     setStatusFilter('ALL');
     setDateRange(null);
-    setCityFilter(undefined);
+    setCenterFilter(undefined);
   };
 
   const statusSegments = [
@@ -613,9 +528,10 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
               <Select
                 size="small"
                 allowClear
-                value={cityFilter}
-                onChange={(value) => setCityFilter(value)}
-                options={cityOptions}
+                value={selectedCenter?.id}
+                onChange={setCenterFilter}
+                options={centerOptions}
+                loading={centersQuery.isLoading}
                 placeholder="全部业务中心"
                 style={{ minWidth: 170 }}
               />
@@ -624,24 +540,13 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
               </Button>
             </div>
 
-            <div style={{ position: 'relative' }}>
-              <EChart
-                option={option}
-                height={480}
-                style={{ borderRadius: 8 }}
-                onReady={(chart) => {
-                  chartRef.current = chart;
-                  chart.on('click', (params) => {
-                    const payload = params as { componentType?: string; data?: MarkerItem };
-                    chart.dispatchAction({ type: 'hideTip' });
-                    if (payload.componentType === 'series' && payload.data?.order) {
-                      setDetail(payload.data.order);
-                    }
-                  });
-                }}
+            <div style={{ position: 'relative', height: 480, background: '#f7f9fc', borderRadius: 8 }}>
+              <AmapOrderMap
+                markers={markers}
+                focus={selectedCoordinates}
+                onSelect={setDetail}
+                onControls={setMapControls}
               />
-
-              <AmapOrderMap markers={markers} onSelect={setDetail} onControls={setMapControls} />
 
               {/* 右下角：缩放控件 */}
               <div
@@ -678,7 +583,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                   icon={<CompressOutlined />}
                   onClick={() => {
                     setStatusFilter('ALL');
-                    setCityFilter(undefined);
+                    setCenterFilter(undefined);
                     setDateRange(null);
                   }}
                   title="重置筛选"

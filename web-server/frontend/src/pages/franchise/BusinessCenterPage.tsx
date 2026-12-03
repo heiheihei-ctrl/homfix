@@ -333,7 +333,7 @@ export default function BusinessCenterPage(): JSX.Element {
                 <InputNumber
                   precision={6}
                   step={0.000001}
-                  placeholder="如 3.139000"
+                  placeholder="如 22.508700"
                   style={{ width: '100%' }}
                 />
               </Form.Item>
@@ -350,7 +350,7 @@ export default function BusinessCenterPage(): JSX.Element {
                 <InputNumber
                   precision={6}
                   step={0.000001}
-                  placeholder="如 101.686900"
+                  placeholder="如 114.052500"
                   style={{ width: '100%' }}
                 />
               </Form.Item>

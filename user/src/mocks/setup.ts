@@ -1,6 +1,7 @@
 import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 
+import { MOCK_OTP_CODE } from '@/constants/auth';
 import type {
   AppNotification,
   AuthSession,
@@ -185,7 +186,7 @@ export function setupMocks(api: AxiosInstance) {
     if (!body.phone || body.phone.replace(/\D/g, '').length < 9) {
       return [400, { statusCode: 400, message: 'Enter a valid phone number.' }];
     }
-    return [200, { success: true, expiresIn: 60, demoCode: '123456' }];
+    return [200, { success: true, expiresIn: 60, demoCode: MOCK_OTP_CODE }];
   });
 
   mock.onPost('/auth/login').reply((config) => {
@@ -201,8 +202,8 @@ export function setupMocks(api: AxiosInstance) {
       if (!body.phone || body.phone.replace(/\D/g, '').length < 9) {
         return [400, { statusCode: 400, message: 'Enter a valid phone number.' }];
       }
-      if (body.code !== '123456') {
-        return [400, { statusCode: 400, message: 'Invalid code. Use 123456 in demo mode.' }];
+      if (body.code !== MOCK_OTP_CODE) {
+        return [400, { statusCode: 400, message: 'Invalid test verification code.' }];
       }
       return [200, makeSession({ phone: body.phone })];
     }
@@ -220,8 +221,8 @@ export function setupMocks(api: AxiosInstance) {
     const body = parseBody<{ name?: string; phone?: string; code?: string; password?: string }>(
       config.data,
     );
-    if (body.code && body.code !== '123456') {
-      return [400, { statusCode: 400, message: 'Invalid code. Use 123456 in demo mode.' }];
+    if (body.code !== MOCK_OTP_CODE) {
+      return [400, { statusCode: 400, message: 'Invalid test verification code.' }];
     }
     return [201, makeSession({ name: body.name, phone: body.phone })];
   });

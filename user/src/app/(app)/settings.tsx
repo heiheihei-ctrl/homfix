@@ -180,7 +180,7 @@ export default function SettingsScreen() {
         </Pressable>
 
         <AppText variant="caption" tone="muted" className="text-center">
-          {'Homfix 路 Kuala Lumpur, Malaysia'}
+          {'深圳市福田区福保街道广兰道 6 号东方河套科技大厦'}
         </AppText>
       </ScrollView>
     </View>

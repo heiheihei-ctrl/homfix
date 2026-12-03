@@ -95,14 +95,14 @@
     "invalidEmail": "Enter a valid email address.",
     "invalidCode": "The code must be 6 digits.",
     "passwordHint": "At least 6 characters",
-    "codeSent": "We sent a code to {{phone}}. For this demo use 123456.",
-    "demoHint": "Demo: any valid phone number + code 123456",
+    "codeSent": "We sent a code to {{phone}}.",
+    "demoHint": "Demo: any valid phone number + code {{code}}",
     "loginFailed": "Sign-in failed. Please try again.",
     "socialUnavailable": "Social sign-in is coming soon.",
     "termsRequired": "Please accept the terms to continue."
   },
   "home": {
-    "location": "Kuala Lumpur",
+    "location": "Shenzhen",
     "locationUnknown": "Set location",
     "searchPlaceholder": "Washing machine repair",
     "heroTitle": "Free home inspection",

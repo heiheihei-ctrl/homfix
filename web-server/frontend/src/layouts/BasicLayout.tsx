@@ -176,7 +176,7 @@ export default function BasicLayout(): JSX.Element {
 
           <Space size={16}>
             {user?.businessCenterName && <Tag color="cyan">{user.businessCenterName}</Tag>}
-            <Tag color="blue">马来西亚 · RM</Tag>
+            <Tag color="blue">中国 · 深圳</Tag>
             <ReloadOutlined
               title="刷新数据"
               style={{ cursor: 'pointer', color: '#595959' }}

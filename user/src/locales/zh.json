@@ -95,14 +95,14 @@
     "invalidEmail": "请输入有效的邮箱地址。",
     "invalidCode": "验证码为 6 位数字。",
     "passwordHint": "至少 6 个字符",
-    "codeSent": "验证码已发送至 {{phone}}。演示环境请使用 123456。",
-    "demoHint": "演示：任意有效手机号 + 验证码 123456",
+    "codeSent": "验证码已发送至 {{phone}}。",
+    "demoHint": "演示：任意有效手机号 + 验证码 {{code}}",
     "loginFailed": "登录失败，请重试。",
     "socialUnavailable": "第三方登录即将上线。",
     "termsRequired": "请先同意服务条款。"
   },
   "home": {
-    "location": "吉隆坡",
+    "location": "深圳市",
     "locationUnknown": "设置位置",
     "searchPlaceholder": "洗衣机维修",
     "heroTitle": "0 元上门勘测",

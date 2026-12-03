@@ -18,12 +18,10 @@ type Amap = {
 };
 
 const browser = window as Window & { AMap?: Amap; _AMapSecurityConfig?: { serviceHost: string } };
-const key = import.meta.env.VITE_AMAP_WORLD_MAP_ENABLED !== 'false'
-  ? import.meta.env.VITE_AMAP_KEY
-  : undefined;
+const key = import.meta.env.VITE_AMAP_KEY;
 const loadTimeout = 12_000;
-const initialCenter: Coordinates = [101.6869, 3.139];
-const initialZoom = 10;
+const initialCenter: Coordinates = [114.0579, 22.5431];
+const initialZoom = 11;
 let scriptLoad: Promise<Amap> | undefined;
 
 function loadAmap(): Promise<Amap> {
@@ -55,11 +53,12 @@ function loadAmap(): Promise<Amap> {
 type Controls = { zoomIn(): void; zoomOut(): void; reset(): void };
 type Props = {
   markers: { value: Coordinates; order: Order; itemStyle: { color: string } }[];
+  focus?: Coordinates;
   onSelect(order: Order): void;
   onControls(controls: Controls | null): void;
 };
 
-export default function AmapOrderMap({ markers, onSelect, onControls }: Props): JSX.Element | null {
+export default function AmapOrderMap({ markers, focus, onSelect, onControls }: Props): JSX.Element {
   const container = useRef<HTMLDivElement>(null);
   const liveMap = useRef<Map | null>(null);
   const [active, setActive] = useState<{ map: Map; api: Amap } | null>(null);
@@ -88,8 +87,6 @@ export default function AmapOrderMap({ markers, onSelect, onControls }: Props): 
         viewMode: '2D',
         center: initialCenter,
         zoom: initialZoom,
-        showOversea: true,
-        languageCode: 'en',
       });
       liveMap.current = instance;
       const reset = () => instance.setZoomAndCenter(initialZoom, initialCenter);
@@ -111,6 +108,10 @@ export default function AmapOrderMap({ markers, onSelect, onControls }: Props): 
   }, [onControls]);
 
   useEffect(() => {
+    active?.map.setZoomAndCenter(focus ? 13 : initialZoom, focus ?? initialCenter);
+  }, [active, focus]);
+
+  useEffect(() => {
     if (!active || liveMap.current !== active.map || !markers.length) return;
     const { map, api } = active;
     const overlays = markers.map(({ value, order, itemStyle }) => {
@@ -130,11 +131,15 @@ export default function AmapOrderMap({ markers, onSelect, onControls }: Props): 
     };
   }, [active, markers, onSelect]);
 
-  if (!key) return null;
   return (
-    <div ref={container} style={{
+    <>
+      {!active && <div style={{ padding: 20, color: '#666' }}>
+        {key ? '正在加载高德地图。若持续空白，请检查地图 Key 和代理。' : '请配置高德 Web 端地图 Key。'}
+      </div>}
+      <div ref={container} style={{
       position: 'absolute', inset: 0, borderRadius: 8, overflow: 'hidden',
       visibility: active ? 'visible' : 'hidden',
-    }} />
+      }} />
+    </>
   );
 }

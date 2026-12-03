@@ -37,8 +37,9 @@ export class MobileAuthService {
     if (previous && Date.now() - previous.sentAt.getTime() < OTP_COOLDOWN_MS) {
       throw new BadRequestException('Please wait 60 seconds before requesting another code.');
     }
-    const localCode =
-      process.env.NODE_ENV !== 'production' ? process.env.LOCAL_OTP_CODE : undefined;
+    const testCode = process.env.MOBILE_TEST_OTP_CODE?.trim();
+    const localCode = testCode ||
+      (process.env.NODE_ENV !== 'production' ? process.env.LOCAL_OTP_CODE : undefined);
     const code = localCode || String(randomInt(100000, 1000000));
     if (!localCode) throw new ServiceUnavailableException('SMS delivery is not configured.');
     await this.prisma.mobileOtp.upsert({

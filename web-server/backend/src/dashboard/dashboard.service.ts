@@ -17,6 +17,7 @@ import type {
 
 /** 城市元数据：显示名、中文名、所属州（与 GeoJSON name 一致）、坐标 */
 const CITY_META: Record<string, { label: string; cn: string; state: string; coord: [number, number] }> = {
+  深圳市: { label: 'SHENZHEN', cn: '深圳市', state: '广东省', coord: [114.0579, 22.5431] },
   'Kuala Lumpur': { label: 'KUALA LUMPUR', cn: '吉隆坡', state: 'Kuala Lumpur', coord: [101.6869, 3.139] },
   'Petaling Jaya': { label: 'PETALING JAYA', cn: '八打灵再也', state: 'Selangor', coord: [101.6068, 3.1073] },
   'Shah Alam': { label: 'SHAH ALAM', cn: '莎阿南', state: 'Selangor', coord: [101.5183, 3.0733] },

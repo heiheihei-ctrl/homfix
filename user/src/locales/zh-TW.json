@@ -95,14 +95,14 @@
     "invalidEmail": "請輸入有效的郵箱地址。",
     "invalidCode": "驗證碼為 6 位數字。",
     "passwordHint": "至少 6 個字元",
-    "codeSent": "驗證碼已傳送至 {{phone}}。演示環境請使用 123456。",
-    "demoHint": "演示：任意有效手機號 + 驗證碼 123456",
+    "codeSent": "驗證碼已傳送至 {{phone}}。",
+    "demoHint": "演示：任意有效手機號 + 驗證碼 {{code}}",
     "loginFailed": "登入失敗，請重試。",
     "socialUnavailable": "第三方登入即將上線。",
     "termsRequired": "請先同意服務條款。"
   },
   "home": {
-    "location": "吉隆坡",
+    "location": "深圳市",
     "locationUnknown": "設定位置",
     "searchPlaceholder": "洗衣機維修",
     "heroTitle": "0 元上門勘測",

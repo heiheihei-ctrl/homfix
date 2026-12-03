@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoginFields } from '@/components/auth/login-fields';
 import { loginStyles as styles } from '@/components/auth/login-styles';
 import { LanguageSwitcher } from '@/components/i18n/language-switcher';
+import { MOCK_OTP_CODE } from '@/constants/auth';
 import { useCountdown } from '@/hooks/use-countdown';
 import { authApi } from '@/lib/api/auth';
 import { getApiErrorMessage, USE_MOCK } from '@/lib/api/client';
@@ -25,7 +26,7 @@ import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
 
 type LoginMode = 'phone' | 'email';
-const OTP_LENGTH = 6;
+const OTP_LENGTH = USE_MOCK ? MOCK_OTP_CODE.length : 6;
 const isValidPhone = (phone: string) => /^\d{9,13}$/.test(phone.replace(/\D/g, ''));
 
 export default function LoginScreen() {
@@ -48,9 +49,9 @@ export default function LoginScreen() {
     if (!isValidPhone(phone)) return setError(t('auth.invalidPhone'));
     setError(null);
     try {
-      await authApi.sendOtp(phone);
+      const { demoCode } = await authApi.sendOtp(phone);
       countdown.start();
-      toast(t('auth.codeSent', { phone }));
+      toast(demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
     } catch (cause) {
       setError(getApiErrorMessage(cause));
     }
@@ -61,7 +62,7 @@ export default function LoginScreen() {
     if (!accepted) return setError(t('auth.termsRequired'));
     if (mode === 'phone') {
       if (!isValidPhone(phone)) return setError(t('auth.invalidPhone'));
-      if (code.length !== OTP_LENGTH) return setError(t('auth.invalidCode'));
+      if (!/^\d{5,6}$/.test(code)) return setError(t('auth.invalidCode'));
     } else {
       if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t('auth.invalidEmail'));
       if (password.length < 6) return setError(t('auth.passwordHint'));
@@ -84,6 +85,7 @@ export default function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        style={styles.scroller}
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 22 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -147,7 +149,7 @@ export default function LoginScreen() {
             countdown={countdown}
           />
           {USE_MOCK && mode === 'phone' ? (
-            <AppText style={styles.hint}>{t('auth.demoHint')}</AppText>
+            <AppText style={styles.hint}>{t('auth.demoHint', { code: MOCK_OTP_CODE })}</AppText>
           ) : null}
           {error ? (
             <AppText accessibilityRole="alert" style={styles.error}>

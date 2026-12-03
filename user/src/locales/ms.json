@@ -95,14 +95,14 @@
     "invalidEmail": "Masukkan alamat e-mel yang sah.",
     "invalidCode": "Kod mesti 6 digit.",
     "passwordHint": "Sekurang-kurangnya 6 aksara",
-    "codeSent": "Kod dihantar ke {{phone}}. Untuk demo ini guna 123456.",
-    "demoHint": "Demo: mana-mana nombor telefon sah + kod 123456",
+    "codeSent": "Kod dihantar ke {{phone}}.",
+    "demoHint": "Demo: mana-mana nombor telefon sah + kod {{code}}",
     "loginFailed": "Log masuk gagal. Sila cuba lagi.",
     "socialUnavailable": "Log masuk sosial akan datang tidak lama lagi.",
     "termsRequired": "Sila terima terma untuk meneruskan."
   },
   "home": {
-    "location": "Kuala Lumpur",
+    "location": "Shenzhen",
     "locationUnknown": "Tetapkan lokasi",
     "searchPlaceholder": "Baiki mesin basuh",
     "heroTitle": "Pemeriksaan rumah percuma",

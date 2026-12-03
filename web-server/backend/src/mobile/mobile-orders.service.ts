@@ -160,6 +160,7 @@ export class MobileOrdersService {
     );
     const details = {
       paymentPlan,
+      centerId: center.id,
       serviceId: service.id,
       type: isRenovation ? 'renovation' : 'repair',
       state: 'repair_pending',

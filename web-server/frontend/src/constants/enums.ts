@@ -133,6 +133,7 @@ export const BUSINESS_CENTER_STATUS = toMap(BUSINESS_CENTER_STATUS_OPTIONS);
 
 // ---------------- 城市 ----------------
 export const CITY_OPTIONS = [
+  '深圳市',
   'Kuala Lumpur',
   'Petaling Jaya',
   'Shah Alam',

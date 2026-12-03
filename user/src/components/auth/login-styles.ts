@@ -1,8 +1,9 @@
 import { StyleSheet } from 'react-native';
 
 export const loginStyles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F5FBF8' },
-  scroll: { flexGrow: 1, paddingBottom: 20, width: '100%' },
+  page: { flex: 1, minWidth: 0, width: '100%', backgroundColor: '#F5FBF8' },
+  scroller: { flex: 1, minWidth: 0, width: '100%' },
+  scroll: { flexGrow: 1, minWidth: 0, maxWidth: '100%', paddingBottom: 20 },
   header: { height: 318, overflow: 'hidden' },
   background: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   headerContent: { paddingHorizontal: 22 },
@@ -33,6 +34,8 @@ export const loginStyles = StyleSheet.create({
     fontWeight: '500',
   },
   card: {
+    alignSelf: 'stretch',
+    minWidth: 0,
     marginHorizontal: 16,
     marginTop: -88,
     padding: 18,
@@ -45,7 +48,7 @@ export const loginStyles = StyleSheet.create({
     elevation: 4,
   },
   tabs: { flexDirection: 'row', borderRadius: 10, backgroundColor: '#EFF4F1', padding: 4 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 38, borderRadius: 8 },
+  tab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', height: 38, borderRadius: 8 },
   activeTab: {
     backgroundColor: '#FFFFFF',
     shadowColor: '#47705C',
@@ -105,6 +108,7 @@ export const loginStyles = StyleSheet.create({
   socials: { flexDirection: 'row', gap: 10 },
   social: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     height: 44,
     borderRadius: 10,
@@ -124,11 +128,12 @@ export const loginStyles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  agreementText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#7E9488' },
+  agreementText: { flex: 1, minWidth: 0, fontSize: 11, lineHeight: 17, color: '#7E9488' },
   link: { color: '#00A45A', fontWeight: '700' },
   signup: {
     marginTop: 18,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 4,

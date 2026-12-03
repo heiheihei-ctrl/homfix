@@ -9,6 +9,7 @@ import { LanguageSwitcher } from '@/components/i18n/language-switcher';
 import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
+import { MOCK_OTP_CODE } from '@/constants/auth';
 import { colors } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { authApi } from '@/lib/api/auth';
@@ -44,9 +45,9 @@ export default function RegisterScreen() {
     if (!phoneValid) return setError(t('auth.invalidPhone'));
     setError(null);
     try {
-      await authApi.sendOtp(phone);
+      const { demoCode } = await authApi.sendOtp(phone);
       countdown.start();
-      toast(t('auth.codeSent', { phone }));
+      toast(demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
     } catch (cause) {
       setError(getApiErrorMessage(cause));
     }
@@ -54,7 +55,7 @@ export default function RegisterScreen() {
 
   const submit = async () => {
     if (!name.trim() || !phoneValid) return setError(t('houses.required'));
-    if (code.length !== 6) return setError(t('auth.invalidCode'));
+    if (!/^\d{5,6}$/.test(code)) return setError(t('auth.invalidCode'));
     if (password.length < 6) return setError(t('auth.passwordHint'));
 
     setSubmitting(true);
@@ -108,7 +109,9 @@ export default function RegisterScreen() {
                   {...inputProps}
                   label={t('auth.codePlaceholder')}
                   value={code}
-                  onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, 6))}
+                  onChangeText={(value) =>
+                    setCode(value.replace(/\D/g, '').slice(0, USE_MOCK ? MOCK_OTP_CODE.length : 6))
+                  }
                   keyboardType="number-pad"
                   left={<TextInput.Icon icon="shield-key-outline" />}
                 />
@@ -141,7 +144,9 @@ export default function RegisterScreen() {
               left={<TextInput.Icon icon="lock-outline" />}
             />
             <HelperText type="info" visible>
-              {USE_MOCK ? `${t('auth.passwordHint')} · ${t('auth.demoHint')}` : t('auth.passwordHint')}
+              {USE_MOCK
+                ? `${t('auth.passwordHint')} · ${t('auth.demoHint', { code: MOCK_OTP_CODE })}`
+                : t('auth.passwordHint')}
             </HelperText>
           </View>
 
