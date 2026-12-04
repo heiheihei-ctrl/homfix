@@ -1,5 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { categoryNames, initializeMaterialCategories, MATERIAL_CATEGORY_MODULE, materialCategoryFields } from '../common/utils/material-categories';
+import { initializeMaterialCatalog, MATERIAL_MODULE, materialFields } from '../common/utils/material-catalog';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  loadSkillDictionary, normalizeSkillList, SKILL_DICTIONARY_ID,
+  SKILL_DICTIONARY_MODULE, validateSkillSelection,
+} from '../common/utils/skills';
 import { Document, document, json, records } from '../mobile/mobile.utils';
 
 function examText(value: unknown): string {
@@ -49,6 +55,16 @@ interface ModuleSpec {
  * 所有内容都持久化在 management_records 表，页面不再保留任何演示数组。
  */
 const MODULES: Record<string, ModuleSpec> = {
+  [MATERIAL_MODULE]: {
+    fields: ['name', 'kind', 'categoryId', 'brand', 'model', 'supplier', 'unit', 'skills', 'status', 'images', 'purchasePrice', 'salePrice'],
+    arrays: ['skills', 'images'],
+    numbers: ['purchasePrice', 'salePrice'],
+    strings: ['name', 'kind', 'categoryId', 'brand', 'model', 'supplier', 'unit', 'status'],
+  },
+  [MATERIAL_CATEGORY_MODULE]: {
+    fields: ['code', 'name'],
+    strings: ['code', 'name'],
+  },
   coupons: {
     fields: ['name', 'validity', 'value', 'minSpend', 'status'],
     numbers: ['value', 'minSpend'],
@@ -99,8 +115,10 @@ const MODULES: Record<string, ModuleSpec> = {
       'cover',
       'chapters',
       'exam',
+      'skills',
     ],
     numbers: ['enrolled', 'completed'],
+    arrays: ['skills'],
     strings: ['code', 'name', 'type', 'intro', 'category', 'lecturer', 'status', 'cover'],
   },
   certificates: {
@@ -326,7 +344,16 @@ export class ManagementService {
   }
 
   async list(module: string): Promise<{ items: Array<Document & { id: string }>; total: number }> {
+    if (module === SKILL_DICTIONARY_MODULE) {
+      return { items: [{ id: SKILL_DICTIONARY_ID, skills: await loadSkillDictionary(this.prisma) }], total: 1 };
+    }
     this.spec(module);
+    if (module === MATERIAL_MODULE || module === MATERIAL_CATEGORY_MODULE) {
+      await this.prisma.$transaction(async (db) => {
+        await initializeMaterialCatalog(db);
+        await initializeMaterialCategories(db);
+      });
+    }
     const rows = await this.prisma.managementRecord.findMany({
       where: { module },
       orderBy: { createdAt: 'desc' },
@@ -336,12 +363,56 @@ export class ManagementService {
       id: row.id,
       createdAt: row.createdAt.toISOString(),
     }));
+    if (module === MATERIAL_MODULE) {
+      const names = await categoryNames(this.prisma);
+      for (const item of items as Array<Document & { id: string }>) {
+        item.category = names.get(String(item.categoryId ?? '')) ?? item.category;
+      }
+    }
     return { items, total: items.length };
   }
 
   async save(input: { module: string; id?: string; data: Document }) {
     const { module, id, data } = input;
+    if (module === SKILL_DICTIONARY_MODULE) {
+      if (!Array.isArray(data.skills) || data.skills.some((skill) => typeof skill !== 'string')) {
+        throw new BadRequestException('技能字典必须是文本列表');
+      }
+      const skills = normalizeSkillList(data.skills);
+      if (skills.length > 100 || skills.some((skill) => skill.length > 40 || /[,，]/.test(skill)) ||
+          new Set(skills.map((skill) => skill.toLowerCase())).size !== skills.length) {
+        throw new BadRequestException('技能名称不可重复、包含逗号或超过 40 字，最多 100 项');
+      }
+      const payload = json({ skills });
+      const record = await this.prisma.managementRecord.upsert({
+        where: { id: SKILL_DICTIONARY_ID },
+        create: { id: SKILL_DICTIONARY_ID, module, data: payload },
+        update: { data: payload },
+      });
+      return { id: record.id, skills };
+    }
     const spec = this.spec(module);
+    if (id && (module === 'worker-credentials' || module === 'worker-certs') &&
+        (data.status === 'APPROVED' || data.status === 'REJECTED') &&
+        Object.keys(data).every((key) =>
+          key === 'status' || key === 'rejectReason' || (module === 'worker-certs' && key === 'name'))) {
+      const status = data.status;
+      const rejectReason = status === 'REJECTED' && typeof data.rejectReason === 'string'
+        ? data.rejectReason.trim().slice(0, MAX_STRING)
+        : '';
+      const decision = JSON.stringify({
+        status, rejectReason, verifiedAt: status === 'APPROVED' ? new Date().toISOString() : '',
+      });
+      const [updated] = await this.prisma.$queryRaw<Array<{ id: string; createdAt: Date }>>`
+        UPDATE management_records
+        SET data = data || ${decision}::jsonb
+        WHERE id = ${id} AND module = ${module}
+          AND COALESCE(NULLIF(data->>'status', ''), 'PENDING') = 'PENDING'
+        RETURNING id, "createdAt"
+      `;
+      if (!updated) throw new ConflictException('记录已审核或不存在，请刷新后查看。');
+      return { id: updated.id, createdAt: updated.createdAt.toISOString(), status, rejectReason };
+    }
     const cleaned: Document = {};
 
     for (const field of spec.fields) {
@@ -442,6 +513,11 @@ export class ManagementService {
       }
     }
 
+    if (module === MATERIAL_MODULE) Object.assign(cleaned, await materialFields(this.prisma, cleaned));
+    if (module === MATERIAL_CATEGORY_MODULE) {
+      Object.assign(cleaned, await materialCategoryFields(this.prisma, cleaned, id));
+    }
+
     const name = cleaned.name;
     if (NAME_REQUIRED.has(module) && (typeof name !== 'string' || !name)) {
       throw new BadRequestException('名称不能为空');
@@ -452,9 +528,17 @@ export class ManagementService {
       if (!order) throw new BadRequestException('关联订单不存在，请填写真实订单号');
     }
 
+    if (!id && module === 'courses' && Array.isArray(cleaned.skills)) {
+      cleaned.skills = await validateSkillSelection(this.prisma, normalizeSkillList(cleaned.skills));
+    }
     if (id) {
       const existing = await this.prisma.managementRecord.findFirst({ where: { id, module } });
       if (!existing) throw new NotFoundException('记录不存在');
+      if (module === 'courses' && Array.isArray(cleaned.skills)) {
+        cleaned.skills = await validateSkillSelection(
+          this.prisma, normalizeSkillList(cleaned.skills), normalizeSkillList(document(existing.data).skills),
+        );
+      }
       // 课程中文内容被修改时，同步失效旧的英/马来文翻译，避免技师端切换语言后显示旧文案
       if (module === 'courses') {
         const previous = document(existing.data);
@@ -523,6 +607,12 @@ export class ManagementService {
 
   async remove(module: string, id: string): Promise<{ success: true }> {
     this.spec(module);
+    if (module === MATERIAL_CATEGORY_MODULE) {
+      const assigned = await this.prisma.managementRecord.findFirst({
+        where: { module: MATERIAL_MODULE, data: { path: ['categoryId'], equals: id } },
+      });
+      if (assigned) throw new ConflictException('该分类仍有关联材料，请先调整材料分类');
+    }
     const result = await this.prisma.managementRecord.deleteMany({ where: { module, id } });
     if (!result.count) throw new NotFoundException('记录不存在');
     return { success: true };

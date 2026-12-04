@@ -228,6 +228,7 @@ export function setupMocks(api: AxiosInstance) {
   });
 
   mock.onGet('/auth/profile').reply(() => [200, buildProfile()]);
+  mock.onGet('/profile').reply(() => [200, buildProfile()]);
   mock.onPatch('/profile').reply((config) => {
     const body = parseBody<Partial<User>>(config.data);
     user = { ...user, ...body };
@@ -417,6 +418,18 @@ export function setupMocks(api: AxiosInstance) {
     const body = parseBody<{ action: string; payload?: Record<string, unknown> }>(config.data);
 
     switch (body.action) {
+      case 'cancel': {
+        const paid = order.payments.filter((entry) => entry.status === 'paid')
+          .reduce((sum, entry) => sum + entry.amount, 0);
+        const amount = body.payload?.refundAmount ?? 0;
+        if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount > paid) {
+          return [400, { message: 'Refund amount must be between zero and the amount paid.' }];
+        }
+        order.status = 'CANCELLED';
+        order.state = paid > 0 ? 'refund_pending' : 'cancelled';
+        if (paid > 0) order.refundRequest = { status: 'pending', amount };
+        break;
+      }
       case 'confirm_design': {
         order.designConfirmed = true;
         order.state = 'pay_first';

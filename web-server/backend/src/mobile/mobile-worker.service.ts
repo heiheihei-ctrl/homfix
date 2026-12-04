@@ -1,3 +1,5 @@
+import { materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
+import { pushOrderNotification } from './mobile-notification';
 import { orderPaymentNodes, releasePayment } from './mobile-payment-plan';
 import {
   BadRequestException,
@@ -10,8 +12,10 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { syncTechnicianStats } from '../technicians/technician-stats';
 import { loadWorkerEarnings } from '../common/utils/worker-earnings';
+import { orderServiceSkills, orderServiceSkillsForList } from '../common/utils/order-skills';
 import { serviceSkills, skillMatched } from '../common/utils/skills';
 import { loadCourses, requiredTrainingPassed } from './mobile-courses';
+import { clearArrival, readArrival, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import {
   Document,
@@ -29,13 +33,12 @@ import {
 export class MobileWorkerService {
   constructor(private readonly prisma: PrismaService) {}
 
-  view(order: Order): Document {
+  private view(order: Order, requiredSkills: string[] = []): Document {
     const details = document(order.mobileData);
     const task = document(order.taskData);
     return {
       kind: details.type === 'renovation' ? 'construction' : 'repair',
       orderType: details.type ?? 'repair',
-      requiredSkills: [text(order.category)],
       taskCategory: 'construction',
       photos: { before: [], during: [], after: [], oldPart: [] },
       auxMaterials: [],
@@ -44,6 +47,7 @@ export class MobileWorkerService {
       designFiles: [],
       logs: [],
       ...task,
+      requiredSkills: requiredSkills.map(text),
       id: String(order.id),
       orderId: order.orderNo,
       title: text(order.serviceName),
@@ -60,9 +64,17 @@ export class MobileWorkerService {
       where: { technicianId: account.technicianId ?? -1, status: { not: 'CANCELLED' } },
       orderBy: { scheduledAt: 'desc' },
     });
+    const requiredSkills = await orderServiceSkillsForList(this.prisma, rows);
     return page(
-      rows.map((row) => this.view(row)).filter((task) => !status || task.status === status),
+      rows
+        .map((row, index) => this.view(row, requiredSkills[index]))
+        .filter((task) => !status || task.status === status),
     );
+  }
+
+  async taskDetail(account: MobileAccount, id: string) {
+    const order = await this.task(account, id);
+    return this.view(order, await orderServiceSkills(this.prisma, order));
   }
 
   async task(account: MobileAccount, id: string) {
@@ -82,7 +94,7 @@ export class MobileWorkerService {
     const rows = await this.prisma.order.findMany({
       where: { status: 'PENDING', technicianName: null, city: technician.city },
     });
-    // 服务项目配置的技能要求：技师需命中至少一项，设计师不受限制
+    // 仅展示接单者具备全部服务所需技能的订单。
     const services = await this.prisma.serviceItem.findMany({
       select: { id: true, name: true, mobileData: true },
     });
@@ -100,7 +112,7 @@ export class MobileWorkerService {
     return rows
       .map((row) => ({ row, requiredSkills: requiredSkillsOf(row) }))
       .filter(({ row, requiredSkills }) =>
-        skillMatched(technician.role, technician.skills, requiredSkills),
+        skillMatched(technician.skills, requiredSkills),
       )
       .map(({ row, requiredSkills }) => ({
         id: String(row.id),
@@ -142,7 +154,7 @@ export class MobileWorkerService {
     });
     if (!result.count) throw new ConflictException('Job already assigned.');
     await syncTechnicianStats(this.prisma, technician.id);
-    return { task: this.view(await this.task(account, id)), grabCount: 1 };
+    return { task: await this.taskDetail(account, id), grabCount: 1 };
   }
 
   async requireTraining(account: MobileAccount) {
@@ -181,6 +193,24 @@ export class MobileWorkerService {
     if (blocked) throw new ConflictException('Account restricted by risk control.');
   }
 
+  async arrival(account: MobileAccount, id: string, body: Document) {
+    return this.prisma.$transaction(async (db) => {
+      const orderId = Number(id) || -1;
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      const order = await db.order.findFirst({
+        where: { id: orderId, technicianId: account.technicianId ?? -1 },
+      });
+      if (!order) throw new NotFoundException('Task not found.');
+      return updateArrival({ db, order, body });
+    });
+  }
+
+  async materialCatalog(account: MobileAccount, id: string) {
+    const order = await this.task(account, id);
+    if (order.status !== 'PROCESSING') throw new ConflictException('Task is not active.');
+    return this.prisma.$transaction((db) => materialsForOrder(db, order));
+  }
+
   async action(account: MobileAccount, id: string, body: Document) {
     if (body.action === 'accept') await this.requireTraining(account);
     const result = await this.prisma.$transaction(async (transaction) => {
@@ -191,10 +221,128 @@ export class MobileWorkerService {
       });
       if (!order || order.status !== 'PROCESSING')
         throw new ConflictException('Task is not active.');
-      const task = this.view(order);
+      const requiredSkills = await orderServiceSkills(transaction, order);
+      const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
-      const storedBody = await storeImagesDeep(body, `orders/${order.orderNo}`);
-      workerAction({ task, details, body: storedBody });
+      let actionBody = body;
+      if (body.action === 'checkin') {
+        const arrival = await readArrival(transaction, order);
+        if (!arrival.position) {
+          throw new ConflictException({
+            code: 'arrival_required',
+            message: 'Share your live location before checking in.',
+          });
+        }
+        const photos = strings(document(body.payload).photos);
+        if (!photos.length) throw new BadRequestException('A before photo is required.');
+        actionBody = { ...body, payload: { photos, ...arrival.position } };
+      }
+      if (details.cancellationFeePending === true) {
+        throw new ConflictException('Cancellation is awaiting payment.');
+      }
+      if (body.action === 'submit-survey-quote') {
+        const draft = document(task.quoteDraft);
+        const detection = document(task.detection);
+        const materialDraft = document(task.materialDraft);
+        const payload = document(body.payload);
+        if (task.kind !== 'repair' || task.status !== 'doing' || !task.checkin || !task.verification ||
+            document(task.quote).status === 'confirmed') {
+          throw new ConflictException('This task cannot submit a repair report.');
+        }
+        if (!draft.revision || draft.revision !== payload.revision ||
+            (materialDraft.id ?? null) !== (payload.materialDraftId ?? null)) {
+          throw new ConflictException('The draft changed. Refresh and review it again.');
+        }
+        const diagnosis = required(detection.result, 'diagnosis');
+        const solution = required(draft.solution, 'solution');
+        const selection = document(task.materialDraft ?? task.materialSelection);
+        const items = await priceSelectedMaterials(transaction, selection);
+        const now = new Date().toISOString();
+        if (selection.status !== 'confirmed' && items.length) {
+          const submitted = {
+            id: randomUUID(), status: 'pending', submittedAt: now, items, bundledWithQuote: true,
+          };
+          task.materialSelection = submitted;
+          details.materialSelection = submitted;
+        } else if (selection.status !== 'confirmed') {
+          delete task.materialSelection;
+          delete details.materialSelection;
+        }
+        saveRepairQuote(task, details, { ...draft, revision: randomUUID() }, items);
+        const quote = document(details.repairQuote);
+        quote.report = { diagnosis, solution };
+        const gross = money(Number(draft.laborFee) + Number(draft.urgentFee) + Number(quote.auxFee));
+        quote.total = money(gross - Math.min(gross, money(Number(details.discount ?? 0))));
+        details.state = 'repair_quote';
+        delete task.quoteDraft;
+        delete task.materialDraft;
+        task.logs = [
+          { id: randomUUID(), at: now, text: text('submit-survey-quote'), type: 'info' },
+          ...records(task.logs),
+        ];
+        const updated = await transaction.order.update({
+          where: { id: order.id },
+          data: { taskData: json(task), mobileData: json(details) },
+        });
+        if (order.customerId) {
+          await pushOrderNotification(order.customerId, {
+            code: 'repair_quote_submitted',
+            title: '勘测报告和报价待确认',
+            body: '技师已提交勘测报告、材料清单和维修报价，请在订单详情确认。',
+            orderNo: order.orderNo,
+          }, transaction);
+        }
+        return this.view(updated, requiredSkills);
+      }
+      if (body.action === 'select-materials') {
+        if (document(task.quote).status === 'confirmed') {
+          throw new ConflictException('The customer has already confirmed the quote.');
+        }
+        if (task.status !== 'doing' || !task.checkin || !task.verification) {
+          throw new ConflictException('完成上门打卡及三重核验后才能提交材料清单');
+        }
+        if (document(details.materialSelection).status === 'confirmed') {
+          throw new ConflictException('客户已确认该材料清单');
+        }
+        const payload = document(body.payload);
+        const draftOnly = payload.draft === true && task.kind === 'repair';
+        const items = draftOnly && Array.isArray(payload.items) && payload.items.length === 0
+          ? []
+          : await selectedMaterialLines(transaction, order, payload.items);
+        if (draftOnly) {
+          task.materialDraft = { id: randomUUID(), items };
+          const updated = await transaction.order.update({
+            where: { id: order.id },
+            data: { taskData: json(task) },
+          });
+          return this.view(updated, requiredSkills);
+        }
+        const at = new Date().toISOString();
+        const selection = { id: randomUUID(), status: 'pending', submittedAt: at, items };
+        task.materialSelection = selection;
+        details.materialSelection = selection;
+        if (task.quote) saveRepairQuote(task, details, document(task.quote), items);
+        task.logs = [{ id: randomUUID(), at, text: text('已提交材料清单'), type: 'info' },
+          ...records(task.logs)];
+        const updated = await transaction.order.update({
+          where: { id: order.id },
+          data: { taskData: json(task), mobileData: json(details) },
+        });
+        if (order.customerId) {
+          await pushOrderNotification(order.customerId, {
+            code: 'materials_submitted',
+            title: '材料清单待确认',
+            body: '技师已提交材料清单，请在订单详情查看并确认。',
+            orderNo: order.orderNo,
+          }, transaction);
+        }
+        return this.view(updated, requiredSkills);
+      }
+      const storedBody = await storeImagesDeep(actionBody, `orders/${order.orderNo}`);
+      const pricedMaterials = body.action === 'quote'
+        ? await priceSelectedMaterials(transaction, details.materialSelection)
+        : [];
+      workerAction({ task, details, body: storedBody, pricedMaterials });
       const rejected = task.status === 'rejected';
       const updated = await transaction.order.update({
         where: { id: order.id },
@@ -206,7 +354,8 @@ export class MobileWorkerService {
             : {}),
         },
       });
-      return rejected ? task : this.view(updated);
+      if (rejected || task.checkin) await clearArrival(transaction, order);
+      return rejected ? task : this.view(updated, requiredSkills);
     });
     // 师傅拒单会把订单退回待接单池，接单数需要同步减少
     if (result.status === 'rejected' && account.technicianId) {
@@ -365,22 +514,33 @@ export class MobileWorkerService {
 
   /** CIDB / 其他技能证书列表 */
   async certs(account: MobileAccount) {
-    const rows = await this.prisma.managementRecord.findMany({
-      where: { module: 'worker-certs' },
-      orderBy: { createdAt: 'desc' },
-    });
-    const mine = rows
-      .map((row) => ({ id: row.id, ...document(row.data) }) as Document)
-      .filter((row) => String(row.technicianId) === String(account.technicianId ?? ''));
+    if (account.technicianId == null) return page([]);
+    const rows = await this.prisma.$queryRaw<Array<{
+      id: string;
+      kind: string | null;
+      name: string | null;
+      number: string | null;
+      validUntil: string | null;
+      status: string | null;
+      photoCount: number;
+    }>>`
+      SELECT id, data->>'kind' AS kind, data->>'name' AS name, data->>'number' AS number,
+             data->>'validUntil' AS "validUntil", data->>'status' AS status,
+             CASE WHEN jsonb_typeof(data->'photos') = 'array'
+               THEN jsonb_array_length(data->'photos') ELSE 0 END AS "photoCount"
+      FROM management_records
+      WHERE module = 'worker-certs' AND data->>'technicianId' = ${String(account.technicianId)}
+      ORDER BY "createdAt" DESC, id DESC
+    `;
     return page(
-      mine.map((row) => ({
+      rows.map((row) => ({
         id: row.id,
         kind: row.kind === 'other' ? 'other' : 'cidb',
         name: text(String(row.name ?? '')),
         number: String(row.number ?? ''),
         validUntil: String(row.validUntil ?? ''),
         status: this.certStatus(row),
-        photoCount: strings(row.photos).length,
+        photoCount: row.photoCount,
       })),
     );
   }
@@ -522,7 +682,29 @@ export class MobileWorkerService {
   }
 }
 
-function workerAction(input: { task: Document; details: Document; body: Document }) {
+function saveRepairQuote(task: Document, details: Document, fees: Document, items: Document[]) {
+  const auxFee = items.reduce((cents, item) =>
+    cents + Math.round(money(item.unitPrice) * 100) * Number(item.quantity), 0) / 100;
+  const quote = {
+    ...fees,
+    auxFee,
+    status: 'waiting_confirm',
+    submittedAt: new Date().toISOString(),
+    ...(task.quote ? { revision: randomUUID() } : {}),
+  };
+  task.quote = quote;
+  details.repairQuote = {
+    ...quote,
+    total: money(Number(fees.visitFee) + Number(fees.laborFee) + auxFee + Number(fees.urgentFee)),
+  };
+}
+
+function workerAction(input: {
+  task: Document;
+  details: Document;
+  body: Document;
+  pricedMaterials?: Document[];
+}) {
   const { task, details, body } = input;
   const payload = document(body.payload);
   const photos = document(task.photos);
@@ -541,7 +723,7 @@ function workerAction(input: { task: Document; details: Document; body: Document
     }
   } else {
     if (task.status !== 'doing') throw new ConflictException('Task is not in progress.');
-    performWork({ task, details, payload: { ...payload, action } });
+    performWork({ task, details, payload: { ...payload, action }, pricedMaterials: input.pricedMaterials ?? [] });
   }
   task.photos = photos;
   const logs = records(task.logs);
@@ -561,7 +743,12 @@ function workerAction(input: { task: Document; details: Document; body: Document
   };
 }
 
-function performWork(input: { task: Document; details: Document; payload: Document }) {
+function performWork(input: {
+  task: Document;
+  details: Document;
+  payload: Document;
+  pricedMaterials: Document[];
+}) {
   const { task, details, payload } = input;
   const photos = document(task.photos);
   const incoming = strings(payload.photos);
@@ -591,24 +778,16 @@ function performWork(input: { task: Document; details: Document; payload: Docume
     }
     if (payload.recordingConsent !== true)
       throw new BadRequestException('Customer consent for recording is required.');
-    const spec = document(payload.product);
     const verification = {
       checks: { identity: true, order: true, address: true },
-      product: {
-        model: String(spec.model ?? ''),
-        serial: String(spec.serial ?? ''),
-        spec: String(spec.spec ?? ''),
-        photos: strings(payload.photos),
-      },
+      product: { photos: strings(payload.photos) },
       recording: {
         consent: true,
-        ref: String(payload.recordingRef ?? ''),
         startedAt: new Date().toISOString(),
       },
       verifiedAt: new Date().toISOString(),
     };
     task.verification = verification;
-    details.productSpec = verification.product;
     return;
   }
   if (action === 'detect') {
@@ -625,33 +804,42 @@ function performWork(input: { task: Document; details: Document; payload: Docume
   }
   if (action === 'quote') {
     if (!task.verification) throw new ConflictException('Complete the three-step verification first.');
-    if (task.quote) throw new ConflictException('Quote already submitted.');
+    if (task.quote && (document(task.quote).status !== 'waiting_confirm' || details.state !== 'repair_quote')) {
+      throw new ConflictException('This quote can no longer be edited.');
+    }
     const laborFee = money(payload.laborFee);
     if (!laborFee) throw new BadRequestException('Labour fee must be above zero.');
     if (records(payload.materials).length)
       throw new BadRequestException('Material catalog is not configured.');
-    const quote = {
+    const fees = {
       visitFee: money(payload.visitFee),
       laborFee,
-      auxFee: 0,
       urgentFee: money(payload.urgentFee ?? 0),
       laborMin: 600,
       laborMax: 1000,
-      status: 'waiting_confirm',
-      submittedAt: new Date().toISOString(),
       materials: [],
     };
-    task.quote = quote;
-    details.repairQuote = { ...quote, total: quote.visitFee + laborFee + quote.urgentFee };
+    if (payload.draft === true && task.kind === 'repair') {
+      task.quoteDraft = {
+        ...fees,
+        revision: randomUUID(),
+        solution: required(payload.solution, 'solution'),
+        discount: money(Number(details.discount ?? 0)),
+      };
+      return;
+    }
+    saveRepairQuote(task, details, fees, input.pricedMaterials);
     details.state = 'repair_quote';
   } else if (action === 'complete') {
+    if (document(details.materialSelection).status === 'pending')
+      throw new ConflictException('请等待客户确认材料清单');
     if (!task.verification)
       throw new ConflictException('Complete the three-step verification first.');
     if (task.kind === 'repair' && !task.detection)
       throw new ConflictException('Submit the standard inspection result first.');
     if (!incoming.length || !strings(payload.oldPartPhotos).length)
       throw new BadRequestException('After and old-part photos are required.');
-    if (task.quote && document(task.quote).status !== 'confirmed')
+    if ((task.kind === 'repair' || task.quote) && document(task.quote).status !== 'confirmed')
       throw new ConflictException('Customer must confirm the quote first.');
     photos.after = [...strings(photos.after), ...incoming];
     photos.oldPart = [...strings(photos.oldPart), ...strings(payload.oldPartPhotos)];

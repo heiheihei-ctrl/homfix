@@ -13,6 +13,7 @@ import {
   type PageResult,
 } from '../common/dto/pagination.dto';
 import { decimalToNumber } from '../common/utils/number';
+import { serviceSkills, validateSkillSelection } from '../common/utils/skills';
 import {
   document,
   json,
@@ -55,6 +56,7 @@ export type ServiceView = Omit<ServiceItem, 'basePrice'> & {
   detailImages: string[];
   /** 原价，未设置时为 null */
   originalPrice: number | null;
+  defaultVisitFee: number;
   /** 质保期文案 */
   warranty: string;
   /** 是否首页推荐 */
@@ -223,7 +225,7 @@ export class ServicesService {
     const name = dto.name.trim();
     const details: Document = {
       name: localizedName(name, dto.nameEn),
-      skills: dto.skills ?? [],
+      skills: dto.skills ? await validateSkillSelection(this.prisma, dto.skills) : [],
       images: dto.images ?? [],
       detailImages: dto.detailImages ?? [],
       features: dto.features ?? [],
@@ -255,6 +257,7 @@ export class ServicesService {
     if (dto.coverImage) details.coverImage = dto.coverImage;
     if (dto.originalPrice !== undefined)
       details.originalPrice = dto.originalPrice;
+    if (dto.defaultVisitFee !== undefined) details.defaultVisitFee = dto.defaultVisitFee ?? 0;
     if (dto.warranty) details.warranty = dto.warranty;
     if (dto.homeSection) details.homeSection = dto.homeSection;
     if (dto.homeShortcut !== undefined) details.homeShortcut = dto.homeShortcut;
@@ -349,12 +352,15 @@ export class ServicesService {
     if (dto.businessType !== undefined) details.businessType = dto.businessType;
     if (dto.fulfillmentMode !== undefined)
       details.fulfillmentMode = dto.fulfillmentMode;
-    if (dto.skills !== undefined) details.skills = dto.skills;
+    if (dto.skills !== undefined) {
+      details.skills = await validateSkillSelection(this.prisma, dto.skills, serviceSkills(details));
+    }
     if (dto.coverImage !== undefined) details.coverImage = dto.coverImage;
     if (dto.images !== undefined) details.images = dto.images;
     if (dto.detailImages !== undefined) details.detailImages = dto.detailImages;
     if (dto.originalPrice !== undefined)
       details.originalPrice = dto.originalPrice;
+    if (dto.defaultVisitFee !== undefined) details.defaultVisitFee = dto.defaultVisitFee ?? 0;
     if (dto.warranty !== undefined) details.warranty = dto.warranty;
     if (dto.popular !== undefined) details.popular = dto.popular;
     if (dto.homeSection !== undefined) details.homeSection = dto.homeSection;
@@ -548,6 +554,7 @@ function toView(item: ServiceItem): ServiceView {
       !Number.isFinite(originalPriceRaw)
         ? null
         : originalPriceRaw,
+    defaultVisitFee: typeof details.defaultVisitFee === 'number' ? details.defaultVisitFee : 0,
     warranty: stringOf(details.warranty),
     popular: booleanOf(details.popular),
     homeSection: stringOf(details.homeSection),

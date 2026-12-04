@@ -1,4 +1,37 @@
 {
+  "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結"},
+  "materials": {
+    "title": "材料清單",
+    "pending": "請確認師傅提交的材料清單",
+    "confirmed": "已確認",
+    "confirm": "確認材料",
+    "main": "主材",
+    "aux": "輔材"
+  },
+  "cancelFlow": {
+    "refundTitle": "申請退款",
+    "settlement": "費用結算",
+    "paid": "已支付金額",
+    "visitFee": "到府檢測費",
+    "amount": "申請退款金額（RM）",
+    "amountError": "請輸入 0 至 {{max}} 的金額，最多兩位小數。",
+    "expected": "預計退回",
+    "reviewHint": "退款申請將交由業務中心審核，實際退款以審核結果為準。",
+    "reason": "取消原因",
+    "price": "價格太高，不想繼續",
+    "plan": "方案或圖紙不滿意",
+    "wait": "等待時間太長",
+    "other": "其他原因",
+    "note": "補充說明（選填）",
+    "submit": "提交退款申請",
+    "payAndCancel": "支付 {{amount}} 並取消訂單",
+    "submitted": "退款申請已提交",
+    "pending": "待業務中心審核",
+    "approved": "審核通過",
+    "rejected": "審核駁回"
+  },
+  "arrival": {
+    "lastKnown": "連線暫時中斷，顯示最後收到的師傅位置。","title":"師傅即時位置","distance":"距離服務地址約 {{meters}} 公尺（直線）","noDistance":"服務地址缺少座標，暫無法計算距離","updated":"更新於 {{time}}","openMap":"在高德地圖查看目前位置","marker":"師傅位置", "destination": "服務地址","mapError":"暫時無法開啟高德地圖","waiting":"等待師傅分享位置","unavailable":"暫時無法取得師傅位置"},
   "diagnosis": {
     "title": "AI 智慧診斷",
     "photo": "拍一拍",
@@ -8,7 +41,8 @@
     "removePhoto": "移除照片",
     "camera": "拍照",
     "gallery": "從相簿選",
-    "stop": "轉成文字",
+    "stop": "結束轉寫",
+    "liveUnavailable": "即時轉寫暫時無法使用，可上傳錄音或直接輸入描述。",
     "record": "開始錄音",
     "uploadAudio": "上傳錄音",
     "description": "故障描述",
@@ -198,10 +232,13 @@
       "acceptance": "待驗收",
       "completed": "已完成",
       "repair_pending": "待接單",
+      "awaitingTechnicianAcceptance": "已派單，待技師確認",
+      "awaitingDispatch": "待派單",
       "repair_dispatched": "技師上門中",
       "repair_quote": "待確認報價",
       "repairing": "維修中",
       "repair_acceptance": "待驗收",
+      "cancelled": "已取消",
       "refund_pending": "退款處理中",
       "after_sale": "售後中"
     },
@@ -221,6 +258,11 @@
     }
   },
   "orderDetail": {
+    "surveyQuoteTitle": "勘測報告和報價",
+    "surveyDiagnosis": "故障診斷",
+    "surveySolution": "施工方案",
+    "repairFee": "維修費",
+    "serviceFee": "服務費",
     "highlightDesign": "設計圖已上傳，請檢視確認。",
     "highlightPay": "待支付首付款 RM {{amount}}。",
     "highlightQuote": "請確認維修報價。",
@@ -232,7 +274,7 @@
     "quoteTitle": "維修報價確認",
     "visitFee": "上門費",
     "laborFee": "手工費",
-    "auxFee": "輔材費",
+    "auxFee": "材料費",
     "urgentFee": "緊急上門費",
     "repairTotal": "維修費合計",
     "agreeAndPay": "同意維修並付款（免上門費）",
@@ -314,6 +356,7 @@
     "cancelAfterSaleHint": "問題已解決或不再需要售後時可以取消。",
     "afterSaleCancelled": "售後申請已取消。",
     "logs": {
+      "confirm_selected_materials": "已確認所選材料。",
       "approve_quote": "維修報價已確認。",
       "decline_repair": "已放棄維修報價。",
       "accept_work": "施工已驗收完成。",
@@ -330,6 +373,11 @@
     }
   },
   "profile": {
+    "edit": "編輯資料",
+    "displayName": "顯示名稱",
+    "changeAvatar": "更換頭像",
+    "avatarInvalid": "請選擇較小的 JPEG 或 PNG 圖片。",
+    "saved": "資料已儲存。",
     "title": "我的",
     "verified": "已認證會員",
     "member": "Homfix Plus",
@@ -589,6 +637,8 @@
     "permissionTitle": "及時收到訊息",
     "permissionBody": "開啟通知，接收技師到達提醒與訂單進度。",
     "messages": {
+      "repair_quote_submitted": { "title": "勘測報告和報價待確認", "body": "技師已提交勘測報告、材料清單和維修報價，請在訂單詳情確認。" },
+      "materials_submitted": { "title": "材料清單待確認", "body": "師傅已提交材料清單，請在訂單詳情查看並確認。" },
       "order_submitted": {
         "title": "訂單已提交",
         "body": "預約已收到，正在為你安排師傅。"
@@ -608,6 +658,7 @@
     "unavailable": "此裝置沒有可用的地圖應用。"
   },
   "center": {
+    "locationUnavailable": "無法取得目前位置，請檢查定位設定後再試。",
     "title": "業務中心",
     "switch": "切換中心",
     "selected": "當前",
@@ -622,6 +673,8 @@
     "start": "開始使用"
   },
   "errors": {
+    "paymentAmountBelowMinimum": "目前金額低於付款平台的最低付款金額。",
+    "paymentCheckoutUnavailable": "暫時無法開啟付款頁面，請稍後再試。",
     "network": "網路連線失敗，請重試。",
     "server": "伺服器暫時不可用，請稍後再試。",
     "unauthorized": "登入已過期，請重新登入。",

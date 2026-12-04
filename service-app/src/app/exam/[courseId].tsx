@@ -15,16 +15,17 @@ import { routes } from '@/lib/routes';
 export default function ExamScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const { t, tl } = useLocalized();
+  const courseQuery = useQuery({ queryKey: ['courses'], queryFn: workerApi.courses });
+  const course = courseQuery.data?.items.find((item) => item.id === courseId);
   const query = useQuery({
     queryKey: ['exam', courseId],
     queryFn: () => workerApi.examQuestions(courseId),
-    enabled: Boolean(courseId),
+    enabled: Boolean(courseId) && courseQuery.isSuccess && !course?.examPassed,
   });
   const [answers, setAnswers] = useState<number[]>([]);
   const queryClient = useQueryClient();
-  const course = useQuery({ queryKey: ['courses'], queryFn: workerApi.courses }).data?.items.find(
-    (item) => item.id === courseId,
-  );
+  const continueAfterPass = () =>
+    router.replace(course?.type === 'elective' ? routes.certApply(courseId) : routes.learn());
   const result = useMutation({
     mutationFn: () => workerApi.submitExam(courseId, answers),
     onSuccess: () =>
@@ -34,13 +35,13 @@ export default function ExamScreen() {
         queryClient.invalidateQueries({ queryKey: ['workboard'] }),
       ]),
   });
-  if (query.isError)
+  if (courseQuery.isError || (query.isError && !course?.examPassed))
     return (
       <SafeAreaView className="flex-1 bg-steel-100">
         <ErrorState
           message={t('errors.server')}
           retryLabel={t('common.retry')}
-          onRetry={() => void query.refetch()}
+          onRetry={() => void (courseQuery.isError ? courseQuery.refetch() : query.refetch())}
         />
       </SafeAreaView>
     );
@@ -55,23 +56,30 @@ export default function ExamScreen() {
               {t('exam.score', { correct: result.data.correct, total: result.data.total })}
             </AppText>
             <AppText tone={result.data.passed ? 'brand' : 'danger'}>
-              {t(result.data.passed ? 'exam.passed' : 'exam.failed')}
+              {t(result.data.passed ? 'learn.examPassed' : 'exam.failed')}
             </AppText>
             <AppButton
               label={
                 result.data.passed
-                  ? t(course?.type === 'required' ? 'exam.backToTraining' : 'learn.applyOffline')
+                  ? t(course?.type === 'elective' ? 'learn.applyOffline' : 'exam.backToTraining')
                   : t('exam.retry')
               }
               onPress={() => {
-                if (result.data.passed && course?.type === 'required') {
-                  router.replace(routes.learn());
+                if (result.data.passed) {
+                  continueAfterPass();
                   return;
                 }
                 result.reset();
                 setAnswers([]);
               }}
             />
+          </Card>
+        ) : course?.examPassed ? (
+          <Card className="gap-2">
+            <AppText tone="brand">{t('learn.examPassed')}</AppText>
+            {course.type === 'elective' ? (
+              <AppButton label={t('learn.applyOffline')} onPress={continueAfterPass} />
+            ) : null}
           </Card>
         ) : (
           query.data?.map((question, questionIndex) => (
@@ -105,7 +113,7 @@ export default function ExamScreen() {
             </Card>
           ))
         )}
-        {!result.data && query.data?.length ? (
+        {!result.data && !course?.examPassed && query.data?.length ? (
           <AppButton
             label={t('exam.submit')}
             loading={result.isPending}

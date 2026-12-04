@@ -7,12 +7,13 @@ import { useEffect } from 'react';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppUpdatePrompt } from '@/components/app-update-prompt';
 import { BootScreen } from '@/components/ui/boot-screen';
 import { ToastHost } from '@/components/ui/toast-host';
+import { paperTheme } from '@/constants/theme';
 import { configureNotificationHandler, ensureAndroidChannel } from '@/lib/device/notifications';
 import { queryClient } from '@/lib/query/client';
 import { useAuthStore } from '@/stores/auth';
-import { paperTheme } from '@/constants/theme';
 
 export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
@@ -53,6 +54,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" />
             <Stack.Screen name="support" />
           </Stack>
+          <AppUpdatePrompt />
           <ToastHost />
         </PaperProvider>
       </QueryClientProvider>

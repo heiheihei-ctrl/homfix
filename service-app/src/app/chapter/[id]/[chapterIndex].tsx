@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { Linking, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/ui/app-bar';
@@ -9,7 +9,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getApiErrorMessage } from '@/lib/api/client';
+import { getApiErrorMessage, resolveMediaUrl } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { toast } from '@/stores/toast';
@@ -34,6 +34,12 @@ export default function ChapterScreen() {
     onError: (error) => toast(getApiErrorMessage(error)),
   });
 
+  const videoUrl = resolveMediaUrl(chapter?.videoUrl?.trim());
+  const attachmentUrl = resolveMediaUrl(chapter?.attachmentUrl?.trim());
+  const openMedia = (url: string) => {
+    void Linking.openURL(url).catch(() => toast(t('errors.server')));
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom', 'left', 'right']}>
       <AppBar title={course ? tl(course.name) : t('learn.chapters')} />
@@ -52,7 +58,23 @@ export default function ChapterScreen() {
               <AppText variant="display">
                 {index + 1}. {tl(chapter.title)}
               </AppText>
-              <AppText>{tl(chapter.content).trim() || t('learn.noChapterContent')}</AppText>
+              {tl(chapter.content).trim() || (!videoUrl && !attachmentUrl) ? (
+                <AppText>{tl(chapter.content).trim() || t('learn.noChapterContent')}</AppText>
+              ) : null}
+              {videoUrl ? (
+                <AppButton
+                  label={t('learn.videos')}
+                  variant="outline"
+                  onPress={() => openMedia(videoUrl)}
+                />
+              ) : null}
+              {attachmentUrl ? (
+                <AppButton
+                  label={chapter.attachmentName?.trim() || t('learn.chapterAttachment')}
+                  variant="outline"
+                  onPress={() => openMedia(attachmentUrl)}
+                />
+              ) : null}
             </Card>
             <AppButton
               label={t(completed ? 'learn.chapterCompleted' : 'learn.completeChapter')}

@@ -3,10 +3,12 @@ import { document, records } from './mobile.utils';
 
 export function mobileOrderState(order: Pick<Order, 'status' | 'mobileData' | 'taskData'>) {
   if (order.status === 'COMPLETED') return 'completed';
-  if (order.status === 'CANCELLED') return 'refund_pending';
 
   const details = document(order.mobileData);
   const { state } = details;
+  if (order.status === 'CANCELLED') {
+    return state === 'cancelled' ? 'cancelled' : 'refund_pending';
+  }
   if (
     state === 'repairing' &&
     records(details.payments).some(

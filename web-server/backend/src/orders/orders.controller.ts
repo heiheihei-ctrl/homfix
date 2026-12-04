@@ -4,7 +4,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { PageResult } from '../common/dto/pagination.dto';
 import { scopeCity, type AuthenticatedUser } from '../common/types/authenticated-user';
-import { AssignOrderDto, QueryOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
+import { AssignOrderDto, QueryOrderDto, ReviewOrderRefundDto, UpdateOrderStatusDto } from './dto/order.dto';
 import { OrdersService, type OrderView } from './orders.service';
 
 @Controller('orders')
@@ -46,6 +46,21 @@ export class OrdersController {
   }
 
   /** 状态流转（完成 / 取消） */
+  @Patch(':id/refund-review')
+  @Roles(Role.admin, Role.manager, Role.branch)
+  reviewRefund(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ReviewOrderRefundDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.ordersService.reviewRefund(id, {
+      decision: dto.decision,
+      reviewer: user.username,
+      city: scopeCity(user),
+      centerId: user.role === Role.branch ? user.businessCenterId : undefined,
+    });
+  }
+
   @Patch(':id/status')
   @Roles(Role.admin, Role.manager, Role.branch)
   updateStatus(

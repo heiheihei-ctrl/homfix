@@ -18,9 +18,12 @@ export function useOrder(id: string | undefined, watchPayment = false) {
     queryFn: () => orderApi.detail(id as string),
     enabled: Boolean(id),
     refetchInterval: (query) =>
-      watchPayment && query.state.data?.payments.some((payment) => payment.status === 'pending')
+      (watchPayment && query.state.data?.status !== 'CANCELLED' &&
+        query.state.data?.payments.some((payment) => payment.status === 'pending')) ||
+      query.state.data?.cancellationFeePending === true ||
+      query.state.data?.refundRequest?.status === 'pending'
         ? 4000
-        : false,
+        : query.state.data?.status === 'PROCESSING' ? 15000 : false,
   });
 }
 

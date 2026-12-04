@@ -10,6 +10,8 @@ import ServiceCatalogPage from '@/pages/services/ServiceCatalogPage';
 import ServiceConfigPage from '@/pages/services/ServiceConfigPage';
 import ServiceAreasPage from '@/pages/services/ServiceAreasPage';
 import CategoryListPage from '@/pages/services/CategoryListPage';
+import MaterialManagementPage from '@/pages/services/MaterialManagementPage';
+import SkillDictionaryPage from '@/pages/staff/SkillDictionaryPage';
 import HomeBannerPage from '@/pages/system/HomeBannerPage';
 import TechnicianPage from '@/pages/staff/TechnicianPage';
 import PartnerPage from '@/pages/staff/PartnerPage';
@@ -75,8 +77,18 @@ const protectedRoutes: RouteConfig[] = [
     roles: ['admin', 'manager', 'staff'],
   },
   {
+    path: 'admin/material-categories',
+    element: <MaterialManagementPage category />,
+    roles: ['admin', 'manager'],
+  },
+  {
+    path: 'admin/materials',
+    element: <MaterialManagementPage />,
+    roles: ['admin', 'manager'],
+  },
+  {
     path: 'admin/skills',
-    element: <CategoryListPage />,
+    element: <SkillDictionaryPage />,
     roles: ['admin', 'manager'],
   },
   { path: 'admin/users', element: <UsersPage />, roles: ['admin'] },
@@ -211,6 +223,9 @@ const protectedRoutes: RouteConfig[] = [
     element: <ManagementTablePage {...afterSaleConfig} />,
     roles: ['branch'],
   },
+  { path: 'branch/materials', element: <MaterialManagementPage readOnly />, roles: ['branch'] },
+  { path: 'branch/material-categories', element: <MaterialManagementPage readOnly category />, roles: ['branch'] },
+  { path: 'branch/skills', element: <SkillDictionaryPage readOnly />, roles: ['branch'] },
   { path: 'branch/business-info', element: <BranchHomePage />, roles: ['branch'] },
 ];
 

@@ -1,9 +1,12 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProfileEditDialog } from '@/components/profile-edit-dialog';
+import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
@@ -26,6 +29,7 @@ export default function ProfileScreen() {
   const sessionUser = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
 
+  const [editingProfile, setEditingProfile] = useState(false);
   const profileQuery = useProfile();
   const centersQuery = useCenters();
   const ordersQuery = useOrders('all');
@@ -75,31 +79,40 @@ export default function ProfileScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View className="flex-row items-center gap-4 px-5 pb-5 pt-2">
-        <View className="h-16 w-16 overflow-hidden rounded-full bg-brand-50">
-          <Image
-            source={{
-              uri:
-                resolveAssetUrl(user?.avatar) ?? userAvatarUrl(user?.id ?? user?.phone ?? 'homfix'),
-            }}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            transition={180}
-            style={{ width: '100%', height: '100%' }}
-          />
-        </View>
-        <View className="flex-1">
-          <AppText variant="title" numberOfLines={1}>
-            {user?.name ?? 'Homfix'}
-          </AppText>
-          <View className="mt-1 flex-row items-center gap-1.5">
-            {user?.verified ? (
-              <AppIcon name="check-decagram" size={14} color={colors.brand} />
-            ) : null}
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {user ? `${tl(user.memberLevel)} · ${user.phone}` : ''}
-            </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('profile.edit')}
+          disabled={!user}
+          onPress={() => setEditingProfile(true)}
+          className="flex-1 flex-row items-center gap-3"
+        >
+          <View className="h-16 w-16 overflow-hidden rounded-full bg-brand-50">
+            <Image
+              source={{
+                uri:
+                  resolveAssetUrl(user?.avatar) ?? userAvatarUrl(user?.id ?? user?.phone ?? 'homfix'),
+              }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={180}
+              style={{ width: '100%', height: '100%' }}
+            />
           </View>
-        </View>
+          <View className="flex-1">
+            <AppText variant="title" numberOfLines={1}>
+              {user?.name.replace(/^\+(?=\d+$)/, '') ?? 'Homfix'}
+            </AppText>
+            <View className="mt-1 flex-row items-center gap-1.5">
+              {user?.verified ? (
+                <AppIcon name="check-decagram" size={14} color={colors.brand} />
+              ) : null}
+              <AppText variant="caption" tone="muted" numberOfLines={1}>
+                {user ? `${tl(user.memberLevel)} · ${user.phone.replace(/^\+/, '')}` : ''}
+              </AppText>
+            </View>
+          </View>
+          <AppIcon name="pencil-outline" size={18} color={colors.brand} />
+        </Pressable>
         <Pressable
           onPress={() => router.push(routes.settings)}
           accessibilityRole="button"
@@ -178,9 +191,6 @@ export default function ProfileScreen() {
                 <AppText variant="label" numberOfLines={1} className="mt-0.5">
                   {tl(center.name)}
                 </AppText>
-                <AppText variant="caption" tone="muted">
-                  {t('profile.distance', { distance: center.distanceKm })}
-                </AppText>
               </View>
               <View className="rounded-full border border-brand-500 px-3 py-1.5">
                 <AppText className="text-[12px] font-bold text-brand-600">
@@ -232,15 +242,11 @@ export default function ProfileScreen() {
           />
         </Card>
 
-        <Pressable
-          onPress={confirmSignOut}
-          className="items-center rounded-full border border-ink-100 bg-white py-3.5"
-        >
-          <AppText className="text-[14px] font-semibold text-danger-500">
-            {t('profile.logout')}
-          </AppText>
-        </Pressable>
+        <AppButton label={t('profile.logout')} variant="danger" onPress={confirmSignOut} />
       </View>
+      {editingProfile && user ? (
+        <ProfileEditDialog user={user} onDismiss={() => setEditingProfile(false)} />
+      ) : null}
     </ScrollView>
   );
 }

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { MobileAccount } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { normalizeSkillList } from '../common/utils/skills';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { loadCourses, saveCourseState } from './mobile-courses';
@@ -55,7 +56,9 @@ export class MobileLearningService {
       const course = courses.find((entry) => String(entry.id) === id);
       const exam = document(course?.exam);
       const configured = records(exam.questions);
-      if (course?.type === 'required' && (!configured.length || !course.completed)) {
+      const skills = normalizeSkillList(course?.skills);
+      if (course && (course.type === 'required' || skills.length > 0) &&
+          (!configured.length || !course.completed)) {
         throw new BadRequestException({
           code: 'training_exam_unavailable',
           message: 'Finish the required course before taking its configured exam.',
@@ -93,6 +96,10 @@ export class MobileLearningService {
           passed,
         };
         if (course) {
+          if (passed && skills.length && account.technicianId !== null) {
+            await this.recordSkillExamPass(account.id, account.technicianId, String(course.id), skills);
+            return result;
+          }
           saveCourseState(state, String(course.id), { examPassed: Boolean(course.examPassed) || passed });
         }
       }
@@ -252,5 +259,28 @@ export class MobileLearningService {
     else throw new NotFoundException('Endpoint not found.');
     if (method !== 'GET') await this.personal.save(account.id, state);
     return result;
+  }
+
+  private async recordSkillExamPass(accountId: string, technicianId: number, courseId: string, skills: string[]) {
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${accountId} FOR UPDATE`;
+      const account = await transaction.mobileAccount.findUniqueOrThrow({ where: { id: accountId } });
+      if (account.technicianId !== technicianId) {
+        throw new BadRequestException('Worker account changed. Please sign in again.');
+      }
+      const state = document(account.state);
+      saveCourseState(state, courseId, { examPassed: true });
+      await transaction.mobileAccount.update({ where: { id: accountId }, data: { state: json(state) } });
+
+      await transaction.$queryRaw`SELECT id FROM technicians WHERE id = ${technicianId} FOR UPDATE`;
+      const technician = await transaction.technician.findUniqueOrThrow({ where: { id: technicianId } });
+      const owned = new Set(technician.skills.map((skill) => skill.trim().toLowerCase()));
+      const earned = skills.filter((skill) => !owned.has(skill.toLowerCase()));
+      if (earned.length) {
+        await transaction.technician.update({
+          where: { id: technicianId }, data: { skills: { push: earned } },
+        });
+      }
+    });
   }
 }

@@ -34,15 +34,18 @@ export function ListRow({
       className="flex-row items-center gap-3 py-3.5"
     >
       {icon ? (
-        <View className="h-9 w-9 items-center justify-center rounded-2xl bg-sand-200">
-          <AppIcon name={icon} size={18} color={colors.ink} />
+        <View
+          className="h-9 w-9 items-center justify-center rounded-2xl bg-sand-200"
+          style={tone === 'danger' ? { backgroundColor: colors.destructiveSurface } : undefined}
+        >
+          <AppIcon name={icon} size={18} color={tone === 'danger' ? colors.destructiveText : colors.ink} />
         </View>
       ) : null}
       <View className="flex-1">
         <AppText
           variant="body"
           weight="semibold"
-          className={tone === 'danger' ? 'text-danger-500' : 'text-ink-900'}
+          style={{ color: tone === 'danger' ? colors.destructiveText : colors.ink }}
         >
           {title}
         </AppText>

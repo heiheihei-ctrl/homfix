@@ -1,4 +1,37 @@
 {
+  "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接"},
+  "materials": {
+    "title": "材料清单",
+    "pending": "请确认技师提交的材料清单",
+    "confirmed": "已确认",
+    "confirm": "确认材料",
+    "main": "主材",
+    "aux": "辅材"
+  },
+  "cancelFlow": {
+    "refundTitle": "申请退款",
+    "settlement": "费用结算",
+    "paid": "已支付金额",
+    "visitFee": "上门检测费",
+    "amount": "申请退款金额（RM）",
+    "amountError": "请输入 0 至 {{max}} 的金额，最多两位小数。",
+    "expected": "预计退回",
+    "reviewHint": "退款申请将交由业务中心审核，实际退款以审核结果为准。",
+    "reason": "取消原因",
+    "price": "价格太高，不想继续了",
+    "plan": "方案或图纸不满意",
+    "wait": "等待时间太长",
+    "other": "其他原因",
+    "note": "补充说明（选填）",
+    "submit": "提交退款申请",
+    "payAndCancel": "支付 {{amount}} 并取消订单",
+    "submitted": "退款申请已提交",
+    "pending": "待业务中心审核",
+    "approved": "审核通过",
+    "rejected": "审核驳回"
+  },
+  "arrival": {
+    "lastKnown": "连接暂时中断，显示最后收到的技师位置。","title":"技师实时位置","distance":"距服务地址约 {{meters}} 米（直线）","noDistance":"服务地址缺少坐标，暂无法计算距离","updated":"更新于 {{time}}","openMap":"在高德地图查看当前位置","marker":"技师位置", "destination": "服务地址","mapError":"暂时无法打开高德地图","waiting":"等待技师共享位置","unavailable":"暂时无法获取技师位置"},
   "diagnosis": {
     "title": "AI 智能诊断",
     "photo": "拍一拍",
@@ -8,7 +41,8 @@
     "removePhoto": "移除照片",
     "camera": "拍照",
     "gallery": "从相册选",
-    "stop": "转成文字",
+    "stop": "结束转写",
+    "liveUnavailable": "实时转写暂时不可用，可上传录音或直接输入描述。",
     "record": "开始录音",
     "uploadAudio": "上传录音",
     "description": "故障描述",
@@ -198,10 +232,13 @@
       "acceptance": "待验收",
       "completed": "已完成",
       "repair_pending": "待接单",
+      "awaitingTechnicianAcceptance": "已派单，待技师确认",
+      "awaitingDispatch": "待派单",
       "repair_dispatched": "技师上门中",
       "repair_quote": "待确认报价",
       "repairing": "维修中",
       "repair_acceptance": "待验收",
+      "cancelled": "已取消",
       "refund_pending": "退款处理中",
       "after_sale": "售后中"
     },
@@ -221,6 +258,11 @@
     }
   },
   "orderDetail": {
+    "surveyQuoteTitle": "勘测报告和报价",
+    "surveyDiagnosis": "故障诊断",
+    "surveySolution": "施工方案",
+    "repairFee": "维修费",
+    "serviceFee": "服务费",
     "highlightDesign": "设计图已上传，请查看确认。",
     "highlightPay": "待支付首付款 RM {{amount}}。",
     "highlightQuote": "请确认维修报价。",
@@ -232,7 +274,7 @@
     "quoteTitle": "维修报价确认",
     "visitFee": "上门费",
     "laborFee": "手工费",
-    "auxFee": "辅材费",
+    "auxFee": "材料费",
     "urgentFee": "紧急上门费",
     "repairTotal": "维修费合计",
     "agreeAndPay": "同意维修并付款（免上门费）",
@@ -314,6 +356,7 @@
     "cancelAfterSaleHint": "问题已解决或不再需要售后时可以取消。",
     "afterSaleCancelled": "售后申请已取消。",
     "logs": {
+      "confirm_selected_materials": "已确认所选材料。",
       "approve_quote": "维修报价已确认。",
       "decline_repair": "已放弃维修报价。",
       "accept_work": "施工已验收完成。",
@@ -330,6 +373,11 @@
     }
   },
   "profile": {
+    "edit": "编辑资料",
+    "displayName": "显示名称",
+    "changeAvatar": "更换头像",
+    "avatarInvalid": "请选择较小的 JPEG 或 PNG 图片。",
+    "saved": "资料已保存。",
     "title": "我的",
     "verified": "已认证会员",
     "member": "Homfix Plus",
@@ -589,6 +637,8 @@
     "permissionTitle": "及时收到消息",
     "permissionBody": "开启通知，接收技师到达提醒与订单进度。",
     "messages": {
+      "repair_quote_submitted": { "title": "勘测报告和报价待确认", "body": "技师已提交勘测报告、材料清单和维修报价，请在订单详情确认。" },
+      "materials_submitted": { "title": "材料清单待确认", "body": "技师已提交材料清单，请在订单详情查看并确认。" },
       "order_submitted": {
         "title": "订单已提交",
         "body": "预约已收到，正在为你安排师傅。"
@@ -608,6 +658,7 @@
     "unavailable": "此设备没有可用的地图应用。"
   },
   "center": {
+    "locationUnavailable": "无法获取当前位置，请检查定位设置后重试。",
     "title": "业务中心",
     "switch": "切换中心",
     "selected": "当前",
@@ -622,6 +673,8 @@
     "start": "开始使用"
   },
   "errors": {
+    "paymentAmountBelowMinimum": "当前金额低于支付平台的最低付款金额。",
+    "paymentCheckoutUnavailable": "暂时无法打开支付页面，请稍后重试。",
     "network": "网络连接失败，请重试。",
     "server": "服务器暂时不可用，请稍后再试。",
     "unauthorized": "登录已过期，请重新登录。",

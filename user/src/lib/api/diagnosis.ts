@@ -1,5 +1,10 @@
 import { api } from '@/lib/api/client';
 
+export async function openLiveTranscription(locale: string): Promise<string> {
+  const { data } = await api.post<{ url: string }>('/diagnosis/transcribe/live', { locale });
+  return data.url;
+}
+
 export type Photo = { mimeType: 'image/jpeg' | 'image/png'; base64: string };
 
 export type Diagnosis = {

@@ -183,9 +183,10 @@ export default function AfterSaleScreen() {
                 <Image source={{ uri }} style={{ width: 64, height: 64, borderRadius: 12 }} />
                 <Pressable
                   onPress={() => setPhotos(photos.filter((_, itemIndex) => itemIndex !== index))}
-                  className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full bg-danger-500"
+                  className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full"
+                  style={{ backgroundColor: colors.destructiveSurface }}
                 >
-                  <AppIcon name="close" size={12} color={colors.white} />
+                  <AppIcon name="close" size={12} color={colors.destructiveText} />
                 </Pressable>
               </View>
             ))}

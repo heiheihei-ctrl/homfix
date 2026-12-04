@@ -19,6 +19,7 @@ export const routes = {
   diagnosis: (mode: 'photo' | 'voice') => asHref(`/diagnosis?mode=${mode}`),
   booking: (serviceId: string) => asHref(`/booking/${serviceId}`),
   order: (id: string) => asHref(`/order/${id}`),
+  cancelOrder: (id: string) => asHref('/order-cancel?orderId=' + encodeURIComponent(id)),
   afterSale: (orderId: string) => asHref(`/order-after-sale?orderId=${orderId}`),
   houses: asHref('/houses'),
   favorites: asHref('/favorites'),

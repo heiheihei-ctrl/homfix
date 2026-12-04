@@ -28,6 +28,8 @@ const ADMIN_MENUS = [
   '/admin/cert-sessions',
   '/admin/worker-credentials',
   '/admin/worker-certs',
+  '/admin/materials',
+  '/admin/material-categories',
   '/admin/skills',
   '/admin/users',
   '/admin/app-users',
@@ -43,6 +45,9 @@ const BRANCH_MENUS = [
   '/branch/services',
   '/branch/after-sales',
   '/branch/business-info',
+  '/branch/materials',
+  '/branch/material-categories',
+  '/branch/skills',
 ];
 
 /** 已合并/下线的菜单 → 现行菜单，读取历史权限时自动迁移 */
@@ -56,7 +61,9 @@ function normalizeMenus(menus: string[]): string[] {
   return [...new Set(mapped)];
 }
 
-const ALL_MENUS = new Set([...ADMIN_MENUS, ...BRANCH_MENUS]);
+function isRoleMenu(role: Role, menu: string): boolean {
+  return (role === Role.branch ? BRANCH_MENUS : ADMIN_MENUS).includes(menu);
+}
 
 /** 未保存过自定义权限时的默认菜单 */
 const DEFAULT_MENUS: Record<Role, string[]> = {
@@ -89,14 +96,14 @@ export class RolePermissionsService {
     return ROLES.map((role) => ({
       role,
       // 历史权限里的旧菜单（服务管理 / 分类管理）自动合并到「服务与配置管理」，并过滤已下线菜单
-      menus: normalizeMenus(stored.get(role) ?? DEFAULT_MENUS[role]).filter((menu) =>
-        ALL_MENUS.has(menu),
+      menus: normalizeMenus(role === Role.admin ? ADMIN_MENUS : (stored.get(role) ?? DEFAULT_MENUS[role])).filter((menu) =>
+        isRoleMenu(role, menu),
       ),
     }));
   }
 
   async save(role: Role, menus: string[]): Promise<RoleMenus> {
-    const cleaned = [...new Set(normalizeMenus(menus).filter((menu) => ALL_MENUS.has(menu)))];
+    const cleaned = [...new Set(normalizeMenus(menus).filter((menu) => isRoleMenu(role, menu)))];
     const updated = await this.prisma.rolePermission.upsert({
       where: { role },
       create: { role, menus: cleaned },

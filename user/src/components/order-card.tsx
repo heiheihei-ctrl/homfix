@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { colors } from '@/constants/theme';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { ORDER_STATE_TONE, pendingPaymentAmount } from '@/lib/orders';
+import { ORDER_STATE_TONE, orderStatusLabelKey, pendingPaymentAmount } from '@/lib/orders';
 import type { Order } from '@/types';
 
 import { AppIcon } from './ui/app-icon';
@@ -49,7 +49,7 @@ export function OrderCard({ order, onPress }: OrderCardProps) {
           </AppText>
         </View>
         <Badge
-          label={t(`orders.state.${order.state}`)}
+          label={t(orderStatusLabelKey(order))}
           tone={ORDER_STATE_TONE[order.state]}
           size="md"
         />

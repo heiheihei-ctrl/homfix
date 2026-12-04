@@ -3,7 +3,13 @@ const currencyFormatter = new Intl.NumberFormat('en-MY', {
   maximumFractionDigits: 2,
 });
 
-export function formatCurrency(value: number): string {
+export function formatCurrency(value: number, minimumFractionDigits = 0): string {
+  if (minimumFractionDigits === 2 && Number.isFinite(value)) {
+    return `RM ${value.toLocaleString('en-MY', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
   return `RM ${formatAmount(value)}`;
 }
 
@@ -24,15 +30,7 @@ export function formatPriceRange(value: number, freeLabel: string): string {
   return value <= 0 ? freeLabel : formatCurrency(value);
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-});
-
-const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit',
-  month: 'short',
+const timeFormatter = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
@@ -41,18 +39,22 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
 const weekdayFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 const dayFormatter = new Intl.DateTimeFormat('en-GB', { day: '2-digit' });
 
+function parseDisplayDate(value?: string | Date): Date | null {
+  if (!value) return null;
+  const date = value instanceof Date
+    ? value
+    : new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00' : value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function formatDate(value?: string | Date): string {
-  if (!value) return '—';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return dateFormatter.format(date);
+  const date = parseDisplayDate(value);
+  return date ? toIsoDate(date).replaceAll('-', '/') : '—';
 }
 
 export function formatDateTime(value?: string | Date): string {
-  if (!value) return '—';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return dateTimeFormatter.format(date);
+  const date = parseDisplayDate(value);
+  return date ? `${formatDate(date)} ${timeFormatter.format(date)}` : '—';
 }
 
 export function formatWeekday(value: Date): string {

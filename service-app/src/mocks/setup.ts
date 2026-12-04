@@ -154,6 +154,7 @@ function tasksFor(role: WorkerRole, status?: TaskStatus) {
 }
 
 export function setupMocks(api: AxiosInstance) {
+  const arrivalUpdates = new Map<string, { at: number; latitude: number; longitude: number }>();
   const mock = new MockAdapter(api, { delayResponse: 260, onNoMatch: 'throwException' });
 
   /* auth */
@@ -213,6 +214,26 @@ export function setupMocks(api: AxiosInstance) {
     return task ? [200, task] : fail(404, 'not_found', 'Task not found.');
   });
 
+  mock.onPost(/\/worker\/tasks\/[^/]+\/arrival$/).reply((config) => {
+    const id = segments(config)[2];
+    const task = tasks.find((entry) => entry.id === id);
+    if (!task) return fail(404, 'not_found', 'Task not found.');
+    const body = parse<{ sharing?: boolean; latitude?: number; longitude?: number }>(config.data);
+    if (body.sharing === false) {
+      arrivalUpdates.delete(id);
+      return [200, { sharing: false }];
+    }
+    if (task.status !== 'doing' || task.checkin) {
+      return fail(409, 'not_pending', 'Arrival sharing is unavailable.');
+    }
+    const { latitude, longitude } = body;
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+      return fail(400, 'checkin_location', 'Valid coordinates are required.');
+    }
+    arrivalUpdates.set(id, { at: Date.now(), latitude, longitude });
+    return [200, { sharing: true }];
+  });
+
   mock.onPost(/\/worker\/tasks\/[^/]+\/actions$/).reply((config) => {
     const id = segments(config)[2];
     const task = tasks.find((entry) => entry.id === id);
@@ -245,21 +266,22 @@ export function setupMocks(api: AxiosInstance) {
       }
 
       case 'checkin': {
+        const arrival = arrivalUpdates.get(id);
+        if (!arrival || Date.now() - arrival.at >= 45_000) {
+          return fail(409, 'arrival_required', 'Share your live location before checking in.');
+        }
         const photos = (payload.photos as string[] | undefined) ?? [];
-        const hasLocation =
-          typeof payload.latitude === 'number' && typeof payload.longitude === 'number';
-        const gaps = checkinGaps({ hasLocation, beforePhotos: photos.length });
-        if (gaps.includes('location')) return fail(400, 'checkin_location', 'Location required.');
+        const gaps = checkinGaps({ hasLocation: true, beforePhotos: photos.length });
         if (gaps.includes('before_photo')) return fail(400, 'checkin_photo', 'Before photo required.');
         if (task.status !== 'doing') return fail(409, 'not_pending', 'Task is not in progress.');
 
         task.checkin = {
           at: nowIso(),
-          latitude: payload.latitude as number,
-          longitude: payload.longitude as number,
-          address: payload.address as string | undefined,
+          latitude: arrival.latitude,
+          longitude: arrival.longitude,
           photoCount: photos.length,
         };
+        arrivalUpdates.delete(id);
         task.photos.before = [...task.photos.before, ...photos];
         pushLog(task, 'Checked in on site with location and before photos.', 'Daftar masuk di lokasi dengan lokasi dan foto sebelum.', '已上门打卡，定位与上门前照片已记录。', 'success');
         return [200, task];

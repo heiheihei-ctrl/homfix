@@ -1,4 +1,47 @@
 {
+  "appUpdate": {"title":"Versi {{version}} tersedia","later":"Kemudian","download":"Muat turun kemas kini","store":"Buka App Store","openFailed":"Pautan kemas kini tidak dapat dibuka"},
+  "materials": {
+    "title": "Senarai bahan",
+    "pending": "Semak senarai bahan juruteknik",
+    "confirmed": "Disahkan",
+    "confirm": "Sahkan bahan",
+    "main": "Bahan utama",
+    "aux": "Bekalan"
+  },
+  "cancelFlow": {
+    "refundTitle": "Mohon bayaran balik",
+    "settlement": "Penyelesaian bayaran",
+    "paid": "Jumlah dibayar",
+    "visitFee": "Caj pemeriksaan",
+    "amount": "Bayaran balik dipohon (RM)",
+    "amountError": "Masukkan jumlah antara 0 dan {{max}} dengan maksimum dua tempat perpuluhan.",
+    "expected": "Anggaran bayaran balik",
+    "reviewHint": "Pusat servis akan menyemak permohonan dan mengesahkan jumlah akhir.",
+    "reason": "Sebab pembatalan",
+    "price": "Harga terlalu tinggi",
+    "plan": "Tidak berpuas hati dengan cadangan",
+    "wait": "Masa menunggu terlalu lama",
+    "other": "Lain-lain",
+    "note": "Nota tambahan (pilihan)",
+    "submit": "Hantar permohonan",
+    "payAndCancel": "Bayar {{amount}} dan batalkan",
+    "submitted": "Permohonan telah dihantar",
+    "pending": "Menunggu semakan pusat servis",
+    "approved": "Diluluskan",
+    "rejected": "Ditolak"
+  },
+  "arrival": {
+    "lastKnown": "Sambungan terputus. Lokasi terakhir juruteknik dipaparkan.",
+    "title": "Lokasi langsung juruteknik",
+    "distance": "Kira-kira {{meters}} m dari alamat servis (garis lurus)",
+    "noDistance": "Jarak tidak tersedia untuk alamat ini",
+    "updated": "Dikemas kini pada {{time}}",
+    "openMap": "Lihat lokasi semasa dalam Amap",
+    "marker": "Lokasi juruteknik", "destination": "Alamat servis",
+    "mapError": "Amap tidak dapat dibuka",
+    "waiting": "Menunggu juruteknik berkongsi lokasi",
+    "unavailable": "Lokasi juruteknik tidak dapat dimuatkan"
+  },
   "diagnosis": {
     "title": "Diagnosis AI",
     "photo": "Foto",
@@ -8,7 +51,8 @@
     "removePhoto": "Buang foto",
     "camera": "Ambil foto",
     "gallery": "Galeri foto",
-    "stop": "Transkripsi rakaman",
+    "stop": "Hentikan transkripsi",
+    "liveUnavailable": "Transkripsi langsung tidak tersedia. Muat naik rakaman atau taip penerangan.",
     "record": "Mula merakam",
     "uploadAudio": "Muat naik audio",
     "description": "Huraikan masalah",
@@ -198,10 +242,13 @@
       "acceptance": "Sedia untuk serahan",
       "completed": "Selesai",
       "repair_pending": "Menunggu juruteknik",
+      "awaitingTechnicianAcceptance": "Menunggu pengesahan juruteknik",
+      "awaitingDispatch": "Menunggu penugasan",
       "repair_dispatched": "Juruteknik dalam perjalanan",
       "repair_quote": "Sebut harga untuk semakan",
       "repairing": "Pembaikan sedang dijalankan",
       "repair_acceptance": "Sedia untuk pemeriksaan",
+      "cancelled": "Dibatalkan",
       "refund_pending": "Pemulangan wang diproses",
       "after_sale": "Perkhidmatan selepas jualan"
     },
@@ -221,6 +268,11 @@
     }
   },
   "orderDetail": {
+    "surveyQuoteTitle": "Laporan tinjauan dan sebut harga",
+    "surveyDiagnosis": "Diagnosis",
+    "surveySolution": "Pelan pembaikan",
+    "repairFee": "Bayaran pembaikan",
+    "serviceFee": "Bayaran perkhidmatan",
     "highlightDesign": "Lukisan reka bentuk anda sedia untuk disemak.",
     "highlightPay": "Bayaran pertama RM {{amount}} perlu dijelaskan.",
     "highlightQuote": "Semak sebut harga pembaikan anda.",
@@ -314,6 +366,7 @@
     "cancelAfterSaleHint": "Batal jika masalah sudah selesai atau anda tidak perlukan bantuan.",
     "afterSaleCancelled": "Permohonan selepas jualan dibatalkan.",
     "logs": {
+      "confirm_selected_materials": "Bahan yang dipilih telah disahkan.",
       "approve_quote": "Sebut harga pembaikan disahkan.",
       "decline_repair": "Sebut harga pembaikan ditolak.",
       "accept_work": "Kerja telah diterima.",
@@ -330,6 +383,11 @@
     }
   },
   "profile": {
+    "edit": "Sunting profil",
+    "displayName": "Nama paparan",
+    "changeAvatar": "Tukar gambar profil",
+    "avatarInvalid": "Pilih imej JPEG atau PNG yang lebih kecil.",
+    "saved": "Profil disimpan.",
     "title": "Profil",
     "verified": "Ahli disahkan",
     "member": "Homfix Plus",
@@ -589,6 +647,8 @@
     "permissionTitle": "Kekal dimaklumkan",
     "permissionBody": "Benarkan pemberitahuan untuk menerima makluman ketibaan juruteknik dan kemas kini pesanan.",
     "messages": {
+      "repair_quote_submitted": { "title": "Laporan tinjauan dan sebut harga menunggu pengesahan", "body": "Buka pesanan untuk menyemak dan mengesahkan laporan tinjauan, bahan dan sebut harga pembaikan." },
+      "materials_submitted": { "title": "Bahan menunggu pengesahan", "body": "Juruteknik telah menghantar senarai bahan. Buka pesanan untuk menyemak dan mengesahkannya." },
       "order_submitted": {
         "title": "Pesanan dihantar",
         "body": "Tempahan anda telah diterima. Kami sedang mengaturkan juruteknik untuk anda."
@@ -608,6 +668,7 @@
     "unavailable": "Tiada aplikasi peta tersedia pada peranti ini."
   },
   "center": {
+    "locationUnavailable": "Lokasi semasa tidak dapat diperoleh. Semak tetapan lokasi dan cuba lagi.",
     "title": "Pusat perkhidmatan",
     "switch": "Tukar pusat",
     "selected": "Dipilih",
@@ -622,6 +683,8 @@
     "start": "Mula"
   },
   "errors": {
+    "paymentAmountBelowMinimum": "Amaun ini di bawah had minimum penyedia pembayaran.",
+    "paymentCheckoutUnavailable": "Halaman pembayaran tidak dapat dibuka. Sila cuba lagi nanti.",
     "network": "Tiada sambungan internet. Sila cuba lagi.",
     "server": "Pelayan sedang berehat. Sila cuba lagi kemudian.",
     "unauthorized": "Sesi anda tamat. Sila log masuk semula.",

@@ -22,6 +22,7 @@ export interface MenuNode {
   label: string;
   icon?: ReactNode;
   children?: MenuNode[];
+  disabled?: boolean;
 }
 
 /** 管理后台身份的独立菜单，不与业务中心菜单共用角色节点。 */
@@ -29,6 +30,15 @@ export const ADMIN_MENU_TREE: MenuNode[] = [
   { key: '/admin/home', label: '首页', icon: <HomeOutlined /> },
   { key: '/admin/orders', label: '订单管理', icon: <FileTextOutlined /> },
   { key: '/admin/service-config', label: '服务与配置管理', icon: <ToolOutlined /> },
+  {
+    key: 'materials',
+    label: '材料管理',
+    icon: <ToolOutlined />,
+    children: [
+      { key: '/admin/materials', label: '材料列表' },
+      { key: '/admin/material-categories', label: '材料分类' },
+    ],
+  },
   { key: '/admin/home-banner', label: '首页运营', icon: <PictureOutlined /> },
   { key: '/marketing/coupons', label: '优惠券', icon: <GiftOutlined /> },
   { key: '/admin/business-centers', label: '业务中心管理', icon: <ShopOutlined /> },
@@ -89,14 +99,31 @@ export const ADMIN_MENU_TREE: MenuNode[] = [
   { key: '/admin/system', label: '系统管理', icon: <SettingOutlined /> },
 ];
 
-/** 业务中心身份的独立菜单。 */
-export const BRANCH_MENU_TREE: MenuNode[] = [
-  { key: '/branch/home', label: '首页', icon: <HomeOutlined /> },
-  { key: '/branch/orders', label: '订单管理', icon: <FileTextOutlined /> },
-  { key: '/branch/services', label: '服务管理', icon: <ToolOutlined /> },
-  { key: '/branch/after-sales', label: '售后', icon: <CustomerServiceOutlined /> },
-  { key: '/branch/business-info', label: '业务中心信息', icon: <ShopOutlined /> },
-];
+const branchRoutes: Record<string, { key: string; label?: string }> = {
+  '/admin/home': { key: '/branch/home' },
+  '/admin/orders': { key: '/branch/orders' },
+  '/admin/service-config': { key: '/branch/services' },
+  '/admin/business-centers': { key: '/branch/business-info', label: '业务中心信息' },
+  '/admin/after-sales': { key: '/branch/after-sales' },
+  '/admin/materials': { key: '/branch/materials', label: '材料列表（只读）' },
+  '/admin/material-categories': { key: '/branch/material-categories', label: '材料分类（只读）' },
+  '/admin/skills': { key: '/branch/skills', label: '技能字典（只读）' },
+};
+
+function branchPermissionNode(node: MenuNode): MenuNode {
+  if (node.children) {
+    const children = node.children.map(branchPermissionNode);
+    return { ...node, children, disabled: children.every((child) => child.disabled) };
+  }
+  const route = branchRoutes[node.key];
+  return route ? { ...node, ...route } : { ...node, disabled: true };
+}
+
+export const BRANCH_PERMISSION_TREE = ADMIN_MENU_TREE.map(branchPermissionNode);
+export const BRANCH_MENU_TREE = filterMenuTree(
+  BRANCH_PERMISSION_TREE,
+  new Set(Object.values(branchRoutes).map(({ key }) => key)),
+);
 
 export function getMenuTree(role: Role | undefined): MenuNode[] {
   return role === 'branch' ? BRANCH_MENU_TREE : ADMIN_MENU_TREE;

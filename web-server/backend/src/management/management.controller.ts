@@ -1,9 +1,14 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../common/types/authenticated-user';
+import { MATERIAL_CATEGORY_MODULE } from '../common/utils/material-categories';
+import { MATERIAL_MODULE } from '../common/utils/material-catalog';
+import { SKILL_DICTIONARY_MODULE } from '../common/utils/skills';
 import { ManagementRecordDto } from './management.dto';
 import { ManagementService } from './management.service';
 
@@ -28,8 +33,11 @@ export class ManagementController {
   constructor(private readonly service: ManagementService) {}
 
   @Get(':module')
-  list(@Param('module') module: string) {
-    return this.service.list(module);
+  async list(@Param('module') module: string, @CurrentUser() user: AuthenticatedUser) {
+    const result = await this.service.list(module);
+    if (module !== MATERIAL_MODULE || user.role !== Role.branch) return result;
+    const items = result.items.map(({ purchasePrice: _cost, ...material }) => material);
+    return { ...result, items };
   }
 
   /**
@@ -62,17 +70,26 @@ export class ManagementController {
   }
 
   @Post(':module')
-  create(@Param('module') module: string, @Body() body: ManagementRecordDto) {
+  create(@Param('module') module: string, @Body() body: ManagementRecordDto, @CurrentUser() user: AuthenticatedUser) {
+    this.assertSkillEditor(module, user);
     return this.service.save({ module, data: body.data });
   }
 
   @Patch(':module/:id')
-  update(@Param('module') module: string, @Param('id') id: string, @Body() body: ManagementRecordDto) {
+  update(@Param('module') module: string, @Param('id') id: string, @Body() body: ManagementRecordDto, @CurrentUser() user: AuthenticatedUser) {
+    this.assertSkillEditor(module, user);
     return this.service.save({ module, id, data: body.data });
   }
 
   @Delete(':module/:id')
-  remove(@Param('module') module: string, @Param('id') id: string) {
+  remove(@Param('module') module: string, @Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    this.assertSkillEditor(module, user);
     return this.service.remove(module, id);
+  }
+
+  private assertSkillEditor(module: string, user: AuthenticatedUser) {
+    if ([SKILL_DICTIONARY_MODULE, MATERIAL_MODULE, MATERIAL_CATEGORY_MODULE].includes(module) && user.role !== Role.admin && user.role !== Role.manager) {
+      throw new ForbiddenException('没有修改技能字典的权限');
+    }
   }
 }

@@ -62,7 +62,7 @@ export interface Order {
   /** App / 师傅端写入的扩展数据（施工照片墙等） */
   mobileData?: Record<string, unknown>;
   taskData?: Record<string, unknown>;
-  /** 服务项目要求的技能（派单时筛选技师；设计师不受限制） */
+  /** 服务项目要求的技能（派单时须匹配全部技能） */
   requiredSkills: string[];
 }
 
@@ -95,15 +95,15 @@ export function useAssignOrder() {
   return useMutation({
     mutationFn: ({
       id,
-      technicianName,
+      technicianId,
     }: {
       id: number;
-      technicianName: string;
+      technicianId: number;
     }) =>
       request<Order>({
         url: `/orders/${id}/assign`,
         method: 'PATCH',
-        data: { technicianName },
+        data: { technicianId },
       }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['orders'] });
@@ -162,6 +162,7 @@ export interface ServiceItem extends ServiceCommission {
   basePrice: number;
   /** 原价，未设置时为 null */
   originalPrice: number | null;
+  defaultVisitFee: number;
   durationMin: number;
   cities: string[];
   enabled: boolean;
@@ -210,6 +211,7 @@ export type ServiceInput = Partial<ServiceCommission> & {
   images?: string[];
   detailImages?: string[];
   originalPrice?: number;
+  defaultVisitFee?: number;
   warranty?: string;
   popular?: boolean;
   homeSection?: string;
@@ -875,6 +877,16 @@ export function useManagementRecords(module: string) {
   });
 }
 
+export function useSkillDictionary() {
+  return useManagementRecords('skill-dictionary');
+}
+
+export function skillChoices(configured: unknown, existing: unknown = []): Array<{ label: string; value: string }> {
+  const entries = [configured, existing].flatMap((value) => Array.isArray(value) ? value : []);
+  return [...new Set(entries.filter((item): item is string => typeof item === 'string'))]
+    .map((skill) => ({ label: skill, value: skill }));
+}
+
 export function useSaveManagementRecord(module: string) {
   const client = useQueryClient();
   return useMutation({
@@ -896,8 +908,12 @@ export function useSaveManagementRecord(module: string) {
             method: 'POST',
             data: { data },
           }),
-    onSuccess: () =>
-      void client.invalidateQueries({ queryKey: ['management', module] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['management', module] });
+      if (module === 'material-categories') {
+        void client.invalidateQueries({ queryKey: ['management', 'materials'] });
+      }
+    },
   });
 }
 
@@ -909,8 +925,12 @@ export function useDeleteManagementRecord(module: string) {
         url: `/management/${module}/${id}`,
         method: 'DELETE',
       }),
-    onSuccess: () =>
-      void client.invalidateQueries({ queryKey: ['management', module] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['management', module] });
+      if (module === 'material-categories') {
+        void client.invalidateQueries({ queryKey: ['management', 'materials'] });
+      }
+    },
   });
 }
 

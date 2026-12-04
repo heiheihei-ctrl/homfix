@@ -85,6 +85,12 @@ api.interceptors.response.use(
 
 export function getApiErrorMessage(error: unknown): string {
   if (isAxiosError<ApiErrorBody>(error)) {
+    if (error.response?.data?.code === 'payment_amount_below_minimum') {
+      return i18n.t('errors.paymentAmountBelowMinimum');
+    }
+    if (error.response?.data?.code === 'payment_checkout_unavailable') {
+      return i18n.t('errors.paymentCheckoutUnavailable');
+    }
     const message = error.response?.data?.message;
     if (Array.isArray(message) && message.length > 0) return message.join('\n');
     if (typeof message === 'string' && message.trim()) return message;

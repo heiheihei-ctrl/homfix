@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { AppUpdatePrompt } from '@/components/app-update-prompt';
 import { BootScreen } from '@/components/ui/boot-screen';
 import { colors } from '@/constants/theme';
 import { setUnauthorizedHandler } from '@/lib/api/client';
@@ -17,7 +18,7 @@ import { AppProviders } from '@/providers/app-providers';
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 
-configureNotificationHandler();
+void configureNotificationHandler();
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator({ isAuthenticated }: { isAuthenticated: boolean }) {
@@ -77,6 +78,7 @@ export default function RootLayout() {
 
   return (
     <AppProviders>
+      {ready && <AppUpdatePrompt />}
       <StatusBar style={isAuthenticated ? 'dark' : 'light'} />
       {ready ? <RootNavigator isAuthenticated={isAuthenticated} /> : <BootScreen />}
     </AppProviders>

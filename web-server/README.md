@@ -77,3 +77,8 @@ docker compose up -d --build
 | GET | `/api/finance/*`、`/reports/*`、`/users/*` | 财务、报表、用户管理 |
 
 除健康检查和登录外，所有接口要求 Bearer JWT。`@Roles()` 声明接口可访问的角色，错误统一返回 `{ statusCode, error, message, path, timestamp }`。种子数据包含 4 个业务中心、8 项服务、12 名师傅、40 笔订单、60 条线索、约 32 笔收款与 7 天快照。
+## 登录和注册短信验证码
+
+- 本地后端运行 `npm run start:dev` 时，获取验证码后使用 `123456`。本地 Docker Compose 测试可设置 `HOMFIX_NODE_ENV=development`，并连接测试库。
+- 线上后端使用 `NODE_ENV=production`。在运行中的后端服务配置 `ALI_ACCESS_KEY_ID`、`ALI_ACCESS_KEY_SECRET`、`ALI_SIGN_NAME` 和 `ALI_TEMPLATE_CODE`，重建后端容器后生效。阿里云短信模板的验证码变量应为 `${code}`。
+- App 连接本地后端时，将 `.env.local` 中的 `EXPO_PUBLIC_API_URL` 指向本地 `/api`，重启 Expo。线上 App 指向线上 `/api`。

@@ -1,11 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from "react";
 import {
   App,
   Button,
   Card,
   Col,
   DatePicker,
+  Descriptions,
   Form,
+  Image,
   Input,
   InputNumber,
   Modal,
@@ -17,29 +19,29 @@ import {
   Table,
   Tag,
   TimePicker,
-} from 'antd';
-import type { TableColumnsType } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
-import dayjs, { type Dayjs } from 'dayjs';
-import PageContainer from '@/components/PageContainer';
+} from "antd";
+import type { TableColumnsType } from "antd";
+import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import dayjs, { type Dayjs } from "dayjs";
+import PageContainer from "@/components/PageContainer";
 import {
   useDeleteManagementRecord,
   useManagementRecords,
   useSaveManagementRecord,
   type ManagementRecord,
-} from '@/api/modules';
+} from "@/api/modules";
 
 export type ManagementFieldType =
-  | 'text'
-  | 'number'
-  | 'tags'
-  | 'select'
-  | 'textarea'
-  | 'date'
-  | 'datetime'
-  | 'time'
-  | 'dateRange'
-  | 'timeRange';
+  | "text"
+  | "number"
+  | "tags"
+  | "select"
+  | "textarea"
+  | "date"
+  | "datetime"
+  | "time"
+  | "dateRange"
+  | "timeRange";
 
 export interface ManagementField {
   key: string;
@@ -53,13 +55,15 @@ export interface ManagementField {
   precision?: number;
   /** 新增时的默认值（编辑时以数据库记录为准） */
   initialValue?: string | number;
+  renderInput?: () => ReactNode;
+  fullWidth?: boolean;
 }
 
 export interface ManagementColumn {
   key: string;
   title: string;
   width?: number;
-  align?: 'left' | 'right';
+  align?: "left" | "right";
   render?: (value: unknown, record: ManagementRecord) => ReactNode;
 }
 
@@ -80,22 +84,29 @@ export interface ManagementPageProps {
   columns: ManagementColumn[];
   stats?: ManagementStat[];
   addLabel?: string;
+  review?: boolean;
+  toolbar?: ReactNode;
+  wideForm?: boolean;
+  readOnly?: boolean;
+  embedded?: boolean;
+  recordLabel?: string;
+  filterRow?: (row: ManagementRecord) => boolean;
 }
 
-const DATE_FORMAT = 'YYYY-MM-DD';
-const DATETIME_FORMAT = 'YYYY-MM-DD HH:mm';
-const TIME_FORMAT = 'HH:mm';
+const DATE_FORMAT = "YYYY-MM-DD";
+const DATETIME_FORMAT = "YYYY-MM-DD HH:mm";
+const TIME_FORMAT = "HH:mm";
 
 type RangeValue = [Dayjs | null, Dayjs | null] | null;
 
 const parseDayjs = (value: unknown): Dayjs | undefined => {
-  if (value === undefined || value === null || value === '') return undefined;
+  if (value === undefined || value === null || value === "") return undefined;
   const parsed = dayjs(String(value));
   return parsed.isValid() ? parsed : undefined;
 };
 
 const parseTime = (value: unknown): Dayjs | undefined => {
-  if (value === undefined || value === null || value === '') return undefined;
+  if (value === undefined || value === null || value === "") return undefined;
   const matched = String(value).match(/^(\d{1,2}):(\d{2})/);
   if (!matched) return undefined;
   return dayjs()
@@ -106,7 +117,7 @@ const parseTime = (value: unknown): Dayjs | undefined => {
 };
 
 const parseDateRange = (value: unknown): RangeValue => {
-  if (value === undefined || value === null || value === '') return null;
+  if (value === undefined || value === null || value === "") return null;
   const parts = String(value)
     .split(/\s*(?:~|至|—|–)\s*/)
     .filter(Boolean);
@@ -117,7 +128,7 @@ const parseDateRange = (value: unknown): RangeValue => {
 };
 
 const parseTimeRange = (value: unknown): RangeValue => {
-  if (value === undefined || value === null || value === '') return null;
+  if (value === undefined || value === null || value === "") return null;
   const parts = String(value)
     .split(/\s*[-~至—–]\s*/)
     .filter(Boolean);
@@ -136,17 +147,17 @@ const toFormValues = (
   for (const field of fields) {
     const value = record[field.key];
     switch (field.type) {
-      case 'date':
-      case 'datetime':
+      case "date":
+      case "datetime":
         values[field.key] = parseDayjs(value);
         break;
-      case 'time':
+      case "time":
         values[field.key] = parseTime(value);
         break;
-      case 'dateRange':
+      case "dateRange":
         values[field.key] = parseDateRange(value);
         break;
-      case 'timeRange':
+      case "timeRange":
         values[field.key] = parseTimeRange(value);
         break;
       default:
@@ -159,19 +170,23 @@ const toFormValues = (
 /** 表单控件值 -> 数据库存储的字符串 */
 const encodeFieldValue = (field: ManagementField, value: unknown): unknown => {
   switch (field.type) {
-    case 'date':
-      return value ? (value as Dayjs).format(DATE_FORMAT) : '';
-    case 'datetime':
-      return value ? (value as Dayjs).format(DATETIME_FORMAT) : '';
-    case 'time':
-      return value ? (value as Dayjs).format(TIME_FORMAT) : '';
-    case 'dateRange': {
+    case "date":
+      return value ? (value as Dayjs).format(DATE_FORMAT) : "";
+    case "datetime":
+      return value ? (value as Dayjs).format(DATETIME_FORMAT) : "";
+    case "time":
+      return value ? (value as Dayjs).format(TIME_FORMAT) : "";
+    case "dateRange": {
       const [start, end] = (value as RangeValue) ?? [null, null];
-      return start && end ? `${start.format(DATE_FORMAT)} ~ ${end.format(DATE_FORMAT)}` : '';
+      return start && end
+        ? `${start.format(DATE_FORMAT)} ~ ${end.format(DATE_FORMAT)}`
+        : "";
     }
-    case 'timeRange': {
+    case "timeRange": {
       const [start, end] = (value as RangeValue) ?? [null, null];
-      return start && end ? `${start.format(TIME_FORMAT)}-${end.format(TIME_FORMAT)}` : '';
+      return start && end
+        ? `${start.format(TIME_FORMAT)}-${end.format(TIME_FORMAT)}`
+        : "";
     }
     default:
       return value;
@@ -179,8 +194,9 @@ const encodeFieldValue = (field: ManagementField, value: unknown): unknown => {
 };
 
 function defaultRender(field: ManagementField, value: unknown): ReactNode {
-  if (value === undefined || value === null || value === '') return <span>-</span>;
-  if (field.type === 'tags' && Array.isArray(value)) {
+  if (value === undefined || value === null || value === "")
+    return <span>-</span>;
+  if (field.type === "tags" && Array.isArray(value)) {
     return (
       <Space size={[4, 4]} wrap>
         {value.map((item) => (
@@ -191,9 +207,12 @@ function defaultRender(field: ManagementField, value: unknown): ReactNode {
       </Space>
     );
   }
-  if (field.type === 'date' || field.type === 'datetime') {
+  if (field.type === "date" || field.type === "datetime") {
     const parsed = parseDayjs(value);
-    if (parsed) return parsed.format(field.type === 'date' ? DATE_FORMAT : DATETIME_FORMAT);
+    if (parsed)
+      return parsed.format(
+        field.type === "date" ? DATE_FORMAT : DATETIME_FORMAT,
+      );
   }
   return String(value);
 }
@@ -210,64 +229,127 @@ export default function ManagementTablePage({
   fields,
   columns,
   stats,
-  addLabel = '新增记录',
+  addLabel = "新增记录",
+  review = false,
+  toolbar,
+  wideForm,
+  readOnly = false,
+  embedded = false,
+  recordLabel = title,
+  filterRow,
 }: ManagementPageProps): JSX.Element {
   const { message } = App.useApp();
   const [form] = Form.useForm();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ManagementRecord | null>(null);
+  const [reviewId, setReviewId] = useState<string>();
+  const [rejectReason, setRejectReason] = useState("");
   const { data, isLoading } = useManagementRecords(module);
   const save = useSaveManagementRecord(module);
   const remove = useDeleteManagementRecord(module);
   const rows = data?.items ?? [];
+  const reviewRecord = rows.find((record) => record.id === reviewId);
+  const canReview = Boolean(
+    reviewRecord && (!reviewRecord.status || reviewRecord.status === "PENDING"),
+  );
+  const reviewPhotos = Array.isArray(reviewRecord?.photos)
+    ? reviewRecord.photos.filter(
+        (photo): photo is string =>
+          typeof photo === "string" &&
+          /^(data:image\/|\/uploads\/|https?:\/\/)/.test(photo),
+      )
+    : [];
+
+  const decideReview = async (status: "APPROVED" | "REJECTED") => {
+    if (!reviewRecord || !canReview || save.isPending) return;
+    try {
+      await save.mutateAsync({
+        id: reviewRecord.id,
+        data: {
+          // Older servers require the existing certificate name on review requests.
+          ...(module === "worker-certs" && typeof reviewRecord.name === "string"
+            ? { name: reviewRecord.name }
+            : {}),
+          status,
+          rejectReason: status === "REJECTED" ? rejectReason.trim() : "",
+        },
+      });
+      message.success(status === "APPROVED" ? "审核通过" : "已驳回");
+      setReviewId(undefined);
+    } catch {
+      // The API client displays the failure. Keep the dialog open for another attempt.
+    }
+  };
 
   const fieldMap = new Map(fields.map((field) => [field.key, field]));
 
   const tableColumns: TableColumnsType<ManagementRecord> = [
     ...columns.map((column) => {
-      const field = fieldMap.get(column.key) ?? { key: column.key, label: column.title };
+      const field = fieldMap.get(column.key) ?? {
+        key: column.key,
+        label: column.title,
+      };
       return {
         title: column.title,
         dataIndex: column.key,
         width: column.width,
         align: column.align,
         render: (value: unknown, record: ManagementRecord) =>
-          column.render ? column.render(value, record) : defaultRender(field, value),
+          column.render
+            ? column.render(value, record)
+            : defaultRender(field, value),
       };
     }),
     {
-      title: '操作',
-      key: 'actions',
+      title: "操作",
+      key: "actions",
       width: 130,
-      fixed: 'right',
-      render: (_: unknown, record: ManagementRecord) => (
-        <Space size={4}>
+      fixed: "right",
+      render: (_: unknown, record: ManagementRecord) =>
+        review ? (
           <Button
             type="link"
             size="small"
-            icon={<EditOutlined />}
             onClick={() => {
-              setEditing(record);
-              form.setFieldsValue(toFormValues(record, fields));
-              setOpen(true);
+              setRejectReason("");
+              setReviewId(record.id);
             }}
           >
-            编辑
+            {!record.status || record.status === "PENDING" ? "审核" : "查看"}
           </Button>
-          <Popconfirm
-            title="确认删除这条记录？"
-            okText="删除"
-            cancelText="取消"
-            onConfirm={() =>
-              remove.mutate(record.id, {
-                onSuccess: () => message.success('已删除'),
-              })
-            }
-          >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-          </Popconfirm>
-        </Space>
-      ),
+        ) : (
+          <Space size={4}>
+            <Button
+              type="link"
+              size="small"
+              icon={<EditOutlined />}
+              onClick={() => {
+                setEditing(record);
+                form.setFieldsValue(toFormValues(record, fields));
+                setOpen(true);
+              }}
+            >
+              编辑
+            </Button>
+            <Popconfirm
+              title="确认删除这条记录？"
+              okText="删除"
+              cancelText="取消"
+              onConfirm={() =>
+                remove.mutate(record.id, {
+                  onSuccess: () => message.success("已删除"),
+                })
+              }
+            >
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+              />
+            </Popconfirm>
+          </Space>
+        ),
     },
   ];
 
@@ -283,14 +365,14 @@ export default function ManagementTablePage({
 
   return (
     <PageContainer
-      title={title}
+      title={embedded ? undefined : title}
       parents={parents}
       description={description}
-      extra={
+      extra={!readOnly ? (
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {addLabel}
         </Button>
-      }
+      ) : null}
     >
       {stats?.length ? (
         <Row gutter={[16, 16]}>
@@ -311,21 +393,118 @@ export default function ManagementTablePage({
       ) : null}
 
       <Card variant="borderless">
+        {toolbar ? <div style={{ marginBottom: 16 }}>{toolbar}</div> : null}
         <Table<ManagementRecord>
           rowKey="id"
           size="middle"
           loading={isLoading}
-          dataSource={rows}
-          scroll={{ x: Math.max(720, columns.reduce((sum, item) => sum + (item.width ?? 140), 0) + 130) }}
+          dataSource={filterRow ? rows.filter(filterRow) : rows}
+          scroll={{
+            x: Math.max(
+              720,
+              columns.reduce((sum, item) => sum + (item.width ?? 140), 0) + 130,
+            ),
+          }}
           pagination={{ pageSize: 10, showTotal: (total) => `共 ${total} 条` }}
-          locale={{ emptyText: '暂无数据，点击右上角新增' }}
-          columns={tableColumns}
+          locale={{ emptyText: "暂无数据，点击右上角新增" }}
+          columns={readOnly ? tableColumns.filter((column) => column.key !== "actions") : tableColumns}
         />
       </Card>
 
+      {review ? (
+        <Modal
+          open={Boolean(reviewRecord)}
+          title={canReview ? title : `查看${title}记录`}
+          onCancel={() => setReviewId(undefined)}
+          maskClosable={!save.isPending}
+          closable={!save.isPending}
+          footer={
+            canReview ? (
+              [
+                <Button
+                  key="cancel"
+                  disabled={save.isPending}
+                  onClick={() => setReviewId(undefined)}
+                >
+                  取消
+                </Button>,
+                <Button
+                  key="reject"
+                  danger
+                  disabled={save.isPending}
+                  onClick={() => void decideReview("REJECTED")}
+                >
+                  驳回
+                </Button>,
+                <Button
+                  key="approve"
+                  type="primary"
+                  loading={save.isPending}
+                  onClick={() => void decideReview("APPROVED")}
+                >
+                  审核通过
+                </Button>,
+              ]
+            ) : (
+              <Button onClick={() => setReviewId(undefined)}>关闭</Button>
+            )
+          }
+        >
+          {reviewRecord ? (
+            <Space direction="vertical" size={16} style={{ width: "100%" }}>
+              <Descriptions
+                size="small"
+                column={1}
+                items={fields
+                  .filter(
+                    (field) =>
+                      reviewRecord[field.key] !== undefined &&
+                      reviewRecord[field.key] !== "",
+                  )
+                  .map((field) => ({
+                    key: field.key,
+                    label: field.label,
+                    children:
+                      columns
+                        .find((column) => column.key === field.key)
+                        ?.render?.(reviewRecord[field.key], reviewRecord) ??
+                      defaultRender(field, reviewRecord[field.key]),
+                  }))}
+              />
+              {reviewPhotos.length ? (
+                <Image.PreviewGroup>
+                  <Space wrap>
+                    {reviewPhotos.map((photo, index) => (
+                      <Image
+                        key={index}
+                        src={photo}
+                        alt={`审核材料 ${index + 1}`}
+                        width={96}
+                        height={72}
+                        style={{ objectFit: "cover" }}
+                      />
+                    ))}
+                  </Space>
+                </Image.PreviewGroup>
+              ) : null}
+              {canReview ? (
+                <Input.TextArea
+                  aria-label="驳回原因"
+                  placeholder="驳回原因（选填）"
+                  maxLength={500}
+                  value={rejectReason}
+                  onChange={(event) => setRejectReason(event.target.value)}
+                />
+              ) : null}
+            </Space>
+          ) : null}
+        </Modal>
+      ) : null}
+
       <Modal
-        open={open}
-        title={editing ? `编辑${title}` : `新增${title}`}
+        open={open && !readOnly}
+        title={editing ? `编辑${recordLabel}` : `新增${recordLabel}`}
+        width={wideForm ? 760 : undefined}
         okText="保存"
         cancelText="取消"
         confirmLoading={save.isPending}
@@ -337,12 +516,17 @@ export default function ManagementTablePage({
           form={form}
           layout="vertical"
           preserve={false}
+          style={wideForm ? {
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
+            columnGap: 16,
+          } : undefined}
           onFinish={(values: Record<string, unknown>) => {
             // 编辑时保留表单未暴露的字段（如 technicianId / 照片 / 提交时间），避免审核操作丢数据
             const hidden = editing
               ? Object.fromEntries(
                   Object.entries(editing).filter(
-                    ([key]) => key !== 'id' && !fieldMap.has(key),
+                    ([key]) => key !== "id" && !fieldMap.has(key),
                   ),
                 )
               : {};
@@ -354,14 +538,16 @@ export default function ManagementTablePage({
             save
               .mutateAsync({ id: editing?.id, data: { ...hidden, ...payload } })
               .then(() => {
-                message.success('已保存');
+                message.success("已保存");
                 setOpen(false);
               })
               .catch(() => undefined);
           }}
         >
           {fields.map((field) => {
-            const rules = field.required ? [{ required: true, message: `请填写${field.label}` }] : [];
+            const rules = field.required
+              ? [{ required: true, message: `请填写${field.label}` }]
+              : [];
             return (
               <Form.Item
                 key={field.key}
@@ -369,53 +555,62 @@ export default function ManagementTablePage({
                 label={field.label}
                 rules={rules}
                 initialValue={field.initialValue}
+                style={field.fullWidth ? { gridColumn: "1 / -1" } : undefined}
               >
-                {field.type === 'number' ? (
+                {field.renderInput ? field.renderInput() : field.type === "number" ? (
                   <InputNumber
-                    style={{ width: '100%' }}
+                    style={{ width: "100%" }}
                     min={field.min ?? 0}
                     max={field.max}
                     precision={field.precision}
                     placeholder={field.placeholder}
                   />
-                ) : field.type === 'date' ? (
+                ) : field.type === "date" ? (
                   <DatePicker
-                    style={{ width: '100%' }}
+                    style={{ width: "100%" }}
                     format={DATE_FORMAT}
-                    placeholder={field.placeholder ?? '请选择日期'}
+                    placeholder={field.placeholder ?? "请选择日期"}
                   />
-                ) : field.type === 'datetime' ? (
+                ) : field.type === "datetime" ? (
                   <DatePicker
-                    style={{ width: '100%' }}
-                    showTime={{ format: 'HH:mm' }}
+                    style={{ width: "100%" }}
+                    showTime={{ format: "HH:mm" }}
                     format={DATETIME_FORMAT}
-                    placeholder={field.placeholder ?? '请选择日期时间'}
+                    placeholder={field.placeholder ?? "请选择日期时间"}
                   />
-                ) : field.type === 'time' ? (
+                ) : field.type === "time" ? (
                   <TimePicker
-                    style={{ width: '100%' }}
+                    style={{ width: "100%" }}
                     format={TIME_FORMAT}
                     minuteStep={5}
-                    placeholder={field.placeholder ?? '请选择时间'}
+                    placeholder={field.placeholder ?? "请选择时间"}
                   />
-                ) : field.type === 'dateRange' ? (
+                ) : field.type === "dateRange" ? (
                   <DatePicker.RangePicker
-                    style={{ width: '100%' }}
+                    style={{ width: "100%" }}
                     format={DATE_FORMAT}
-                    placeholder={['开始日期', '结束日期']}
+                    placeholder={["开始日期", "结束日期"]}
                   />
-                ) : field.type === 'timeRange' ? (
+                ) : field.type === "timeRange" ? (
                   <TimePicker.RangePicker
-                    style={{ width: '100%' }}
+                    style={{ width: "100%" }}
                     format={TIME_FORMAT}
                     minuteStep={5}
-                    placeholder={['开始时间', '结束时间']}
+                    placeholder={["开始时间", "结束时间"]}
                   />
-                ) : field.type === 'tags' ? (
-                  <Select mode="tags" tokenSeparators={[',']} placeholder={field.placeholder ?? '输入后回车'} />
-                ) : field.type === 'select' ? (
-                  <Select options={field.options} placeholder={field.placeholder ?? `请选择${field.label}`} />
-                ) : field.type === 'textarea' ? (
+                ) : field.type === "tags" ? (
+                  <Select
+                    mode={field.options ? "multiple" : "tags"}
+                    options={field.options}
+                    tokenSeparators={[","]}
+                    placeholder={field.placeholder ?? "输入后回车"}
+                  />
+                ) : field.type === "select" ? (
+                  <Select
+                    options={field.options}
+                    placeholder={field.placeholder ?? `请选择${field.label}`}
+                  />
+                ) : field.type === "textarea" ? (
                   <Input.TextArea rows={3} placeholder={field.placeholder} />
                 ) : (
                   <Input placeholder={field.placeholder} />

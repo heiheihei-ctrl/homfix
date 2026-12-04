@@ -28,7 +28,12 @@ const variantStyles: Record<
   secondary: { mode: 'contained', buttonColor: colors.brandTint, textColor: colors.brandDark },
   outline: { mode: 'outlined', textColor: colors.brandDark, border: colors.brand },
   ghost: { mode: 'text', textColor: colors.brandDark },
-  danger: { mode: 'outlined', textColor: colors.danger, border: colors.danger },
+  danger: {
+    mode: 'outlined',
+    buttonColor: colors.destructiveSurface,
+    textColor: colors.destructiveText,
+    border: colors.destructiveBorder,
+  },
 };
 
 export function AppButton({
@@ -57,6 +62,9 @@ export function AppButton({
         borderRadius: 999,
         borderWidth: style.border ? 1.5 : 0,
         borderColor: style.border,
+        ...(style.mode === 'outlined' && style.buttonColor
+          ? { backgroundColor: style.buttonColor }
+          : {}),
         opacity: isDisabled ? 0.55 : 1,
       }}
       contentStyle={{ height: compact ? 40 : 50, paddingHorizontal: compact ? 8 : 12 }}

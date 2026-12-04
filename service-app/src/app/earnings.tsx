@@ -93,7 +93,7 @@ export default function EarningsScreen() {
                 <View className="flex-1">
                   <AppText variant="body">{formatCurrency(item.amount, locale)}</AppText>
                   <AppText variant="caption" tone="muted">
-                    {formatDate(item.requestedAt, locale)}
+                    {formatDate(item.requestedAt)}
                   </AppText>
                 </View>
                 <AppText
@@ -114,7 +114,7 @@ export default function EarningsScreen() {
                 <View className="flex-1">
                   <AppText variant="subtitle">{tl(row.taskTitle)}</AppText>
                   <AppText variant="caption" tone="muted">
-                    {row.orderNo} · {formatDate(row.date, locale)}
+                    {row.orderNo} · {formatDate(row.date)}
                   </AppText>
                 </View>
                 <AppText variant="subtitle" tone="brand">

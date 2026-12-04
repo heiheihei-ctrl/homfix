@@ -161,8 +161,16 @@ export function QuoteCard({
   return (
     <Card>
       <AppText variant="subtitle" className="mb-2">
-        {t('orderDetail.quoteTitle')}
+        {t(quote.report ? 'orderDetail.surveyQuoteTitle' : 'orderDetail.quoteTitle')}
       </AppText>
+      {quote.report ? (
+        <View className="mb-2 gap-2 rounded-xl bg-sand-100 p-3">
+          <AppText variant="label">{t('orderDetail.surveyDiagnosis')}</AppText>
+          <AppText>{quote.report.diagnosis}</AppText>
+          <AppText variant="label">{t('orderDetail.surveySolution')}</AppText>
+          <AppText>{quote.report.solution}</AppText>
+        </View>
+      ) : null}
       {rows.map((row) => (
         <View key={row.label} className="flex-row justify-between py-1">
           <AppText variant="body" tone="muted">
@@ -623,9 +631,10 @@ export function ReviewCard({
             <Image source={{ uri }} style={{ width: 64, height: 64, borderRadius: 12 }} />
             <Pressable
               onPress={() => onPhotosChange(photos.filter((_, itemIndex) => itemIndex !== index))}
-              className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full bg-danger-500"
+              className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full"
+              style={{ backgroundColor: colors.destructiveSurface }}
             >
-              <AppIcon name="close" size={12} color={colors.white} />
+              <AppIcon name="close" size={12} color={colors.destructiveText} />
             </Pressable>
           </View>
         ))}

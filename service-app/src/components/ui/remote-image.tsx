@@ -17,6 +17,7 @@ interface RemoteImageProps {
   contentFit?: 'cover' | 'contain';
   /** Shown when the network image fails, so a broken URL never renders as a blank hole. */
   fallbackIcon?: string;
+  fallbackSource?: number;
   accessibilityLabel?: string;
 }
 
@@ -33,6 +34,7 @@ export function RemoteImage({
   style,
   contentFit = 'cover',
   fallbackIcon = 'image-outline',
+  fallbackSource,
   accessibilityLabel,
 }: RemoteImageProps) {
   const [failed, setFailed] = useState(false);
@@ -45,7 +47,11 @@ export function RemoteImage({
         style={style}
         accessibilityLabel={accessibilityLabel}
       >
-        <AppIcon name={fallbackIcon} size={18} color={colors.inkMuted} />
+        {fallbackSource === undefined ? (
+          <AppIcon name={fallbackIcon} size={18} color={colors.inkMuted} />
+        ) : (
+          <Image source={fallbackSource} style={{ width: '68%', height: '68%' }} contentFit="contain" />
+        )}
       </View>
     );
   }

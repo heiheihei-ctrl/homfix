@@ -4,7 +4,7 @@ import { Breadcrumb, Space, Typography } from 'antd';
 const { Title, Text } = Typography;
 
 interface Props {
-  title: string;
+  title?: string;
   parents?: string[];
   description?: ReactNode;
   extra?: ReactNode;
@@ -21,8 +21,8 @@ export default function PageContainer({
 }: Props): JSX.Element {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div>
-        {parents.length > 0 && (
+      {title || extra ? <div>
+        {title && parents.length > 0 && (
           <Breadcrumb
             items={[...parents.map((label) => ({ title: label })), { title }]}
             style={{ fontSize: 12, marginBottom: 6 }}
@@ -37,15 +37,15 @@ export default function PageContainer({
             flexWrap: 'wrap',
           }}
         >
-          <Space direction="vertical" size={2}>
+          {title ? <Space direction="vertical" size={2}>
             <Title level={4} style={{ margin: 0 }}>
               {title}
             </Title>
             {description && <Text type="secondary">{description}</Text>}
-          </Space>
+          </Space> : <span />}
           {extra}
         </div>
-      </div>
+      </div> : null}
       {children}
     </div>
   );

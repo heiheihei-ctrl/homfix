@@ -1,7 +1,9 @@
 import { api } from '@/lib/api/client';
+import i18n from '@/lib/i18n';
 import type {
   AdditionInput,
   AuxMaterial,
+  CatalogMaterial,
   CertApplication,
   CertRecord,
   CertUploadInput,
@@ -106,7 +108,9 @@ export const workerApi = {
         | 'addition'
         | 'unable'
         | 'complete'
-        | 'main-material';
+        | 'main-material'
+        | 'select-materials'
+        | 'submit-survey-quote';
     } & Record<string, unknown>,
   ) {
     const { taskId, action, ...payload } = input;
@@ -114,6 +118,12 @@ export const workerApi = {
       action,
       payload,
     });
+    return data;
+  },
+
+  async materialCatalog(taskId: string) {
+    const { data } = await api.get<CatalogMaterial[]>(`/worker/tasks/${taskId}/materials`);
+    if (!Array.isArray(data)) throw new Error(i18n.t('materialSelection.loadFailed'));
     return data;
   },
 
@@ -173,11 +183,13 @@ export const workerApi = {
 
   async certs(role: WorkerRole) {
     const { data } = await api.get<PageResult<CertRecord>>('/worker/certs', { params: { role } });
+    if (!Array.isArray(data?.items)) throw new Error(i18n.t('errors.server'));
     return data;
   },
 
   async uploadCert(input: CertUploadInput) {
     const { data } = await api.post<CertRecord>('/worker/certs', input);
+    if (typeof data?.id !== 'string' || !data.id) throw new Error(i18n.t('errors.server'));
     return data;
   },
 

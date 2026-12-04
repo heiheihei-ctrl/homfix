@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -11,11 +10,23 @@ import { randomInt } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadWorkerEarnings } from '../common/utils/worker-earnings';
+import { configuredSmsSender } from './ali-sms';
 import { Document, document, json, phoneNumber, required, text } from './mobile.utils';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
+const LOCAL_OTP_CODE = '123456';
+
+function isLocalOtpMode() {
+  const mode = process.env.NODE_ENV;
+  return mode === 'development' || mode === 'test' ||
+    (!mode && process.env.npm_lifecycle_event === 'start:dev');
+}
+
+function otpHashInput(code: string) {
+  return `${isLocalOtpMode() ? 'local' : 'sms'}:${code}`;
+}
 
 /** 手机号归一化为纯数字：本地号码以 0 开头时补 60，便于和师傅档案里的格式比对 */
 const phoneDigits = (value: string): string => {
@@ -33,30 +44,31 @@ export class MobileAuthService {
 
   async sendOtp(body: Document) {
     const phone = phoneNumber(body.phone);
-    const previous = await this.prisma.mobileOtp.findUnique({ where: { phone } });
-    if (previous && Date.now() - previous.sentAt.getTime() < OTP_COOLDOWN_MS) {
+    const local = isLocalOtpMode();
+    const sendSms = local ? undefined : configuredSmsSender(phone);
+    const code = local ? LOCAL_OTP_CODE : String(randomInt(100000, 1000000));
+    const hash = await bcrypt.hash(otpHashInput(code), 10);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + OTP_TTL_MS);
+    const cooldownBefore = new Date(now.getTime() - OTP_COOLDOWN_MS);
+    const reserved = await this.prisma.$executeRaw`
+      INSERT INTO mobile_otps (phone, hash, "expiresAt", attempts, "sentAt")
+      VALUES (${phone}, ${hash}, ${expiresAt}, 0, ${now})
+      ON CONFLICT (phone) DO UPDATE SET
+        hash = EXCLUDED.hash, "expiresAt" = EXCLUDED."expiresAt",
+        attempts = 0, "sentAt" = EXCLUDED."sentAt"
+      WHERE mobile_otps."sentAt" <= ${cooldownBefore}
+    `;
+    if (!reserved) {
       throw new BadRequestException('Please wait 60 seconds before requesting another code.');
     }
-    const testCode = process.env.MOBILE_TEST_OTP_CODE?.trim();
-    const localCode = testCode ||
-      (process.env.NODE_ENV !== 'production' ? process.env.LOCAL_OTP_CODE : undefined);
-    const code = localCode || String(randomInt(100000, 1000000));
-    if (!localCode) throw new ServiceUnavailableException('SMS delivery is not configured.');
-    await this.prisma.mobileOtp.upsert({
-      where: { phone },
-      create: {
-        phone,
-        hash: await bcrypt.hash(code, 10),
-        expiresAt: new Date(Date.now() + OTP_TTL_MS),
-      },
-      update: {
-        hash: await bcrypt.hash(code, 10),
-        expiresAt: new Date(Date.now() + OTP_TTL_MS),
-        attempts: 0,
-        sentAt: new Date(),
-      },
-    });
-    return { success: true, expiresIn: OTP_TTL_MS / 1000, demoCode: localCode };
+    try {
+      await sendSms?.(code);
+    } catch (error) {
+      await this.prisma.mobileOtp.deleteMany({ where: { phone, hash } });
+      throw error;
+    }
+    return { success: true, expiresIn: OTP_TTL_MS / 1000, ...(local ? { demoCode: code } : {}) };
   }
 
   private async verifyOtp(phone: string, code: unknown) {
@@ -64,8 +76,12 @@ export class MobileAuthService {
     if (!otp || otp.expiresAt.getTime() <= Date.now() || otp.attempts >= OTP_MAX_ATTEMPTS) {
       throw new UnauthorizedException('Request a new verification code.');
     }
-    await this.prisma.mobileOtp.update({ where: { phone }, data: { attempts: { increment: 1 } } });
-    if (!(await bcrypt.compare(required(code, 'code'), otp.hash))) {
+    const attempt = await this.prisma.mobileOtp.updateMany({
+      where: { phone, hash: otp.hash, expiresAt: { gt: new Date() }, attempts: { lt: OTP_MAX_ATTEMPTS } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (!attempt.count) throw new UnauthorizedException('Request a new verification code.');
+    if (!(await bcrypt.compare(otpHashInput(required(code, 'code')), otp.hash))) {
       throw new UnauthorizedException('Invalid verification code.');
     }
     const consumed = await this.prisma.mobileOtp.deleteMany({ where: { phone, hash: otp.hash } });

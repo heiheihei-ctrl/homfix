@@ -172,6 +172,7 @@ export type OrderState =
   | 'repair_quote'
   | 'repairing'
   | 'repair_acceptance'
+  | 'cancelled'
   | 'refund_pending'
   | 'after_sale';
 
@@ -187,6 +188,8 @@ export interface Payment {
 }
 
 export interface RepairQuote {
+  revision?: string;
+  report?: { diagnosis: string; solution: string };
   visitFee: number;
   laborFee: number;
   auxFee: number;
@@ -238,6 +241,21 @@ export interface AfterSaleRequest {
 }
 
 export interface Order {
+  materialSelection?: {
+    id: string;
+    bundledWithQuote?: boolean;
+    status: 'pending' | 'confirmed';
+    items: {
+      id: string;
+      kind: 'main' | 'aux';
+      name: string;
+      brand?: string;
+      model?: string;
+      supplier?: string;
+      quantity: number;
+      unit: string;
+    }[];
+  };
   id: string;
   status?: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
   type: OrderType;
@@ -265,6 +283,9 @@ export interface Order {
   contractSignedAt?: string;
   technician?: Technician;
   checkInTime?: string;
+  cancellationSettlement?: { paid: number; visitFee: number };
+  cancellationFeePending?: boolean;
+  refundRequest?: { status: 'pending' | 'approved' | 'rejected'; amount: number };
   logs: OrderLog[];
   photoWall: PhotoWall;
   rating?: number;
@@ -369,6 +390,7 @@ export type OrderFilter = 'all' | 'todo' | 'pay' | 'service' | 'completed' | 'af
 
 export interface ApiErrorBody {
   statusCode: number;
+  code?: string;
   error?: string;
   message: string | string[];
   path?: string;

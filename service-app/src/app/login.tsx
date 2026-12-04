@@ -66,7 +66,7 @@ export default function LoginScreen() {
       toast(t('auth.invalidPhone'));
       return;
     }
-    if (!/^\d{5,6}$/.test(code)) {
+    if (!/^\d{6}$/.test(code)) {
       toast(t('auth.invalidCode'));
       return;
     }

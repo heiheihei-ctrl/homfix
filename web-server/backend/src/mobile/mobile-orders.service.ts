@@ -8,6 +8,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technician-stats';
 import { AssurePayClient } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
+import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
+import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
+import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
 import { storeImages, storeImagesDeep } from './mobile-uploads';
 import {
@@ -70,6 +73,7 @@ export class MobileOrdersService {
       address: order.address,
       contactName: order.customerName,
       contactPhone: order.phone,
+      cancellationSettlement: await cancellationSettlement(this.prisma, order),
       checkInTime: document(task.checkin).at,
       technician: technician
         ? {
@@ -88,6 +92,20 @@ export class MobileOrdersService {
     const order = await this.prisma.order.findFirst({ where: { orderNo: id, customerId } });
     if (!order) throw new NotFoundException('Order not found.');
     return order;
+  }
+
+  async arrival(account: MobileAccount, id: string) {
+    const order = await this.find(id, account.id);
+    const arrival = await readArrival(this.prisma, order);
+    if (!arrival.position) return { ...arrival, destination: null };
+
+    const snapshot = coordinates(document(document(order.mobileData).serviceLocation));
+    const matchingHouses = records(document(account.state).houses).filter(
+      (house) => serviceAddress(house) === order.address,
+    );
+    const destination = snapshot ??
+      (matchingHouses.length === 1 ? coordinates(matchingHouses[0]) : null);
+    return { ...arrival, destination };
   }
 
   async list(account: MobileAccount, filter?: string) {
@@ -159,6 +177,7 @@ export class MobileOrdersService {
       serviceData.paymentNodes, isRenovation ? 'RENOVATION' : 'REPAIR',
     );
     const details = {
+      serviceLocation: coordinates(house),
       paymentPlan,
       centerId: center.id,
       serviceId: service.id,
@@ -187,9 +206,7 @@ export class MobileOrdersService {
         serviceName: item.name,
         category: item.category,
         city: center.city,
-        address: [house.addressLine, house.postcode, house.city, house.state]
-          .filter(Boolean)
-          .join(', '),
+        address: serviceAddress(house),
         amount,
         scheduledAt,
         mobileData: json(details),
@@ -226,17 +243,19 @@ export class MobileOrdersService {
       }
     }
 
-    await this.pushNotification(account.id, {
+    await pushOrderNotification(account.id, {
       code: 'order_submitted',
       title: 'Order submitted',
       body: 'Your booking has been received. We are arranging a technician for you.',
       orderNo: order.orderNo,
-    });
+    }, this.prisma);
     return this.view(order);
   }
 
   async action(account: MobileAccount, id: string, body: Document) {
-    if (body.action === 'pay') return this.pay(account, id);
+    if (body.action === 'pay') {
+      return this.pay(account, id, document(body.payload).returnToApp === true);
+    }
     if (body.action === 'cancel') return this.cancel(account, id, body);
 
     const preview = await this.find(id, account.id);
@@ -260,6 +279,9 @@ export class MobileOrdersService {
       if (!order) throw new NotFoundException('Order not found.');
       const details = document(order.mobileData);
       const task = document(order.taskData);
+      if (details.cancellationFeePending === true) {
+        throw new ConflictException('Cancellation is awaiting payment.');
+      }
       const change = customerAction({
         order,
         details,
@@ -384,25 +406,23 @@ export class MobileOrdersService {
     return order;
   }
 
-  async pay(account: MobileAccount, id: string) {
+  async pay(account: MobileAccount, id: string, returnToApp = false) {
     this.payments.ensureConfigured();
     const checkout = await this.prisma.$transaction(async (transaction) => {
       const order = await this.lockOrder(transaction, id, account.id);
       const details = document(order.mobileData);
       const state = mobileOrderState(order);
-      if (order.status === 'CANCELLED' || !['pay_first', 'construction', 'repairing',
-        'material_confirm', 'acceptance', 'repair_acceptance', 'completed'].includes(String(state))) {
+      const cancellationDue = details.cancellationFeePending === true;
+      if (!cancellationDue && (order.status === 'CANCELLED' || !['pay_first', 'construction', 'repairing',
+        'material_confirm', 'acceptance', 'repair_acceptance', 'completed'].includes(String(state)))) {
         throw new BadRequestException('This order is not ready for payment.');
       }
-      if (details.contractNo && details.contractSigned !== true) {
+      if (!cancellationDue && details.contractNo && details.contractSigned !== true) {
         throw new BadRequestException('Sign the service contract before payment.');
       }
-      const existing = await transaction.mobilePaymentCheckout.findFirst({
-        where: { orderNo: id, payUnique: null },
-      });
-      if (existing) return existing;
       const entries = records(details.payments)
-        .filter((entry) => entry.status === 'pending')
+        .filter((entry) => entry.status === 'pending' &&
+          (!cancellationDue || entry.id === CANCELLATION_FEE_ID))
         .map((entry) => ({ id: entry.id, amount: entry.amount }));
       const amount = money(entries.reduce((sum, entry) => sum + Number(entry.amount), 0));
       if (amount <= 0 || entries.some((entry) => typeof entry.id !== 'string' ||
@@ -414,10 +434,16 @@ export class MobileOrdersService {
           orderNo: id, amount, entries: json(entries) },
       });
     });
+    const returnUrl = returnToApp
+      ? 'homfixuser://order/' + encodeURIComponent(checkout.orderNo)
+      : undefined;
     const checkoutUrl = await this.payments.checkout({
-      invoice: checkout.invoice, amount: Number(checkout.amount), customerId: account.id,
+      invoice: checkout.invoice,
+      amount: Number(checkout.amount),
+      customerId: account.id,
+      returnUrl,
     });
-    return { checkoutUrl };
+    return { checkoutUrl, ...(returnUrl ? { returnUrl } : {}) };
   }
 
   async confirmPayment(body: Document) {
@@ -476,7 +502,12 @@ export class MobileOrdersService {
     details.paidAt = paidAt.toISOString();
     details.receiptNo = receiptNo;
     details.paymentMethod = method;
-    if (!hasPendingPayment(details)) {
+    const cancellationPaid = paid.some((entry) => entry.id === CANCELLATION_FEE_ID);
+    if (cancellationPaid) {
+      details.cancellationFeePending = false;
+      details.cancelledAt = paidAt.toISOString();
+      details.state = 'cancelled';
+    } else if (!hasPendingPayment(details)) {
       const state = mobileOrderState(order);
       if (state === 'pay_first') {
         details.state = details.type === 'renovation' ? 'construction' : 'repairing';
@@ -488,8 +519,20 @@ export class MobileOrdersService {
       id: randomUUID(), time: paidAt.toISOString(),
       text: text(`Payment received (${receiptNo})`), type: 'success',
     }, ...records(details.logs)];
-    await transaction.order.update({ where: { id: order.id }, data: { mobileData: json(details) } });
-    if (order.customerId) await this.pushNotification(order.customerId, {
+    await transaction.order.update({
+      where: { id: order.id },
+      data: {
+        mobileData: json(details),
+        ...(cancellationPaid ? {
+          status: OrderStatus.CANCELLED,
+          taskData: json({ ...document(order.taskData), status: 'rejected' }),
+        } : {}),
+      },
+    });
+    if (cancellationPaid && order.technicianId) {
+      await syncTechnicianStats(transaction, order.technicianId);
+    }
+    if (order.customerId) await pushOrderNotification(order.customerId, {
       code: 'payment_success',
       title: 'Payment successful',
       body: `We received ${payment.payAmount.toFixed(2)} for ${order.serviceName}.`,
@@ -500,61 +543,72 @@ export class MobileOrdersService {
 
   /** 自主取消：派单前免费取消；师傅到场后不可自助取消 */
   async cancel(account: MobileAccount, id: string, body: Document) {
-    const settings = await this.catalog.settings();
     const updated = await this.prisma.$transaction(async (transaction) => {
       const order = await this.lockOrder(transaction, id, account.id);
-      if (await transaction.mobilePaymentCheckout.findFirst({ where: { orderNo: id } })) {
-        throw new ConflictException('Contact support to cancel an order with online payment.');
-      }
-      if (!['PENDING', 'PROCESSING'].includes(order.status))
+      if (order.status !== 'PENDING' && order.status !== 'PROCESSING') {
         throw new BadRequestException('This order can no longer be cancelled.');
-      const task = document(order.taskData);
-      if (task.checkin)
-        throw new BadRequestException('The technician has arrived. Please contact support.');
-      const details = document(order.mobileData);
-      const now = new Date().toISOString();
-      const payload = document(body.payload);
-      const paid = records(details.payments)
-        .filter((entry) => entry.status === 'paid')
-        .reduce((sum, entry) => sum + Number(entry.amount ?? 0), 0);
-      const hoursAway = order.scheduledAt
-        ? (order.scheduledAt.getTime() - Date.now()) / (60 * 60 * 1000)
-        : Number.POSITIVE_INFINITY;
-      const feeHours = Number(settings.cancellationFeeHours ?? 4);
-      const feeRate = Number(settings.cancellationFeeRate ?? 20);
-      const cancellationFee =
-        paid > 0 && hoursAway > 0 && hoursAway <= feeHours
-          ? money((paid * Math.min(100, Math.max(0, feeRate))) / 100)
-          : 0;
-      details.state = 'refund_pending';
-      details.cancelledAt = now;
-      details.cancelReason = String(payload.reason ?? 'Cancelled by customer.');
-      details.cancellationFee = cancellationFee;
-      details.refundAmount = money(Math.max(0, paid - cancellationFee));
-      if (paid > 0) {
-        details.payments = records(details.payments).map((entry) => ({
-          ...entry,
-          status: entry.status === 'paid' ? 'refunded' : entry.status,
-        }));
       }
-      const logs = records(details.logs);
-      logs.unshift({
-        id: randomUUID(),
-        time: now,
-        text: text('Order cancelled by customer'),
-        type: 'warning',
-      });
-      details.logs = logs;
+
+      const details = document(order.mobileData);
+      if (details.cancellationFeePending === true) return order;
+      if (await transaction.mobilePaymentCheckout.findFirst({
+        where: { orderNo: id, payUnique: null },
+      })) {
+        throw new ConflictException('An online payment is pending. Contact support to cancel.');
+      }
+
+      const { paid, visitFee } = await cancellationSettlement(transaction, order);
+      const payload = document(body.payload);
+      const now = new Date().toISOString();
+      const reason = required(payload.reason ?? 'Cancelled by customer.', 'reason').slice(0, 200);
+      const note = typeof payload.note === 'string' ? payload.note.trim().slice(0, 1000) : '';
+      const owesVisitFee = paid === 0 && visitFee > 0;
+      details.cancelReason = reason;
+      details.cancelNote = note;
+      details.cancellationFee = visitFee;
+      details.payments = records(details.payments).map((line) =>
+        line.status === 'pending' || line.status === 'scheduled'
+          ? { ...line, status: 'skipped' }
+          : line,
+      );
+
+      if (paid > 0) {
+        details.refundRequest = {
+          status: 'pending',
+          amount: requestedRefund(payload, paid),
+          paidAmount: paid,
+          requestedAt: now,
+          reason,
+          note,
+        };
+      }
+      if (owesVisitFee) {
+        details.cancellationFeePending = true;
+        details.payments = [...records(details.payments), {
+          id: CANCELLATION_FEE_ID, name: text('Call-out fee'), amount: visitFee, status: 'pending',
+        }];
+      } else {
+        details.state = paid > 0 ? 'refund_pending' : 'cancelled';
+        details.cancelledAt = now;
+      }
+
+      details.logs = [{
+        id: randomUUID(), time: now, type: 'warning',
+        text: text(owesVisitFee ? 'Cancellation awaiting payment' : 'Order cancelled by customer'),
+      }, ...records(details.logs)];
+      await clearArrival(transaction, order);
       return transaction.order.update({
         where: { id: order.id },
         data: {
-          status: OrderStatus.CANCELLED,
+          ...(owesVisitFee ? {} : { status: OrderStatus.CANCELLED }),
           mobileData: json(details),
-          taskData: json({ ...task, status: 'rejected' }),
+          taskData: json({ ...document(order.taskData), status: 'rejected' }),
         },
       });
     });
-    if (updated.technicianId) await syncTechnicianStats(this.prisma, updated.technicianId);
+    if (updated.technicianId && updated.status === OrderStatus.CANCELLED) {
+      await syncTechnicianStats(this.prisma, updated.technicianId);
+    }
     return this.view(updated);
   }
 
@@ -585,47 +639,7 @@ export class MobileOrdersService {
   }
 
   /** 写入客户消息中心，App 按 code 渲染对应语言文案 */
-  private async pushNotification(
-    accountId: string,
-    input: {
-      code: 'order_submitted' | 'payment_success';
-      title: string;
-      body: string;
-      params?: Document;
-      orderNo?: string;
-    },
-    transaction: Prisma.TransactionClient = this.prisma,
-  ) {
-    const account = await transaction.mobileAccount.findUnique({ where: { id: accountId } });
-    if (!account) return;
-    const state = document(account.state);
-    const notifications = records(state.notifications);
-    const orderNo = input.orderNo ?? '';
-    // 同类事件短时间内重复触发时不重复推送
-    const duplicated = notifications.slice(0, 5).some((item) => {
-      if (String(item.code ?? '') !== input.code) return false;
-      if (String(item.orderId ?? '') !== orderNo) return false;
-      const createdAt = new Date(String(item.createdAt ?? '')).getTime();
-      return Number.isFinite(createdAt) && Date.now() - createdAt < 2 * 60 * 1000;
-    });
-    if (duplicated) return;
-    notifications.unshift({
-      id: randomUUID(),
-      code: input.code,
-      params: input.params ?? {},
-      title: text(input.title),
-      body: text(input.body),
-      createdAt: new Date().toISOString(),
-      read: false,
-      type: 'order',
-      orderId: orderNo,
-    });
-    state.notifications = notifications.slice(0, 60);
-    await transaction.mobileAccount.update({
-      where: { id: accountId },
-      data: { state: json(state) },
-    });
-  }
+
 }
 
 function recordStatus(details: Document): string {
@@ -655,13 +669,23 @@ function customerAction(input: {
     if (details.state !== 'repair_quote')
       throw new BadRequestException('No quote awaiting approval.');
     const quote = document(task.quote);
+    if (quote.revision && payload.revision !== quote.revision) {
+      throw new ConflictException('The quote has changed. Refresh the order and confirm again.');
+    }
     const gross = money(
       Number(quote.laborFee) + Number(quote.auxFee) + Number(quote.urgentFee),
     );
     const discount = Math.min(gross, money(Number(details.discount ?? 0)));
     const total = money(gross - discount);
     change.amount = total;
-    task.quote = { ...quote, status: 'confirmed', confirmedAt: new Date().toISOString() };
+    const confirmedAt = new Date().toISOString();
+    task.quote = { ...quote, status: 'confirmed', confirmedAt };
+    const selection = document(details.materialSelection);
+    if (selection.bundledWithQuote === true && selection.status === 'pending') {
+      const confirmed = { ...selection, status: 'confirmed', confirmedAt };
+      details.materialSelection = confirmed;
+      task.materialSelection = confirmed;
+    }
     details.quoteAmount = gross;
     details.payments = [
       { id: 'repair', name: text('Repair fee'), amount: total, status: total > 0 ? 'pending' : 'paid' },
@@ -746,6 +770,18 @@ function customerAction(input: {
       Boolean(details.contractNo && details.contractSigned !== true)
       ? 'pay_first'
       : 'construction';
+  } else if (body.action === 'confirm_selected_materials') {
+    const selection = document(details.materialSelection);
+    if (order.status !== OrderStatus.PROCESSING || selection.status !== 'pending' ||
+        typeof payload.selectionId !== 'string' || selection.id !== payload.selectionId) {
+      throw new ConflictException('材料清单已更新或无法确认，请刷新订单');
+    }
+    if (selection.bundledWithQuote === true) {
+      throw new ConflictException('请在确认维修报价时一并确认材料。');
+    }
+    const confirmed = { ...selection, status: 'confirmed', confirmedAt: new Date().toISOString() };
+    details.materialSelection = confirmed;
+    task.materialSelection = confirmed;
   } else if (body.action === 'confirm_material') {
     if (details.state !== 'material_confirm')
       throw new BadRequestException('No materials awaiting confirmation.');

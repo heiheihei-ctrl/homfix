@@ -11,7 +11,7 @@ import type { AssignOrderDto, QueryOrderDto, UpdateOrderStatusDto } from './dto/
 
 export type OrderView = Omit<Order, 'amount'> & {
   amount: number;
-  /** 该服务项目要求的技能（派单时用于筛选技师；设计师不受限制） */
+  /** 该服务项目要求的技能（派单时须匹配全部技能） */
   requiredSkills: string[];
 };
 
@@ -118,6 +118,9 @@ export class OrdersService {
         throw new BadRequestException('订单状态已变更，请刷新后重试');
       }
       const details = document(current.mobileData);
+      if (details.cancellationFeePending === true) {
+        throw new BadRequestException('取消费用待支付，暂不能变更订单状态');
+      }
       if (dto.status === OrderStatus.COMPLETED) {
         details.serviceSplit = await snapshotOrderCommission(transaction, current);
       }
@@ -137,23 +140,31 @@ export class OrdersService {
       throw new BadRequestException('只有待派单的订单可以派单');
     }
     const requiredSkills = order.requiredSkills;
-    const technician = await this.prisma.technician.findFirst({
+    if (dto.technicianId == null && !dto.technicianName) {
+      throw new BadRequestException('请选择要派单的技师或设计师');
+    }
+    const candidates = await this.prisma.technician.findMany({
       where: {
-        name: dto.technicianName,
+        ...(dto.technicianId != null ? { id: dto.technicianId } : { name: dto.technicianName }),
         city: order.city,
         status: TechnicianStatus.AVAILABLE,
       },
     });
-    if (!technician) throw new BadRequestException('请选择订单所在城市的可接单师傅');
-    if (!skillMatched(technician.role, technician.skills, requiredSkills)) {
+    if (!candidates.length) throw new BadRequestException('请选择订单所在城市的可接单师傅');
+    const eligible = candidates.filter((candidate) => skillMatched(candidate.skills, requiredSkills));
+    if (eligible.length === 0) {
       throw new BadRequestException(
-        `${technician.name} 不具备该服务所需技能（${requiredSkills.join('、')}），请改派有对应技能的技师或设计师`,
+        `${candidates[0].name} 不具备该服务所需技能（${requiredSkills.join('、')}），请改派有对应技能的技师或设计师`,
       );
     }
+    if (eligible.length > 1) {
+      throw new BadRequestException('存在同名可接单人员，请刷新页面后重新选择');
+    }
+    const [technician] = eligible;
     const updated = await this.prisma.order.update({
       where: { id },
       data: {
-        technicianName: dto.technicianName,
+        technicianName: technician.name,
         technicianId: technician.id,
         taskData: { status: 'todo' },
         status: OrderStatus.PROCESSING,
@@ -164,6 +175,45 @@ export class OrdersService {
   }
 
   /** 订单对应服务项目的技能要求：优先用下单时写入的 serviceId，其次按服务名称匹配 */
+  async reviewRefund(id: number, input: {
+    decision: 'approved' | 'rejected';
+    reviewer: string;
+    city?: string;
+    centerId?: number | null;
+  }) {
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await transaction.order.findFirst({
+        where: { id, city: input.city },
+      });
+      if (!order) throw new NotFoundException('订单不存在');
+      const details = document(order.mobileData);
+      if (input.city && details.centerId != null &&
+          String(details.centerId) !== String(input.centerId)) {
+        throw new NotFoundException('订单不存在');
+      }
+      const refund = document(details.refundRequest);
+      if (order.status !== OrderStatus.CANCELLED || refund.status !== 'pending') {
+        throw new BadRequestException('当前订单没有待审核的退款申请');
+      }
+
+      if (input.decision === 'rejected' || refund.amount === 0) {
+        details.state = 'cancelled';
+      }
+      details.refundRequest = {
+        ...refund,
+        status: input.decision,
+        reviewedBy: input.reviewer,
+        reviewedAt: new Date().toISOString(),
+      };
+      const updated = await transaction.order.update({
+        where: { id },
+        data: { mobileData: json(details) },
+      });
+      return toView(updated);
+    });
+  }
+
   private async requiredSkillsOf(order: Order): Promise<string[]> {
     const details = (order.mobileData ?? {}) as Record<string, unknown>;
     const serviceId = Number(details.serviceId);

@@ -1,11 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { openBrowserAsync } from 'expo-web-browser';
+import { openAuthSessionAsync, openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { ActivityIndicator } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArrivalCard } from '@/components/order/arrival-card';
+import { MaterialSelectionCard } from '@/components/order/material-selection-card';
 import { ContractRow, PaymentsCard } from '@/components/order/order-payments';
 import {
   AdditionsCard,
@@ -42,6 +44,7 @@ import {
   ORDER_STATE_TONE,
   orderStageIndex,
   orderStageKeys,
+  orderStatusLabelKey,
   pendingPaymentAmount,
 } from '@/lib/orders';
 import { routes } from '@/lib/routes';
@@ -123,7 +126,11 @@ export default function OrderDetailScreen() {
       const result = await checkout.mutateAsync();
       if ('checkoutUrl' in result) {
         setWatchPayment(true);
-        await openBrowserAsync(result.checkoutUrl, { windowName: '_self' });
+        if (result.returnUrl) {
+          await openAuthSessionAsync(result.checkoutUrl, result.returnUrl);
+        } else {
+          await openBrowserAsync(result.checkoutUrl, { windowName: '_self' });
+        }
         await orderQuery.refetch();
       } else {
         toast(t('orderDetail.actionSuccess'));
@@ -141,6 +148,7 @@ export default function OrderDetailScreen() {
   };
 
   const primaryAction = (() => {
+    if (order.cancellationFeePending) return null;
     if (order.state === 'design_confirm') {
       return {
         label: t('orderDetail.confirmDesign'),
@@ -190,15 +198,9 @@ export default function OrderDetailScreen() {
     return null;
   })();
 
-  const cancellable =
-    (order.status === 'PENDING' || order.status === 'PROCESSING') && !order.checkInTime;
-
-  const cancelOrder = () => {
-    confirm(t('orderDetail.cancelOrder'), t('orderDetail.cancelConfirm'), t('common.confirm'), () =>
-      run('cancel', { reason: 'Cancelled by customer.' }),
-    );
-  };
-
+  const cancellable = order.status === 'PENDING' || order.status === 'PROCESSING';
+  const hasActions = Boolean(primaryAction || cancellable);
+  const cancelOrder = () => router.push(routes.cancelOrder(order.id));
   return (
     <View className="flex-1 bg-sand-100">
       <AppBar
@@ -214,8 +216,9 @@ export default function OrderDetailScreen() {
       />
 
       <ScrollView
+        style={{ flex: 1, minHeight: 0 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: primaryAction ? 116 : 32, gap: 12 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 24 + (hasActions ? 0 : insets.bottom), gap: 12 }}
       >
         <HighlightBanner state={order.state} amount={pending} />
 
@@ -233,7 +236,7 @@ export default function OrderDetailScreen() {
               </AppText>
             </View>
             <Badge
-              label={t(`orders.state.${order.state}`)}
+              label={t(orderStatusLabelKey(order))}
               tone={ORDER_STATE_TONE[order.state]}
               size="md"
             />
@@ -276,12 +279,27 @@ export default function OrderDetailScreen() {
         </Card>
 
         <TechnicianCard order={order} onCall={handleCall} />
+        <MaterialSelectionCard
+          order={order}
+          busy={busy}
+          onConfirm={(selectionId) => run('confirm_selected_materials', { selectionId })}
+        />
+        {order.refundRequest ? (
+          <Card className="gap-1">
+            <AppText weight="bold">{t('cancelFlow.refundTitle')}</AppText>
+            <AppText>{formatCurrency(order.refundRequest.amount, 2)}</AppText>
+            <AppText tone="muted">{t('cancelFlow.' + order.refundRequest.status)}</AppText>
+          </Card>
+        ) : null}
+        {order.status === 'PROCESSING' && order.technician && !order.checkInTime ? (
+          <ArrivalCard orderId={order.id} />
+        ) : null}
 
         {order.state === 'repair_quote' ? (
           <QuoteCard
             order={order}
             busy={busy}
-            onApprove={() => run('approve_quote')}
+            onApprove={() => run('approve_quote', { revision: order.repairQuote?.revision })}
             onDecline={() =>
               confirm(
                 t('orderDetail.declinePayVisit'),
@@ -405,9 +423,9 @@ export default function OrderDetailScreen() {
         ) : null}
       </ScrollView>
 
-      {primaryAction || cancellable ? (
+      {hasActions ? (
         <View
-          className="absolute bottom-0 left-0 right-0 border-t border-ink-100 bg-white px-4 pt-3"
+          className="shrink-0 border-t border-ink-100 bg-white px-4 pt-3"
           style={{ paddingBottom: insets.bottom + 12 }}
         >
           {primaryAction ? (
@@ -417,7 +435,7 @@ export default function OrderDetailScreen() {
             <Pressable
               onPress={cancelOrder}
               disabled={busy}
-              className={`mt-2 items-center rounded-full border border-ink-100 py-2.5 ${
+              className={`${primaryAction ? 'mt-2' : ''} items-center rounded-full border border-ink-100 py-2.5 ${
                 busy ? 'opacity-60' : 'active:opacity-80'
               }`}
             >

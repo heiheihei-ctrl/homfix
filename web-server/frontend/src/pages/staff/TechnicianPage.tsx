@@ -21,9 +21,11 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, UserOutline
 import dayjs from 'dayjs';
 import PageContainer from '@/components/PageContainer';
 import {
+  skillChoices,
   useAuditTechnician,
   useDeleteTechnician,
   useSaveTechnician,
+  useSkillDictionary,
   useTechnicians,
   useUpdateTechnicianStatus,
   type Technician,
@@ -31,7 +33,6 @@ import {
 } from '@/api/modules';
 import {
   CITY_OPTIONS,
-  SKILL_OPTIONS,
   TECHNICIAN_STATUS,
   TECHNICIAN_STATUS_OPTIONS,
   WORKER_ROLE,
@@ -70,6 +71,9 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
   const saveMutation = useSaveTechnician();
   const deleteMutation = useDeleteTechnician();
   const [editing, setEditing] = useState<Technician | 'new' | null>(null);
+  const dictionary = useSkillDictionary();
+  const skillOptions = skillChoices(dictionary.data?.items[0]?.skills,
+    editing && editing !== 'new' ? editing.skills : undefined);
   const [form] = Form.useForm<TechnicianInput>();
 
   const openCreate = (): void => {
@@ -405,7 +409,8 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
             <Select
               mode="multiple"
               allowClear
-              options={SKILL_OPTIONS.map((skill) => ({ label: skill, value: skill }))}
+              options={skillOptions}
+              loading={dictionary.isLoading}
               placeholder="选择技能，可多选"
             />
           </Form.Item>

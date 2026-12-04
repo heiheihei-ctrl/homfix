@@ -99,7 +99,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   const [keywordInput, setKeywordInput] = useState('');
   const [detail, setDetail] = useState<Order | null>(null);
   const [assignTarget, setAssignTarget] = useState<Order | null>(null);
-  const [selectedTech, setSelectedTech] = useState<string>();
+  const [selectedTech, setSelectedTech] = useState<number>();
 
   const ordersQuery = useOrders(query);
   const summaryQuery = useOrderSummary();
@@ -121,14 +121,14 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
 
   const handleAssign = async (): Promise<void> => {
     if (!assignTarget || !selectedTech) return;
-    await assignMutation.mutateAsync({ id: assignTarget.id, technicianName: selectedTech });
-    message.success(`已派单给 ${selectedTech}`);
+    const assigned = await assignMutation.mutateAsync({ id: assignTarget.id, technicianId: selectedTech });
+    message.success(`已派单给 ${assigned.technicianName}`);
     setAssignTarget(null);
     setSelectedTech(undefined);
   };
 
   /**
-   * 智能派单建议：候选项已由后端按「城市 + 服务技能」过滤（设计师不受技能限制），
+   * 智能派单建议：候选项已由后端按「城市 + 服务技能」过滤，
    * 这里直接取评分最高的可接单人员。
    */
   const suggestTechnician = (): void => {
@@ -138,7 +138,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       return;
     }
     const best = [...list].sort((a, b) => b.rating - a.rating)[0];
-    setSelectedTech(best.name);
+    setSelectedTech(best.id);
     message.success(
       `已推荐评分最高且技能匹配的${best.role === 'DESIGNER' ? '设计师' : '技师'}：${best.name}`,
     );
@@ -357,7 +357,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       </Card>
 
       {/* 订单详情 */}
-      <OrderDetailDrawer order={detail} onClose={() => setDetail(null)} />
+      <OrderDetailDrawer order={detail} onClose={() => setDetail(null)} onReviewed={setDetail} />
 
       {/* 派单 */}
       <Modal
@@ -390,7 +390,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
                 </Tag>
               ))}
               <Text type="secondary" style={{ fontSize: 12 }}>
-                仅技师需匹配，设计师不受限制
+                候选人员须具备全部所需技能
               </Text>
             </Space>
           ) : (
@@ -398,11 +398,11 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
               该服务项目未配置技能要求，可派给任意可接单人员
             </Text>
           )}
-          <Space.Compact style={{ width: '100%' }}>
+          <Space.Compact block>
             <Select
               showSearch
               placeholder={`选择 ${assignTarget?.city ?? ''} 可接单人员`}
-              style={{ flex: 1 }}
+              style={{ flex: '1 1 0', minWidth: 0 }}
               loading={techniciansQuery.isLoading}
               value={selectedTech}
               onChange={setSelectedTech}
@@ -413,18 +413,18 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
                   : '该城市暂无可接单人员'
               }
               options={(techniciansQuery.data ?? []).map((tech) => ({
-                value: tech.name,
+                value: tech.id,
                 label: `[${tech.role === 'DESIGNER' ? '设计师' : '技师'}] ${tech.name}  ★${tech.rating.toFixed(1)}${
                   tech.skills.length ? `  ${tech.skills.join(' / ')}` : ''
                 }`,
               }))}
             />
-            <Button icon={<RobotOutlined />} onClick={suggestTechnician}>
+            <Button icon={<RobotOutlined />} onClick={suggestTechnician} style={{ flex: 'none' }}>
               智能推荐
             </Button>
           </Space.Compact>
           <Text type="secondary" style={{ fontSize: 12 }}>
-            列表已按「订单城市 + 服务所需技能」过滤；技师必须命中至少一项技能，设计师可接所有服务。
+            仅显示订单所在城市、具备全部所需技能的候选人员。
           </Text>
         </Space>
       </Modal>

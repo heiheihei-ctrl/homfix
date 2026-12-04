@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,14 +9,17 @@ import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Card } from '@/components/ui/card';
+import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { PhotoField } from '@/components/ui/photo-field';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { formatDate } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
+import type { CertRecord, PageResult } from '@/types';
 
 const inputProps = {
   mode: 'outlined' as const,
@@ -29,16 +32,20 @@ const inputProps = {
 /** 师傅端「入驻与认证」：实名认证、CIDB 技能证书、个人保险，全部走后台审核。 */
 export default function CredentialsScreen() {
   const role = usePreferencesStore((state) => state.activeRole);
-  const { t, tl, locale } = useLocalized();
+  const { t, tl } = useLocalized();
   const queryClient = useQueryClient();
+  const workerId = useAuthStore((state) => state.worker?.id);
+  const certsKey = ['certs', workerId, role] as const;
 
   const realNameQuery = useQuery({
     queryKey: ['real-name', role],
     queryFn: () => workerApi.realName(role),
   });
   const certsQuery = useQuery({
-    queryKey: ['certs', role],
+    queryKey: certsKey,
     queryFn: () => workerApi.certs(role),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
   const insuranceQuery = useQuery({
     queryKey: ['insurance', role],
@@ -68,7 +75,7 @@ export default function CredentialsScreen() {
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['real-name', role] });
-    void queryClient.invalidateQueries({ queryKey: ['certs', role] });
+    void queryClient.invalidateQueries({ queryKey: certsKey });
     void queryClient.invalidateQueries({ queryKey: ['insurance', role] });
   };
 
@@ -92,7 +99,15 @@ export default function CredentialsScreen() {
         validUntil: certValidUntil,
         photos: certPhotos,
       }),
-    onSuccess: () => {
+    onSuccess: (certificate) => {
+      queryClient.setQueryData<PageResult<CertRecord>>(certsKey, (previous) => {
+        const items = previous?.items ?? [];
+        const existing = items.some((item) => item.id === certificate.id);
+        return {
+          items: [certificate, ...items.filter((item) => item.id !== certificate.id)],
+          total: (previous?.total ?? 0) + (existing ? 0 : 1),
+        };
+      });
       toast(t('cert.uploaded'));
       setCertOpen(false);
       setCertName('');
@@ -155,7 +170,15 @@ export default function CredentialsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
-      <ScrollView contentContainerClassName="gap-4 px-5 pb-10 pt-3">
+      <ScrollView
+        contentContainerClassName="gap-4 px-5 pb-10 pt-3"
+        refreshControl={
+          <RefreshControl
+            refreshing={certsQuery.isRefetching}
+            onRefresh={() => void certsQuery.refetch()}
+          />
+        }
+      >
         <AppText variant="display">{t('credentials.title')}</AppText>
         <AppText variant="body" tone="muted">
           {t('credentials.hint')}
@@ -186,7 +209,7 @@ export default function CredentialsScreen() {
           ) : null}
           {realName?.verifiedAt ? (
             <AppText variant="caption" tone="brand">
-              {t('realName.verifiedAt', { date: formatDate(realName.verifiedAt, locale) })}
+              {t('realName.verifiedAt', { date: formatDate(realName.verifiedAt) })}
             </AppText>
           ) : null}
           {realName?.status !== 'verified' ? (
@@ -214,11 +237,19 @@ export default function CredentialsScreen() {
                 </View>
                 <AppText variant="caption" tone="muted">
                   {item.validUntil
-                    ? `${item.number} · ${formatDate(item.validUntil, locale)}`
+                    ? `${item.number} · ${formatDate(item.validUntil)}`
                     : item.number}
                 </AppText>
               </View>
             ))
+          ) : certsQuery.isPending ? (
+            <LoadingBlock height={52} />
+          ) : certsQuery.isError ? (
+            <ErrorState
+              message={getApiErrorMessage(certsQuery.error)}
+              retryLabel={t('common.retry')}
+              onRetry={() => void certsQuery.refetch()}
+            />
           ) : (
             <AppText variant="caption" tone="muted">
               {t('credentials.certsEmpty')}
@@ -268,7 +299,7 @@ export default function CredentialsScreen() {
           )}
           {insurance?.validUntil ? (
             <AppText variant="caption" tone="muted">
-              {t('insurance.validUntil')}: {formatDate(insurance.validUntil, locale)}
+              {t('insurance.validUntil')}: {formatDate(insurance.validUntil)}
             </AppText>
           ) : null}
           <AppButton

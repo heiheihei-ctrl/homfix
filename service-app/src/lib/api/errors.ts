@@ -9,6 +9,7 @@ const ERROR_KEY_BY_CODE: Record<string, string> = {
   training_exam_unavailable: 'learn.finishBeforeExam',
   not_pending: 'actions.alreadyDone',
   checkin_location: 'checkin.needLocation',
+  arrival_required: 'arrival.required',
   checkin_photo: 'checkin.needPhoto',
   complete_after_photo: 'complete.gapsAfter',
   complete_old_part: 'complete.gapsOldPart',

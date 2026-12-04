@@ -52,22 +52,6 @@ export const WORKER_ROLE_OPTIONS: EnumOption<WorkerRole>[] = [
 ];
 export const WORKER_ROLE = toMap(WORKER_ROLE_OPTIONS);
 
-/** 统一的技能标签：服务项目与人员档案共用同一套选项，保证派单技能匹配 */
-export const SKILL_OPTIONS: string[] = [
-  '空调',
-  '水电',
-  '电工',
-  '保洁',
-  '木工',
-  '家电',
-  '锁具',
-  '油漆',
-  '泥水',
-  '搬家',
-  '空间设计',
-  '软装设计',
-];
-
 export type TechnicianStatus = 'AVAILABLE' | 'BUSY' | 'PENDING_AUDIT' | 'DISABLED';
 export const TECHNICIAN_STATUS_OPTIONS: EnumOption<TechnicianStatus>[] = [
   { value: 'AVAILABLE', label: '可接单', color: 'success' },

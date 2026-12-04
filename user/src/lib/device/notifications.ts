@@ -1,94 +1,161 @@
-import Constants from 'expo-constants';
+import { requireOptionalNativeModule } from 'expo';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
-import {
-  AndroidImportance,
-  IosAuthorizationStatus,
-  addNotificationResponseReceivedListener,
-  getExpoPushTokenAsync,
-  getPermissionsAsync,
-  requestPermissionsAsync,
-  setBadgeCountAsync,
-  setNotificationChannelAsync,
-  setNotificationHandler,
-} from 'expo-notifications';
 import { Platform } from 'react-native';
 
-const ANDROID_CHANNEL_ID = 'orders';
-const ANDROID_CHANNEL_NAME = 'Order updates';
+type NotificationsApi = typeof import('expo-notifications');
+type Subscription = { remove: () => void };
 
-/** Foreground presentation behaviour. Call once at module scope in the root layout. */
-export function configureNotificationHandler() {
-  setNotificationHandler({
-    handleNotification: async () => ({
-      shouldPlaySound: false,
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
-  });
+/** Notification channel for customer order updates. */
+export const ANDROID_CHANNEL_ID = 'orders';
+
+let apiPromise: Promise<NotificationsApi | null> | null = null;
+
+function canLoadNotifications(): boolean {
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return false;
+  if (
+    Platform.OS === 'android' &&
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+  ) {
+    return false;
+  }
+
+  // Metro evaluates native notification dependencies before resolving the import.
+  return Boolean(
+    requireOptionalNativeModule('ExpoApplication') &&
+    requireOptionalNativeModule('ExpoNotificationsHandlerModule') &&
+    requireOptionalNativeModule('ExpoNotificationsEmitter'),
+  );
 }
 
-export async function ensureAndroidChannel() {
+function loadNotifications(): Promise<NotificationsApi | null> {
+  if (!canLoadNotifications()) return Promise.resolve(null);
+  apiPromise ??= import('expo-notifications')
+    .then((notifications) =>
+      typeof notifications.setNotificationHandler === 'function' ? notifications : null,
+    )
+    .catch((error: unknown) => {
+      warn('module unavailable', error);
+      return null;
+    });
+  return apiPromise;
+}
+
+function warn(what: string, error: unknown) {
+  console.warn(`[notifications] ${what}:`, error);
+}
+
+export async function configureNotificationHandler(): Promise<void> {
+  const Notifications = await loadNotifications();
+  if (!Notifications) return;
+  try {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldPlaySound: false,
+        shouldSetBadge: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      }),
+    });
+  } catch (error) {
+    warn('handler setup failed', error);
+  }
+}
+
+export async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-    name: ANDROID_CHANNEL_NAME,
-    importance: AndroidImportance.HIGH,
-    vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#2E8B57',
-  });
+
+  const Notifications = await loadNotifications();
+  if (!Notifications) return;
+  try {
+    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+      name: 'Order updates',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#2E8B57',
+    });
+  } catch (error) {
+    warn('channel setup failed', error);
+  }
 }
 
 export async function notificationsAllowed(): Promise<boolean> {
-  const settings = await getPermissionsAsync();
-  return settings.granted || settings.ios?.status === IosAuthorizationStatus.PROVISIONAL;
+  const Notifications = await loadNotifications();
+  if (!Notifications) return false;
+  try {
+    const settings = await Notifications.getPermissionsAsync();
+    return (
+      settings.granted || settings.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
+    );
+  } catch (error) {
+    warn('permission check failed', error);
+    return false;
+  }
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
-  await ensureAndroidChannel();
-
-  if (await notificationsAllowed()) return true;
-  const result = await requestPermissionsAsync({
-    ios: { allowAlert: true, allowBadge: true, allowSound: true },
-  });
-  return result.granted;
+  const Notifications = await loadNotifications();
+  if (!Notifications) return false;
+  try {
+    await ensureAndroidChannel();
+    if (await notificationsAllowed()) return true;
+    const result = await Notifications.requestPermissionsAsync({
+      ios: { allowAlert: true, allowBadge: true, allowSound: true },
+    });
+    return result.granted;
+  } catch (error) {
+    warn('permission request failed', error);
+    return false;
+  }
 }
 
-/**
- * Expo push tokens need a development/production build (Android Expo Go cannot issue them),
- * a project id from the Expo config, and a physical device.
- */
+/** Requires a development build, a physical device and an EAS project id. */
 export async function getPushToken(): Promise<string | null> {
   if (Platform.OS === 'web' || !Device.isDevice) return null;
-
+  const Notifications = await loadNotifications();
+  if (!Notifications) return null;
   const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
   if (!projectId) return null;
-
   try {
-    const token = await getExpoPushTokenAsync({ projectId });
-    return token.data;
-  } catch {
+    return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  } catch (error) {
+    warn('push token unavailable', error);
     return null;
   }
 }
 
+export function addNotificationResponseListener(handler: (url: string) => void): () => void {
+  let subscription: Subscription | null = null;
+  let cancelled = false;
+
+  void loadNotifications()
+    .then((Notifications) => {
+      if (!Notifications || cancelled) return;
+      try {
+        subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+          const url = response.notification.request.content.data?.url;
+          if (typeof url === 'string') handler(url);
+        });
+      } catch (error) {
+        warn('response listener failed', error);
+      }
+    })
+    .catch(() => undefined);
+
+  return () => {
+    cancelled = true;
+    subscription?.remove();
+  };
+}
+
 export async function registerForPushNotifications(): Promise<string | null> {
-  const granted = await requestNotificationPermission();
-  if (!granted) return null;
+  if (!(await requestNotificationPermission())) return null;
   return getPushToken();
 }
 
-export async function setBadgeCount(count: number) {
-  if (Platform.OS === 'web') return;
-  await setBadgeCountAsync(count).catch(() => undefined);
+export async function setBadgeCount(count: number): Promise<void> {
+  const Notifications = await loadNotifications();
+  if (!Notifications) return;
+  await Notifications.setBadgeCountAsync(count).catch(() => undefined);
 }
-
-export function addNotificationResponseListener(handler: (url: string) => void): () => void {
-  const subscription = addNotificationResponseReceivedListener((response) => {
-    const url = response.notification.request.content.data?.url;
-    if (typeof url === 'string') handler(url);
-  });
-  return () => subscription.remove();
-}
-
-export { ANDROID_CHANNEL_ID };

@@ -352,10 +352,11 @@ export default function BookingScreen() {
                 <Image source={{ uri }} className="h-16 w-16 rounded-xl" />
                 <Pressable
                   onPress={() => setPhotos((current) => current.filter((_, i) => i !== index))}
-                  className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full bg-ink-900"
+                  className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full"
+                  style={{ backgroundColor: colors.destructiveSurface }}
                   hitSlop={6}
                 >
-                  <AppIcon name="close" size={12} color={colors.white} />
+                  <AppIcon name="close" size={12} color={colors.destructiveText} />
                 </Pressable>
               </View>
             ))}

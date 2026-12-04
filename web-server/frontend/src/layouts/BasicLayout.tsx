@@ -55,10 +55,18 @@ export default function BasicLayout(): JSX.Element {
     return entry ? new Set(entry.menus) : null;
   }, [permissionsQuery.data, user]);
 
-  const menuTree = useMemo(
+  const visibleTree = useMemo(
     () => filterMenuTree(getMenuTree(user?.role), allowedMenus),
     [allowedMenus, user?.role],
   );
+
+  const materials = visibleTree.find((node) => node.key === 'materials');
+  const materialEntry = materials?.children?.[0]?.key;
+  const menuTree = useMemo(() => visibleTree.map((node) =>
+    node.key === 'materials' && materialEntry
+      ? { ...node, key: materialEntry, children: undefined }
+      : node,
+  ), [materialEntry, visibleTree]);
 
   const menuItems = useMemo(
     () => toAntdItems(menuTree, navigate),
@@ -67,7 +75,9 @@ export default function BasicLayout(): JSX.Element {
 
   const currentPath = location.pathname;
   // 旧入口（/admin/services、/admin/categories）已合并到「服务与配置管理」，菜单高亮与面包屑统一指向新菜单
-  const menuPath = PATH_ALIASES[currentPath] ?? currentPath;
+  const menuPath = materialEntry && materials?.children?.some((node) => node.key === currentPath)
+    ? materialEntry
+    : (PATH_ALIASES[currentPath] ?? currentPath);
   const breadcrumbItems = useMemo(() => {
     const chain = findMenuPath(menuTree, menuPath);
     return chain.map((node) => ({ title: node.label }));

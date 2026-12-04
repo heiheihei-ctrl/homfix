@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { api } from '@/lib/api/client';
 import type { CreateOrderInput, Order, OrderFilter, PageResult } from '@/types';
 
@@ -13,6 +15,7 @@ export type OrderAction =
   | 'sign_contract'
   | 'decline_repair'
   | 'confirm_material'
+  | 'confirm_selected_materials'
   | 'approve_addition'
   | 'reject_addition'
   | 'accept_work'
@@ -43,9 +46,10 @@ export const orderApi = {
   },
 
   async checkout(id: string) {
-    const { data } = await api.post<Order | { checkoutUrl: string }>(`/orders/${id}/actions`, {
-      action: 'pay',
-    });
+    const { data } = await api.post<Order | { checkoutUrl: string; returnUrl?: string }>(
+      `/orders/${id}/actions`,
+      { action: 'pay', payload: { returnToApp: Platform.OS === 'ios' || Platform.OS === 'android' } },
+    );
     return 'checkoutUrl' in data ? data : { order: normalizePendingOrder(data) };
   },
 

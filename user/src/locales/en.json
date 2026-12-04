@@ -1,4 +1,47 @@
 {
+  "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link"},
+  "materials": {
+    "title": "Material list",
+    "pending": "Review the technician’s material list",
+    "confirmed": "Confirmed",
+    "confirm": "Confirm materials",
+    "main": "Main material",
+    "aux": "Supply"
+  },
+  "cancelFlow": {
+    "refundTitle": "Request a refund",
+    "settlement": "Settlement",
+    "paid": "Amount paid",
+    "visitFee": "Inspection fee",
+    "amount": "Requested refund (RM)",
+    "amountError": "Enter an amount from 0 to {{max}}, with up to two decimal places.",
+    "expected": "Estimated refund",
+    "reviewHint": "The service centre will review your request and confirm the final amount.",
+    "reason": "Cancellation reason",
+    "price": "Price is too high",
+    "plan": "Unsatisfied with the proposal",
+    "wait": "Wait is too long",
+    "other": "Other",
+    "note": "Additional notes (optional)",
+    "submit": "Submit refund request",
+    "payAndCancel": "Pay {{amount}} and cancel",
+    "submitted": "Refund request submitted",
+    "pending": "Awaiting service centre review",
+    "approved": "Approved",
+    "rejected": "Rejected"
+  },
+  "arrival": {
+    "lastKnown": "Connection interrupted. Showing the last received technician location.",
+    "title": "Technician location",
+    "distance": "About {{meters}} m from the service address (straight line)",
+    "noDistance": "Distance unavailable for this address",
+    "updated": "Updated at {{time}}",
+    "openMap": "View current location in Amap",
+    "marker": "Technician location", "destination": "Service address",
+    "mapError": "Could not open Amap",
+    "waiting": "Waiting for the technician to share their location",
+    "unavailable": "Could not load the technician location"
+  },
   "diagnosis": {
     "title": "AI diagnosis",
     "photo": "Photo",
@@ -8,7 +51,8 @@
     "removePhoto": "Remove photo",
     "camera": "Take photo",
     "gallery": "Photo library",
-    "stop": "Transcribe recording",
+    "stop": "Stop transcription",
+    "liveUnavailable": "Live transcription is unavailable. Upload a recording or type a description.",
     "record": "Start recording",
     "uploadAudio": "Upload audio",
     "description": "Describe the issue",
@@ -198,10 +242,13 @@
       "acceptance": "Ready for handover",
       "completed": "Completed",
       "repair_pending": "Awaiting technician",
+      "awaitingTechnicianAcceptance": "Awaiting technician acceptance",
+      "awaitingDispatch": "Awaiting assignment",
       "repair_dispatched": "Technician on the way",
       "repair_quote": "Quote to review",
       "repairing": "Repair in progress",
       "repair_acceptance": "Ready to inspect",
+      "cancelled": "Cancelled",
       "refund_pending": "Refund processing",
       "after_sale": "After-sale service"
     },
@@ -221,6 +268,11 @@
     }
   },
   "orderDetail": {
+    "surveyQuoteTitle": "Survey report and quote",
+    "surveyDiagnosis": "Diagnosis",
+    "surveySolution": "Repair plan",
+    "repairFee": "Repair fee",
+    "serviceFee": "Service fee",
     "highlightDesign": "Your design drawings are ready to review.",
     "highlightPay": "First payment of RM {{amount}} is due.",
     "highlightQuote": "Review your repair quote.",
@@ -314,6 +366,7 @@
     "cancelAfterSaleHint": "Cancel if the issue is resolved or you no longer need help.",
     "afterSaleCancelled": "After-sale request cancelled.",
     "logs": {
+      "confirm_selected_materials": "Selected materials confirmed.",
       "approve_quote": "Repair quote approved.",
       "decline_repair": "Repair quote declined.",
       "accept_work": "Work accepted.",
@@ -330,6 +383,11 @@
     }
   },
   "profile": {
+    "edit": "Edit profile",
+    "displayName": "Display name",
+    "changeAvatar": "Change avatar",
+    "avatarInvalid": "Choose a smaller JPEG or PNG image.",
+    "saved": "Profile saved.",
     "title": "Profile",
     "verified": "Verified member",
     "member": "Homfix Plus",
@@ -589,6 +647,8 @@
     "permissionTitle": "Stay in the loop",
     "permissionBody": "Allow notifications to get technician arrival alerts and order updates.",
     "messages": {
+      "repair_quote_submitted": { "title": "Survey report and quote awaiting confirmation", "body": "Open the order to review and confirm the survey report, materials, and repair quote." },
+      "materials_submitted": { "title": "Materials awaiting confirmation", "body": "Your technician submitted a material list. Open the order to review and confirm." },
       "order_submitted": {
         "title": "Order submitted",
         "body": "Your booking has been received. We are arranging a technician for you."
@@ -608,6 +668,7 @@
     "unavailable": "No map app is available on this device."
   },
   "center": {
+    "locationUnavailable": "Could not get your current location. Check your location settings and try again.",
     "title": "Service center",
     "switch": "Switch center",
     "selected": "Selected",
@@ -622,6 +683,8 @@
     "start": "Get started"
   },
   "errors": {
+    "paymentAmountBelowMinimum": "The amount is below the payment provider’s minimum.",
+    "paymentCheckoutUnavailable": "Could not open the payment page. Please try again later.",
     "network": "No internet connection. Please try again.",
     "server": "The server is taking a break. Please try again later.",
     "unauthorized": "Your session expired. Please sign in again.",

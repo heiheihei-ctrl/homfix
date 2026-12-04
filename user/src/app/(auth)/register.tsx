@@ -55,7 +55,7 @@ export default function RegisterScreen() {
 
   const submit = async () => {
     if (!name.trim() || !phoneValid) return setError(t('houses.required'));
-    if (!/^\d{5,6}$/.test(code)) return setError(t('auth.invalidCode'));
+    if (!/^\d{6}$/.test(code)) return setError(t('auth.invalidCode'));
     if (password.length < 6) return setError(t('auth.passwordHint'));
 
     setSubmitting(true);

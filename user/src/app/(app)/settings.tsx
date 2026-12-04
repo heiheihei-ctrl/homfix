@@ -1,17 +1,16 @@
-import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/ui/app-bar';
+import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
 import { colors } from '@/constants/theme';
-import { USE_MOCK } from '@/lib/api/client';
+import { APP_VERSION } from '@/lib/app-version';
 import { LOCATION_ENABLED, openSystemSettings } from '@/lib/device/location';
 import { requestNotificationPermission } from '@/lib/device/notifications';
 import { SUPPORTED_LOCALES } from '@/lib/i18n';
@@ -19,8 +18,6 @@ import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
-
-const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -42,14 +39,6 @@ export default function SettingsScreen() {
       }
     }
     setPushEnabled(value);
-  };
-
-  const confirmSignOut = () => {
-    if (Platform.OS === 'web') return void signOut();
-    Alert.alert(t('profile.logoutConfirmTitle'), t('profile.logoutConfirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('profile.logout'), style: 'destructive', onPress: () => void signOut() },
-    ]);
   };
 
   return (
@@ -156,28 +145,10 @@ export default function SettingsScreen() {
           <View className="flex-row items-center justify-between">
             <AppText variant="label">{t('settings.about')}</AppText>
             <AppText variant="caption" tone="muted">
-              {t('settings.version', { version: APP_VERSION })}
-            </AppText>
-          </View>
-          <View className="mt-3 flex-row items-center gap-2">
-            <Badge
-              label={USE_MOCK ? t('settings.demoMode') : 'API'}
-              tone={USE_MOCK ? 'sun' : 'brand'}
-            />
-            <AppText variant="caption" tone="muted" className="flex-1">
-              {USE_MOCK ? t('settings.demoModeHint') : 'Connected to the NestJS API.'}
+              {t('settings.version', { version: APP_VERSION ?? '—' })}
             </AppText>
           </View>
         </Card>
-
-        <Pressable
-          onPress={confirmSignOut}
-          className="items-center rounded-full border border-ink-100 bg-white py-3.5"
-        >
-          <AppText className="text-[14px] font-semibold text-danger-500">
-            {t('profile.logout')}
-          </AppText>
-        </Pressable>
 
         <AppText variant="caption" tone="muted" className="text-center">
           {'深圳市福田区福保街道广兰道 6 号东方河套科技大厦'}

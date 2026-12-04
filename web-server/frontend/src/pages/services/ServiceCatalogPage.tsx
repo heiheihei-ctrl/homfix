@@ -30,17 +30,19 @@ import {
 } from '@ant-design/icons';
 import PageContainer from '@/components/PageContainer';
 import {
+  skillChoices,
   useAppCategories,
   useBusinessCenters,
   useDeleteService,
   useSaveService,
   useServices,
+  useSkillDictionary,
   useUploadServiceImage,
   type ServiceInput,
   type ServiceItem,
   type ServicePaymentNode,
 } from '@/api/modules';
-import { SERVICE_CATEGORY, SKILL_OPTIONS } from '@/constants/enums';
+import { SERVICE_CATEGORY } from '@/constants/enums';
 import { categoryLabel, categoryTagColor } from '@/utils/category';
 import { formatCurrency } from '@/utils/format';
 import { useAuthStore } from '@/stores/auth';
@@ -124,7 +126,7 @@ interface ImagePickerProps {
 }
 
 /** 多图上传：单张选择、压缩后上传，支持删除与预览 */
-function ImagePicker({
+export function ImagePicker({
   value = [],
   onChange,
   max = 9,
@@ -372,6 +374,7 @@ const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
     'detailImages',
     'basePrice',
     'originalPrice',
+    'defaultVisitFee',
     'durationMin',
     'warranty',
   ],
@@ -406,6 +409,9 @@ export default function ServiceCatalogPage({
     categoryId?: string;
   }>({ page: 1, pageSize: 10 });
   const [editing, setEditing] = useState<ServiceItem | 'new' | null>(null);
+  const dictionary = useSkillDictionary();
+  const skillOptions = skillChoices(dictionary.data?.items[0]?.skills,
+    editing && editing !== 'new' ? editing.skills : undefined);
   const [step, setStep] = useState(0);
   const [form] = Form.useForm<ServiceInput>();
 
@@ -454,6 +460,7 @@ export default function ServiceCatalogPage({
             basePrice: 100,
             durationMin: 60,
             originalPrice: undefined,
+            defaultVisitFee: 0,
             warranty: '',
             popular: false,
             homeSection: undefined,
@@ -484,6 +491,7 @@ export default function ServiceCatalogPage({
             basePrice: item.basePrice,
             durationMin: item.durationMin,
             originalPrice: item.originalPrice ?? undefined,
+            defaultVisitFee: item.defaultVisitFee ?? 0,
             warranty: item.warranty,
             popular: item.popular,
             homeSection: item.homeSection || undefined,
@@ -961,16 +969,14 @@ export default function ServiceCatalogPage({
               </Space>
               <Form.Item
                 name="skills"
-                label="服务所需技能（多选，派单时只能派给具备这些技能的技师；设计师不受限制）"
+                label="服务所需技能"
                 rules={[{ required: true, message: '请至少选择一个技能' }]}
               >
                 <Select
                   mode="multiple"
                   allowClear
-                  options={SKILL_OPTIONS.map((skill) => ({
-                    label: skill,
-                    value: skill,
-                  }))}
+                  options={skillOptions}
+                  loading={dictionary.isLoading}
                   placeholder="选择技能，可多选"
                 />
               </Form.Item>
@@ -1047,6 +1053,13 @@ export default function ServiceCatalogPage({
                   />
                 </Form.Item>
               </Space>
+              <Form.Item
+                name="defaultVisitFee"
+                label="默认上门费（RM）"
+                extra="技师已打卡且未填写上门费时，用于取消订单结算。"
+              >
+                <InputNumber min={0} max={999999} precision={2} addonBefore="RM" />
+              </Form.Item>
               <Form.Item name="warranty" label="质保期">
                 <Input maxLength={64} placeholder="如：10 个月" />
               </Form.Item>

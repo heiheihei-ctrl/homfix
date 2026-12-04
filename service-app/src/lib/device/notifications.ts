@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
@@ -10,19 +11,33 @@ const ANDROID_JOBS_CHANNEL = 'jobs';
 
 let apiPromise: Promise<NotificationsApi | null> | null = null;
 
-/**
- * `expo-notifications` touches native modules the moment it is imported, and on
- * some Android devices `setNotificationChannelAsync` rejects with a native
- * NullPointerException inside the channel manager. Neither may be allowed to
- * take the whole app down, so the module is loaded lazily and every call is
- * best-effort: without notifications the app still boots and works.
- */
+function canLoadNotifications(): boolean {
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return false;
+  if (
+    Platform.OS === 'android' &&
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+  ) {
+    return false;
+  }
+
+  // Metro evaluates native notification dependencies before resolving the import.
+  return Boolean(
+    requireOptionalNativeModule('ExpoApplication') &&
+    requireOptionalNativeModule('ExpoNotificationsHandlerModule') &&
+    requireOptionalNativeModule('ExpoNotificationsEmitter'),
+  );
+}
+
 function loadNotifications(): Promise<NotificationsApi | null> {
-  if (Platform.OS === 'web') return Promise.resolve(null);
-  apiPromise ??= import('expo-notifications').catch((error) => {
-    warn('module unavailable', error);
-    return null;
-  });
+  if (!canLoadNotifications()) return Promise.resolve(null);
+  apiPromise ??= import('expo-notifications')
+    .then((notifications) =>
+      typeof notifications.setNotificationHandler === 'function' ? notifications : null,
+    )
+    .catch((error: unknown) => {
+      warn('module unavailable', error);
+      return null;
+    });
   return apiPromise;
 }
 
@@ -49,8 +64,6 @@ export async function configureNotificationHandler(): Promise<void> {
 
 export async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  // Expo Go SDK 58 can throw in the native channel manager (expo/expo#53907).
-  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return;
 
   const Notifications = await loadNotifications();
   if (!Notifications) return;

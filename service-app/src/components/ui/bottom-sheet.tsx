@@ -1,11 +1,25 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Animated,
+  PanResponder,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { Modal, Portal } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/theme';
 
 import { AppText } from './app-text';
+
+const DISMISS_DISTANCE = 80;
+const FLICK_DISTANCE = 24;
+const FLICK_VELOCITY = 0.8;
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface BottomSheetProps {
   visible: boolean;
@@ -16,6 +30,45 @@ interface BottomSheetProps {
   footer?: ReactNode;
 }
 
+function useSheetMotion(visible: boolean, height: number, onDismiss: () => void) {
+  const [offset] = useState(() => new Animated.Value(height));
+  const moveTo = useCallback(
+    (toValue: number, duration: number, complete?: () => void) => {
+      Animated.timing(offset, { toValue, duration, useNativeDriver: USE_NATIVE_DRIVER }).start(
+        ({ finished }) => {
+          if (finished) complete?.();
+        },
+      );
+    },
+    [offset],
+  );
+
+  useEffect(() => {
+    if (!visible) return;
+    offset.setValue(height);
+    moveTo(0, 240);
+    return () => offset.stopAnimation();
+  }, [height, moveTo, offset, visible]);
+
+  const close = useCallback(() => moveTo(height, 180, onDismiss), [height, moveTo, onDismiss]);
+  const drag = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, { dx, dy }) => dy > 6 && dy > Math.abs(dx),
+        onPanResponderGrant: () => offset.stopAnimation(),
+        onPanResponderMove: (_, { dy }) => offset.setValue(Math.max(0, dy)),
+        onPanResponderRelease: (_, { dy, vy }) => {
+          if (dy >= DISMISS_DISTANCE || (dy >= FLICK_DISTANCE && vy >= FLICK_VELOCITY)) close();
+          else moveTo(0, 180);
+        },
+        onPanResponderTerminate: () => moveTo(0, 180),
+      }),
+    [close, moveTo, offset],
+  );
+
+  return { close, drag, offset };
+}
+
 export function BottomSheet({
   visible,
   onDismiss,
@@ -24,7 +77,10 @@ export function BottomSheet({
   children,
   footer,
 }: BottomSheetProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const { close, drag, offset } = useSheetMotion(visible, height, onDismiss);
 
   return (
     <Portal>
@@ -33,32 +89,50 @@ export function BottomSheet({
         onDismiss={onDismiss}
         dismissable
         dismissableBackButton
-        contentContainerStyle={{
-          backgroundColor: colors.surface,
-          marginTop: 'auto',
-          marginBottom: 0,
-          marginHorizontal: 0,
-          borderTopLeftRadius: 26,
-          borderTopRightRadius: 26,
-          paddingTop: 12,
-          paddingBottom: insets.bottom + 16,
-        }}
+        style={{ marginBottom: 0 }}
+        contentContainerStyle={{ marginTop: 'auto', marginHorizontal: 0 }}
       >
-        <View className="items-center pb-3">
-          <View className="h-1 w-10 rounded-full bg-ink-200" />
-        </View>
-        {title ? (
-          <View className="px-5 pb-2">
-            <AppText variant="heading">{title}</AppText>
-            {subtitle ? (
-              <AppText variant="caption" tone="muted" className="mt-1">
-                {subtitle}
-              </AppText>
-            ) : null}
+        <Animated.View
+          style={{
+            backgroundColor: colors.surface,
+            borderTopLeftRadius: 26,
+            borderTopRightRadius: 26,
+            maxHeight: height - insets.top - 12,
+            paddingBottom: insets.bottom + 16,
+            transform: [{ translateY: offset }],
+          }}
+        >
+          <View {...drag.panHandlers} className="web:touch-none">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.cancel')}
+              className="min-h-10 items-center justify-center"
+              onPress={close}
+            >
+              <View className="h-1 w-10 rounded-full bg-ink-200" />
+            </Pressable>
           </View>
-        ) : null}
-        <View className="px-5 pt-2">{children}</View>
-        {footer ? <View className="px-5 pt-4">{footer}</View> : null}
+          {title ? (
+            <View className="px-5 pb-2">
+              <AppText variant="heading">{title}</AppText>
+              {subtitle ? (
+                <AppText variant="caption" tone="muted" className="mt-1">
+                  {subtitle}
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerClassName="px-5 pt-2"
+          >
+            {children}
+          </ScrollView>
+          {footer ? (
+            <View style={{ flexShrink: 0, paddingHorizontal: 20, paddingTop: 16 }}>{footer}</View>
+          ) : null}
+        </Animated.View>
       </Modal>
     </Portal>
   );

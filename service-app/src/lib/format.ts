@@ -3,10 +3,7 @@ import { intlTagFor, normalizeLocale } from '@/lib/i18n';
 import type { AppLocale } from '@/types';
 
 /**
- * All money and dates in the app go through here so Malaysia's conventions stay
- * consistent: `RM 4,200`, `21 Nov 2026`. `Intl` handles the grouping and month
- * names per locale; the manual fallbacks below only fire on old engines without
- * full ICU data, and they keep the same RM prefix rather than dropping to `MYR`.
+ * Dates use YYYY/MM/DD. Amounts and times follow the app's locale.
  */
 
 function currentLocale(locale?: AppLocale): AppLocale {
@@ -72,11 +69,15 @@ export function formatCurrencyCompact(value: number, locale?: AppLocale): string
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
-function date(time: string | Date | undefined, options: Intl.DateTimeFormatOptions, locale?: AppLocale) {
+function parseDisplayDate(time?: string | Date): Date | null {
   if (!time) return null;
-  const value = time instanceof Date ? time : new Date(time);
-  if (Number.isNaN(value.getTime())) return null;
+  const value = time instanceof Date
+    ? time
+    : new Date(/^\d{4}-\d{2}-\d{2}$/.test(time) ? time + 'T00:00:00' : time);
+  return Number.isNaN(value.getTime()) ? null : value;
+}
 
+function date(value: Date, options: Intl.DateTimeFormatOptions, locale?: AppLocale) {
   const key = `${tag(locale)}|${JSON.stringify(options)}`;
   const cached = dateFormatters.get(key);
   const formatter = cached ?? new Intl.DateTimeFormat(tag(locale), options);
@@ -84,36 +85,28 @@ function date(time: string | Date | undefined, options: Intl.DateTimeFormatOptio
   return formatter.format(value);
 }
 
-const LONG_DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' };
-const SHORT_DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short' };
-
 function time12h(locale: AppLocale): boolean {
   return locale === 'en' || locale === 'ms';
 }
 
-export function formatDate(time?: string | Date, locale?: AppLocale): string {
-  return date(time, LONG_DATE, locale) ?? '—';
-}
-
-export function formatShortDate(time?: string | Date, locale?: AppLocale): string {
-  return date(time, SHORT_DATE, locale) ?? '—';
+export function formatDate(time?: string | Date): string {
+  const value = parseDisplayDate(time);
+  return value ? toIsoDate(value).replaceAll('-', '/') : '—';
 }
 
 export function formatTime(time?: string | Date, locale?: AppLocale): string {
+  const value = parseDisplayDate(time);
+  if (!value) return '—';
   const resolved = currentLocale(locale);
-  return (
-    date(time, { hour: '2-digit', minute: '2-digit', hour12: time12h(resolved) }, locale) ?? '—'
-  );
+  return date(value, { hour: '2-digit', minute: '2-digit', hour12: time12h(resolved) }, locale);
 }
 
 export function formatDateTime(time?: string | Date, locale?: AppLocale): string {
-  return `${formatDate(time, locale)} · ${formatTime(time, locale)}`;
+  const value = parseDisplayDate(time);
+  return value ? `${formatDate(value)} · ${formatTime(value, locale)}` : '—';
 }
 
-/** Job-slot label used in lists: `21 Nov · 14:00`. */
-export function formatSlot(time?: string | Date, locale?: AppLocale): string {
-  return `${formatShortDate(time, locale)} · ${formatTime(time, locale)}`;
-}
+export const formatSlot = formatDateTime;
 
 /** `4.8` stays a number; this only pins the locale's decimal separator. */
 export function formatRating(value: number, locale?: AppLocale): string {

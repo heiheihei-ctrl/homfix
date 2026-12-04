@@ -167,7 +167,6 @@ export function availableActions(input: {
   checkinDone: boolean;
   verified: boolean;
   detected: boolean;
-  hasQuote: boolean;
   quoteAccepted: boolean;
   trainingComplete: boolean;
 }): TaskAction[] {
@@ -194,7 +193,7 @@ export function availableActions(input: {
   if (input.kind === 'repair') {
     // 维修必须先提交标准检测结果，再报价/完工
     if (!input.detected) actions.push('detect');
-    if (!input.hasQuote) actions.push('quote');
+    if (!input.quoteAccepted) actions.push('quote');
   }
   if (input.kind === 'construction') actions.push('log', 'detect');
   if (!input.quoteAccepted) actions.push('addition');

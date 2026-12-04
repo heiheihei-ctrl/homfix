@@ -15,7 +15,7 @@ export const PAYMENT_CALLBACK = 'order/api/v1/payment/callback';
 export const PAYMENT_CURRENCY = 'MYR';
 
 type Credentials = { ak: string; sk: string; key: string };
-type Checkout = { invoice: string; amount: number; customerId: string };
+type Checkout = { invoice: string; amount: number; customerId: string; returnUrl?: string };
 
 function digest(input: string) {
   return Buffer.from(sm3(input), 'hex');
@@ -40,6 +40,59 @@ function encrypt(cred: Credentials, biz: Document) {
   return 'mc1.' + Buffer.concat([iv, output, tag]).toString('base64url');
 }
 
+function matchesCheckoutAmount(value: unknown, expected: number): boolean {
+  if (typeof value === 'number') return value === expected;
+  return typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(value) &&
+    Number(value) === expected;
+}
+
+function providerCode(value: unknown): string {
+  if (typeof value !== 'number' && typeof value !== 'string') return 'unknown';
+  const code = String(value);
+  return /^[\w.-]{1,40}$/.test(code) ? code : 'unknown';
+}
+
+function providerMessage(payload: Document): string | undefined {
+  const detail = document(payload.data);
+  const error = document(payload.error);
+  return [
+    payload.message, payload.msg, payload.detail, error.message, payload.error,
+    detail.message, detail.msg, detail.detail,
+  ].find((value): value is string => typeof value === 'string' && value.trim().length > 0);
+}
+
+function providerRejectionReason(payload: Document, message?: string): string | undefined {
+  const fields = [payload.code, payload.error_code, document(payload.error).code, message];
+  const reason = fields.filter((value): value is string => typeof value === 'string').join(' ');
+  if (/amount_too_small|minimum (?:charge|payment|order|transaction) amount|amount.{0,40}(?:below.{0,20}minimum|too small)|最低(?:支付|付款|交易|下单)?金额|金额.{0,12}(?:低于|小于).{0,12}(?:最低|最小)|金额过小/i.test(reason)) {
+    return 'amount_below_minimum';
+  }
+  if (/signature|验签|签名/i.test(reason)) return 'signature';
+  if (/decrypt|解密/i.test(reason)) return 'decrypt';
+  if (/currency|币种|货币/i.test(reason)) return 'currency';
+  if (/expired|已过期/i.test(reason)) return 'expired';
+  if (/amount|金额/i.test(reason)) return 'amount';
+  return undefined;
+}
+
+function safeProviderMessage(message: string | undefined, secrets: unknown[]): string {
+  if (!message) return 'provider supplied no message';
+  let output = message;
+  for (const secret of secrets) {
+    if (typeof secret === 'string' && secret.length >= 4) {
+      output = output.replaceAll(secret, '[redacted]');
+    }
+  }
+  return output
+    .replace(/https?:\/\/[^\s]+/gi, '[url]')
+    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[email]')
+    .replace(/\b[\w-]{20,}\b/g, '[identifier]')
+    .replace(/\b(?:\d[ -]?){8,}\d\b/g, '[number]')
+    .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+    .trim()
+    .slice(0, 200);
+}
+
 @Injectable()
 export class AssurePayClient {
   private readonly logger = new Logger(AssurePayClient.name);
@@ -58,7 +111,7 @@ export class AssurePayClient {
     return { ak, sk, key };
   }
 
-  async checkout({ invoice, amount, customerId }: Checkout) {
+  async checkout({ invoice, amount, customerId, returnUrl }: Checkout) {
     const cred = this.credentials();
     const baseUrl =
       this.config.get<string>('ASSURE_PAY_BASE_URL') || 'https://assure-pay.tgkw.work';
@@ -84,6 +137,7 @@ export class AssurePayClient {
       checkout_mode: 'hosted',
       client_type: 'app',
       user_no: customerId,
+      ...(returnUrl ? { return_url: returnUrl, cancel_url: returnUrl } : {}),
       notify_url:
         this.config.get<string>('ASSURE_PAY_NOTIFY_URL') ||
         'https://assure-customer.tgkw.work/' + PAYMENT_CALLBACK,
@@ -113,8 +167,14 @@ export class AssurePayClient {
     headers: HeadersInit;
   }) {
     const { base, invoice, amount, body, headers } = input;
+    let failure = 'network';
+    let rejectionReason: string | undefined;
+    let rejectionMessage: string | undefined;
     try {
-      if (base.protocol !== 'https:') throw new Error('HTTPS required.');
+      if (base.protocol !== 'https:') {
+        failure = 'insecure_origin';
+        throw new Error();
+      }
       const response = await fetch(new URL('/api/v1/orders', base), {
         method: 'POST',
         headers,
@@ -122,29 +182,45 @@ export class AssurePayClient {
         redirect: 'error',
         signal: AbortSignal.timeout(8_000),
       });
-      if (!response.ok) throw new Error('Provider HTTP ' + response.status);
-      const payload = document(await response.json());
-      if ('code' in payload && payload.code !== 200) {
-        throw new Error('Provider rejected the checkout.');
+      failure = 'http_' + response.status;
+      const payload = document(await response.json().catch(() => null));
+      const code = 'code' in payload ? providerCode(payload.code) : null;
+      if (!response.ok || (code !== null && code !== '0' && code !== '200')) {
+        if (code !== null) failure += '_provider_' + code;
+        const message = providerMessage(payload);
+        rejectionReason = providerRejectionReason(payload, message);
+        rejectionMessage = safeProviderMessage(message, [
+          this.config.get('ASSURE_PAY_AK'),
+          this.config.get('ASSURE_PAY_SK'),
+          this.config.get('ASSURE_PAY_CRYPTO_KEY'),
+        ]);
+        if (rejectionReason) failure += '_' + rejectionReason;
+        throw new Error();
       }
-      const result = 'code' in payload ? document(payload.data) : payload;
-      const url = new URL(String(result.checkout_url));
-      if (
-        url.origin !== base.origin ||
-        url.username ||
-        url.password ||
-        result.out_trade_no !== invoice ||
-        result.currency_code !== PAYMENT_CURRENCY ||
-        result.order_amount !== amount
-      ) {
-        throw new Error('Unexpected checkout response.');
+      const result = code !== null ? document(payload.data) : payload;
+      failure = 'checkout_order_mismatch';
+      if (result.out_trade_no !== invoice ||
+          result.currency_code !== PAYMENT_CURRENCY ||
+          !matchesCheckoutAmount(result.order_amount, amount)) {
+        throw new Error();
       }
+      failure = 'invalid_checkout_url';
+      if (typeof result.checkout_url !== 'string') throw new Error();
+      const url = new URL(result.checkout_url);
+      if (url.origin !== base.origin || url.username || url.password) throw new Error();
       return url.href;
     } catch (error) {
-      this.logger.warn(
-        `Checkout ${invoice} failed (${error instanceof Error ? error.name : 'error'}).`,
-      );
-      throw new BadGatewayException('The payment provider could not open checkout. Please retry.');
+      if (failure === 'network' && error instanceof Error && error.name === 'TimeoutError') {
+        failure = 'timeout';
+      }
+      const detail = rejectionMessage ? ' Provider message: ' + rejectionMessage : '';
+      this.logger.warn(`Checkout ${invoice} failed (${failure}).${detail}`);
+      throw new BadGatewayException({
+        code: rejectionReason === 'amount_below_minimum'
+          ? 'payment_amount_below_minimum'
+          : 'payment_checkout_unavailable',
+        message: 'The payment provider could not open checkout. Please retry.',
+      });
     }
   }
 

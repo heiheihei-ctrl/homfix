@@ -1,0 +1,45 @@
+import type { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { Document, document, json, records, text } from './mobile.utils';
+
+export async function pushOrderNotification(
+  accountId: string,
+  input: {
+    code: 'order_submitted' | 'payment_success' | 'materials_submitted' | 'repair_quote_submitted';
+    title: string;
+    body: string;
+    params?: Document;
+    orderNo?: string;
+  },
+  transaction: Prisma.TransactionClient,
+) {
+  const account = await transaction.mobileAccount.findUnique({ where: { id: accountId } });
+  if (!account) return;
+  const state = document(account.state);
+  const notifications = records(state.notifications);
+  const orderNo = input.orderNo ?? '';
+  // 同类事件短时间内重复触发时不重复推送
+  const duplicated = notifications.slice(0, 5).some((item) => {
+    if (String(item.code ?? '') !== input.code) return false;
+    if (String(item.orderId ?? '') !== orderNo) return false;
+    const createdAt = new Date(String(item.createdAt ?? '')).getTime();
+    return Number.isFinite(createdAt) && Date.now() - createdAt < 2 * 60 * 1000;
+  });
+  if (duplicated) return;
+  notifications.unshift({
+    id: randomUUID(),
+    code: input.code,
+    params: input.params ?? {},
+    title: text(input.title),
+    body: text(input.body),
+    createdAt: new Date().toISOString(),
+    read: false,
+    type: 'order',
+    orderId: orderNo,
+  });
+  state.notifications = notifications.slice(0, 60);
+  await transaction.mobileAccount.update({
+    where: { id: accountId },
+    data: { state: json(state) },
+  });
+}

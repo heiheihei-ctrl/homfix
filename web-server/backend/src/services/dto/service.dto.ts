@@ -126,6 +126,13 @@ export class CreateServiceDto {
   @Max(999999)
   originalPrice?: number;
 
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  defaultVisitFee?: number;
+
   /** 质保期文案，如「10 个月」 */
   @IsOptional()
   @IsString()
@@ -367,6 +374,13 @@ export class UpdateServiceDto {
   @Min(0)
   @Max(999999)
   originalPrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  defaultVisitFee?: number;
 
   @IsOptional()
   @IsString()

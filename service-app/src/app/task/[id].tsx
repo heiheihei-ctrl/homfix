@@ -6,6 +6,9 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Dialog, Portal } from 'react-native-paper';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArrivalSharing, useArrivalSharing } from '@/components/arrival-sharing';
+import { MaterialSelectionSheet } from '@/components/material-selection-sheet';
+import { SurveyQuoteSheet } from '@/components/survey-quote-sheet';
 import { TaskActionSheet } from '@/components/task-action-sheet';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
@@ -35,6 +38,7 @@ const LOG_ACTIONS = new Set<string>([
   'verify',
   'detect',
   'quote',
+  'submit-survey-quote',
   'survey',
   'design',
   'log',
@@ -52,15 +56,24 @@ export default function TaskDetailScreen() {
   // The backend stores the raw action code ('accept') in task logs; show it in the UI language.
   const tLog = (text: LocalizedText | string | undefined) => {
     const raw = typeof text === 'string' ? text : (text?.en ?? '');
+    if (raw === 'submit-survey-quote') return t('surveyQuote.sent');
     return raw && LOG_ACTIONS.has(raw) ? t(`actions.${raw}`) : tl(text);
   };
   const queryClient = useQueryClient();
+  const [materialsOpen, setMaterialsOpen] = useState(false);
+  const [surveyQuoteOpen, setSurveyQuoteOpen] = useState(false);
   const [sheetAction, setSheetAction] = useState<TaskAction | null>(null);
   const [declineTaskId, setDeclineTaskId] = useState<string | null>(null);
 
   const taskQuery = useQuery({
     queryKey: ['task', id],
     queryFn: () => workerApi.task(id),
+    refetchInterval: (query) => {
+      const task = query.state.data;
+      return task?.materialSelection?.status === 'pending' || task?.quote?.status === 'waiting_confirm'
+        ? 10_000
+        : false;
+    },
     enabled: Boolean(id),
   });
   const boardQuery = useQuery({
@@ -86,6 +99,9 @@ export default function TaskDetailScreen() {
     onError: (error) => toast(getApiErrorMessage(error)),
   });
 
+  const reviewBeforeCompletion = task?.kind === 'repair' && task.quote?.status !== 'confirmed';
+  const canReviewQuote = reviewBeforeCompletion && task?.status === 'doing' &&
+    Boolean(task.checkin && task.verification) && (!task.quote || Boolean(task.quoteDraft));
   const actions = task
     ? availableActions({
         role,
@@ -94,11 +110,19 @@ export default function TaskDetailScreen() {
         checkinDone: Boolean(task.checkin),
         verified: Boolean(task.verification),
         detected: Boolean(task.detection),
-        hasQuote: Boolean(task.quote),
         quoteAccepted: task.quote?.status === 'confirmed',
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
-      }).filter((action) => LOCATION_ENABLED || action !== 'checkin')
+      }).filter((action) =>
+        (LOCATION_ENABLED || action !== 'checkin') && (!reviewBeforeCompletion || action !== 'complete'),
+      )
     : [];
+
+  const actionLabel = (action: TaskAction) =>
+    t(action === 'quote' && (task?.quoteDraft || task?.quote) ? 'quote.edit' : 'actions.' + action);
+  const canChooseMaterials = role === 'tech' && task?.status === 'doing' &&
+    Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
+    task.quote?.status !== 'confirmed';
+  const arrival = useArrivalSharing(actions.includes('checkin') ? id : null);
 
   // Accept/decline is a binary decision: put decline on the left and accept on the right.
   const binaryDecision =
@@ -107,6 +131,10 @@ export default function TaskDetailScreen() {
 
   const handleAction = (action: TaskAction) => {
     if (decide.isPending) return;
+    if (action === 'checkin' && !arrival.requested) {
+      toast(t('arrival.required'));
+      return;
+    }
     if (action === 'reject') setDeclineTaskId(id);
     else if (action === 'accept') decide.mutate(action);
     else setSheetAction(action);
@@ -132,7 +160,11 @@ export default function TaskDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
-      <ScrollView contentContainerClassName="pb-40" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: 44 + (actions.length ? 0 : insets.bottom) }}
+        showsVerticalScrollIndicator={false}
+      >
         <View className="bg-white px-5 pb-5 pt-4">
           <View className="flex-row items-center gap-3">
             <Pressable
@@ -253,6 +285,10 @@ export default function TaskDetailScreen() {
             </View>
           </Card>
 
+          {actions.includes('checkin') ? (
+            <ArrivalSharing {...arrival} />
+          ) : null}
+
           <Card>
             <AppText variant="micro">{t('taskDetail.requirements')}</AppText>
             <View className="mt-2 flex-row flex-wrap gap-1.5">
@@ -298,19 +334,23 @@ export default function TaskDetailScreen() {
                     <AppText variant="body">{t(`taskDetail.verify_${key}`)}</AppText>
                   </View>
                 ))}
-                {task.verification.product.model || task.verification.product.serial ? (
-                  <InfoRow
-                    label={t('taskDetail.productSpec')}
-                    value={[task.verification.product.model, task.verification.product.serial, task.verification.product.spec]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  />
-                ) : null}
                 <InfoRow
                   label={t('taskDetail.recording')}
                   value={task.verification.recording.consent ? t('taskDetail.recordingConsent') : '—'}
                 />
               </View>
+            </Card>
+          ) : null}
+
+          {task?.materialSelection ? (
+            <Card>
+              <AppText variant="subtitle">{t('materialSelection.title')}</AppText>
+              <AppText variant="caption" tone="muted">
+                {t('materialSelection.' + task.materialSelection.status)}
+              </AppText>
+              {task.materialSelection.items.map((item) => (
+                <AppText key={item.id}>{item.name} × {item.quantity} {item.unit}</AppText>
+              ))}
             </Card>
           ) : null}
 
@@ -347,9 +387,7 @@ export default function TaskDetailScreen() {
               <View className="mt-3 gap-2">
                 <PriceRow label={t('quote.visitFee')} value={task.quote.visitFee} locale={locale} />
                 <PriceRow label={t('quote.laborFee')} value={task.quote.laborFee} locale={locale} />
-                {task.quote.auxFee > 0 ? (
-                  <PriceRow label={t('quote.auxFee')} value={task.quote.auxFee} locale={locale} />
-                ) : null}
+                <PriceRow label={t('quote.auxFee')} value={task.quote.auxFee} locale={locale} />
                 {task.quote.urgentFee > 0 ? (
                   <PriceRow label={t('quote.urgentFee')} value={task.quote.urgentFee} locale={locale} />
                 ) : null}
@@ -478,7 +516,7 @@ export default function TaskDetailScreen() {
       {/* Action bar: the primary step stays pinned; secondary steps stay reachable but quiet. */}
       {task && actions.length > 0 ? (
         <View
-          className="absolute inset-x-0 bottom-0 border-t border-ink-100 bg-white px-5 pt-3"
+          className="shrink-0 border-t border-ink-100 bg-white px-5 pt-3"
           style={{ paddingBottom: insets.bottom + 12 }}
         >
           {binaryDecision ? (
@@ -505,21 +543,42 @@ export default function TaskDetailScreen() {
               <PrimaryAction
                 action={actions[0]}
                 busy={decide.isPending}
-                label={t(`actions.${actions[0]}`)}
+                label={actionLabel(actions[0])}
                 onPress={() => handleAction(actions[0])}
               />
-              {actions.length > 1 ? (
+              {actions.length > 1 || canChooseMaterials || canReviewQuote ? (
                 <View className="mt-2 flex-row flex-wrap gap-2">
+                  {canChooseMaterials ? (
+                    <AppButton
+                      label={t('materialSelection.title')}
+                      variant="outline"
+                      compact
+                      fullWidth={false}
+                      onPress={() => setMaterialsOpen(true)}
+                    />
+                  ) : null}
+                  {canReviewQuote ? (
+                    <AppButton
+                      label={t('surveyQuote.title')}
+                      compact
+                      fullWidth={false}
+                      onPress={() => {
+                        if (!task.detection) return toast(t('complete.needDetection'));
+                        if (!task.quoteDraft) return toast(t('surveyQuote.quoteRequired'));
+                        setSurveyQuoteOpen(true);
+                      }}
+                    />
+                  ) : null}
                   {actions.slice(1).map((action) => (
                     <Pressable
                       key={action}
                       accessibilityRole="button"
-                      accessibilityLabel={t(`actions.${action}`)}
+                      accessibilityLabel={actionLabel(action)}
                       onPress={() => handleAction(action)}
                       className="min-h-[40px] flex-row items-center rounded-full border border-ink-200 px-4 active:opacity-80"
                     >
                       <AppText variant="label" tone="muted">
-                        {t(`actions.${action}`)}
+                        {actionLabel(action)}
                       </AppText>
                     </Pressable>
                   ))}
@@ -559,11 +618,36 @@ export default function TaskDetailScreen() {
         </Dialog>
       </Portal>
 
+      {task?.quoteDraft && task.detection && surveyQuoteOpen ? (
+        <SurveyQuoteSheet
+          task={task}
+          quote={task.quoteDraft}
+          detection={task.detection}
+          onDismiss={() => setSurveyQuoteOpen(false)}
+          onCompleted={() => {
+            setSurveyQuoteOpen(false);
+            refreshAll();
+          }}
+        />
+      ) : null}
+
+      {task && materialsOpen ? (
+        <MaterialSelectionSheet
+          task={task}
+          onDismiss={() => setMaterialsOpen(false)}
+          onCompleted={() => {
+            setMaterialsOpen(false);
+            refreshAll();
+          }}
+        />
+      ) : null}
+
       {task && sheetAction ? (
         <TaskActionSheet
           key={`${task.id}-${sheetAction}`}
           task={task}
           action={sheetAction}
+          arrival={arrival}
           onDismiss={() => setSheetAction(null)}
           onCompleted={() => {
             setSheetAction(null);

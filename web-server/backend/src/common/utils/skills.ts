@@ -1,4 +1,9 @@
-import { WorkerRole } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
+import type { PrismaClient } from '@prisma/client';
+
+export const SKILL_DICTIONARY_MODULE = 'skill-dictionary';
+export const SKILL_DICTIONARY_ID = 'homfix-skill-dictionary';
+const defaultSkills = ['空调', '水电', '电工', '保洁', '木工', '家电', '锁具', '油漆', '泥水', '搬家', '空间设计', '软装设计'];
 
 /** 把字符串 / 数组 / 逗号分隔文本统一成去重后的技能列表 */
 export function normalizeSkillList(value: unknown): string[] {
@@ -23,17 +28,33 @@ export function serviceSkills(mobileData: unknown): string[] {
   return normalizeSkillList((mobileData as Record<string, unknown>).skills);
 }
 
+export async function loadSkillDictionary(prisma: PrismaClient): Promise<string[]> {
+  const record = await prisma.managementRecord.findUnique({ where: { id: SKILL_DICTIONARY_ID } });
+  return record ? serviceSkills(record.data) : defaultSkills;
+}
+
+export async function validateSkillSelection(
+  prisma: PrismaClient,
+  value: string[],
+  existing: string[] = [],
+): Promise<string[]> {
+  const options = new Map([...existing, ...await loadSkillDictionary(prisma)]
+    .map((skill) => [skill.toLowerCase(), skill]));
+  return [...new Set(normalizeSkillList(value).map((skill) => {
+    const canonical = options.get(skill.toLowerCase());
+    if (!canonical) throw new BadRequestException(`技能「${skill}」未在技能字典中配置`);
+    return canonical;
+  }))];
+}
+
 /**
- * 派单技能校验：技师必须至少命中一项服务所需技能；
- * 设计师不区分技能，任何服务都可以派。
+ * 派单技能校验：接单者须具备服务配置的全部技能。
  */
 export function skillMatched(
-  role: WorkerRole | string | null | undefined,
   ownedSkills: string[],
   requiredSkills: string[],
 ): boolean {
-  if (role === WorkerRole.DESIGNER || role === 'DESIGNER') return true;
   if (requiredSkills.length === 0) return true;
   const owned = new Set(ownedSkills.map((skill) => skill.trim().toLowerCase()));
-  return requiredSkills.some((skill) => owned.has(skill.trim().toLowerCase()));
+  return requiredSkills.every((skill) => owned.has(skill.trim().toLowerCase()));
 }

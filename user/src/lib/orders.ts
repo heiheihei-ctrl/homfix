@@ -23,9 +23,19 @@ export const ORDER_STATE_TONE: Record<OrderState, BadgeTone> = {
   repair_quote: 'sun',
   repairing: 'brand',
   repair_acceptance: 'sun',
+  cancelled: 'muted',
   refund_pending: 'danger',
   after_sale: 'danger',
 };
+
+export function orderStatusLabelKey(order: Pick<Order, 'state' | 'status' | 'technician'>) {
+  if (order.state === 'repair_pending') {
+    return order.status === 'PROCESSING' || order.technician
+      ? 'orders.state.awaitingTechnicianAcceptance'
+      : 'orders.state.awaitingDispatch';
+  }
+  return `orders.state.${order.state}`;
+}
 
 const RENOVATION_STAGES = [
   'booking',

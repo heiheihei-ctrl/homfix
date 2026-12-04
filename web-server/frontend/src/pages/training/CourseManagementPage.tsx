@@ -29,6 +29,8 @@ import PageContainer from '@/components/PageContainer';
 import {
   useDeleteManagementRecord,
   useManagementRecords,
+  skillChoices,
+  useSkillDictionary,
   useSaveManagementRecord,
   useUploadCourseAsset,
 } from '@/api/modules';
@@ -79,6 +81,7 @@ interface CourseFormValues {
   code?: string;
   type: string;
   category?: string;
+  skills?: string[];
   lecturer?: string;
   intro: string;
   cover?: string;
@@ -176,6 +179,8 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
   const { message } = App.useApp();
   const [form] = Form.useForm<CourseFormValues>();
   const saveMutation = useSaveManagementRecord('courses');
+  const dictionary = useSkillDictionary();
+  const skillOptions = skillChoices(dictionary.data?.items[0]?.skills, course?.skills);
 
   // 直接作为 Form 的初始值，避免在弹窗未挂载时 setFieldsValue 导致章节字段丢失
   const initialValues: CourseFormValues = course
@@ -184,6 +189,7 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
         code: String(course.code ?? ''),
         type: String(course.type ?? 'elective'),
         category: String(course.category ?? ''),
+        skills: skillChoices(course.skills).map(({ value }) => value),
         lecturer: String(course.lecturer ?? ''),
         intro: readText(course.intro),
         cover: String(course.cover ?? ''),
@@ -223,6 +229,7 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
       code: values.code?.trim() || String(course?.code ?? '') || `C${Date.now().toString().slice(-6)}`,
       type: values.type,
       category: values.category?.trim() ?? '',
+      skills: values.skills ?? [],
       lecturer: values.lecturer?.trim() ?? '',
       intro: values.intro.trim(),
       cover: values.cover ?? '',
@@ -298,6 +305,10 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
             </Form.Item>
           </Col>
         </Row>
+        <Form.Item name="skills" label="课程可获得技能">
+          <Select mode="multiple" options={skillOptions} loading={dictionary.isLoading}
+            placeholder="从技能字典选择，完成课程并通过已配置的考试后授予" />
+        </Form.Item>
 
         <Form.Item
           name="intro"

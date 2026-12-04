@@ -62,7 +62,7 @@ export default function LoginScreen() {
     if (!accepted) return setError(t('auth.termsRequired'));
     if (mode === 'phone') {
       if (!isValidPhone(phone)) return setError(t('auth.invalidPhone'));
-      if (!/^\d{5,6}$/.test(code)) return setError(t('auth.invalidCode'));
+      if (!/^\d{6}$/.test(code)) return setError(t('auth.invalidCode'));
     } else {
       if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t('auth.invalidEmail'));
       if (password.length < 6) return setError(t('auth.passwordHint'));

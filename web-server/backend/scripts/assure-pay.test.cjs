@@ -66,6 +66,12 @@ test('hosted checkout matches the merchant SDK and rejects a mismatched response
     assert.equal(await client.checkout(payment), origin + '/pay.html?token=test');
     wrapped = true;
     assert.equal(await client.checkout(payment), origin + '/pay.html?token=test');
+    responseCode = 0;
+    responseAmount = '12.34';
+    assert.equal(await client.checkout(payment), origin + '/pay.html?token=test');
+    responseAmount = '12.340';
+    await assert.rejects(() => client.checkout(payment));
+    responseAmount = payment.amount;
     responseCode = 500;
     await assert.rejects(() => client.checkout(payment));
     responseCode = 200;

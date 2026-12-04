@@ -3,7 +3,11 @@ import { MobileAccount } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { MobileCatalogService } from './mobile-catalog.service';
+import { storeImageDataUrl } from './mobile-uploads';
 import { Document, couponTitle, document, json, page, records, required, strings, validityEnd, validityStart, validityStatus } from './mobile.utils';
+
+const MAX_AVATAR_DATA_LENGTH = 900_024;
+const AVATAR_DATA_URL = /^data:image\/(?:jpeg;base64,\/9j\/|png;base64,iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/;
 
 @Injectable()
 export class MobilePersonalService {
@@ -20,6 +24,16 @@ export class MobilePersonalService {
       }
       if (body.phone !== undefined && body.phone !== account.phone)
         throw new BadRequestException('Phone changes require verification.');
+      if (body.avatar !== undefined) {
+        if (
+          typeof body.avatar !== 'string' ||
+          body.avatar.length > MAX_AVATAR_DATA_LENGTH ||
+          !AVATAR_DATA_URL.test(body.avatar)
+        ) {
+          throw new BadRequestException('Select a valid JPEG or PNG avatar.');
+        }
+        profile.avatar = await storeImageDataUrl(body.avatar, 'mobile/avatars');
+      }
       await this.prisma.mobileAccount.update({
         where: { id: account.id },
         data: {

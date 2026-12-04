@@ -1,8 +1,10 @@
-import { createHash, createHmac } from 'node:crypto';
+import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import {
   BadGatewayException,
   BadRequestException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -13,6 +15,7 @@ const maxAudioBytes = 3_000_000;
 const contentType = 'application/json; charset=utf-8';
 const asrHost = 'asr.tencentcloudapi.com';
 const asrAction = 'SentenceRecognition';
+const logger = new Logger('MobileDiagnosis');
 
 function mediaBytes(value: unknown, limit: number): number {
   if (typeof value !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(value) || value.length % 4) {
@@ -45,14 +48,27 @@ function asrHeaders(payload: string, secretId: string, secretKey: string): Recor
   };
 }
 
-async function postJson(url: string, headers: Record<string, string>, body: string): Promise<Document> {
+async function postJson(
+  url: string, headers: Record<string, string>, body: string, retryGatewayFailure = false,
+): Promise<Document> {
+  const signal = AbortSignal.timeout(45_000);
+  const request = () => fetch(url, { method: 'POST', headers, body, signal, redirect: 'error' });
   try {
-    const response = await fetch(url, {
-      method: 'POST', headers, body, signal: AbortSignal.timeout(45_000), redirect: 'error',
-    });
-    if (!response.ok) throw new Error('Provider response failed');
+    let response = await request();
+    if (retryGatewayFailure && [502, 503, 504].includes(response.status)) {
+      logger.warn(`Diagnosis provider returned HTTP ${response.status}; retrying once.`);
+      await response.body?.cancel();
+      await delay(300, undefined, { signal });
+      response = await request();
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`HTTP ${response.status}`);
+    }
     return document(await response.json());
-  } catch {
+  } catch (error) {
+    const status = error instanceof Error && /^HTTP \d{3}$/.test(error.message) ? error.message : '';
+    logger.warn(`Request to ${new URL(url).hostname} failed (${status || (signal.aborted ? 'timeout' : 'connection or response error')}).`);
     throw new BadGatewayException('The diagnosis provider did not return a result.');
   }
 }
@@ -60,6 +76,32 @@ async function postJson(url: string, headers: Record<string, string>, body: stri
 @Injectable()
 export class MobileDiagnosisService {
   constructor(private readonly config: ConfigService) {}
+
+  liveTranscription(input: Document) {
+    const appId = this.config.get<string>('TENCENT_ASR_APP_ID')?.trim();
+    const secretId = this.config.get<string>('TENCENT_ASR_SECRET_ID')?.trim();
+    const secretKey = this.config.get<string>('TENCENT_ASR_SECRET_KEY')?.trim();
+    if (!appId || !/^\d+$/.test(appId) || !secretId || !secretKey) {
+      throw new ServiceUnavailableException('Tencent Cloud live ASR is not configured.');
+    }
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const locale = input.locale === 'en' || input.locale === 'ms' ? input.locale : 'zh';
+    const query = new URLSearchParams({
+      engine_model_type: `16k_${locale}`,
+      expired: String(timestamp + 60),
+      needvad: '1',
+      nonce: String(randomInt(1, 2 ** 31)),
+      secretid: secretId,
+      timestamp: String(timestamp),
+      voice_format: '1',
+      voice_id: randomUUID(),
+    });
+    query.sort();
+    const resource = `asr.cloud.tencent.com/asr/v2/${appId}?${query}`;
+    const signature = createHmac('sha1', secretKey).update(resource).digest('base64');
+    return { url: `wss://${resource}&signature=${encodeURIComponent(signature)}` };
+  }
 
   async diagnose(input: Document) {
     const key = this.config.get<string>('PARTNER_AI_M2M_KEY');
@@ -84,7 +126,7 @@ export class MobileDiagnosisService {
     const locale = input.locale === 'en' || input.locale === 'ms' ? input.locale : 'zh';
     const response = await postJson(`${baseUrl}/api/v1/partner/ai/diagnose`, {
       'Content-Type': contentType, Authorization: `Bearer ${key}`,
-    }, JSON.stringify({ locale, text, images: photos, currency: 'MYR' }));
+    }, JSON.stringify({ locale, text, ...(photos.length ? { images: photos } : {}), currency: 'MYR' }), true);
     const result = document(response.data ?? response);
     const diagnosis = document(result.diagnosis);
     if (typeof diagnosis.summary !== 'string' || !diagnosis.summary.trim()) {

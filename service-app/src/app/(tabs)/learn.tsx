@@ -184,11 +184,13 @@ export default function LearnScreen() {
               </AppText>
               <ProgressBar value={course.progress} />
               <AppText variant="caption" tone="muted">
-                {course.completed
-                  ? t('learn.completed')
-                  : course.progress
-                    ? t('learn.inProgress')
-                    : t('learn.notStarted')}
+                {course.examPassed
+                  ? t('learn.examPassed')
+                  : course.completed
+                    ? t('learn.completed')
+                    : course.progress
+                      ? t('learn.inProgress')
+                      : t('learn.notStarted')}
               </AppText>
             </PressableCard>
           ))

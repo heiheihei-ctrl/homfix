@@ -49,12 +49,24 @@ export default function CourseDetailScreen() {
                 />
               ))}
             </ListGroup>
-            {course.completed && (
+            {course.examPassed ? (
+              <>
+                <AppText variant="label" tone="brand">
+                  {t('learn.examPassed')}
+                </AppText>
+                {course.type === 'elective' ? (
+                  <AppButton
+                    label={t('learn.applyOffline')}
+                    onPress={() => router.push(routes.certApply(course.id))}
+                  />
+                ) : null}
+              </>
+            ) : course.completed ? (
               <AppButton
                 label={t('learn.takeExam')}
                 onPress={() => router.push(routes.exam(course.id))}
               />
-            )}
+            ) : null}
           </>
         ) : (
           <AppText tone="muted">{t('errors.notFound')}</AppText>

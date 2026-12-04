@@ -1,4 +1,5 @@
 import type { MobileAccount, PrismaClient } from '@prisma/client';
+import { normalizeSkillList } from '../common/utils/skills';
 import { Document, document, records, strings } from './mobile.utils';
 
 interface LocalizedText {
@@ -70,6 +71,7 @@ export async function loadCourses(
     return {
       id,
       category: String(data.category ?? ''),
+      skills: normalizeSkillList(data.skills),
       type: data.type === 'elective' ? 'elective' : 'required',
       name: localized(data.name, data.nameEn, data.nameMs),
       intro: localized(data.intro, data.introEn, data.introMs),

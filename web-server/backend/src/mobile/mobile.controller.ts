@@ -61,6 +61,7 @@ export class MobileController {
       throw new ForbiddenException('Worker account required.');
     if (method === 'POST' && route === 'diagnosis') return this.diagnosis.diagnose(body);
     if (method === 'POST' && route === 'diagnosis/transcribe') return this.diagnosis.transcribe(body);
+    if (method === 'POST' && route === 'diagnosis/transcribe/live') return this.diagnosis.liveTranscription(body);
     if (method === 'POST' && route === 'quotes') return this.catalog.quote(body);
     if (method === 'POST' && path[0] === 'coupons' && path[2] === 'claim')
       return this.personal.claimCoupon(account, path[1]);
@@ -91,6 +92,10 @@ export class MobileController {
       }
     }
     if (path[0] === 'orders') {
+      if (method === 'GET' && path.length === 3 && path[2] === 'arrival') {
+        request.res?.setHeader('Cache-Control', 'no-store');
+        return this.orders.arrival(account, path[1]);
+      }
       if (method === 'GET')
         return path[1]
           ? this.orders.view(await this.orders.find(path[1], account.id))
@@ -119,9 +124,15 @@ export class MobileController {
       return this.worker.profile(account);
     if (method === 'GET' && resource === 'workboard') return this.worker.workboard(account);
     if (resource === 'tasks') {
+      if (method === 'GET' && path.length === 3 && action === 'materials') {
+        return this.worker.materialCatalog(account, id);
+      }
+      if (method === 'POST' && path.length === 3 && action === 'arrival') {
+        return this.worker.arrival(account, id, body);
+      }
       if (method === 'GET')
         return id
-          ? this.worker.view(await this.worker.task(account, id))
+          ? this.worker.taskDetail(account, id)
           : this.worker.list(account, typeof query.status === 'string' ? query.status : undefined);
       if (method === 'POST' && action === 'actions') return this.worker.action(account, id, body);
     }

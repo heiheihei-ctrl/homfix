@@ -1,8 +1,7 @@
 import * as Location from 'expo-location';
 import { Linking, Platform } from 'react-native';
 
-// Keep location paused until the domestic provider is connected.
-export const LOCATION_ENABLED = false;
+export const LOCATION_ENABLED = true;
 
 export interface Coordinates {
   latitude: number;
@@ -23,7 +22,7 @@ export function distanceInKm(from: Coordinates, to: Coordinates): number {
   const lat1 = from.latitude * DEG_TO_RAD;
   const lat2 = to.latitude * DEG_TO_RAD;
   const a = Math.sin(dLat / 2) ** 2 + Math.sin(dLon / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
-  return Math.round(2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a)) * 10) / 10;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
 export function findNearestCenter<T extends Coordinates>(
@@ -57,7 +56,7 @@ export async function getCurrentCoordinates(): Promise<Coordinates | null> {
     const permission = await requestForegroundPermission();
     if (!permission.granted) return null;
 
-    const lastKnown = await Location.getLastKnownPositionAsync({ maxAge: 120_000 });
+    const lastKnown = await Location.getLastKnownPositionAsync({ maxAge: 120_000 }).catch(() => null);
     if (lastKnown) {
       return { latitude: lastKnown.coords.latitude, longitude: lastKnown.coords.longitude };
     }

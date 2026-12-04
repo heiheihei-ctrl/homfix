@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -53,6 +53,7 @@ export default function HousesScreen() {
   const deleteHouse = useDeleteHouse();
   const setDefault = useSetDefaultHouse();
 
+  const [houseToDelete, setHouseToDelete] = useState<House | null>(null);
   const [formVisible, setFormVisible] = useState(false);
   const [draft, setDraft] = useState<HouseDraft>(EMPTY_DRAFT);
   const houses = housesQuery.data?.items ?? [];
@@ -79,13 +80,14 @@ export default function HousesScreen() {
     );
   };
 
+  const confirmDelete = (house: House) => {
+    setHouseToDelete(null);
+    deleteHouse.mutate(house.id, { onSuccess: () => toast(t('houses.deleted')) });
+  };
+
   const remove = (house: House) => {
-    const run = () => deleteHouse.mutate(house.id, { onSuccess: () => toast(t('houses.deleted')) });
-    if (Platform.OS === 'web') return run();
-    Alert.alert(t('houses.deleteConfirm'), house.addressLine, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: run },
-    ]);
+    if (Platform.OS === 'web') return confirmDelete(house);
+    setHouseToDelete(house);
   };
 
   return (
@@ -164,14 +166,49 @@ export default function HousesScreen() {
                   </Pressable>
                 ) : null}
                 <View className="flex-1" />
-                <Pressable onPress={() => remove(house)} hitSlop={8}>
-                  <AppIcon name="trash-can-outline" size={18} color={colors.danger} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.delete')}
+                  className="h-8 w-8 items-center justify-center rounded-full"
+                  style={{ backgroundColor: colors.destructiveSurface }}
+                  onPress={() => remove(house)}
+                  hitSlop={8}
+                >
+                  <AppIcon name="trash-can-outline" size={18} color={colors.destructiveText} />
                 </Pressable>
               </View>
             </Card>
           ))
         )}
       </ScrollView>
+
+      {houseToDelete ? (
+        <FormDialog
+          visible
+          title={t('houses.deleteConfirm')}
+          onDismiss={() => setHouseToDelete(null)}
+          footer={
+            <View className="flex-row justify-end gap-2">
+              <AppButton
+                label={t('common.cancel')}
+                variant="ghost"
+                compact
+                fullWidth={false}
+                onPress={() => setHouseToDelete(null)}
+              />
+              <AppButton
+                label={t('common.delete')}
+                variant="danger"
+                compact
+                fullWidth={false}
+                onPress={() => confirmDelete(houseToDelete)}
+              />
+            </View>
+          }
+        >
+          <AppText>{houseToDelete.addressLine}</AppText>
+        </FormDialog>
+      ) : null}
 
       <FormDialog
         visible={formVisible}

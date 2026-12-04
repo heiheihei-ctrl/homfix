@@ -1,5 +1,4 @@
 import { OrderStatus, type Prisma } from '@prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
 
 export interface TechnicianStats {
   /** 累计接单数（不含已取消订单） */
@@ -16,7 +15,7 @@ function reviewRating(value: Prisma.JsonValue): number | null {
 
 /** 按订单数据实时统计师傅的接单数与评分，避免读取过期的缓存字段 */
 export async function loadTechnicianStats(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   technicianIds: number[],
 ): Promise<Map<number, TechnicianStats>> {
   const stats = new Map<number, TechnicianStats>();
@@ -57,7 +56,7 @@ export async function loadTechnicianStats(
 }
 
 /** 把实时统计写回师傅档案，保持数据库缓存字段与订单一致 */
-export async function syncTechnicianStats(prisma: PrismaService, technicianId: number): Promise<void> {
+export async function syncTechnicianStats(prisma: Prisma.TransactionClient, technicianId: number): Promise<void> {
   const stats = await loadTechnicianStats(prisma, [technicianId]);
   const entry = stats.get(technicianId);
   if (!entry) return;

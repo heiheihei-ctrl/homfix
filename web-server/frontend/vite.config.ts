@@ -46,6 +46,10 @@ export default defineConfig(({ mode }) => {
     build: {
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
+        input: {
+          admin: fileURLToPath(new URL('./index.html', import.meta.url)),
+          arrivalMap: fileURLToPath(new URL('./arrival-map.html', import.meta.url)),
+        },
         output: {
           manualChunks: {
             react: ['react', 'react-dom', 'react-router-dom'],

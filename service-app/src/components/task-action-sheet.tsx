@@ -1,7 +1,9 @@
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 
+import type { useArrivalSharing } from '@/components/arrival-sharing';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -10,7 +12,6 @@ import { PhotoField } from '@/components/ui/photo-field';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
-import { locateForCheckin, type CheckinFix } from '@/lib/device/location';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { QUOTE_LABOR_RANGE, type TaskAction } from '@/lib/tasks';
 import { toast } from '@/stores/toast';
@@ -57,6 +58,7 @@ const DETECT_ITEMS = [
 interface TaskActionSheetProps {
   task: Task;
   action: TaskAction;
+  arrival: ReturnType<typeof useArrivalSharing>;
   onDismiss: () => void;
   onCompleted: () => void;
 }
@@ -68,16 +70,22 @@ interface TaskActionSheetProps {
  *
  * Mount with `key={`${task.id}-${action}`}` so switching actions starts clean.
  */
-export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskActionSheetProps) {
+export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted }: TaskActionSheetProps) {
   const { t } = useLocalized();
-  const [text, setText] = useState<Record<string, string>>({});
+  const [text, setText] = useState<Record<string, string>>((): Record<string, string> => {
+    const quote = action === 'quote' ? task.quoteDraft ?? task.quote : undefined;
+    return quote ? {
+      visitFee: quote.visitFee.toFixed(2),
+      laborFee: quote.laborFee.toFixed(2),
+      urgentFee: quote.urgentFee.toFixed(2),
+      solution: task.quoteDraft?.solution ?? '',
+    } : {};
+  });
   const [photos, setPhotos] = useState<string[]>([]);
   const [secondPhotos, setSecondPhotos] = useState<string[]>([]);
   const [checks, setChecks] = useState({ identity: false, order: false, address: false });
   const [consent, setConsent] = useState(false);
   const [detectItems, setDetectItems] = useState<string[]>([]);
-  const [fix, setFix] = useState<CheckinFix | null>(null);
-  const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const setField = (key: string, value: string) =>
@@ -85,39 +93,26 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
 
   const toNumber = (key: string) => Number(text[key]?.replace(/[^\d.]/g, '') ?? 0) || 0;
 
-  const locate = async () => {
-    setLocating(true);
-    const result = await locateForCheckin();
-    setLocating(false);
-    if (!result.ok) {
-      toast(result.reason === 'denied' ? t('checkin.needLocation') : t('checkin.locationFailed'));
-      return;
-    }
-    setFix(result.fix);
-  };
-
   const submit = async () => {
     let payload: Record<string, unknown>;
     switch (action) {
       case 'checkin': {
-        if (!fix) return toast(t('checkin.needLocation'));
+        if (!arrival.requested) return toast(t('arrival.required'));
         if (photos.length === 0) return toast(t('checkin.needPhoto'));
-        payload = {
-          latitude: fix.latitude,
-          longitude: fix.longitude,
-          address: fix.address,
-          photos,
-        };
+        payload = { photos };
         break;
       }
       case 'quote': {
         if (!text.visitFee || !text.laborFee) return toast(t('quote.invalid'));
         if (toNumber('laborFee') <= 0) return toast(t('quote.laborTooLow'));
+        if (task.kind === 'repair' && !text.solution?.trim()) {
+          return toast(t('surveyQuote.solutionRequired'));
+        }
         payload = {
           visitFee: toNumber('visitFee'),
           laborFee: toNumber('laborFee'),
           urgentFee: toNumber('urgentFee'),
-          materials: [],
+          ...(task.kind === 'repair' ? { draft: true, solution: text.solution } : {}),
         };
         break;
       }
@@ -128,14 +123,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         if (!consent) return toast(t('verify.needConsent'));
         payload = {
           checks,
-          product: {
-            model: text.model ?? '',
-            serial: text.serial ?? '',
-            spec: text.spec ?? '',
-            photos,
-          },
           recordingConsent: consent,
-          recordingRef: text.recordingRef ?? '',
           photos,
         };
         break;
@@ -200,13 +188,26 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
     }
 
     setSaving(true);
+    const startedAt = Date.now();
+    const send = () => workerApi.taskAction({ taskId: task.id, action, ...payload });
     try {
-      await workerApi.taskAction({ taskId: task.id, action, ...payload });
-      const successKey = SUCCESS[action];
+      await send().catch(async (error: unknown) => {
+        if (action !== 'checkin' || !isAxiosError<{ code?: string }>(error) ||
+            error.response?.data?.code !== 'arrival_required') throw error;
+        if (!(await arrival.waitForLocationUpdate(startedAt))) {
+          throw new Error(t('arrival.reconnecting'));
+        }
+        await send();
+      });
+      const successKey = action === 'quote' && task.kind === 'repair'
+        ? 'surveyQuote.draftSaved'
+        : SUCCESS[action];
       if (successKey) toast(t(successKey));
       onCompleted();
     } catch (submitError) {
-      toast(getApiErrorMessage(submitError));
+      toast(submitError instanceof Error && submitError.message === t('arrival.reconnecting')
+        ? submitError.message
+        : getApiErrorMessage(submitError));
     } finally {
       setSaving(false);
     }
@@ -240,28 +241,38 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
                         : undefined
       }
       footer={
-        <View className="gap-2 pb-2">
+        action === 'checkin' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ busy: saving, disabled: saving }}
+            disabled={saving}
+            onPress={() => void submit()}
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 50,
+              borderRadius: 25,
+              backgroundColor: colors.brand,
+              opacity: saving ? 0.65 : 1,
+            }}
+          >
+            <AppText weight="bold" tone="inverse">
+              {t(saving ? 'common.loading' : 'actions.checkin')}
+            </AppText>
+          </Pressable>
+        ) : (
           <AppButton label={t(`actions.${action}`)} loading={saving} onPress={() => void submit()} />
-        </View>
+        )
       }
     >
       <View className="gap-3">
         {action === 'checkin' ? (
-          <>
-            <AppButton
-              label={fix ? t('checkin.success') : t('checkin.enableLocation')}
-              variant="outline"
-              icon="crosshairs-gps"
-              loading={locating}
-              onPress={() => void locate()}
-            />
-            <PhotoField
-              photos={photos}
-              onChange={setPhotos}
-              label={t('checkin.photoLabel')}
-              max={3}
-            />
-          </>
+          <PhotoField
+            photos={photos}
+            onChange={setPhotos}
+            label={t('')}
+            max={3}
+          />
         ) : null}
 
         {action === 'verify' ? (
@@ -284,22 +295,6 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
                 <AppText variant="body">{t(`verify.${key}`)}</AppText>
               </Pressable>
             ))}
-            <TextField
-              label={t('verify.model')}
-              placeholder={t('verify.modelPlaceholder')}
-              value={text.model ?? ''}
-              onChangeText={(value) => setField('model', value)}
-            />
-            <TextField
-              label={t('verify.serial')}
-              value={text.serial ?? ''}
-              onChangeText={(value) => setField('serial', value)}
-            />
-            <TextField
-              label={t('verify.spec')}
-              value={text.spec ?? ''}
-              onChangeText={(value) => setField('spec', value)}
-            />
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: consent }}
@@ -317,11 +312,6 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
                 {t('verify.consent')}
               </AppText>
             </Pressable>
-            <TextField
-              label={t('verify.recordingRef')}
-              value={text.recordingRef ?? ''}
-              onChangeText={(value) => setField('recordingRef', value)}
-            />
             <PhotoField photos={photos} onChange={setPhotos} label={t('verify.photos')} max={4} />
           </>
         ) : null}
@@ -371,6 +361,14 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
 
         {action === 'quote' ? (
           <>
+            {task.kind === 'repair' ? (
+              <TextField
+                label={t('survey.solution')}
+                value={text.solution ?? ''}
+                onChangeText={(value) => setField('solution', value)}
+                multiline
+              />
+            ) : null}
             <NumberField
               label={t('quote.visitFee')}
               value={text.visitFee ?? ''}

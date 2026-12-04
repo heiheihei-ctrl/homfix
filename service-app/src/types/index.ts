@@ -133,8 +133,8 @@ export interface TaskWorksheet {
 
 export interface TaskVerification {
   checks: { identity: boolean; order: boolean; address: boolean };
-  product: { model: string; serial: string; spec: string; photos: string[] };
-  recording: { consent: boolean; ref: string; startedAt: string };
+  product: { photos: string[] };
+  recording: { consent: boolean; startedAt: string };
   verifiedAt: string;
 }
 
@@ -146,7 +146,26 @@ export interface TaskDetection {
   detectedAt: string;
 }
 
+export interface CatalogMaterial {
+  id: string;
+  kind: 'main' | 'aux';
+  category: string;
+  name: string;
+  brand?: string;
+  model?: string;
+  supplier?: string;
+  unit: string;
+  images?: string[];
+  unitPrice: number;
+}
+
+export type MaterialLine = Omit<CatalogMaterial, 'unitPrice'> & {
+  quantity: number;
+  unitPrice?: number;
+};
+
 export interface Task {
+  materialSelection?: { status: 'pending' | 'confirmed'; items: MaterialLine[] };
   id: string;
   orderId: string;
   kind: TaskKind;
@@ -164,6 +183,12 @@ export interface Task {
   mainMaterial?: LocalizedText;
   auxMaterials: AuxMaterial[];
   quote?: TaskQuote;
+  quoteDraft?: Pick<TaskQuote, 'visitFee' | 'laborFee' | 'urgentFee'> & {
+    revision: string;
+    solution: string;
+    discount?: number;
+  };
+  materialDraft?: { id: string; items: MaterialLine[] };
   additions: TaskAddition[];
   surveyResult?: SurveyResult;
   surveyReportSubmitted: boolean;
@@ -196,6 +221,9 @@ export interface CourseChapter {
   title: LocalizedText;
   videoTitle: LocalizedText;
   content: LocalizedText;
+  videoUrl?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
 }
 
 export interface Course {

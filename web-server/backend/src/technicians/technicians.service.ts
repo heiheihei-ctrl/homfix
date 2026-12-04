@@ -7,7 +7,7 @@ import { Prisma, TechnicianStatus, type Technician } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { toPage, type PageResult } from '../common/dto/pagination.dto';
 import { loadTechnicianStats, type TechnicianStats } from './technician-stats';
-import { normalizeSkillList, skillMatched } from '../common/utils/skills';
+import { normalizeSkillList, skillMatched, validateSkillSelection } from '../common/utils/skills';
 import type {
   AuditTechnicianDto,
   CreateTechnicianDto,
@@ -61,7 +61,7 @@ export class TechniciansService {
       rows.map((row) => row.id),
     );
     return rows
-      .filter((row) => skillMatched(row.role, row.skills, required))
+      .filter((row) => skillMatched(row.skills, required))
       .map((row) => ({
         id: row.id,
         name: row.name,
@@ -82,7 +82,7 @@ export class TechniciansService {
     if (!name) throw new BadRequestException('姓名不能为空');
     if (!phone) throw new BadRequestException('电话不能为空');
     if (!city) throw new BadRequestException('城市不能为空');
-    const skills = dto.skills.map((item) => item.trim()).filter(Boolean);
+    const skills = await validateSkillSelection(this.prisma, dto.skills);
     if (!skills.length) throw new BadRequestException('请至少填写一个技能');
     const created = await this.prisma.technician.create({
       data: {
@@ -138,7 +138,8 @@ export class TechniciansService {
         name,
         phone,
         city,
-        skills: dto.skills?.map((item) => item.trim()).filter(Boolean),
+        skills: dto.skills === undefined ? undefined
+          : await validateSkillSelection(this.prisma, dto.skills, technician.skills),
         role: dto.role,
         status: dto.status,
       },

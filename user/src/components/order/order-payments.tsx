@@ -56,6 +56,13 @@ const PAYMENT_TONE: Record<DisplayStatus, { bg: string; fg: string; key: string;
   },
 };
 
+const PAYMENT_LABEL_KEYS = new Map([
+  ['repair', 'orderDetail.repairFee'],
+  ['service', 'orderDetail.serviceFee'],
+  ['visit', 'orderDetail.visitFee'],
+  ['cancellation-visit', 'orderDetail.visitFee'],
+]);
+
 export function PaymentsCard({ order }: { order: Order }) {
   const { t } = useTranslation();
   const { tl } = useLocalized();
@@ -71,10 +78,11 @@ export function PaymentsCard({ order }: { order: Order }) {
       <View className="gap-2">
         {order.payments.map((payment) => {
           const tone = PAYMENT_TONE[payment.stageStatus ?? payment.status] ?? PAYMENT_TONE.pending;
+          const labelKey = PAYMENT_LABEL_KEYS.get(payment.id);
           return (
             <View key={payment.id} className="flex-row items-center gap-2">
               <AppText variant="body" tone="muted" className="flex-1" numberOfLines={1}>
-                {tl(payment.name)}
+                {labelKey ? t(labelKey) : tl(payment.name)}
               </AppText>
               <AppText variant="body" weight="semibold">
                 {formatCurrency(payment.amount)}

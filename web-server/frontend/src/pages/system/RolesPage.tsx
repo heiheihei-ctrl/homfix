@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
-import { App, Button, Card, Col, Modal, Row, Space, Table, Tag, Tree, Typography } from 'antd';
+import { App, Button, Card, Modal, Space, Table, Tag, Tree, Typography } from 'antd';
 import { CheckCircleOutlined, SafetyOutlined } from '@ant-design/icons';
 import PageContainer from '@/components/PageContainer';
 import { useRolePermissions, useRoles, useSaveRolePermissions, type RoleDefinition } from '@/api/modules';
 import { ROLE, type RoleValue } from '@/constants/enums';
-import { ADMIN_MENU_TREE, BRANCH_MENU_TREE, type MenuNode } from '@/config/menu';
+import { ADMIN_MENU_TREE, BRANCH_MENU_TREE, menuLeafKeys, type MenuNode } from '@/config/menu';
 
 const { Text } = Typography;
 
-const leafKeys = (nodes: MenuNode[]): string[] =>
-  nodes.flatMap((node) => (node.children?.length ? leafKeys(node.children) : [node.key]));
+import AppReleasesCard from './AppReleasesCard';
 
 interface TreeNodeData {
   key: string;
@@ -40,7 +39,7 @@ export default function RolesPage(): JSX.Element {
 
   const treeNodes = assignRole === 'branch' ? BRANCH_MENU_TREE : ADMIN_MENU_TREE;
   const treeData = useMemo(() => toTreeData(treeNodes), [treeNodes]);
-  const validMenus = useMemo(() => new Set(leafKeys(treeNodes)), [treeNodes]);
+  const validMenus = useMemo(() => new Set(menuLeafKeys(treeNodes)), [treeNodes]);
 
   const labelByKey = useMemo(() => {
     const map = new Map<string, string>();
@@ -86,10 +85,10 @@ export default function RolesPage(): JSX.Element {
       parents={['系统设置']}
       description="为每个角色分配可见菜单；修改后对应角色重新登录或刷新页面即可生效（接口仍由后端 @Roles() 守卫控制）"
     >
-      <Row gutter={[16, 16]}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(240px, 1fr))', gap: 16, overflowX: 'auto', padding: '1px 1px 4px' }}>
         {data.map((role) => (
-          <Col xs={24} md={12} xl={6} key={role.role}>
             <Card
+              key={role.role}
               variant="borderless"
               title={
                 <Space>
@@ -122,9 +121,8 @@ export default function RolesPage(): JSX.Element {
                 ))}
               </div>
             </Card>
-          </Col>
         ))}
-      </Row>
+      </div>
 
       <Card variant="borderless" title="权限矩阵">
         <Table<RoleDefinition>
@@ -172,6 +170,8 @@ export default function RolesPage(): JSX.Element {
         />
       </Card>
 
+      <AppReleasesCard />
+
       <Modal
         title={`分配权限 · ${assignRole ? ROLE[assignRole].label : ''}`}
         open={!!assignRole}
@@ -182,7 +182,7 @@ export default function RolesPage(): JSX.Element {
         confirmLoading={saveMutation.isPending}
         width={560}
       >
-        <Text type="secondary">勾选该角色登录后台后可见的菜单。</Text>
+        <Text type="secondary">勾选该角色登录后台后可见的菜单。{assignRole === 'branch' ? '业务中心仅可分配所属中心支持的菜单，总部功能不在此列表中。' : ''}</Text>
         <Tree
           checkable
           defaultExpandAll

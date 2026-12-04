@@ -40,7 +40,7 @@ export class TechniciansController {
     return this.techniciansService.create(dto);
   }
 
-  /** GET /api/technicians/available?city=Penang&skills=空调,电工 可派单师傅（设计师不受技能限制） */
+  /** GET /api/technicians/available?city=Penang&skills=空调,电工 可派单师傅（匹配全部所需技能） */
   @Get('available')
   available(
     @Query('city') city: string | undefined,

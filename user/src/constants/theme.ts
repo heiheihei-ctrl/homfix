@@ -5,6 +5,9 @@ import { MD3LightTheme, type MD3Theme } from 'react-native-paper';
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export const colors = {
+  destructiveSurface: '#FBEDEE',
+  destructiveBorder: '#E8BEC4',
+  destructiveText: '#9C3C4B',
   brand: '#2E8B57',
   brandDark: '#1C5838',
   brandLight: '#D7EFDF',

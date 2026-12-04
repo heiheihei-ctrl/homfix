@@ -1,12 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { userApi } from '@/lib/api/user';
+import { useAuthStore } from '@/stores/auth';
 import type { Coupon, House } from '@/types';
 
 import { queryKeys } from './keys';
 
 export function useProfile() {
   return useQuery({ queryKey: queryKeys.profile, queryFn: userApi.profile });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: userApi.updateProfile,
+    onSuccess: async (profile) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.profile });
+      const session = useAuthStore.getState();
+      if (session.status !== 'authenticated' || (session.user && session.user.id !== profile.id)) {
+        return;
+      }
+      session.updateUser(profile);
+      queryClient.setQueryData(queryKeys.profile, profile);
+    },
+  });
 }
 
 export function useContracts() {

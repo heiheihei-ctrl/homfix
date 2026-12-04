@@ -56,11 +56,12 @@ export default function FavoritesScreen() {
                       onSuccess: () => toast(t('favorites.removed')),
                     })
                   }
-                  className="h-10 w-10 items-center justify-center rounded-full bg-white"
+                  className="h-10 w-10 items-center justify-center rounded-full"
+                  style={{ backgroundColor: colors.destructiveSurface }}
                   accessibilityLabel={`${service.id} ${tl(service.name)}`}
                   hitSlop={6}
                 >
-                  <AppIcon name="heart" size={18} color={colors.danger} />
+                  <AppIcon name="heart" size={18} color={colors.destructiveText} />
                 </Pressable>
               </View>
             ))}

@@ -12,10 +12,12 @@ import { LoadingBlock } from '@/components/ui/empty-state';
 import { colors } from '@/constants/theme';
 import { useCenters } from '@/hooks/queries/catalog';
 import {
+  distanceInKm,
   findNearestCenter,
   getCurrentCoordinates,
   LOCATION_ENABLED,
   requestForegroundPermission,
+  type Coordinates,
 } from '@/lib/device/location';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openInMaps } from '@/lib/navigation/maps';
@@ -27,27 +29,29 @@ export default function CenterScreen() {
   const { tl } = useLocalized();
   const centersQuery = useCenters();
   const setLocationEnabled = usePreferencesStore((state) => state.setLocationEnabled);
-  const [nearestId, setNearestId] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
 
   const centers = centersQuery.data ?? [];
+  const locatedCenters = centers.filter(
+    ({ latitude, longitude }) =>
+      Number.isFinite(latitude) && Number.isFinite(longitude) && (latitude !== 0 || longitude !== 0),
+  );
+  const nearestId = origin ? findNearestCenter(origin, locatedCenters)?.center.id : undefined;
 
   const detect = async () => {
     setLocating(true);
-    const permission = await requestForegroundPermission();
-    if (!permission.granted) {
+    try {
+      const permission = await requestForegroundPermission();
+      if (!permission.granted) return toast(t('common.permissionDenied'));
+      setLocationEnabled(true);
+      const coords = await getCurrentCoordinates();
+      if (!coords) return toast(t('center.locationUnavailable'));
+      setOrigin(coords);
+    } catch {
+      toast(t('center.locationUnavailable'));
+    } finally {
       setLocating(false);
-      toast(t('common.permissionDenied'));
-      return;
-    }
-    const coords = await getCurrentCoordinates();
-    setLocating(false);
-    if (!coords) return toast(t('errors.network'));
-    setLocationEnabled(true);
-    const nearest = findNearestCenter(coords, centers);
-    if (nearest) {
-      setNearestId(nearest.center.id);
-      toast(t('profile.distance', { distance: nearest.distanceKm }));
     }
   };
 
@@ -68,7 +72,7 @@ export default function CenterScreen() {
               <AppIcon name="crosshairs-gps" size={20} color={colors.brand} />
             </View>
             <View className="flex-1">
-              <AppText variant="label">{t('settings.location')}</AppText>
+              <AppText variant="label">{t('center.detect')}</AppText>
               <AppText variant="caption" tone="muted">
                 {t('settings.locationHint')}
               </AppText>
@@ -85,6 +89,9 @@ export default function CenterScreen() {
 
         {centers.map((center) => {
           const isNearest = center.id === nearestId;
+          const distance = origin && locatedCenters.includes(center)
+            ? distanceInKm(origin, center)
+            : null;
           return (
             <Card key={center.id} className={isNearest ? 'border-brand-300' : ''}>
               <View className="flex-row items-start gap-2">
@@ -98,9 +105,11 @@ export default function CenterScreen() {
                   <AppText variant="caption" tone="muted" className="mt-1">
                     {tl(center.address)}
                   </AppText>
-                  <AppText variant="caption" tone="muted">
-                    {t('center.distance', { distance: center.distanceKm })}
-                  </AppText>
+                  {distance !== null ? (
+                    <AppText variant="caption" tone="muted">
+                      {t('center.distance', { distance: Number(distance.toFixed(1)) })}
+                    </AppText>
+                  ) : null}
                 </View>
               </View>
 

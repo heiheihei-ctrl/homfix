@@ -857,6 +857,7 @@ export const blacklistConfig: ManagementPageProps = {
 // ------------------------------------------------------------
 export const workerCredentialConfig: ManagementPageProps = {
   module: 'worker-credentials',
+  review: true,
   title: '实名与保险审核',
   parents: ['就业辅导'],
   description: '师傅端提交的实名认证与个人保险，审核通过后写入档案状态',
@@ -925,6 +926,7 @@ export const workerCredentialConfig: ManagementPageProps = {
 
 export const workerCertConfig: ManagementPageProps = {
   module: 'worker-certs',
+  review: true,
   title: '证书审核',
   parents: ['就业辅导'],
   description: '师傅上传的 CIDB / 其他技能证书，审核通过后用于派单技能校验',
