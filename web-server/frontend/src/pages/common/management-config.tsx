@@ -1118,7 +1118,7 @@ export const certSessionConfig: ManagementPageProps = {
   addLabel: '新增场次',
   fields: [
     { key: 'name', label: '场次名称', required: true },
-    { key: 'centerName', label: '考试中心' },
+    { key: 'centerName', label: '考试中心', required: true },
     { key: 'date', label: '考试日期', type: 'date' },
     { key: 'time', label: '考试时间', type: 'timeRange' },
     { key: 'capacity', label: '名额', type: 'number', initialValue: 20 },

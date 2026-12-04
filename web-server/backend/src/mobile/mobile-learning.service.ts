@@ -152,15 +152,16 @@ export class MobileLearningService {
         .map((row) => ({ id: row.id, ...document(row.data) }) as Document)
         .filter((row) => String(row.status ?? 'OPEN') !== 'CLOSED');
       // 没有单独配置考试中心时，用场次中的中心名称兜底，保证 App 可选
+      const centerNameFor = (row: Document) => String(row.centerName ?? '').trim();
       const centers = centerRows.length
         ? centerRows.map((row) => ({ id: row.id, ...document(row.data) }))
-        : [...new Set(sessionItems.map((row) => String(row.centerName ?? '')).filter(Boolean))].map(
+        : [...new Set(sessionItems.map(centerNameFor).filter(Boolean))].map(
             (centerName, index) => ({
               id: `center-${index + 1}`,
               name: text(centerName),
               city: text(''),
               nextSession: String(
-                sessionItems.find((row) => String(row.centerName ?? '') === centerName)?.date ?? '',
+                sessionItems.find((row) => centerNameFor(row) === centerName)?.date ?? '',
               ),
             }),
           );
