@@ -22,7 +22,7 @@ main=$(curl -fsS --max-time 15 "$api/branches/main" |
 release=$(mktemp -d "$state/$sha.XXXXXX")
 chmod 750 "$release"
 archive="$release/source.tar.gz"
-curl -fsS --max-time 90 "https://codeload.github.com/heiheihei-ctrl/homfix/tar.gz/$sha" -o "$archive"
+curl -fsS --connect-timeout 20 --max-time 360 --retry 2 --retry-max-time 750 "https://codeload.github.com/heiheihei-ctrl/homfix/tar.gz/$sha" -o "$archive"
 tar -xzf "$archive" --no-same-owner --strip-components=1 -C "$release" \
   "homfix-$sha/web-server/backend" "homfix-$sha/web-server/frontend"
 rm "$archive"
