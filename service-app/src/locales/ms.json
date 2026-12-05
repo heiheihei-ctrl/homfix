@@ -446,6 +446,14 @@
     "inProgress": "Sedang berjalan",
     "notStarted": "Belum mula",
     "takeExam": "Ambil peperiksaan dalam talian",
+    "practicalReview": "Permohonan praktikal sedang disemak",
+    "practicalRejected": "Permohonan praktikal ditolak",
+    "practicalScheduled": "Ujian praktikal dijadualkan",
+    "practicalUpload": "Menunggu foto ujian",
+    "practicalResult": "Menunggu keputusan praktikal",
+    "practicalPassed": "Lulus ujian praktikal",
+    "practicalFailed": "Gagal ujian praktikal",
+    "practicalReapply": "Mohon semula ujian praktikal",
     "applyOffline": "Mohon penilaian praktikal",
     "examPassed": "Peperiksaan lulus",
     "pendingExam": "Pembelajaran selesai, peperiksaan tertangguh",
@@ -474,6 +482,8 @@
     "backToTraining": "Kembali ke latihan"
   },
   "cert": {
+    "loadingSessions": "Memuatkan sesi penilaian…",
+    "noOpenSessions": "Tiada sesi penilaian tersedia. Hubungi pentadbir untuk mengesahkan pusat dan sesi.",
     "applyTitle": "Penilaian praktikal",
     "applyHint": "Pilih di mana dan bila anda mahu mengambil penilaian praktikal.",
     "center": "Pusat penilaian",

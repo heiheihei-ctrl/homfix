@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { PressableCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -15,6 +16,16 @@ import { routes } from '@/lib/routes';
 import { usePreferencesStore } from '@/stores/preferences';
 
 type Tab = 'required' | 'elective' | 'exams';
+
+const PRACTICAL_LABELS = {
+  PENDING: 'learn.practicalReview',
+  REJECTED: 'learn.practicalRejected',
+  SCHEDULED: 'learn.practicalScheduled',
+  AWAITING_UPLOAD: 'learn.practicalUpload',
+  AWAITING_RESULT: 'learn.practicalResult',
+  PASSED: 'learn.practicalPassed',
+  FAILED: 'learn.practicalFailed',
+};
 
 const ELECTIVE_CATEGORIES = [
   {
@@ -145,6 +156,8 @@ export default function LearnScreen() {
                     : exam.learnProgress > 0
                       ? 'inProgress'
                       : 'notStarted';
+              const practicalLabel = exam.practicalStage
+                && PRACTICAL_LABELS[exam.practicalStage as keyof typeof PRACTICAL_LABELS];
               return (
                 <PressableCard
                   key={exam.courseId}
@@ -158,6 +171,21 @@ export default function LearnScreen() {
                   <AppText variant="label" tone={exam.onlineExam === 'passed' ? 'brand' : 'muted'}>
                     {t(`learn.${status}`)}
                   </AppText>
+                  {practicalLabel ? (
+                    <AppText variant="caption" tone="muted">
+                      {t(practicalLabel)}
+                      {exam.offlineExamDate ? ` · ${exam.offlineExamDate}` : ''}
+                    </AppText>
+                  ) : null}
+                  {exam.certNumber ? (
+                    <AppText variant="caption">{exam.certNumber}</AppText>
+                  ) : null}
+                  {exam.offlineExam === 'failed' ? (
+                    <AppButton
+                      label={t('learn.practicalReapply')}
+                      onPress={() => router.push(routes.certApply(exam.courseId))}
+                    />
+                  ) : null}
                 </PressableCard>
               );
             })

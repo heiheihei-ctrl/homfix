@@ -172,6 +172,7 @@ export const workerApi = {
     const { data } = await api.get<{
       centers: CertificationCenter[];
       sessions: string[];
+      sessionOptions?: { id: string; name: string; examAt: string; centerId: string }[];
     }>('/worker/cert-centers');
     return data;
   },

@@ -250,6 +250,8 @@ export interface LearningExam {
   onlineExam: ExamState;
   offlineExam: ExamState;
   offlineExamDate?: string;
+  practicalStage?: string;
+  certNumber?: string;
   certStatus: LocalizedText;
 }
 

@@ -1,4 +1,5 @@
-import { Progress, Tag } from 'antd';
+import { App, Button, Image, Input, Progress, Select, Space, Tag, Upload } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ReactNode } from 'react';
 import type { ManagementField, ManagementPageProps } from './ManagementTablePage';
@@ -1052,19 +1053,88 @@ export const settingsConfig: ManagementPageProps = {
 // ------------------------------------------------------------
 // CIDB 实操考核与场次
 // ------------------------------------------------------------
+function PracticalExamPhoto({
+  value,
+  onChange,
+  enabled,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+  enabled: boolean;
+}) {
+  const { message } = App.useApp();
+  return (
+    <Space direction="vertical">
+      {value ? <Image width={120} src={value} alt="现场考试照片" /> : null}
+      <Upload
+        accept="image/jpeg,image/png,image/webp"
+        disabled={!enabled}
+        showUploadList={false}
+        beforeUpload={(file) => {
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 1024 * 1024) {
+            void message.error('请上传不超过 1 MB 的 JPG、PNG 或 WebP 照片');
+            return Upload.LIST_IGNORE;
+          }
+          const reader = new FileReader();
+          reader.onload = () => onChange?.(String(reader.result));
+          reader.onerror = () => void message.error('读取照片失败，请重新选择');
+          reader.readAsDataURL(file);
+          return false;
+        }}
+      >
+        <Button disabled={!enabled} icon={<UploadOutlined />}>
+          {value ? '更换现场照片' : '选择现场照片'}
+        </Button>
+      </Upload>
+      {!enabled && !value ? <span>排期保存后，到考试时间即可上传。</span> : null}
+    </Space>
+  );
+}
+
+function examHasStarted(value: unknown): boolean {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value)) {
+    return false;
+  }
+  return Date.parse(value.replace(' ', 'T') + ':00+08:00') <= Date.now();
+}
+
+const PRACTICAL_STATUS = {
+  PENDING: { label: '待审核', color: 'warning' },
+  SCHEDULED: { label: '待考试', color: 'processing' },
+  AWAITING_UPLOAD: { label: '待上传', color: 'warning' },
+  AWAITING_RESULT: { label: '待录入成绩', color: 'processing' },
+  PASSED: { label: '考试通过', color: 'success' },
+  FAILED: { label: '考试不通过', color: 'error' },
+  REJECTED: { label: '审核驳回', color: 'error' },
+};
+
 export const certApplicationConfig: ManagementPageProps = {
   module: 'cert-applications',
   title: 'CIDB 实操报名',
   parents: ['就业辅导'],
-  description: '师傅在 App 提交的线下实操考核报名，审核后安排场次并回填证书编号',
-  addLabel: '新增报名',
+  description: '考试时间来自技师报名时选择的考核场次。审核通过且到场次时间后，可上传现场照片。',
+  editLabel: (row) => {
+    if (!row.status || row.status === 'PENDING') return '审核';
+    if (row.status !== 'SCHEDULED') return '查看';
+    if (!row.examAt) return '查看';
+    if (!examHasStarted(row.examAt)) return '查看';
+    return row.examPhoto ? '录入成绩' : '上传考试信息';
+  },
+  editable: (row) => !['REJECTED', 'PASSED', 'FAILED'].includes(String(row.status)),
+  allowDelete: false,
+  refreshInterval: 15_000,
+  allowCreate: false,
   fields: [
     { key: 'name', label: '报名标题', required: true },
     { key: 'candidate', label: '考生姓名' },
     { key: 'phone', label: '联系电话' },
     { key: 'courseName', label: '课程名称', placeholder: '可留空' },
-    { key: 'centerId', label: '考试中心 ID' },
-    { key: 'sessionId', label: '场次 ID' },
+    { key: 'centerId', label: '考试中心 ID', renderInput: () => <Input readOnly /> },
+    {
+      key: 'sessionName',
+      label: '所选考核场次',
+      renderInput: () => <Input readOnly placeholder="所选场次无法匹配" />,
+    },
     {
       key: 'examType',
       label: '考核类型',
@@ -1077,34 +1147,68 @@ export const certApplicationConfig: ManagementPageProps = {
     },
     {
       key: 'status',
-      label: '状态',
-      type: 'select',
+      label: '审核或考试结果',
       initialValue: 'PENDING',
-      options: [
-        { label: '待审核', value: 'PENDING' },
-        { label: '已排期', value: 'SCHEDULED' },
-        { label: '已通过', value: 'PASSED' },
-        { label: '未通过', value: 'FAILED' },
-      ],
+      renderInput: (record) => {
+        const status = String(record?.status ?? 'PENDING') as keyof typeof PRACTICAL_STATUS;
+        const choices: Array<{ label: string; value: string }> = [
+          { label: PRACTICAL_STATUS[status]?.label ?? status, value: status },
+        ];
+        if (record && status === 'PENDING') {
+          if (record.examAt) choices.push({ label: '审核通过', value: 'SCHEDULED' });
+          choices.push({ label: '驳回', value: 'REJECTED' });
+        }
+        if (status === 'SCHEDULED' && record?.examPhoto && examHasStarted(record.examAt)) {
+          choices.push(
+            { label: '考试通过', value: 'PASSED' },
+            { label: '考试不通过', value: 'FAILED' },
+          );
+        }
+        return <Select options={choices} />;
+      },
     },
-    { key: 'certNumber', label: '证书编号' },
+    {
+      key: 'examAt',
+      label: '场次考试时间（UTC+8）',
+      renderInput: () => <Input readOnly placeholder="请到考核场次检查日期和开始时间" />,
+    },
+    {
+      key: 'examPhoto',
+      label: '考试信息（现场照片）',
+      fullWidth: true,
+      renderInput: (record) => (
+        <PracticalExamPhoto
+          enabled={record?.status === 'SCHEDULED' && examHasStarted(record.examAt)}
+        />
+      ),
+    },
     { key: 'note', label: '备注', type: 'textarea' },
   ],
   columns: [
     { key: 'name', title: '报名标题', width: 220 },
     { key: 'candidate', title: '考生', width: 120 },
     { key: 'phone', title: '电话', width: 140 },
-    { key: 'sessionId', title: '场次', width: 140 },
+    {
+      key: 'sessionName',
+      title: '场次',
+      width: 140,
+      render: (name, row) => String(name || row.sessionId || '-'),
+    },
+    { key: 'examAt', title: '考试时间（UTC+8）', width: 155 },
     {
       key: 'status',
       title: '状态',
       width: 110,
-      render: statusTag({
-        PENDING: { label: '待审核', color: 'warning' },
-        SCHEDULED: { label: '已排期', color: 'processing' },
-        PASSED: { label: '已通过', color: 'success' },
-        FAILED: { label: '未通过', color: 'error' },
-      }),
+      render: (value, row) => {
+        const status = value === 'SCHEDULED' && examHasStarted(row.examAt)
+          ? row.examPhoto ? 'AWAITING_RESULT' : 'AWAITING_UPLOAD'
+          : String(value ?? 'PENDING');
+        if (value === 'SCHEDULED' && !row.examAt) {
+          return <Tag color="warning">所选场次时间不可用</Tag>;
+        }
+        const display = PRACTICAL_STATUS[status as keyof typeof PRACTICAL_STATUS];
+        return <Tag color={display?.color}>{display?.label ?? status}</Tag>;
+      },
     },
     { key: 'certNumber', title: '证书编号', width: 160 },
   ],

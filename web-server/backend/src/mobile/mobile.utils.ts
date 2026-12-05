@@ -2,6 +2,17 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 export type Document = Record<string, unknown>;
+
+export function chineseDisplayText(value: unknown): string {
+  const localized = document(value);
+  const choices = [value, localized['zh-CN'], localized.zh, localized['zh-TW'], localized.en, localized.ms];
+  for (const choice of choices) {
+    if (typeof choice !== 'string') continue;
+    const label = choice.trim();
+    if (label && label !== '[object Object]') return label;
+  }
+  return '';
+}
 export const document = (value: unknown): Document =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Document) : {};
 export const records = (value: unknown): Document[] =>

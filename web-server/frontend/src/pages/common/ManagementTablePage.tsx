@@ -55,7 +55,7 @@ export interface ManagementField {
   precision?: number;
   /** 新增时的默认值（编辑时以数据库记录为准） */
   initialValue?: string | number;
-  renderInput?: () => ReactNode;
+  renderInput?: (record?: ManagementRecord) => ReactNode;
   fullWidth?: boolean;
 }
 
@@ -84,6 +84,7 @@ export interface ManagementPageProps {
   columns: ManagementColumn[];
   stats?: ManagementStat[];
   addLabel?: string;
+  allowCreate?: boolean;
   review?: boolean;
   toolbar?: ReactNode;
   wideForm?: boolean;
@@ -91,6 +92,10 @@ export interface ManagementPageProps {
   embedded?: boolean;
   recordLabel?: string;
   filterRow?: (row: ManagementRecord) => boolean;
+  editLabel?: (row: ManagementRecord) => string;
+  editable?: (row: ManagementRecord) => boolean;
+  allowDelete?: boolean;
+  refreshInterval?: number;
 }
 
 const DATE_FORMAT = "YYYY-MM-DD";
@@ -230,6 +235,7 @@ export default function ManagementTablePage({
   columns,
   stats,
   addLabel = "新增记录",
+  allowCreate = true,
   review = false,
   toolbar,
   wideForm,
@@ -237,11 +243,22 @@ export default function ManagementTablePage({
   embedded = false,
   recordLabel = title,
   filterRow,
+  editLabel,
+  editable,
+  allowDelete = true,
+  refreshInterval,
 }: ManagementPageProps): JSX.Element {
   const { message } = App.useApp();
   const [form] = Form.useForm();
   const [open, setOpen] = useState(false);
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    if (!refreshInterval) return;
+    const timer = window.setInterval(() => refreshClock((tick) => tick + 1), refreshInterval);
+    return () => window.clearInterval(timer);
+  }, [refreshInterval]);
   const [editing, setEditing] = useState<ManagementRecord | null>(null);
+  const editingReadOnly = Boolean(editing && editable && !editable(editing));
   const [reviewId, setReviewId] = useState<string>();
   const [rejectReason, setRejectReason] = useState("");
   const { data, isLoading } = useManagementRecords(module);
@@ -329,9 +346,9 @@ export default function ManagementTablePage({
                 setOpen(true);
               }}
             >
-              编辑
+              {editLabel?.(record) ?? "编辑"}
             </Button>
-            <Popconfirm
+            {allowDelete && <Popconfirm
               title="确认删除这条记录？"
               okText="删除"
               cancelText="取消"
@@ -347,7 +364,7 @@ export default function ManagementTablePage({
                 danger
                 icon={<DeleteOutlined />}
               />
-            </Popconfirm>
+            </Popconfirm>}
           </Space>
         ),
     },
@@ -368,7 +385,7 @@ export default function ManagementTablePage({
       title={embedded ? undefined : title}
       parents={parents}
       description={description}
-      extra={!readOnly ? (
+      extra={!readOnly && allowCreate ? (
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {addLabel}
         </Button>
@@ -503,11 +520,12 @@ export default function ManagementTablePage({
 
       <Modal
         open={open && !readOnly}
-        title={editing ? `编辑${recordLabel}` : `新增${recordLabel}`}
+        title={editing ? `${editLabel?.(editing) ?? "编辑"}${recordLabel}` : `新增${recordLabel}`}
         width={wideForm ? 760 : undefined}
         okText="保存"
         cancelText="取消"
         confirmLoading={save.isPending}
+        okButtonProps={{ disabled: editingReadOnly }}
         onCancel={() => setOpen(false)}
         onOk={() => form.submit()}
         forceRender
@@ -516,12 +534,14 @@ export default function ManagementTablePage({
           form={form}
           layout="vertical"
           preserve={false}
+          disabled={editingReadOnly}
           style={wideForm ? {
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
             columnGap: 16,
           } : undefined}
           onFinish={(values: Record<string, unknown>) => {
+            if (editingReadOnly) return;
             // 编辑时保留表单未暴露的字段（如 technicianId / 照片 / 提交时间），避免审核操作丢数据
             const hidden = editing
               ? Object.fromEntries(
@@ -557,7 +577,7 @@ export default function ManagementTablePage({
                 initialValue={field.initialValue}
                 style={field.fullWidth ? { gridColumn: "1 / -1" } : undefined}
               >
-                {field.renderInput ? field.renderInput() : field.type === "number" ? (
+                {field.renderInput ? field.renderInput(editing ?? undefined) : field.type === "number" ? (
                   <InputNumber
                     style={{ width: "100%" }}
                     min={field.min ?? 0}

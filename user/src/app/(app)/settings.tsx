@@ -9,7 +9,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
-import { colors } from '@/constants/theme';
+import { colors } from '@/constants/theme'; 
 import { APP_VERSION } from '@/lib/app-version';
 import { LOCATION_ENABLED, openSystemSettings } from '@/lib/device/location';
 import { requestNotificationPermission } from '@/lib/device/notifications';

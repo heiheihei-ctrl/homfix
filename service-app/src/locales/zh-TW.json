@@ -446,6 +446,14 @@
     "inProgress": "進行中",
     "notStarted": "未開始",
     "takeExam": "參加線上測驗",
+    "practicalReview": "實作報名待審核",
+    "practicalRejected": "實作報名已駁回",
+    "practicalScheduled": "待線下實作考試",
+    "practicalUpload": "待上傳考試照片",
+    "practicalResult": "待登錄實作成績",
+    "practicalPassed": "實作考試通過",
+    "practicalFailed": "實作考試未通過",
+    "practicalReapply": "重新申請線下實作",
     "applyOffline": "報名實作測驗",
     "examPassed": "測驗通過",
     "pendingExam": "課程已完成，等待測驗",
@@ -474,6 +482,8 @@
     "backToTraining": "返回教育訓練"
   },
   "cert": {
+    "loadingSessions": "正在載入考核場次…",
+    "noOpenSessions": "暫無可報名的考核場次，請聯絡管理員確認考試中心和場次。",
     "applyTitle": "實作測驗",
     "applyHint": "選擇你想參加實作測驗的地點與時間。",
     "center": "認證中心",

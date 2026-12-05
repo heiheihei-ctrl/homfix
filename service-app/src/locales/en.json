@@ -446,6 +446,14 @@
     "inProgress": "In progress",
     "notStarted": "Not started",
     "takeExam": "Take online exam",
+    "practicalReview": "Practical application under review",
+    "practicalRejected": "Practical application rejected",
+    "practicalScheduled": "Practical exam scheduled",
+    "practicalUpload": "Awaiting exam photo",
+    "practicalResult": "Awaiting practical result",
+    "practicalPassed": "Practical exam passed",
+    "practicalFailed": "Practical exam failed",
+    "practicalReapply": "Apply again for practical exam",
     "applyOffline": "Apply for practical assessment",
     "examPassed": "Exam passed",
     "pendingExam": "Learning done, exam pending",
@@ -474,6 +482,8 @@
     "backToTraining": "Back to training"
   },
   "cert": {
+    "loadingSessions": "Loading assessment sessions…",
+    "noOpenSessions": "No assessment sessions are available. Contact your administrator to confirm the center and session.",
     "applyTitle": "Practical assessment",
     "applyHint": "Choose where and when you want to take the practical assessment.",
     "center": "Assessment centre",

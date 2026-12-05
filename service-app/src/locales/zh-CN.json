@@ -446,6 +446,14 @@
     "inProgress": "学习中",
     "notStarted": "未开始",
     "takeExam": "参加线上考试",
+    "practicalReview": "实操报名待审核",
+    "practicalRejected": "实操报名已驳回",
+    "practicalScheduled": "待线下实操考试",
+    "practicalUpload": "待上传考试照片",
+    "practicalResult": "待录入实操成绩",
+    "practicalPassed": "实操考试通过",
+    "practicalFailed": "实操考试不通过",
+    "practicalReapply": "重新申请线下实操",
     "applyOffline": "申请线下实操",
     "examPassed": "考试已通过",
     "pendingExam": "学习完成，待考试",
@@ -474,6 +482,8 @@
     "backToTraining": "返回辅导"
   },
   "cert": {
+    "loadingSessions": "正在加载考核场次…",
+    "noOpenSessions": "暂无可报名的考核场次，请联系管理员确认考试中心和场次。",
     "applyTitle": "线下实操认证",
     "applyHint": "选择想要参加实操考核的地点与时间。",
     "center": "认证中心",

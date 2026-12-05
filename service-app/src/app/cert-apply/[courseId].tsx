@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/ui/app-button';
@@ -20,9 +19,19 @@ export default function CertificationApplyScreen() {
   const query = useQuery({ queryKey: ['cert-centers'], queryFn: workerApi.certCenters });
   const [centerId, setCenterId] = useState('');
   const [session, setSession] = useState('');
+  const selectedCenter =
+    centerId || (query.data?.centers.length === 1 ? query.data.centers[0].id : '');
+  const sessions =
+    query.data?.sessionOptions?.filter((item) => !item.centerId || item.centerId === selectedCenter) ??
+    query.data?.sessions.map((name) => ({ id: name, name, examAt: '' })) ??
+    [];
+  const selectedSession = sessions.find((item) => item.id === session)?.id ??
+    (sessions.length === 1 ? sessions[0].id : '');
+  const canApply = Boolean(courseId && selectedCenter && selectedSession && query.isSuccess);
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: () => workerApi.applyCert({ courseId, centerId, session }),
+    mutationFn: () =>
+      workerApi.applyCert({ courseId, centerId: selectedCenter, session: selectedSession }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['learning-exams'] }),
     onError: (error) => toast(getApiErrorMessage(error)),
   });
@@ -39,28 +48,35 @@ export default function CertificationApplyScreen() {
             <AppButton
               key={center.id}
               label={`${tl(center.name)} · ${tl(center.city)}`}
-              variant={centerId === center.id ? 'primary' : 'outline'}
-              onPress={() => setCenterId(center.id)}
+              variant={selectedCenter === center.id ? 'primary' : 'outline'}
+              onPress={() => {
+                setCenterId(center.id);
+                setSession('');
+              }}
               compact
             />
           ))}
           <AppText variant="micro">{t('cert.session')}</AppText>
-          {query.data?.sessions.map((item) => (
+          {sessions.map((item) => (
             <AppButton
-              key={item}
-              label={item}
-              variant={session === item ? 'primary' : 'outline'}
-              onPress={() => setSession(item)}
+              key={item.id}
+              label={item.examAt ? `${item.name} · ${item.examAt}` : item.name}
+              variant={selectedSession === item.id ? 'primary' : 'outline'}
+              onPress={() => setSession(item.id)}
               compact
             />
           ))}
-          <TextInput
-            mode="outlined"
-            label={t('cert.session')}
-            value={session}
-            onChangeText={setSession}
-            style={{ backgroundColor: '#fff' }}
-          />
+          {query.isPending ? (
+            <AppText tone="muted">{t('cert.loadingSessions')}</AppText>
+          ) : query.isError ? (
+            <AppButton
+              label={t('common.retry')}
+              variant="outline"
+              onPress={() => void query.refetch()}
+            />
+          ) : !query.data?.centers.length || !sessions.length ? (
+            <AppText tone="muted">{t('cert.noOpenSessions')}</AppText>
+          ) : null}
         </Card>
         <AppText variant="caption" tone="muted">
           {t('cert.process')}
@@ -68,7 +84,7 @@ export default function CertificationApplyScreen() {
         <AppButton
           label={t('cert.submitApplication')}
           loading={mutation.isPending}
-          disabled={!centerId || !session.trim() || mutation.isSuccess}
+          disabled={!canApply || mutation.isPending || mutation.isSuccess}
           onPress={() => mutation.mutate()}
         />
         {mutation.isSuccess ? <AppText tone="brand">{t('cert.applied')}</AppText> : null}

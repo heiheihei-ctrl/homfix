@@ -1,12 +1,14 @@
+import { practicalSession, resolvePracticalSession } from './practical-sessions';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { categoryNames, initializeMaterialCategories, MATERIAL_CATEGORY_MODULE, materialCategoryFields } from '../common/utils/material-categories';
 import { initializeMaterialCatalog, MATERIAL_MODULE, materialFields } from '../common/utils/material-catalog';
+import { validatePracticalReview } from './practical-review';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   loadSkillDictionary, normalizeSkillList, SKILL_DICTIONARY_ID,
   SKILL_DICTIONARY_MODULE, validateSkillSelection,
 } from '../common/utils/skills';
-import { Document, document, json, records } from '../mobile/mobile.utils';
+import { chineseDisplayText, Document, document, json, records } from '../mobile/mobile.utils';
 
 function examText(value: unknown): string {
   if (typeof value === 'string') return value.trim();
@@ -215,6 +217,8 @@ const MODULES: Record<string, ModuleSpec> = {
       'examType',
       'status',
       'certNumber',
+      'examAt',
+      'examPhoto',
       'note',
       'technicianId',
       'createdAt',
@@ -369,7 +373,53 @@ export class ManagementService {
         item.category = names.get(String(item.categoryId ?? '')) ?? item.category;
       }
     }
+    if (module === 'cert-applications' && items.length) {
+      await this.localizeCertApplications(items);
+    }
     return { items, total: items.length };
+  }
+
+  private async localizeCertApplications(items: Document[]) {
+    const missingNames = items.filter((item) => !chineseDisplayText(item.candidate));
+    const phones = [...new Set(missingNames.map((item) => chineseDisplayText(item.phone)).filter(Boolean))];
+    const [courses, accounts, sessionRows] = await Promise.all([
+      this.prisma.managementRecord.findMany({ where: { module: 'courses' } }),
+      phones.length
+        ? this.prisma.mobileAccount.findMany({
+            where: { kind: 'worker', phone: { in: phones } },
+            select: { phone: true, profile: true },
+          })
+        : [],
+      items.some((item) => item.sessionId)
+        ? this.prisma.managementRecord.findMany({ where: { module: 'cert-sessions' } })
+        : [],
+    ]);
+    const sessions = sessionRows.map(practicalSession);
+    const courseNames = new Map(courses.map((row) => {
+      const course = document(row.data);
+      return [String(course.code ?? row.id), chineseDisplayText(course.name)] as const;
+    }));
+    const workerNames = new Map(accounts.map(({ phone, profile }) =>
+      [phone, chineseDisplayText(document(profile).name)] as const,
+    ));
+
+    for (const item of items) {
+      const session = resolvePracticalSession(
+        sessions, String(item.sessionId ?? ''), String(item.centerId ?? ''),
+      );
+      item.examAt = session?.examAt || undefined;
+      item.sessionName = session?.name;
+      const courseName = courseNames.get(chineseDisplayText(item.courseId))
+        || chineseDisplayText(item.courseName);
+      const title = chineseDisplayText(item.name);
+      const label = item.examType === 'ONLINE' ? '线上理论考核' : '线下实操考核';
+      item.courseName = courseName;
+      item.name = !title || / · (practical exam|线下实操考核)$/.test(title)
+        ? [courseName, label].filter(Boolean).join(' · ')
+        : title;
+      item.candidate = chineseDisplayText(item.candidate)
+        || workerNames.get(chineseDisplayText(item.phone)) || '';
+    }
   }
 
   async save(input: { module: string; id?: string; data: Document }) {
@@ -592,17 +642,41 @@ export class ManagementService {
       }
       // 合并旧数据：白名单之外的字段（如优惠券的已领取/已核销计数）不会被表单覆盖或清空
       const merged = { ...document(existing.data), ...cleaned };
+      if (module === 'cert-applications') {
+        const previous = { ...document(existing.data) };
+        merged.sessionId = previous.sessionId;
+        merged.centerId = previous.centerId;
+        previous.examAt = await this.practicalExamTime(previous);
+        merged.examAt = previous.examAt;
+        merged.createdAt = previous.createdAt ?? existing.createdAt.toISOString();
+        validatePracticalReview(merged, previous, id);
+      }
       const updated = await this.prisma.managementRecord.update({
-        where: { id },
+        where: module === 'cert-applications' ? { id, updatedAt: existing.updatedAt } : { id },
         data: { data: json(merged) },
       });
       return { ...document(updated.data), id: updated.id, createdAt: updated.createdAt.toISOString() };
     }
 
+    if (module === 'cert-applications') {
+      cleaned.examAt = await this.practicalExamTime(cleaned);
+      if (!cleaned.examAt) throw new BadRequestException('请关联已设置考试时间的考核场次');
+      validatePracticalReview(cleaned, {}, undefined);
+    }
     const created = await this.prisma.managementRecord.create({
       data: { module, data: json(cleaned) },
     });
     return { ...document(created.data), id: created.id, createdAt: created.createdAt.toISOString() };
+  }
+
+  private async practicalExamTime(application: Document) {
+    if (!application.sessionId) return undefined;
+    const rows = await this.prisma.managementRecord.findMany({ where: { module: 'cert-sessions' } });
+    return resolvePracticalSession(
+      rows.map(practicalSession),
+      String(application.sessionId),
+      String(application.centerId ?? ''),
+    )?.examAt || undefined;
   }
 
   async remove(module: string, id: string): Promise<{ success: true }> {

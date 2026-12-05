@@ -1,12 +1,14 @@
+import { practicalSession, resolvePracticalSession } from '../management/practical-sessions';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { MobileAccount } from '@prisma/client';
+import { MobileAccount, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeSkillList } from '../common/utils/skills';
+import { practicalStage } from '../management/practical-review';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { loadCourses, saveCourseState } from './mobile-courses';
-import { Document, document, json, page, records, required, text } from './mobile.utils';
+import { chineseDisplayText, Document, document, json, page, records, required, text } from './mobile.utils';
 
 @Injectable()
 export class MobileLearningService {
@@ -104,7 +106,7 @@ export class MobileLearningService {
         }
       }
     } else if (resource === 'learning-exams') {
-      const applications = records(state.certApplications);
+      const applications = await this.reviewedApplications(account);
       result = (await loadCourses(this.prisma, account)).map((course) => {
         const application = applications.find(
           (entry) => String(entry.courseId) === String(course.id),
@@ -113,7 +115,7 @@ export class MobileLearningService {
         const practical =
           application?.status === 'PASSED'
             ? 'passed'
-            : application?.status === 'FAILED'
+            : ['FAILED', 'REJECTED'].includes(String(application?.status))
               ? 'failed'
               : application
                 ? 'pending'
@@ -126,7 +128,9 @@ export class MobileLearningService {
           learnCompleted: course.completed,
           onlineExam: onlinePassed ? 'passed' : 'not_taken',
           offlineExam: practical,
-          offlineExamDate: application?.sessionId ? String(application.sessionId) : undefined,
+          offlineExamDate: chineseDisplayText(application?.examAt) || undefined,
+          certNumber: application?.status === 'PASSED' ? application.certNumber : undefined,
+          practicalStage: application?.practicalStage ?? application?.status,
           certStatus: text(
             certified
               ? 'Issued'
@@ -168,53 +172,21 @@ export class MobileLearningService {
       const sessions = sessionItems.map((row) =>
         String(row.name ?? row.date ?? row.id),
       );
-      result = { centers, sessions };
+      const sessionOptions = sessionRows.map(practicalSession)
+        .filter((session) => session.open && session.examAt)
+        .map(({ id, name, examAt, centerId, centerName }) => ({
+          id,
+          name,
+          examAt,
+          centerId: centerId || centers.find(
+            (center) => chineseDisplayText(document(center).name) === centerName,
+          )?.id || '',
+        }));
+      result = { centers, sessions, sessionOptions };
     } else if (resource === 'cert-applications') {
-      const profile = document(account.profile);
-      const applications = records(state.certApplications);
-      if (method === 'POST') {
-        const course = (await loadCourses(this.prisma, account)).find(
-          (entry) => String(entry.id) === String(body.courseId),
-        );
-        if (!course) throw new NotFoundException('Course not found.');
-        const candidate = String(body.name ?? profile.name ?? account.phone);
-        const phone = String(body.phone ?? profile.phone ?? account.phone);
-        const sessionId = String(body.sessionId ?? body.session ?? '');
-        const application = {
-          id: randomUUID(),
-          courseId: String(course.id),
-          courseName: course.name,
-          centerId: String(body.centerId ?? ''),
-          sessionId,
-          name: candidate,
-          phone,
-          examType: 'PRACTICAL',
-          status: 'PENDING',
-          createdAt: new Date().toISOString(),
-        };
-        applications.unshift(application);
-        state.certApplications = applications;
-        await this.prisma.managementRecord.create({
-          data: {
-            module: 'cert-applications',
-            data: json({
-              name: `${String(document(course.name).en ?? course.id)} · practical exam`,
-              courseId: course.id,
-              courseName: String(document(course.name).en ?? course.id),
-              candidate: application.name,
-              phone: application.phone,
-              centerId: application.centerId,
-              sessionId: application.sessionId,
-              examType: 'PRACTICAL',
-              status: 'PENDING',
-              createdAt: application.createdAt,
-            }),
-          },
-        });
-        result = { success: true, application };
-      } else {
-        result = page(applications);
-      }
+      return method === 'POST'
+        ? this.submitPracticalApplication(account, body)
+        : page(await this.reviewedApplications(account));
     } else if (resource === 'certs') {
       const certs = records(state.certs);
       if (method === 'POST') {
@@ -260,6 +232,114 @@ export class MobileLearningService {
     else throw new NotFoundException('Endpoint not found.');
     if (method !== 'GET') await this.personal.save(account.id, state);
     return result;
+  }
+
+  private async submitPracticalApplication(account: MobileAccount, body: Document) {
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+      const current = await transaction.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
+      const course = (await loadCourses(this.prisma, current)).find(
+        (entry) => String(entry.id) === String(body.courseId),
+      );
+      if (!course) throw new NotFoundException('Course not found.');
+      const currentApplication = (await this.reviewedApplications(current, transaction))
+        .find((entry) => String(entry.courseId) === String(course.id));
+      if (currentApplication &&
+          !['FAILED', 'REJECTED'].includes(String(currentApplication.status))) {
+        throw new BadRequestException('A practical exam application already exists for this course.');
+      }
+      const profile = document(current.profile);
+      const candidate = chineseDisplayText(body.name) || chineseDisplayText(profile.name);
+      const courseName = chineseDisplayText(course.name) || '培训课程';
+      const phone = String(body.phone ?? profile.phone ?? current.phone);
+      const centerId = String(body.centerId ?? '');
+      const sessionRows = await transaction.managementRecord.findMany({ where: { module: 'cert-sessions' } });
+      const session = resolvePracticalSession(
+        sessionRows.map(practicalSession).filter((item) => item.open),
+        String(body.sessionId ?? body.session ?? ''),
+        centerId,
+      );
+      if (!session?.examAt) {
+        throw new BadRequestException('Choose an available exam session with a scheduled start time.');
+      }
+      const application = {
+        id: randomUUID(),
+        courseId: String(course.id),
+        courseName: course.name,
+        centerId,
+        sessionId: session.id,
+        examAt: session.examAt,
+        name: candidate,
+        phone,
+        examType: 'PRACTICAL',
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+      };
+      const state = document(current.state);
+      state.certApplications = [application, ...records(state.certApplications)];
+      await transaction.managementRecord.create({
+        data: {
+          id: application.id,
+          module: 'cert-applications',
+          data: json({
+            name: `${courseName} · 线下实操考核`,
+            courseId: course.id,
+            courseName,
+            candidate: application.name,
+            phone: application.phone,
+            centerId: application.centerId,
+            sessionId: application.sessionId,
+            examAt: application.examAt,
+            examType: 'PRACTICAL',
+            status: 'PENDING',
+            createdAt: application.createdAt,
+          }),
+        },
+      });
+      await transaction.mobileAccount.update({ where: { id: account.id }, data: { state: json(state) } });
+      return { success: true, application };
+    });
+  }
+
+  private async reviewedApplications(
+    account: MobileAccount,
+    database: Pick<Prisma.TransactionClient, 'managementRecord'> = this.prisma,
+  ): Promise<Document[]> {
+    const applications = records(document(account.state).certApplications);
+    if (!applications.length) return applications;
+
+    const rows = await database.managementRecord.findMany({
+      where: {
+        module: 'cert-applications',
+        OR: [
+          { id: { in: applications.map((item) => String(item.id ?? '')) } },
+          ...[...new Set(applications.map((item) => chineseDisplayText(item.phone)).filter(Boolean))]
+            .map((phone) => ({ data: { path: ['phone'], equals: phone } })),
+        ],
+      },
+    });
+    const byId = new Map(rows.map((row) => [row.id, document(row.data)]));
+    const byLegacyKey = new Map([...byId.values()].map((data) =>
+      [JSON.stringify([data.courseId, data.phone, data.createdAt]), data] as const,
+    ));
+    const needsSessionLookup = applications.some((item) => Boolean(item.sessionId));
+    const sessions = needsSessionLookup
+      ? (await database.managementRecord.findMany({ where: { module: 'cert-sessions' } })).map(practicalSession)
+      : [];
+    return applications.map((item) => {
+      const review = byId.get(String(item.id))
+        ?? byLegacyKey.get(JSON.stringify([item.courseId, item.phone, item.createdAt]));
+      const examAt = resolvePracticalSession(
+        sessions, String(item.sessionId ?? ''), String(item.centerId ?? ''),
+      )?.examAt || undefined;
+      return {
+        ...item,
+        status: review?.status ?? item.status,
+        examAt,
+        certNumber: review?.certNumber,
+        practicalStage: practicalStage({ ...item, ...review, examAt }),
+      };
+    });
   }
 
   private async recordSkillExamPass(accountId: string, technicianId: number, courseId: string, skills: string[]) {
