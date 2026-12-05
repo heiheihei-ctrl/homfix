@@ -17,6 +17,9 @@ async function bootstrap(): Promise<void> {
 
   // 后台上传的图片（分类图标等）以静态文件方式提供，避免把 base64 塞进接口
   app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads/' });
+  app.useStaticAssets(join(process.cwd(), 'default-category-icons'), {
+    prefix: '/uploads/categories/',
+  });
 
   // 全局路由前缀：所有接口统一走 /api
   app.setGlobalPrefix('api', {
