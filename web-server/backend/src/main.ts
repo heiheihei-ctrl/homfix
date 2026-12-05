@@ -20,6 +20,9 @@ async function bootstrap(): Promise<void> {
   app.useStaticAssets(join(process.cwd(), 'default-category-icons'), {
     prefix: '/uploads/categories/',
   });
+  app.useStaticAssets(join(process.cwd(), 'default-home-icons'), {
+    prefix: '/uploads/home-icons/',
+  });
 
   // 全局路由前缀：所有接口统一走 /api
   app.setGlobalPrefix('api', {
