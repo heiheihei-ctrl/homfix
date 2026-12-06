@@ -249,9 +249,6 @@ export class AssurePayClient {
       payAmount,
     } = body;
     if (
-      eventType !== 'paid' ||
-      'refundNo' in body ||
-      'refundAmount' in body ||
       typeof invoiceNo !== 'string' ||
       !/^HF-[a-f0-9]{29}$/.test(invoiceNo) ||
       typeof payMethod !== 'string' ||
@@ -279,12 +276,17 @@ export class AssurePayClient {
     if (!timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'))) {
       throw new UnauthorizedException('Invalid payment signature.');
     }
+    if (eventType !== 'paid' || 'refundNo' in body || 'refundAmount' in body) {
+      throw new BadRequestException('Payment notification requires an explicit paid event.');
+    }
+    if (payCurrency !== PAYMENT_CURRENCY) {
+      throw new BadRequestException('Cross-currency payment requires reconciliation.');
+    }
     if (
-      payCurrency !== PAYMENT_CURRENCY ||
       typeof payAmount !== 'number' ||
       !Number.isFinite(payAmount)
     ) {
-      throw new BadRequestException('Unexpected payment currency or amount.');
+      throw new BadRequestException('Unexpected payment amount.');
     }
     return { invoiceNo, payMethod, payUnique, payAmount };
   }

@@ -97,6 +97,14 @@ test('hosted checkout matches the merchant SDK and rejects a mismatched response
       ),
     );
     assert.equal(client.verifyPaid(fields).payUnique, 'tx');
+    const sparse = { ...fields, eventType: undefined, payAmount: undefined };
+    assert.throws(() => client.verifyPaid(sparse), /requires an explicit paid event/);
+    assert.throws(() => client.verifyPaid({ ...sparse, sign: '0'.repeat(64) }),
+      /Invalid payment signature/);
+    const cny = { ...fields, payCurrency: 'CNY' };
+    cny.sign = sdk.sign(String(cny.ts), cny.nonce, 'assure-callback-v1',
+      [cny.invoiceNo, cny.payMethod, cny.payUnique, cny.payCurrency, cny.ts].join('|'));
+    assert.throws(() => client.verifyPaid(cny), /Cross-currency payment requires reconciliation/);
     assert.throws(() => client.verifyPaid({ ...fields, payCurrency: 'CNY' }));
     assert.throws(() => client.verifyPaid({ ...fields, eventType: 'refund.succeeded' }));
     assert.throws(() => client.verifyPaid({ ...fields, refundNo: 'refund-1' }));
