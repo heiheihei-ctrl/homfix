@@ -441,7 +441,7 @@ export class MobileOrdersService {
       invoice: checkout.invoice,
       amount: Number(checkout.amount),
       customerId: account.id,
-      returnUrl,
+      returnUrl: returnToApp ? this.payments.appReturnUrl(checkout.orderNo) : undefined,
     });
     return { checkoutUrl, ...(returnUrl ? { returnUrl } : {}) };
   }

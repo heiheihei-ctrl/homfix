@@ -12,6 +12,8 @@ import { sm3, sm4 } from 'sm-crypto-v2';
 import { Document, document } from './mobile.utils';
 
 export const PAYMENT_CALLBACK = 'order/api/v1/payment/callback';
+export const PAYMENT_RETURN = 'payment/return';
+const DEFAULT_NOTIFY_URL = 'https://101.96.217.132:18443/' + PAYMENT_CALLBACK;
 export const PAYMENT_CURRENCY = 'MYR';
 
 type Credentials = { ak: string; sk: string; key: string };
@@ -111,6 +113,16 @@ export class AssurePayClient {
     return { ak, sk, key };
   }
 
+  private get notifyUrl() {
+    return this.config.get<string>('ASSURE_PAY_NOTIFY_URL')?.trim() || DEFAULT_NOTIFY_URL;
+  }
+
+  appReturnUrl(orderNo: string) {
+    const url = new URL('/api/' + PAYMENT_RETURN, this.notifyUrl);
+    url.searchParams.set('order', orderNo);
+    return url.href;
+  }
+
   async checkout({ invoice, amount, customerId, returnUrl }: Checkout) {
     const cred = this.credentials();
     const baseUrl =
@@ -138,9 +150,7 @@ export class AssurePayClient {
       client_type: 'app',
       user_no: customerId,
       ...(returnUrl ? { return_url: returnUrl, cancel_url: returnUrl } : {}),
-      notify_url:
-        this.config.get<string>('ASSURE_PAY_NOTIFY_URL') ||
-        'https://assure-customer.tgkw.work/' + PAYMENT_CALLBACK,
+      notify_url: this.notifyUrl,
     });
     const ts = String(Math.floor(Date.now() / 1000));
     const nonce = randomBytes(16).toString('hex');

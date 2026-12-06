@@ -105,6 +105,18 @@ test('hosted checkout matches the merchant SDK and rejects a mismatched response
   }
 });
 
+test('hosted checkout uses the Homfix callback and an HTTPS app return page', () => {
+  const { PaymentCallbackController } = require('../dist/mobile/payment-callback.controller');
+  const client = new AssurePayClient({ get: () => undefined });
+  const origin = 'https://101.96.217.132:18443';
+  assert.equal(client.notifyUrl, origin + '/order/api/v1/payment/callback');
+  assert.equal(client.appReturnUrl('HMF-123'), origin + '/api/payment/return?order=HMF-123');
+
+  const controller = new PaymentCallbackController();
+  assert.match(controller.returnToApp('HMF-123'), /href="homfixuser:\/\/order\/HMF-123"/);
+  assert.throws(() => controller.returnToApp('"><script>'));
+});
+
 test('legacy repair orders stay pending until the repair fee is paid', () => {
   const { mobileOrderState } = require('../dist/mobile/mobile-order-state');
   const state = (payments, status = 'PROCESSING') =>
