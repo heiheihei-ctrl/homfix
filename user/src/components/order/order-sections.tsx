@@ -220,9 +220,9 @@ export function ApprovalCard({
   kind: 'design' | 'material';
   title: string;
   body: string;
-  buttonLabel: string;
-  onConfirm: () => void;
-  busy: boolean;
+  buttonLabel?: string;
+  onConfirm?: () => void;
+  busy?: boolean;
   note?: string;
 }) {
   return (
@@ -249,9 +249,11 @@ export function ApprovalCard({
           {note}
         </AppText>
       ) : null}
-      <View className="mt-3">
-        <AppButton label={buttonLabel} onPress={onConfirm} loading={busy} compact />
-      </View>
+      {buttonLabel && onConfirm ? (
+        <View className="mt-3">
+          <AppButton label={buttonLabel} onPress={onConfirm} loading={busy} compact />
+        </View>
+      ) : null}
     </Card>
   );
 }

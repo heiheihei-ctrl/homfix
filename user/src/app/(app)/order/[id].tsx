@@ -333,14 +333,7 @@ export default function OrderDetailScreen() {
             kind="design"
             title={t('orderDetail.designTitle')}
             body={t('orderDetail.designReady')}
-            buttonLabel={
-              order.designConfirmed
-                ? t('orderDetail.designConfirmed')
-                : t('orderDetail.confirmDesign')
-            }
             note={t('orderDetail.designLocked')}
-            busy={busy}
-            onConfirm={() => run('confirm_design')}
           />
         ) : null}
 
