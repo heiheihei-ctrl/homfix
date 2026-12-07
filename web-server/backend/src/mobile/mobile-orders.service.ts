@@ -6,7 +6,7 @@ import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prism
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technician-stats';
-import { AssurePayClient } from './assure-pay-client';
+import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
@@ -443,28 +443,46 @@ export class MobileOrdersService {
       customerId: account.id,
       returnUrl: returnToApp ? this.payments.appReturnUrl(checkout.orderNo) : undefined,
     });
+    const token = new URL(checkoutUrl).searchParams.get('token');
+    if (token) {
+      await this.prisma.mobilePaymentCheckout.update({
+        where: { invoice: checkout.invoice },
+        data: { entries: json({ lines: checkout.entries, token }) },
+      });
+    }
     return { checkoutUrl, ...(returnUrl ? { returnUrl } : {}) };
   }
 
   async confirmPayment(body: Document) {
     const payment = this.payments.verifyPaid(body);
+    const checkout = await this.prisma.mobilePaymentCheckout.findUnique({
+      where: { invoice: payment.invoiceNo },
+    });
+    if (!checkout) throw new NotFoundException('Payment checkout not found.');
+    if (checkout.payUnique === payment.payUnique) return { code: 0, message: 'ok' };
+
+    const amount = Number(checkout.amount);
+    if (payment.payCurrency !== PAYMENT_CURRENCY) {
+      const token = document(checkout.entries).token;
+      if (typeof token !== 'string' || !token) {
+        throw new BadRequestException('Cross-currency payment requires reconciliation.');
+      }
+      await this.payments.verifyCheckoutPaid(token, checkout.invoice, amount, payment);
+    }
+
     await this.prisma.$transaction(async (transaction) => {
-      const checkout = await transaction.mobilePaymentCheckout.findUnique({
-        where: { invoice: payment.invoiceNo },
-      });
-      if (!checkout) throw new NotFoundException('Payment checkout not found.');
       const order = await this.lockOrder(transaction, checkout.orderNo);
       const current = await transaction.mobilePaymentCheckout.findUniqueOrThrow({
         where: { invoice: payment.invoiceNo },
       });
-      if (payment.payAmount !== Number(current.amount)) {
+      if (payment.payCurrency === PAYMENT_CURRENCY && payment.payAmount !== Number(current.amount)) {
         throw new ConflictException('Payment amount does not match checkout.');
       }
       if (current.payUnique === payment.payUnique) return;
       if (current.payUnique || order.status === 'CANCELLED') {
         throw new ConflictException('Payment requires reconciliation.');
       }
-      await this.recordPayment({ transaction, order, checkout: current, payment });
+      await this.recordPayment({ transaction, order, checkout: current, payment: { ...payment, payAmount: amount } });
     });
     return { code: 0, message: 'ok' };
   }
@@ -477,7 +495,7 @@ export class MobileOrdersService {
   }) {
     const { transaction, order, checkout, payment } = input;
     const details = document(order.mobileData);
-    const entries = records(checkout.entries);
+    const entries = records(document(checkout.entries).lines ?? checkout.entries);
     const lines = records(details.payments);
     const expected = new Map(entries.map((entry) => [entry.id, entry.amount]));
     const paid = lines.filter((entry) => entry.status === 'pending' &&

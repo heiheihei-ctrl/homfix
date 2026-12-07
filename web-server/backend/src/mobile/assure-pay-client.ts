@@ -234,6 +234,39 @@ export class AssurePayClient {
     }
   }
 
+  async verifyCheckoutPaid(
+    token: string,
+    invoice: string,
+    amount: number,
+    payment: ReturnType<AssurePayClient['verifyPaid']>,
+  ) {
+    const base = new URL(
+      this.config.get<string>('ASSURE_PAY_BASE_URL') || 'https://assure-pay.tgkw.work',
+    );
+    if (base.protocol !== 'https:') throw new BadGatewayException('Invalid payment origin.');
+    const url = new URL('/api/v1/checkout/' + encodeURIComponent(token), base);
+    let result: Document;
+    try {
+      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error();
+      const payload = document(await response.json());
+      if ('code' in payload && !['0', '200'].includes(String(payload.code))) throw new Error();
+      result = document(payload.data ?? payload);
+    } catch {
+      throw new BadGatewayException('Unable to verify the payment with Assure Pay.');
+    }
+    if (
+      !['paid', 'completed', 'succeeded'].includes(String(result.order_status).toLowerCase()) ||
+      result.out_trade_no !== invoice ||
+      result.currency_code !== PAYMENT_CURRENCY ||
+      !matchesCheckoutAmount(result.order_amount, amount) ||
+      (result.pay_currency ?? result.payment_currency) !== payment.payCurrency ||
+      !matchesCheckoutAmount(result.paid_amount ?? result.payment_amount, payment.payAmount)
+    ) {
+      throw new BadRequestException('Cross-currency payment requires reconciliation.');
+    }
+  }
+
   verifyPaid(body: Document) {
     const cred = this.credentials();
     const {
@@ -279,15 +312,12 @@ export class AssurePayClient {
     if (eventType !== 'paid' || 'refundNo' in body || 'refundAmount' in body) {
       throw new BadRequestException('Payment notification requires an explicit paid event.');
     }
-    if (payCurrency !== PAYMENT_CURRENCY) {
-      throw new BadRequestException('Cross-currency payment requires reconciliation.');
-    }
     if (
       typeof payAmount !== 'number' ||
       !Number.isFinite(payAmount)
     ) {
       throw new BadRequestException('Unexpected payment amount.');
     }
-    return { invoiceNo, payMethod, payUnique, payAmount };
+    return { invoiceNo, payMethod, payUnique, payCurrency, payAmount };
   }
 }

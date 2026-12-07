@@ -104,7 +104,7 @@ test('hosted checkout matches the merchant SDK and rejects a mismatched response
     const cny = { ...fields, payCurrency: 'CNY' };
     cny.sign = sdk.sign(String(cny.ts), cny.nonce, 'assure-callback-v1',
       [cny.invoiceNo, cny.payMethod, cny.payUnique, cny.payCurrency, cny.ts].join('|'));
-    assert.throws(() => client.verifyPaid(cny), /Cross-currency payment requires reconciliation/);
+    assert.equal(client.verifyPaid(cny).payCurrency, 'CNY');
     assert.throws(() => client.verifyPaid({ ...fields, payCurrency: 'CNY' }));
     assert.throws(() => client.verifyPaid({ ...fields, eventType: 'refund.succeeded' }));
     assert.throws(() => client.verifyPaid({ ...fields, refundNo: 'refund-1' }));
@@ -135,4 +135,34 @@ test('legacy repair orders stay pending until the repair fee is paid', () => {
   assert.equal(state([{ ...repair, amount: 0 }]), 'repairing');
   assert.equal(state([{ ...repair, id: 'addition-1' }]), 'repairing');
   assert.equal(state([repair], 'COMPLETED'), 'completed');
+});
+
+test('cross-currency payment requires independent confirmation of the full order', async () => {
+  const client = new AssurePayClient({ get: () => 'https://example.test' });
+  const originalFetch = global.fetch;
+  const result = {
+    out_trade_no: 'HF-order',
+    order_status: 'paid',
+    order_amount: '13.00',
+    currency_code: 'MYR',
+    paid_amount: '20.15',
+    pay_currency: 'CNY',
+  };
+  global.fetch = async (url) => {
+    assert.equal(String(url), 'https://example.test/api/v1/checkout/test-token');
+    return Response.json({ code: 0, data: result });
+  };
+  const verify = (payment = { payCurrency: 'CNY', payAmount: 20.15 }) =>
+    client.verifyCheckoutPaid('test-token', 'HF-order', 13, payment);
+  try {
+    await verify();
+    await assert.rejects(() => verify({ payCurrency: 'CNY', payAmount: 1 }));
+    result.order_amount = '12.99';
+    await assert.rejects(verify);
+    result.order_amount = '13.00';
+    result.order_status = 'pending';
+    await assert.rejects(verify);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
