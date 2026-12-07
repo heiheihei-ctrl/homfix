@@ -1,4 +1,5 @@
-import { document, json, strings } from '../mobile/mobile.utils';
+import { randomUUID } from 'node:crypto';
+import { document, json, records, strings, text, type Document } from '../mobile/mobile.utils';
 import { pushOrderNotification } from '../mobile/mobile-notification';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
 import { snapshotOrderCommission } from '../services/order-commission';
@@ -16,6 +17,16 @@ export type OrderView = Omit<Order, 'amount'> & {
   /** 该服务项目要求的技能（派单时须匹配全部技能） */
   requiredSkills: string[];
 };
+
+function recordCenterAction(details: Document, actor: string, label: string) {
+  details.logs = [{
+    id: randomUUID(),
+    time: new Date().toISOString(),
+    actor,
+    text: text(label),
+    type: 'info',
+  }, ...records(details.logs)];
+}
 
 /** 允许的状态流转 */
 const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
@@ -105,6 +116,7 @@ export class OrdersService {
     id: number,
     dto: UpdateOrderStatusDto,
     scopedCity?: string,
+    actor = '业务中心',
   ): Promise<OrderView> {
     const order = await this.detail(id, scopedCity);
     if (!TRANSITIONS[order.status].includes(dto.status)) {
@@ -126,6 +138,9 @@ export class OrdersService {
       if (dto.status === OrderStatus.COMPLETED) {
         details.serviceSplit = await snapshotOrderCommission(transaction, current);
       }
+      const action = dto.status === OrderStatus.COMPLETED ? '标记订单已完成' :
+        dto.status === OrderStatus.CANCELLED ? '取消订单' : '开始处理订单';
+      recordCenterAction(details, actor, action);
       return transaction.order.update({
         where: { id },
         data: { status: dto.status, mobileData: json(details) },
@@ -136,7 +151,12 @@ export class OrdersService {
   }
 
   /** 派单：指派师傅并进入服务中 */
-  async assign(id: number, dto: AssignOrderDto, scopedCity?: string): Promise<OrderView> {
+  async assign(
+    id: number,
+    dto: AssignOrderDto,
+    scopedCity?: string,
+    actor = '业务中心',
+  ): Promise<OrderView> {
     const order = await this.detail(id, scopedCity);
     if (order.status !== OrderStatus.PENDING) {
       throw new BadRequestException('只有待派单的订单可以派单');
@@ -177,9 +197,13 @@ export class OrdersService {
           (isDesign && strings(document(current.mobileData).designFiles).length)) {
         throw new BadRequestException('订单阶段已更新，请刷新后再派单。');
       }
+      const details = document(current.mobileData);
+      const phase = isDesign ? '设计' : task.phase === 'construction' ? '施工' : '勘测';
+      recordCenterAction(details, actor, `派发${phase}任务给 ${technician.name}`);
       return transaction.order.update({
         where: { id },
         data: {
+          mobileData: json(details),
           technicianName: technician.name,
           technicianId: technician.id,
           taskData: json({ ...document(current.taskData), status: 'todo' }),
@@ -191,7 +215,7 @@ export class OrdersService {
     return toView(updated, requiredSkills);
   }
 
-  async uploadDesign(id: number, dataUrl: unknown, user: { city?: string; centerId?: number | null }) {
+  async uploadDesign(id: number, dataUrl: unknown, user: { city?: string; centerId?: number | null; name?: string }) {
     if (typeof dataUrl !== 'string' || dataUrl.length > 4 * 1024 * 1024 + 32 ||
         !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
       throw new BadRequestException('请上传不超过 3 MB 的 PNG、JPEG 或 WebP 图片。');
@@ -216,6 +240,7 @@ export class OrdersService {
       details.designFiles = [...files, file];
       task.designFiles = details.designFiles;
       task.status = 'waiting_confirm';
+      recordCenterAction(details, user.name ?? '业务中心', '上传设计图');
       const updated = await transaction.order.update({
         where: { id },
         data: { mobileData: json(details), taskData: json(task) },
@@ -262,6 +287,7 @@ export class OrdersService {
         reviewedBy: input.reviewer,
         reviewedAt: new Date().toISOString(),
       };
+      recordCenterAction(details, input.reviewer, input.decision === 'approved' ? '通过退款审核' : '拒绝退款申请');
       const updated = await transaction.order.update({
         where: { id },
         data: { mobileData: json(details) },

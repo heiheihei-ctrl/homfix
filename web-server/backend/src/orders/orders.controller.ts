@@ -42,7 +42,7 @@ export class OrdersController {
     @Body() dto: AssignOrderDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<OrderView> {
-    return this.ordersService.assign(id, dto, scopeCity(user));
+    return this.ordersService.assign(id, dto, scopeCity(user), user.username);
   }
 
   @Patch(':id/design')
@@ -55,6 +55,7 @@ export class OrdersController {
     return this.ordersService.uploadDesign(id, dataUrl, {
       city: scopeCity(user),
       centerId: user.role === Role.branch ? user.businessCenterId : undefined,
+      name: user.username,
     });
   }
 
@@ -81,6 +82,6 @@ export class OrdersController {
     @Body() dto: UpdateOrderStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<OrderView> {
-    return this.ordersService.updateStatus(id, dto, scopeCity(user));
+    return this.ordersService.updateStatus(id, dto, scopeCity(user), user.username);
   }
 }

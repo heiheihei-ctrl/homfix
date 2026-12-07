@@ -66,6 +66,7 @@ export class MobileWorkerService {
       orderId: order.orderNo,
       title: text(order.serviceName),
       customerName: order.customerName,
+      technicianName: order.technicianName,
       address: order.address,
       phone: order.phone,
       scheduledAt: order.scheduledAt?.toISOString() ?? '',
@@ -317,7 +318,7 @@ export class MobileWorkerService {
         delete task.quoteDraft;
         delete task.materialDraft;
         task.logs = [
-          { id: randomUUID(), at: now, text: text('submit-survey-quote'), type: 'info' },
+          { id: randomUUID(), at: now, text: text('submit-survey-quote'), actor: order.technicianName, type: 'info' },
           ...records(task.logs),
         ];
         const updated = await transaction.order.update({
@@ -384,6 +385,7 @@ export class MobileWorkerService {
         : [];
       workerAction({ task, details, body: storedBody, pricedMaterials });
       const rejected = task.status === 'rejected';
+      if (rejected) details.logs = [records(task.logs)[0], ...records(details.logs)];
       const updated = await transaction.order.update({
         where: { id: order.id },
         data: {
@@ -789,6 +791,7 @@ function workerAction(input: {
   logs.unshift({
     id: randomUUID(),
     at: new Date().toISOString(),
+    actor: task.technicianName,
     text: text(action),
     type: 'info',
   });

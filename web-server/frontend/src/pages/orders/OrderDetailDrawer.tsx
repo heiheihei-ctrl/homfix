@@ -98,7 +98,10 @@ const ACTION_LABEL: Record<string, string> = {
   request_after_sale: "客户申请售后",
   cancel_after_sale: "客户取消售后",
   pay: "客户完成支付",
-  checkin: "师傅到场打卡",
+  checkin: "技师到场打卡",
+  survey_checkin: "技师上门勘测",
+  design_checkin: "设计师到场打卡",
+  construction_checkin: "技师上门施工",
   "submit-survey-quote": "提交勘测方案、费用和材料",
   verify: "师傅完成三重核验",
   detect: "师傅提交标准检测",
@@ -107,10 +110,11 @@ const ACTION_LABEL: Record<string, string> = {
   log: "师傅提交施工日志",
   addition: "师傅发起增项",
   unable: "师傅上报无法维修",
-  design: "师傅/设计师上传设计图",
+  design: "设计师上传设计图",
   survey: "提交勘测报告",
   "main-material": "确认主材型号",
-  accept: "师傅接单",
+  accept: "接单",
+  reject: "拒单",
   start: "开始作业",
 };
 
@@ -540,18 +544,37 @@ export default function OrderDetailDrawer({
   ];
 
   // ---------------- 流程日志 ----------------
-  const logs = [
-    ...docArray(mobile.logs).map((log) => ({
-      time: String(log.time ?? log.at ?? ""),
-      text: readText(log.text),
-      actor: readText(log.actor),
-    })),
-    ...docArray(task.logs).map((log) => ({
-      time: String(log.time ?? log.at ?? ""),
-      text: readText(log.text),
-      actor: readText(log.actor) || order.technicianName || "",
-    })),
-  ].filter((log) => log.time || log.text);
+  const logs = docArray(mobile.logs).map((log) => ({
+    time: String(log.time ?? log.at ?? ""),
+    text: readText(log.text),
+    actor: readText(log.actor) || order.customerName,
+  }));
+  const taskHistory = [
+    { data: surveyTask, phase: "survey", actor: readText(surveyTask.technicianName) || "技师" },
+    { data: asDoc(task.designArchive), phase: "design", actor: "设计师" },
+    {
+      data: task,
+      phase: String(task.phase ?? "survey"),
+      actor: order.technicianName || readText(task.technicianName) ||
+        (task.phase === "design" ? "设计师" : "技师"),
+    },
+  ];
+  for (const { data, phase, actor } of taskHistory) {
+    const history = docArray(data.logs);
+    const checkinText = `${phase}_checkin`;
+    for (const log of history) {
+      const action = readText(log.text);
+      logs.push({
+        time: String(log.time ?? log.at ?? ""),
+        text: action === "checkin" ? checkinText : action,
+        actor: readText(log.actor) || actor,
+      });
+    }
+    const checkedInAt = asDoc(data.checkin).at;
+    if (typeof checkedInAt === "string" && !history.some((log) => readText(log.text) === "checkin")) {
+      logs.push({ time: checkedInAt, text: checkinText, actor });
+    }
+  }
   if (!logs.some((log) => log.text === "submitted") && order.createdAt) {
     logs.push({
       time: order.createdAt,

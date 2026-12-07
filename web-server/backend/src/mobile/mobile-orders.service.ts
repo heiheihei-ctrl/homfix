@@ -34,7 +34,8 @@ function prepareConstruction(details: Document, task: Document): Document | null
   } else if (details.state !== 'repairing' || document(task.quote).status !== 'confirmed') {
     return null;
   }
-  details.surveyCheckinAt = document(task.checkin).at;
+  const surveyArchive = document(task.surveyArchive ?? task);
+  details.surveyCheckinAt = document(surveyArchive.checkin).at ?? details.surveyCheckinAt;
   return {
     phase: 'construction',
     status: renovation ? 'todo' : 'doing',
@@ -42,7 +43,8 @@ function prepareConstruction(details: Document, task: Document): Document | null
     repairDays: task.repairDays ?? 1,
     materialSelection: task.materialSelection,
     designFiles: task.designFiles,
-    surveyArchive: task.surveyArchive ?? task,
+    surveyArchive,
+    designArchive: task.phase === 'design' ? { logs: task.logs, checkin: task.checkin } : undefined,
   };
 }
 
@@ -578,7 +580,7 @@ export class MobileOrdersService {
     }
     details.logs = [{
       id: randomUUID(), time: paidAt.toISOString(),
-      text: text(`Payment received (${receiptNo})`), type: 'success',
+      actor: 'Assure Pay', text: text(`Payment received (${receiptNo})`), type: 'success',
     }, ...records(details.logs)];
     const nextTask = !cancellationPaid && details.state !== document(order.mobileData).state
       ? prepareConstruction(details, document(order.taskData))
@@ -661,6 +663,7 @@ export class MobileOrdersService {
 
       details.logs = [{
         id: randomUUID(), time: now, type: 'warning',
+        actor: order.customerName,
         text: text(owesVisitFee ? 'Cancellation awaiting payment' : 'Order cancelled by customer'),
       }, ...records(details.logs)];
       await clearArrival(transaction, order);
@@ -933,6 +936,7 @@ function customerAction(input: {
   logs.unshift({
     id: randomUUID(),
     time: new Date().toISOString(),
+    actor: order.customerName,
     text: text(String(body.action)),
     type: 'info',
   });
