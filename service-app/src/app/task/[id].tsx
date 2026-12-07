@@ -111,6 +111,7 @@ export default function TaskDetailScreen() {
         verified: Boolean(task.verification),
         detected: Boolean(task.detection),
         quoteAccepted: task.quote?.status === 'confirmed',
+        repairing: task.orderState === 'repairing',
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
       }).filter((action) =>
         (LOCATION_ENABLED || action !== 'checkin') && (!reviewBeforeCompletion || action !== 'complete'),
@@ -462,6 +463,36 @@ export default function TaskDetailScreen() {
                   </View>
                 ))}
               </View>
+            </Card>
+          ) : null}
+
+          {task?.kind === 'repair' ? (
+            <Card>
+              <AppText variant="micro">{t('repairWork.progress', {
+                count: task.repairLogs?.length ?? 0,
+                days: task.repairDays ?? 1,
+              })}</AppText>
+              {task.repairLogs?.map((log) => (
+                <View key={log.date} className="mt-2 gap-2">
+                  <AppText>{log.date} · {log.description}</AppText>
+                  {([['before', log.beforePhotos], ['after', log.afterPhotos]] as const).map(
+                    ([phase, photos]) => (
+                      <View key={phase} className="gap-1">
+                        <AppText variant="caption">{t('repairWork.' + phase)}</AppText>
+                        <ScrollView horizontal contentContainerClassName="gap-2">
+                          {photos.map((uri, index) => (
+                            <RemoteImage
+                              key={index}
+                              uri={uri}
+                              style={{ width: 88, height: 88, borderRadius: 12 }}
+                            />
+                          ))}
+                        </ScrollView>
+                      </View>
+                    ),
+                  )}
+                </View>
+              ))}
             </Card>
           ) : null}
 

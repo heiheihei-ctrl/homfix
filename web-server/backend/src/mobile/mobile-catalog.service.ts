@@ -241,7 +241,11 @@ export class MobileCatalogService {
         );
       })
       .filter(
-        (item) => !query.categoryId || item.categoryId === query.categoryId,
+        (item) =>
+          item.categoryId !== 'cleaning' &&
+          !['CLEANING', 'INSTALLATION', 'DESIGN'].includes(String(item.businessType)) &&
+          !(/全屋(?:翻新|改造|装修)/.test(localizedPlain(item.name))) &&
+          (!query.categoryId || item.categoryId === query.categoryId),
       )
       .filter(
         (item) =>
@@ -414,8 +418,17 @@ export class MobileCatalogService {
     return list
       .filter((item) => {
         const row = document(item);
-        if (row.enabled === false) return false;
+        if (row.enabled === false || row.id === 'cleaning' || row.parentId === 'cleaning') {
+          return false;
+        }
         return homeOnly ? row.visible !== false : true;
+      })
+      .map((item) => {
+        const row = document(item);
+        return row.id === 'renovation' ? {
+          ...row,
+          name: { zh: '局部改造', en: 'Partial renovation', ms: 'Ubah Suai Separa' },
+        } : item;
       })
       .sort(
         (a, b) => Number(document(a).sort ?? 0) - Number(document(b).sort ?? 0),

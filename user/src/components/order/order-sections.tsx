@@ -282,6 +282,7 @@ export function AdditionsCard({
           <View key={addition.id} className="rounded-2xl bg-sand-100 p-3">
             <View className="flex-row items-start justify-between gap-2">
               <AppText variant="label" className="flex-1">
+                {addition.kind ? t('orderDetail.additionKind.' + addition.kind) + ' · ' : ''}
                 {tl(addition.name)}
               </AppText>
               <AppText className="text-[14px] font-bold text-ink-900">

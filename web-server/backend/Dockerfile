@@ -30,7 +30,9 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --chown=node:node default-category-icons/ ./default-category-icons/
 COPY default-home-icons/ ./default-home-icons/
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
-RUN chmod +x ./docker-entrypoint.sh
+RUN chmod +x ./docker-entrypoint.sh \
+  && mkdir -p /app/uploads \
+  && chown node:node /app/uploads
 
 USER node
 EXPOSE 3000

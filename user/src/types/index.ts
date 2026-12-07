@@ -198,6 +198,7 @@ export interface RepairQuote {
 }
 
 export interface OrderAddition {
+  kind?: 'service' | 'material';
   id: string;
   name: LocalizedText;
   amount: number;

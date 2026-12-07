@@ -168,6 +168,7 @@ export function availableActions(input: {
   verified: boolean;
   detected: boolean;
   quoteAccepted: boolean;
+  repairing?: boolean;
   trainingComplete: boolean;
 }): TaskAction[] {
   if (input.status === 'todo') {
@@ -196,7 +197,7 @@ export function availableActions(input: {
     if (!input.quoteAccepted) actions.push('quote');
   }
   if (input.kind === 'construction') actions.push('log', 'detect');
-  if (!input.quoteAccepted) actions.push('addition');
+  if (input.kind === 'repair' && input.repairing) actions.push('log', 'addition');
   actions.push('unable', 'complete');
   return actions;
 }

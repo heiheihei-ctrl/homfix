@@ -766,7 +766,10 @@ function customerAction(input: {
   } else if (body.action === 'accept_work') {
     if (task.status !== 'waiting_confirm')
       throw new BadRequestException('Work is not awaiting acceptance.');
-    if (orderPaymentNodes(details).length && hasPendingPayment(details)) {
+    const pendingAddition = records(details.payments).some((payment) =>
+      String(payment.id).startsWith('addition-') && payment.status === 'pending',
+    );
+    if (pendingAddition || (orderPaymentNodes(details).length && hasPendingPayment(details))) {
       throw new BadRequestException('Complete the pending payments before accepting the work.');
     }
     const completedAt = new Date();
@@ -820,7 +823,7 @@ function customerAction(input: {
         ...records(details.payments),
         {
           id: `addition-${String(addition.id)}`,
-          name: text(String(addition.name ?? 'Additional work')),
+          name: addition.name ?? text('Additional work'),
           amount: extra,
           status: 'pending',
         },

@@ -5,7 +5,12 @@ import { Document, document, json, records, text } from './mobile.utils';
 export async function pushOrderNotification(
   accountId: string,
   input: {
-    code: 'order_submitted' | 'payment_success' | 'materials_submitted' | 'repair_quote_submitted';
+    code:
+      | 'order_submitted'
+      | 'payment_success'
+      | 'materials_submitted'
+      | 'repair_quote_submitted'
+      | 'addition_submitted';
     title: string;
     body: string;
     params?: Document;

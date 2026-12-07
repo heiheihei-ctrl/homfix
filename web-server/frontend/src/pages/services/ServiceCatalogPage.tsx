@@ -59,10 +59,7 @@ interface Props {
 /** 业务类型：服务的大类，用于 App 筛选与订单归类 */
 const BUSINESS_TYPE_OPTIONS = [
   { value: 'REPAIR', label: '维修服务' },
-  { value: 'RENOVATION', label: '翻新改造' },
-  { value: 'CLEANING', label: '清洁保养' },
-  { value: 'INSTALLATION', label: '安装服务' },
-  { value: 'DESIGN', label: '设计服务' },
+  { value: 'RENOVATION', label: '局部改造' },
 ];
 
 /** 履约模式：上门 / 到店 / 远程 */

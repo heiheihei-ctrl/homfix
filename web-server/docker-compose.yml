@@ -51,6 +51,8 @@ services:
       TENCENT_ASR_APP_ID: ${TENCENT_ASR_APP_ID:-}
       TENCENT_ASR_SECRET_KEY: ${TENCENT_ASR_SECRET_KEY:-}
       TZ: Asia/Kuala_Lumpur
+    volumes:
+      - uploads:/app/uploads
     expose:
       - "3000"
 
@@ -70,3 +72,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

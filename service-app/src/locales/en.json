@@ -1,4 +1,5 @@
 {
+  "repairWork": {"days":"Planned repair days","invalidDays":"Enter a valid number of repair days","before":"Before repair photos","after":"After repair photos","photosRequired":"Upload before and after repair photos","chooseKind":"Choose service or material","service":"Service","material":"Material","progress":"Repair records {{count}} / {{days}} days"},
   "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link"},
   "surveyQuote": {
     "discount": "Discount",

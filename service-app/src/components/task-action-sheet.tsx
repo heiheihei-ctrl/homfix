@@ -75,11 +75,12 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
   const [text, setText] = useState<Record<string, string>>((): Record<string, string> => {
     const quote = action === 'quote' ? task.quoteDraft ?? task.quote : undefined;
     return quote ? {
+      repairDays: String(task.quoteDraft?.repairDays ?? task.repairDays ?? 1),
       visitFee: quote.visitFee.toFixed(2),
       laborFee: quote.laborFee.toFixed(2),
       urgentFee: quote.urgentFee.toFixed(2),
       solution: task.quoteDraft?.solution ?? '',
-    } : {};
+    } : action === 'quote' ? { repairDays: '1' } : {};
   });
   const [photos, setPhotos] = useState<string[]>([]);
   const [secondPhotos, setSecondPhotos] = useState<string[]>([]);
@@ -87,6 +88,7 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
   const [consent, setConsent] = useState(false);
   const [detectItems, setDetectItems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [additionKind, setAdditionKind] = useState<'service' | 'material' | null>(null);
 
   const setField = (key: string, value: string) =>
     setText((current) => ({ ...current, [key]: value }));
@@ -108,7 +110,12 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
         if (task.kind === 'repair' && !text.solution?.trim()) {
           return toast(t('surveyQuote.solutionRequired'));
         }
+        const repairDays = Number(text.repairDays);
+        if (task.kind === 'repair' && (!Number.isSafeInteger(repairDays) || repairDays < 1)) {
+          return toast(t('repairWork.invalidDays'));
+        }
         payload = {
+          repairDays,
           visitFee: toNumber('visitFee'),
           laborFee: toNumber('laborFee'),
           urgentFee: toNumber('urgentFee'),
@@ -160,12 +167,19 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
       }
       case 'log': {
         if (!text.description || photos.length === 0) return toast(t('log.required'));
-        payload = { description: text.description, photos };
+        if (task.kind === 'repair' && !secondPhotos.length) {
+          return toast(t('repairWork.photosRequired'));
+        }
+        payload = { description: text.description, photos, afterPhotos: secondPhotos };
         break;
       }
       case 'addition': {
-        if (!text.name || !text.amount || !text.reason) return toast(t('addition.required'));
-        payload = { name: text.name, amount: toNumber('amount'), reason: text.reason };
+        if (!additionKind) return toast(t('repairWork.chooseKind'));
+        const amount = toNumber('amount');
+        if (!text.name?.trim() || amount <= 0 || !text.reason?.trim()) {
+          return toast(t('addition.required'));
+        }
+        payload = { kind: additionKind, name: text.name, amount, reason: text.reason };
         break;
       }
       case 'unable': {
@@ -362,6 +376,13 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
         {action === 'quote' ? (
           <>
             {task.kind === 'repair' ? (
+              <NumberField
+                label={t('repairWork.days')}
+                value={text.repairDays ?? ''}
+                onChange={(value) => setField('repairDays', value)}
+              />
+            ) : null}
+            {task.kind === 'repair' ? (
               <TextField
                 label={t('survey.solution')}
                 value={text.solution ?? ''}
@@ -432,12 +453,30 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
               onChangeText={(value) => setField('description', value)}
               multiline
             />
-            <PhotoField photos={photos} onChange={setPhotos} label={t('log.photos')} />
+            <PhotoField
+              photos={photos}
+              onChange={setPhotos}
+              label={t(task.kind === 'repair' ? 'repairWork.before' : 'log.photos')}
+            />
+            {task.kind === 'repair' ? (
+              <PhotoField photos={secondPhotos} onChange={setSecondPhotos} label={t('repairWork.after')} />
+            ) : null}
           </>
         ) : null}
 
         {action === 'addition' ? (
           <>
+            <View className="flex-row gap-2">
+              {(['service', 'material'] as const).map((kind) => (
+                <AppButton
+                  key={kind}
+                  fullWidth={false}
+                  label={t('repairWork.' + kind)}
+                  variant={additionKind === kind ? 'primary' : 'outline'}
+                  onPress={() => setAdditionKind(kind)}
+                />
+              ))}
+            </View>
             <TextField
               label={t('addition.name')}
               placeholder={t('addition.namePlaceholder')}

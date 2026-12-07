@@ -14,7 +14,7 @@ const CATEGORIES = [
   { id: 'moving', file: 'moving.png', zh: '搬家搬运', en: 'Moving', ms: 'Perkhidmatan Pindah' },
   { id: 'cleaning', file: 'cleaning.png', zh: '保洁清洗', en: 'Home Cleaning', ms: 'Pembersihan Rumah' },
   { id: 'inspection', file: 'inspection.png', zh: '免费检测', en: 'Free Inspection', ms: 'Pemeriksaan Percuma' },
-  { id: 'renovation', file: 'renovation.png', zh: '全屋翻新', en: 'Renovation', ms: 'Ubah Suai Rumah' },
+  { id: 'renovation', file: 'renovation.png', zh: '局部改造', en: 'Partial renovation', ms: 'Ubah Suai Separa' },
   { id: 'electrical', file: 'electrical.png', zh: '电路检修', en: 'Electrical Works', ms: 'Kerja Elektrik' },
   { id: 'socket', file: 'socket.png', zh: '插座电源', en: 'Power Sockets', ms: 'Soket Kuasa' },
   { id: 'lighting', file: 'lighting.png', zh: '灯具安装', en: 'Lighting', ms: 'Lampu & Pencahayaan' },

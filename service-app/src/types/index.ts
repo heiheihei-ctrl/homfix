@@ -164,7 +164,17 @@ export type MaterialLine = Omit<CatalogMaterial, 'unitPrice'> & {
   unitPrice?: number;
 };
 
+export interface RepairLog {
+  date: string;
+  description: string;
+  beforePhotos: string[];
+  afterPhotos: string[];
+}
+
 export interface Task {
+  orderState?: string;
+  repairDays?: number;
+  repairLogs?: RepairLog[];
   materialSelection?: { status: 'pending' | 'confirmed'; items: MaterialLine[] };
   id: string;
   orderId: string;
@@ -185,6 +195,7 @@ export interface Task {
   quote?: TaskQuote;
   quoteDraft?: Pick<TaskQuote, 'visitFee' | 'laborFee' | 'urgentFee'> & {
     revision: string;
+    repairDays?: number;
     solution: string;
     discount?: number;
   };

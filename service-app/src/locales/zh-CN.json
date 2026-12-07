@@ -1,4 +1,5 @@
 {
+  "repairWork": {"days":"计划维修天数","invalidDays":"请输入有效的维修天数","before":"当天维修前照片","after":"当天维修后照片","photosRequired":"请上传维修前和维修后的照片","chooseKind":"请选择服务或材料","service":"服务","material":"材料","progress":"维修记录 {{count}} / {{days}} 天"},
   "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接"},
   "surveyQuote": {
     "discount": "优惠",
