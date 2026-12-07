@@ -24,7 +24,7 @@ import { LOCATION_ENABLED } from '@/lib/device/location';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
-import { STATUS_TONE } from '@/lib/task-display';
+import { STATUS_TONE, taskStage } from '@/lib/task-display';
 import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -81,7 +81,11 @@ export default function TaskDetailScreen() {
     queryFn: () => workerApi.workboard(role),
   });
 
-  const task = taskQuery.data;
+  const loadedTask = taskQuery.data;
+  const task = loadedTask?.kind === 'construction' && !loadedTask.constructionWork
+    ? { ...loadedTask, kind: 'repair' as const, taskCategory: 'survey' as const }
+    : loadedTask;
+  const stage = task ? taskStage(task) : null;
 
   const refreshAll = () => {
     void queryClient.invalidateQueries({ queryKey: ['task', id] });
@@ -111,7 +115,7 @@ export default function TaskDetailScreen() {
         verified: Boolean(task.verification),
         detected: Boolean(task.detection),
         quoteAccepted: task.quote?.status === 'confirmed',
-        repairing: task.orderState === 'repairing',
+        constructionWork: task.constructionWork,
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
       }).filter((action) =>
         (LOCATION_ENABLED || action !== 'checkin') && (!reviewBeforeCompletion || action !== 'complete'),
@@ -120,7 +124,8 @@ export default function TaskDetailScreen() {
 
   const actionLabel = (action: TaskAction) =>
     t(action === 'quote' && (task?.quoteDraft || task?.quote) ? 'quote.edit' : 'actions.' + action);
-  const canChooseMaterials = role === 'tech' && task?.status === 'doing' &&
+  const canChooseMaterials = role === 'tech' && task?.kind === 'repair' &&
+    !task.constructionWork && task.status === 'doing' &&
     Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
     task.quote?.status !== 'confirmed';
   const arrival = useArrivalSharing(actions.includes('checkin') ? id : null);
@@ -186,7 +191,7 @@ export default function TaskDetailScreen() {
                 <Skeleton height={11} width={110} />
               )}
             </View>
-            {task ? <Badge label={t(`status.${task.status}`)} tone={STATUS_TONE[task.status]} size="md" /> : null}
+            {stage ? <Badge label={t(`status.${stage}`)} tone={STATUS_TONE[stage]} size="md" /> : null}
           </View>
 
           <View className="mt-4 gap-2">
@@ -278,12 +283,17 @@ export default function TaskDetailScreen() {
               />
               <AppText variant="caption" tone={task?.checkin ? 'brand' : 'muted'}>
                 {task?.checkin
-                  ? t('taskDetail.checkinAt', {
+                  ? t('taskDetail.startedAt', {
                       time: formatDateTime(task.checkin.at, locale),
                     })
                   : t('taskDetail.notCheckedIn')}
               </AppText>
             </View>
+            {task?.completedAt ? (
+              <AppText variant="caption" tone="brand" className="mt-2">
+                {t('taskDetail.completedAt', { time: formatDateTime(task.completedAt, locale) })}
+              </AppText>
+            ) : null}
           </Card>
 
           {actions.includes('checkin') ? (
@@ -466,7 +476,7 @@ export default function TaskDetailScreen() {
             </Card>
           ) : null}
 
-          {task?.kind === 'repair' ? (
+          {task?.constructionWork ? (
             <Card>
               <AppText variant="micro">{t('repairWork.progress', {
                 count: task.repairLogs?.length ?? 0,

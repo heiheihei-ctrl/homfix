@@ -42,7 +42,7 @@ export async function cancellationSettlement(db: CancellationStore, order: Cance
       .filter((entry) => entry.status === 'paid' && entry.id !== CANCELLATION_FEE_ID)
       .reduce((sum, entry) => sum + money(entry.amount), 0),
   );
-  if (!document(task.checkin).at) return { paid, visitFee: 0 };
+  if (!document(task.checkin).at && !details.surveyCheckinAt) return { paid, visitFee: 0 };
 
   const lockedFee =
     details.cancellationFeePending === true || details.cancelledAt

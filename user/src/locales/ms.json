@@ -649,6 +649,7 @@
     "permissionBody": "Benarkan pemberitahuan untuk menerima makluman ketibaan juruteknik dan kemas kini pesanan.",
     "messages": {
       "repair_quote_submitted": { "title": "Laporan tinjauan dan sebut harga menunggu pengesahan", "body": "Buka pesanan untuk menyemak dan mengesahkan laporan tinjauan, bahan dan sebut harga pembaikan." },
+      "design_submitted": {"title":"Reka bentuk sedia disemak","body":"Buka pesanan untuk menyemak dan mengesahkan reka bentuk."},
       "addition_submitted": {"title":"Tambahan pembaikan menunggu pengesahan","body":"Juruteknik menghantar tambahan pembaikan. Buka pesanan untuk menyemaknya."},
       "materials_submitted": { "title": "Bahan menunggu pengesahan", "body": "Juruteknik telah menghantar senarai bahan. Buka pesanan untuk menyemak dan mengesahkannya." },
       "order_submitted": {

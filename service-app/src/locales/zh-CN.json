@@ -187,10 +187,12 @@
     "declined": "已拒单，信用分已扣除。"
   },
   "status": {
-    "todo": "待开始",
-    "doing": "进行中",
+    "visit": "待上门",
+    "survey": "勘测中",
+    "todo": "待接单",
+    "doing": "施工中",
     "waiting_confirm": "等待用户确认",
-    "done": "已完工",
+    "done": "已完成",
     "rejected": "已拒单",
     "unable": "已提报无法维修"
   },
@@ -240,6 +242,8 @@
     "note": "完工备注",
     "designFiles": "设计图纸",
     "noDesignFiles": "还没有上传设计图纸。",
+    "startedAt": "开始时间 {{time}}",
+    "completedAt": "完成时间 {{time}}",
     "checkinAt": "{{time}} 已打卡",
     "notCheckedIn": "尚未打卡",
     "openMap": "在地图中打开",

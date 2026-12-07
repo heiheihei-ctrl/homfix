@@ -1,5 +1,6 @@
 import {
   Alert,
+  Button,
   Card,
   Col,
   Descriptions,
@@ -14,10 +15,14 @@ import {
   Tag,
   Timeline,
   Typography,
+  Upload,
+  message,
 } from "antd";
 import type { TableColumnsType } from "antd";
 import dayjs from "dayjs";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Order } from "@/api/modules";
+import { request } from "@/api/request";
 import { OrderRefundReview } from "./OrderRefundReview";
 import {
   ORDER_STATUS,
@@ -28,12 +33,53 @@ import { formatCurrency } from "@/utils/format";
 
 const { Text } = Typography;
 
+function DesignUpload({ orderId, onUploaded }: {
+  orderId: number;
+  onUploaded?: (order: Order) => void;
+}): JSX.Element {
+  const queryClient = useQueryClient();
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("读取图片失败"));
+        reader.readAsDataURL(file);
+      });
+      return request<Order>({ url: `/orders/${orderId}/design`, method: "PATCH", data: { dataUrl } });
+    },
+    onSuccess: (order) => {
+      onUploaded?.(order);
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void message.success("设计图已上传，等待客户确认");
+    },
+  });
+
+  return (
+    <Upload
+      accept="image/png,image/jpeg,image/webp"
+      showUploadList={false}
+      beforeUpload={(file) => {
+        if (file.size > 3 * 1024 * 1024) {
+          void message.error("单张设计图不能超过 3 MB");
+        } else {
+          upload.mutate(file);
+        }
+        return false;
+      }}
+    >
+      <Button loading={upload.isPending}>上传设计图</Button>
+    </Upload>
+  );
+}
+
 type Doc = Record<string, unknown>;
 
 interface Props {
   order: Order | null;
   onClose: () => void;
   onReviewed?: (updated: Order) => void;
+  canUploadDesign?: boolean;
 }
 
 /** 流程动作代码 -> 中文，用于流程日志 */
@@ -53,6 +99,7 @@ const ACTION_LABEL: Record<string, string> = {
   cancel_after_sale: "客户取消售后",
   pay: "客户完成支付",
   checkin: "师傅到场打卡",
+  "submit-survey-quote": "提交勘测方案、费用和材料",
   verify: "师傅完成三重核验",
   detect: "师傅提交标准检测",
   quote: "师傅提交报价",
@@ -68,10 +115,8 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 const STATE_LABEL: Record<string, string> = {
-  repair_dispatched: "已派单 / 待上门",
-  repair_quote: "待客户确认报价",
+  repair_quote: "待确认方案与材料",
   pay_first: "待支付首付款",
-  design_confirm: "待确认设计图",
   material_confirm: "待材料验收",
   construction: "施工中",
   repairing: "维修中",
@@ -189,6 +234,7 @@ export default function OrderDetailDrawer({
   order,
   onClose,
   onReviewed,
+  canUploadDesign,
 }: Props): JSX.Element {
   if (!order) {
     return <Drawer open={false} onClose={onClose} />;
@@ -211,10 +257,11 @@ export default function OrderDetailDrawer({
       (order.status === "COMPLETED" ? "completed" : "repair_dispatched"),
   );
   const isRenovation = String(mobile.type ?? "") === "renovation";
-  const designFiles = stringArray(task.designFiles);
+  const designFiles = stringArray(mobile.designFiles ?? task.designFiles);
   const survey = asDoc(task.surveyResult);
   const detection = asDoc(task.detection);
-  const checkin = asDoc(task.checkin);
+  const surveyTask = asDoc(task.surveyArchive);
+  const checkin = asDoc(surveyTask.checkin ?? task.checkin);
   const worksheet = asDoc(task.worksheet);
   const afterSale = asDoc(mobile.afterSale);
   const category = SERVICE_CATEGORY[order.category];
@@ -250,6 +297,7 @@ export default function OrderDetailDrawer({
       String(payment.status) === "paid" &&
       ["service", "repair", "first", "deposit"].includes(String(payment.id)),
   );
+  const surveySubmitted = state === "repair_quote" || stateRank > 2;
   const quoteDone =
     String(quote.status) === "confirmed" ||
     Boolean(mobile.quoteAmount) ||
@@ -258,8 +306,7 @@ export default function OrderDetailDrawer({
     mobile.contractSigned === true ||
     (!mobile.contractNo && stateRank > 3) ||
     stateRank > 4;
-  const designDone =
-    mobile.designConfirmed === true || designFiles.length > 0 || stateRank > 4;
+  const designDone = mobile.designConfirmed === true;
   const materialDone = mobile.materialConfirmed === true || stateRank > 6;
   const secondPaid = materialPayment
     ? ["paid", "skipped"].includes(String(materialPayment.status))
@@ -270,7 +317,7 @@ export default function OrderDetailDrawer({
   const acceptanceDone =
     order.status === "COMPLETED" ||
     Boolean(mobile.acceptedAt) ||
-    task.status === "waiting_confirm" ||
+    (task.status === "waiting_confirm" && task.phase !== "design") ||
     stateRank >= (isRenovation ? 9 : 5);
   const completed = order.status === "COMPLETED" || state === "completed";
 
@@ -282,14 +329,11 @@ export default function OrderDetailDrawer({
     },
     {
       title: "勘测",
-      done:
-        stateRank > 1 ||
-        Object.keys(checkin).length > 0 ||
-        Object.keys(survey).length > 0,
+      done: surveySubmitted,
       detail: Object.keys(survey).length
         ? `诊断：${readText(survey.diagnosis)}；预估 ${formatCurrency(numberValue(survey.estimatedPrice), 2)}`
         : checkin.at
-          ? `到场打卡 ${dateText(checkin.at)}`
+          ? `到场打卡 ${dateText(checkin.at)}${surveySubmitted ? "" : "，等待提交勘测方案、费用和材料"}`
           : "等待师傅上门勘测",
     },
     {
@@ -304,7 +348,7 @@ export default function OrderDetailDrawer({
       done: contractDone,
       detail: mobile.contractNo
         ? `合同号 ${String(mobile.contractNo)}；${mobile.contractSigned ? `已签署 ${dateText(mobile.contractSignedAt)}` : "待客户签署"}`
-        : "订单金额未达电子合同阈值，无需签署",
+        : "等待确认方案后生成合同",
     },
     {
       title: "确认设计图",
@@ -408,6 +452,31 @@ export default function OrderDetailDrawer({
       : stateRank > 0
         ? stateRank
         : Math.max(0, currentIndex);
+  const statusLabel = (() => {
+    if (order.status === "CANCELLED") return state === "refund_pending" ? "待退款" : "已取消";
+    if (state === "after_sale") return STATE_LABEL.after_sale;
+    if (completed) return "已完成";
+    if (currentStep <= 1) {
+      if (checkin.at) return "勘测中";
+      if (order.status === "PENDING") return "待派勘测任务";
+      return task.status === "doing" ? "待上门勘测" : "待接勘测任务";
+    }
+    if (state === "pay_first" && mobile.contractNo && mobile.contractSigned !== true) {
+      return "待签约";
+    }
+    if (state === "design_confirm") {
+      if (designFiles.length) return "待客户确认设计图";
+      return order.status === "PENDING" ? "待上传设计图或派设计师" : "待上传设计图";
+    }
+    if (state === "construction" || state === "repairing") {
+      if (order.status === "PENDING") return "待派施工任务";
+      if (task.phase === "construction" && !asDoc(task.checkin).at) {
+        return task.status === "doing" ? "待上门施工" : "待接施工任务";
+      }
+    }
+    return STATE_LABEL[state] ?? steps[currentStep]?.title ?? ORDER_STATUS[order.status].label;
+  })();
+
   const stepItems = steps.map((step, index) => ({
     title: step.title,
     status:
@@ -601,7 +670,7 @@ export default function OrderDetailDrawer({
           title={
             isRenovation ? "局改流程节点（11 个）" : "维修流程节点（7 个）"
           }
-          extra={<Text type="secondary">{STATE_LABEL[state] ?? state}</Text>}
+          extra={<Text type="secondary">{statusLabel}</Text>}
         >
           <div style={{ overflowX: "auto" }}>
             <Steps
@@ -695,7 +764,18 @@ export default function OrderDetailDrawer({
                     {readText(worksheet.no) || "未生成"}
                   </Descriptions.Item>
                   <Descriptions.Item label="设计文件">
-                    {designFiles.length ? designFiles.length + " 份" : "-"}
+                    <Space direction="vertical">
+                      {designFiles.length ? (
+                        <Image.PreviewGroup>
+                          {designFiles.map((url) => <Image key={url} src={url} width={56} />)}
+                        </Image.PreviewGroup>
+                      ) : "-"}
+                      {canUploadDesign && order.status === "PENDING" && !order.technicianName &&
+                      task.phase === "design" && mobile.contractSigned === true &&
+                      mobile.designConfirmed !== true ? (
+                        <DesignUpload orderId={order.id} onUploaded={onReviewed} />
+                      ) : null}
+                    </Space>
                   </Descriptions.Item>
                   <Descriptions.Item label="检测结果" span={2}>
                     {readText(detection.result) || "-"}

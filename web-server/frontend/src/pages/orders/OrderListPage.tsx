@@ -105,10 +105,15 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   const summaryQuery = useOrderSummary();
   const assignMutation = useAssignOrder();
   const statusMutation = useUpdateOrderStatus();
+  const designAssignment = assignTarget?.taskData?.phase === 'design';
   const techniciansQuery = useAvailableTechnicians(
     assignTarget?.city,
-    assignTarget?.requiredSkills,
+    designAssignment ? undefined : assignTarget?.requiredSkills,
     !!assignTarget,
+  );
+
+  const eligibleWorkers = (techniciansQuery.data ?? []).filter(
+    (worker) => worker.role === (designAssignment ? 'DESIGNER' : 'TECHNICIAN'),
   );
 
   const patchQuery = (patch: Partial<OrderQuery>): void =>
@@ -132,7 +137,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
    * 这里直接取评分最高的可接单人员。
    */
   const suggestTechnician = (): void => {
-    const list = techniciansQuery.data ?? [];
+    const list = eligibleWorkers;
     if (!list.length) {
       message.warning('该城市暂无可接单人员');
       return;
@@ -232,7 +237,9 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
             <Button type="link" size="small" onClick={() => setDetail(record)}>
               详情
             </Button>
-            {record.status === 'PENDING' && canAssign && (
+            {record.status === 'PENDING' && canAssign &&
+              !(record.taskData?.phase === 'design' && Array.isArray(record.mobileData?.designFiles) &&
+                record.mobileData.designFiles.length) && (
               <Button type="link" size="small" onClick={() => setAssignTarget(record)}>
                 派单
               </Button>
@@ -357,14 +364,14 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       </Card>
 
       {/* 订单详情 */}
-      <OrderDetailDrawer order={detail} onClose={() => setDetail(null)} onReviewed={setDetail} />
+      <OrderDetailDrawer order={detail} onClose={() => setDetail(null)} onReviewed={setDetail} canUploadDesign={canAssign} />
 
       {/* 派单 */}
       <Modal
         title={
           <Space>
             <UserSwitchOutlined />
-            派单 · {assignTarget?.orderNo}
+            {designAssignment ? "派设计师" : "派技师"} · {assignTarget?.orderNo}
           </Space>
         }
         open={!!assignTarget}
@@ -381,7 +388,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
           <Text type="secondary">
             {assignTarget?.serviceName} · {assignTarget?.city} · {assignTarget?.address}
           </Text>
-          {assignTarget?.requiredSkills.length ? (
+          {!designAssignment && assignTarget?.requiredSkills.length ? (
             <Space size={4} wrap>
               <Text type="secondary">技能要求：</Text>
               {assignTarget.requiredSkills.map((skill) => (
@@ -412,7 +419,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
                   ? `该城市暂无具备「${assignTarget.requiredSkills.join('、')}」技能的技师`
                   : '该城市暂无可接单人员'
               }
-              options={(techniciansQuery.data ?? []).map((tech) => ({
+              options={eligibleWorkers.map((tech) => ({
                 value: tech.id,
                 label: `[${tech.role === 'DESIGNER' ? '设计师' : '技师'}] ${tech.name}  ★${tech.rating.toFixed(1)}${
                   tech.skills.length ? `  ${tech.skills.join(' / ')}` : ''

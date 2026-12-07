@@ -167,7 +167,7 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
       }
       case 'log': {
         if (!text.description || photos.length === 0) return toast(t('log.required'));
-        if (task.kind === 'repair' && !secondPhotos.length) {
+        if (!secondPhotos.length) {
           return toast(t('repairWork.photosRequired'));
         }
         payload = { description: text.description, photos, afterPhotos: secondPhotos };
@@ -188,8 +188,6 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
         break;
       }
       case 'complete': {
-        if (!task.verification) return toast(t('complete.needVerification'));
-        if (task.kind === 'repair' && !task.detection) return toast(t('complete.needDetection'));
         if (task.quote && task.quote.status !== 'confirmed')
           return toast(t('complete.needQuote'));
         if (photos.length === 0) return toast(t('complete.gapsAfter'));
@@ -456,11 +454,9 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
             <PhotoField
               photos={photos}
               onChange={setPhotos}
-              label={t(task.kind === 'repair' ? 'repairWork.before' : 'log.photos')}
+              label={t('repairWork.before')}
             />
-            {task.kind === 'repair' ? (
-              <PhotoField photos={secondPhotos} onChange={setSecondPhotos} label={t('repairWork.after')} />
-            ) : null}
+            <PhotoField photos={secondPhotos} onChange={setSecondPhotos} label={t('repairWork.after')} />
           </>
         ) : null}
 

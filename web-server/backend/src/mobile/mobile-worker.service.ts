@@ -37,10 +37,11 @@ export class MobileWorkerService {
   private view(order: Order, requiredSkills: string[] = []): Document {
     const details = document(order.mobileData);
     const task = document(order.taskData);
+    const orderState = mobileOrderState(order);
+    const isConstruction = constructionWork(details, task, orderState);
     return {
-      kind: details.type === 'renovation' ? 'construction' : 'repair',
+
       orderType: details.type ?? 'repair',
-      taskCategory: 'construction',
       photos: { before: [], during: [], after: [], oldPart: [] },
       auxMaterials: [],
       additions: [],
@@ -50,7 +51,10 @@ export class MobileWorkerService {
       designFiles: [],
       logs: [],
       ...task,
-      orderState: mobileOrderState(order),
+      kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
+      orderState,
+      constructionWork: isConstruction,
+      taskCategory: isConstruction ? 'construction' : 'survey',
       requiredSkills: requiredSkills.map(text),
       id: String(order.id),
       orderId: order.orderNo,
@@ -114,6 +118,7 @@ export class MobileWorkerService {
       return skillsByName.get(order.serviceName) ?? [];
     };
     return rows
+      .filter((row) => !['construction', 'design'].includes(String(document(row.taskData).phase)))
       .map((row) => ({ row, requiredSkills: requiredSkillsOf(row) }))
       .filter(({ row, requiredSkills }) =>
         skillMatched(technician.skills, requiredSkills),
@@ -228,6 +233,26 @@ export class MobileWorkerService {
       const requiredSkills = await orderServiceSkills(transaction, order);
       const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
+      if (body.action === 'design') {
+        const assignee = await transaction.technician.findUnique({
+          where: { id: order.technicianId ?? -1 },
+          select: { role: true },
+        });
+        if (assignee?.role !== 'DESIGNER' || task.phase !== 'design') {
+          throw new ConflictException('仅负责该设计任务的设计师可以上传图纸。');
+        }
+      }
+      if (task.phase === 'design' && !['accept', 'reject', 'checkin', 'design'].includes(String(body.action))) {
+        throw new ConflictException('设计任务仅用于上传设计图。');
+      }
+      const constructionActions = ['log', 'addition', 'complete'];
+      if (constructionActions.includes(String(body.action)) && task.constructionWork !== true) {
+        throw new ConflictException('请在施工任务中提交施工记录、增项或完工。');
+      }
+      if (task.constructionWork === true &&
+          ['verify', 'detect', 'quote', 'design', 'survey', 'select-materials', 'submit-survey-quote', 'main-material'].includes(String(body.action))) {
+        throw new ConflictException('施工任务不再受理勘测操作。');
+      }
       let actionBody = body;
       if (body.action === 'checkin') {
         const arrival = await readArrival(transaction, order);
@@ -310,7 +335,7 @@ export class MobileWorkerService {
           throw new ConflictException('客户已确认该材料清单');
         }
         const payload = document(body.payload);
-        const draftOnly = payload.draft === true && task.kind === 'repair';
+        const draftOnly = task.kind === 'repair';
         const items = draftOnly && Array.isArray(payload.items) && payload.items.length === 0
           ? []
           : await selectedMaterialLines(transaction, order, payload.items);
@@ -352,13 +377,24 @@ export class MobileWorkerService {
       const updated = await transaction.order.update({
         where: { id: order.id },
         data: {
-          taskData: rejected ? json({}) : json(task),
+          taskData: rejected
+            ? json(['construction', 'design'].includes(String(task.phase))
+              ? { ...document(order.taskData), status: 'todo' } : {})
+            : json(task),
           mobileData: json(details),
           ...(rejected
             ? { technicianId: null, technicianName: null, status: 'PENDING' as const }
             : {}),
         },
       });
+      if (body.action === 'design' && order.customerId) {
+        await pushOrderNotification(order.customerId, {
+          code: 'design_submitted',
+          title: '设计图待确认',
+          body: '设计图已上传，请在订单详情查看并确认。',
+          orderNo: order.orderNo,
+        }, transaction);
+      }
       if (body.action === 'addition' && order.customerId) {
         await pushOrderNotification(order.customerId, {
           code: 'addition_submitted',
@@ -756,6 +792,15 @@ function workerAction(input: {
   };
 }
 
+function constructionWork(details: Document, task: Document, state: unknown): boolean {
+  if (details.type === 'renovation') {
+    return task.phase === 'construction' && details.contractSigned === true &&
+      details.designConfirmed === true && ['construction', 'acceptance', 'completed'].includes(String(state));
+  }
+  return document(task.quote).status === 'confirmed' &&
+    ['repairing', 'repair_acceptance', 'completed'].includes(String(state));
+}
+
 function repairDate() {
   // Both service regions use UTC+08:00.
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -837,7 +882,7 @@ function performWork(input: {
       laborMax: 1000,
       materials: [],
     };
-    if (payload.draft === true && task.kind === 'repair') {
+    if (task.kind === 'repair') {
       const repairDays = payload.repairDays ?? 1;
       if (typeof repairDays !== 'number' || !Number.isSafeInteger(repairDays) || repairDays < 1) {
         throw new BadRequestException('Enter a valid number of repair days.');
@@ -857,19 +902,13 @@ function performWork(input: {
     if (records(details.additions).some((item) => item.status === 'pending')) {
       throw new ConflictException('请等待客户确认增项。');
     }
-    if (task.kind === 'repair') {
-      const repairLogs = records(task.repairLogs);
-      if (repairLogs.length < Number(task.repairDays ?? 1) ||
-          !repairLogs.some((log) => log.date === repairDate())) {
-        throw new ConflictException('请补齐计划维修天数和当天的维修记录。');
-      }
+    const repairLogs = records(task.repairLogs);
+    if (repairLogs.length < Number(task.repairDays ?? 1) ||
+        !repairLogs.some((log) => log.date === repairDate())) {
+      throw new ConflictException('请补齐计划施工天数和当天的施工记录。');
     }
     if (document(details.materialSelection).status === 'pending')
       throw new ConflictException('请等待客户确认材料清单');
-    if (!task.verification)
-      throw new ConflictException('Complete the three-step verification first.');
-    if (task.kind === 'repair' && !task.detection)
-      throw new ConflictException('Submit the standard inspection result first.');
     if (!incoming.length || !strings(payload.oldPartPhotos).length)
       throw new BadRequestException('After and old-part photos are required.');
     if ((task.kind === 'repair' || task.quote) && document(task.quote).status !== 'confirmed')
@@ -895,23 +934,14 @@ function performWork(input: {
     details.state = details.type === 'renovation' ? 'acceptance' : 'repair_acceptance';
   } else if (action === 'log') {
     const description = required(payload.description, 'description');
-    if (task.kind === 'repair') {
-      if (task.orderState !== 'repairing') throw new ConflictException('维修尚未开始。');
-      const afterPhotos = strings(payload.afterPhotos);
-      if (!incoming.length || !afterPhotos.length) {
-        throw new BadRequestException('请上传当天维修前和维修后的照片。');
-      }
-      const date = repairDate();
-      const repairLogs = records(task.repairLogs).filter((log) => log.date !== date);
-      task.repairLogs = [...repairLogs, { date, description, beforePhotos: incoming, afterPhotos }];
-      return;
+    const afterPhotos = strings(payload.afterPhotos);
+    if (!incoming.length || !afterPhotos.length) {
+      throw new BadRequestException('请上传当天维修前和维修后的照片。');
     }
-    if (!incoming.length) throw new BadRequestException('A work photo is required.');
-    photos.during = [...strings(photos.during), ...incoming];
+    const date = repairDate();
+    const repairLogs = records(task.repairLogs).filter((log) => log.date !== date);
+    task.repairLogs = [...repairLogs, { date, description, beforePhotos: incoming, afterPhotos }];
   } else if (action === 'addition') {
-    if (task.kind !== 'repair' || task.orderState !== 'repairing') {
-      throw new ConflictException('维修开始后才能添加增项。');
-    }
     const kind = payload.kind;
     if (kind !== 'service' && kind !== 'material') {
       throw new BadRequestException('请选择服务或材料增项。');
@@ -940,9 +970,15 @@ function performWork(input: {
     };
     task.status = 'unable';
   } else if (action === 'design') {
+    if (task.phase !== 'design' || details.contractSigned !== true || details.designConfirmed === true) {
+      throw new ConflictException('请在签约后的设计任务上传设计图。');
+    }
     const files = strings(payload.files);
     if (!files.length) throw new BadRequestException('Attach a design file.');
     task.designFiles = [...strings(task.designFiles), ...files];
+    details.designFiles = task.designFiles;
+    task.status = 'waiting_confirm';
+    task.completedAt = new Date().toISOString();
     details.state = 'design_confirm';
   } else if (action === 'survey') {
     task.surveyResult = {

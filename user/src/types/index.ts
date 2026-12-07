@@ -242,6 +242,7 @@ export interface AfterSaleRequest {
 }
 
 export interface Order {
+  designFiles?: string[];
   materialSelection?: {
     id: string;
     bundledWithQuote?: boolean;

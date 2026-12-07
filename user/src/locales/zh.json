@@ -639,6 +639,7 @@
     "permissionBody": "开启通知，接收技师到达提醒与订单进度。",
     "messages": {
       "repair_quote_submitted": { "title": "勘测报告和报价待确认", "body": "技师已提交勘测报告、材料清单和维修报价，请在订单详情确认。" },
+      "design_submitted": {"title":"设计图待确认","body":"设计图已上传，请在订单详情查看并确认。"},
       "addition_submitted": {"title":"维修增项待确认","body":"技师已提交维修增项，请在订单详情查看并确认。"},
       "materials_submitted": { "title": "材料清单待确认", "body": "技师已提交材料清单，请在订单详情查看并确认。" },
       "order_submitted": {

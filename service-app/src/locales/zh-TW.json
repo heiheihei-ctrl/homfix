@@ -187,10 +187,12 @@
     "declined": "已拒單，信用分數已扣除。"
   },
   "status": {
-    "todo": "待開始",
-    "doing": "進行中",
+    "visit": "待上門",
+    "survey": "勘測中",
+    "todo": "待接單",
+    "doing": "施工中",
     "waiting_confirm": "等待客戶確認",
-    "done": "已完工",
+    "done": "已完成",
     "rejected": "已拒單",
     "unable": "已回報無法維修"
   },
@@ -240,6 +242,8 @@
     "note": "完工備註",
     "designFiles": "設計檔案",
     "noDesignFiles": "尚未上傳設計檔案。",
+    "startedAt": "開始時間 {{time}}",
+    "completedAt": "完成時間 {{time}}",
     "checkinAt": "已於 {{time}} 打卡",
     "notCheckedIn": "尚未打卡",
     "openMap": "在地圖中開啟",

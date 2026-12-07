@@ -187,8 +187,10 @@
     "declined": "Job declined. Credit score reduced."
   },
   "status": {
-    "todo": "To start",
-    "doing": "In progress",
+    "visit": "Awaiting visit",
+    "survey": "Survey in progress",
+    "todo": "Awaiting acceptance",
+    "doing": "Work in progress",
     "waiting_confirm": "Awaiting customer",
     "done": "Completed",
     "rejected": "Declined",
@@ -240,6 +242,8 @@
     "note": "Completion note",
     "designFiles": "Design files",
     "noDesignFiles": "No design files uploaded yet.",
+    "startedAt": "Started {{time}}",
+    "completedAt": "Completed {{time}}",
     "checkinAt": "Checked in {{time}}",
     "notCheckedIn": "Not checked in yet",
     "openMap": "Open in Maps",

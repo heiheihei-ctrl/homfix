@@ -639,6 +639,7 @@
     "permissionBody": "開啟通知，接收技師到達提醒與訂單進度。",
     "messages": {
       "repair_quote_submitted": { "title": "勘測報告和報價待確認", "body": "技師已提交勘測報告、材料清單和維修報價，請在訂單詳情確認。" },
+      "design_submitted": {"title":"設計圖待確認","body":"設計圖已上傳，請在訂單詳情查看並確認。"},
       "addition_submitted": {"title":"維修增項待確認","body":"技師已提交維修增項，請在訂單詳情查看並確認。"},
       "materials_submitted": { "title": "材料清單待確認", "body": "師傅已提交材料清單，請在訂單詳情查看並確認。" },
       "order_submitted": {

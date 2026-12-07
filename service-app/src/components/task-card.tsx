@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { colors } from '@/constants/theme';
 import { formatSlot } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { KIND_ICON, STATUS_DOT, STATUS_TONE } from '@/lib/task-display';
+import { KIND_ICON, STATUS_DOT, STATUS_TONE, taskStage } from '@/lib/task-display';
 import type { Task } from '@/types';
 
 interface TaskCardProps {
@@ -21,11 +21,12 @@ interface TaskCardProps {
  */
 export function TaskCard({ task, onPress }: TaskCardProps) {
   const { t, tl, locale, tSkill } = useLocalized();
+  const stage = taskStage(task);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${tl(task.title)}, ${t(`status.${task.status}`)}`}
+      accessibilityLabel={`${tl(task.title)}, ${t(`status.${stage}`)}`}
       onPress={onPress}
       className="gap-2.5 rounded-2xl border border-ink-100 bg-white p-4 active:opacity-95"
       style={{
@@ -37,7 +38,7 @@ export function TaskCard({ task, onPress }: TaskCardProps) {
       }}
     >
       <View className="flex-row items-start gap-3">
-        <View className={`mt-1.5 h-2 w-2 rounded-full ${STATUS_DOT[task.status]}`} />
+        <View className={`mt-1.5 h-2 w-2 rounded-full ${STATUS_DOT[stage]}`} />
 
         <View className="flex-1 gap-1">
           <AppText variant="heading" numberOfLines={2}>
@@ -59,7 +60,7 @@ export function TaskCard({ task, onPress }: TaskCardProps) {
           </View>
         </View>
 
-        <Badge label={t(`status.${task.status}`)} tone={STATUS_TONE[task.status]} />
+        <Badge label={t(`status.${stage}`)} tone={STATUS_TONE[stage]} />
       </View>
 
       <View className="flex-row items-center gap-1.5">

@@ -173,6 +173,7 @@ export interface RepairLog {
 
 export interface Task {
   orderState?: string;
+  constructionWork?: boolean;
   repairDays?: number;
   repairLogs?: RepairLog[];
   materialSelection?: { status: 'pending' | 'confirmed'; items: MaterialLine[] };

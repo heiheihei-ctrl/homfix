@@ -10,7 +10,8 @@ export async function pushOrderNotification(
       | 'payment_success'
       | 'materials_submitted'
       | 'repair_quote_submitted'
-      | 'addition_submitted';
+      | 'addition_submitted'
+      | 'design_submitted';
     title: string;
     body: string;
     params?: Document;

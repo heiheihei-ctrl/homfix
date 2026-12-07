@@ -45,6 +45,19 @@ export class OrdersController {
     return this.ordersService.assign(id, dto, scopeCity(user));
   }
 
+  @Patch(':id/design')
+  @Roles(Role.admin, Role.manager, Role.staff, Role.branch)
+  uploadDesign(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('dataUrl') dataUrl: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<OrderView> {
+    return this.ordersService.uploadDesign(id, dataUrl, {
+      city: scopeCity(user),
+      centerId: user.role === Role.branch ? user.businessCenterId : undefined,
+    });
+  }
+
   /** 状态流转（完成 / 取消） */
   @Patch(':id/refund-review')
   @Roles(Role.admin, Role.manager, Role.branch)

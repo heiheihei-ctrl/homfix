@@ -168,7 +168,7 @@ export function availableActions(input: {
   verified: boolean;
   detected: boolean;
   quoteAccepted: boolean;
-  repairing?: boolean;
+  constructionWork?: boolean;
   trainingComplete: boolean;
 }): TaskAction[] {
   if (input.status === 'todo') {
@@ -178,6 +178,8 @@ export function availableActions(input: {
   if (input.status !== 'doing') return [];
 
   if (!input.checkinDone) return ['checkin'];
+  if (input.constructionWork) return ['log', 'addition', 'complete'];
+  if (input.kind === 'design') return input.role === 'designer' ? ['design'] : [];
 
   // 到场后先完成三重核验（身份 / 工单 / 地址）并确认产品规格与录音授权
   if (input.role === 'tech' && !input.verified) return ['verify', 'unable'];
@@ -185,19 +187,16 @@ export function availableActions(input: {
   if (input.role === 'designer') {
     const actions: TaskAction[] = [];
     if (input.kind === 'survey') actions.push('survey');
-    if (input.kind === 'design') actions.push('design');
     actions.push('complete');
     return actions;
   }
 
   const actions: TaskAction[] = [];
-  if (input.kind === 'repair') {
+  if (input.kind === 'repair' || input.kind === 'construction') {
     // 维修必须先提交标准检测结果，再报价/完工
     if (!input.detected) actions.push('detect');
     if (!input.quoteAccepted) actions.push('quote');
   }
-  if (input.kind === 'construction') actions.push('log', 'detect');
-  if (input.kind === 'repair' && input.repairing) actions.push('log', 'addition');
-  actions.push('unable', 'complete');
+  actions.push('unable');
   return actions;
 }

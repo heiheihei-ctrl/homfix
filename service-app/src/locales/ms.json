@@ -187,8 +187,10 @@
     "declined": "Tugasan ditolak. Skor kredit dikurangkan."
   },
   "status": {
-    "todo": "Belum mula",
-    "doing": "Sedang berjalan",
+    "visit": "Menunggu lawatan",
+    "survey": "Tinjauan sedang berjalan",
+    "todo": "Menunggu penerimaan",
+    "doing": "Kerja sedang berjalan",
     "waiting_confirm": "Menunggu pelanggan",
     "done": "Selesai",
     "rejected": "Ditolak",
@@ -240,6 +242,8 @@
     "note": "Nota penyiapan",
     "designFiles": "Fail reka bentuk",
     "noDesignFiles": "Belum ada fail reka bentuk dimuat naik.",
+    "startedAt": "Mula {{time}}",
+    "completedAt": "Selesai {{time}}",
     "checkinAt": "Daftar masuk {{time}}",
     "notCheckedIn": "Belum daftar masuk",
     "openMap": "Buka dalam Peta",

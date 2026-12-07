@@ -25,6 +25,27 @@ import {
   text,
 } from './mobile.utils';
 
+function prepareConstruction(details: Document, task: Document): Document | null {
+  if (task.phase === 'construction') return null;
+  const renovation = details.type === 'renovation';
+  if (renovation) {
+    if (details.state !== 'construction' || details.designConfirmed !== true ||
+        details.contractSigned !== true) return null;
+  } else if (details.state !== 'repairing' || document(task.quote).status !== 'confirmed') {
+    return null;
+  }
+  details.surveyCheckinAt = document(task.checkin).at;
+  return {
+    phase: 'construction',
+    status: renovation ? 'todo' : 'doing',
+    quote: task.quote,
+    repairDays: task.repairDays ?? 1,
+    materialSelection: task.materialSelection,
+    designFiles: task.designFiles,
+    surveyArchive: task.surveyArchive ?? task,
+  };
+}
+
 @Injectable()
 export class MobileOrdersService {
   constructor(
@@ -56,6 +77,7 @@ export class MobileOrdersService {
       logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      designFiles: strings(details.designFiles ?? task.designFiles),
       payments: records(details.payments).map((line) =>
         line.status === 'scheduled' || line.status === 'skipped'
           ? { ...line, stageStatus: line.status, status: 'released' }
@@ -336,14 +358,32 @@ export class MobileOrdersService {
         });
       }
 
+      const nextTask = details.state !== document(order.mobileData).state
+        ? prepareConstruction(details, task)
+        : null;
+      const needsDesign = actionBody.action === 'sign_contract' && details.type === 'renovation' &&
+        details.designConfirmed !== true && !strings(details.designFiles).length;
+      const needsDispatch = needsDesign || Boolean(nextTask && details.type === 'renovation');
+      const designTask = needsDesign ? {
+        phase: 'design',
+        status: 'todo',
+        quote: task.quote,
+        repairDays: task.repairDays,
+        materialSelection: task.materialSelection,
+        surveyArchive: task.surveyArchive ?? task,
+      } : null;
       const updated = await transaction.order.update({
         where: { id: order.id },
         data: {
           ...change,
+          ...(needsDispatch ? { status: OrderStatus.PENDING, technicianId: null, technicianName: null } : {}),
           mobileData: json(details),
-          taskData: json(task),
+          taskData: json(nextTask ?? designTask ?? task),
         },
       });
+      if (needsDispatch && order.technicianId) {
+        await syncTechnicianStats(transaction, order.technicianId);
+      }
 
       // 大额订单确认报价时生成电子合同，签署后写入客户账户的合同列表
       if (
@@ -416,6 +456,9 @@ export class MobileOrdersService {
       if (!cancellationDue && (order.status === 'CANCELLED' || !['pay_first', 'construction', 'repairing',
         'material_confirm', 'acceptance', 'repair_acceptance', 'completed'].includes(String(state)))) {
         throw new BadRequestException('This order is not ready for payment.');
+      }
+      if (!cancellationDue && details.type === 'renovation' && details.designConfirmed !== true) {
+        throw new BadRequestException('请确认设计图后再支付首付款。');
       }
       if (!cancellationDue && details.contractNo && details.contractSigned !== true) {
         throw new BadRequestException('Sign the service contract before payment.');
@@ -537,17 +580,23 @@ export class MobileOrdersService {
       id: randomUUID(), time: paidAt.toISOString(),
       text: text(`Payment received (${receiptNo})`), type: 'success',
     }, ...records(details.logs)];
+    const nextTask = !cancellationPaid && details.state !== document(order.mobileData).state
+      ? prepareConstruction(details, document(order.taskData))
+      : null;
+    const needsDispatch = nextTask && details.type === 'renovation';
     await transaction.order.update({
       where: { id: order.id },
       data: {
         mobileData: json(details),
+        ...(nextTask ? { taskData: json(nextTask) } : {}),
+        ...(needsDispatch ? { status: OrderStatus.PENDING, technicianId: null, technicianName: null } : {}),
         ...(cancellationPaid ? {
           status: OrderStatus.CANCELLED,
           taskData: json({ ...document(order.taskData), status: 'rejected' }),
         } : {}),
       },
     });
-    if (cancellationPaid && order.technicianId) {
+    if ((cancellationPaid || needsDispatch) && order.technicianId) {
       await syncTechnicianStats(transaction, order.technicianId);
     }
     if (order.customerId) await pushOrderNotification(order.customerId, {
@@ -711,10 +760,10 @@ function customerAction(input: {
 
     const plan = orderPaymentNodes(details);
     if (plan.length) details.payments = scheduledPayments(plan, total);
-    const firstDue = plan.length ? releasePayment(details, 'first') : total > 0;
+    const firstDue = details.type !== 'renovation' && (plan.length ? releasePayment(details, 'first') : total > 0);
 
     // 金额超过后台阈值时生成电子合同，签署后才允许进入支付/施工
-    if (total > threshold) {
+    if (details.type === 'renovation' || total > threshold) {
       const contractNo = `HT-${order.orderNo.replace(/[^0-9]/g, '').slice(-10)}`;
       details.contractNo = contractNo;
       details.contractSigned = false;
@@ -750,9 +799,13 @@ function customerAction(input: {
     details.contractSigned = true;
     details.contractSignedAt = new Date().toISOString();
     details.contractSignature = String(payload.signature ?? order.customerName);
-    details.state = orderPaymentNodes(details).length && !releasePayment(details, 'first')
-      ? details.type === 'renovation' ? 'construction' : 'repairing'
-      : 'pay_first';
+    if (details.type === 'renovation' && details.designConfirmed !== true) {
+      details.state = 'design_confirm';
+    } else {
+      releasePayment(details, 'first');
+      details.state = hasPendingPayment(details) ? 'pay_first' :
+        details.type === 'renovation' ? 'construction' : 'repairing';
+    }
     accountState.contracts = records(accountState.contracts).map((entry) =>
       String(entry.id) === String(details.contractNo)
         ? {
@@ -786,11 +839,17 @@ function customerAction(input: {
   } else if (body.action === 'confirm_design') {
     if (details.state !== 'design_confirm')
       throw new BadRequestException('No design awaiting confirmation.');
+    if (!strings(details.designFiles ?? task.designFiles).length) {
+      throw new BadRequestException('请先上传设计图。');
+    }
+    if (details.type === 'renovation' && details.contractSigned !== true) {
+      throw new BadRequestException('请先签署合同。');
+    }
+    if (details.designConfirmed === true) throw new ConflictException('设计图已确认。');
+    details.designFiles = strings(details.designFiles ?? task.designFiles);
     details.designConfirmed = true;
-    details.state = !orderPaymentNodes(details).length || releasePayment(details, 'first') ||
-      Boolean(details.contractNo && details.contractSigned !== true)
-      ? 'pay_first'
-      : 'construction';
+    releasePayment(details, 'first');
+    details.state = hasPendingPayment(details) ? 'pay_first' : 'construction';
   } else if (body.action === 'confirm_selected_materials') {
     const selection = document(details.materialSelection);
     if (order.status !== OrderStatus.PROCESSING || selection.status !== 'pending' ||

@@ -27,6 +27,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
+import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
 import { Stepper } from '@/components/ui/stepper';
 import { colors } from '@/constants/theme';
 import {
@@ -149,7 +150,7 @@ export default function OrderDetailScreen() {
 
   const primaryAction = (() => {
     if (order.cancellationFeePending) return null;
-    if (order.state === 'design_confirm') {
+    if (order.state === 'design_confirm' && order.designFiles?.length) {
       return {
         label: t('orderDetail.confirmDesign'),
         onPress: () => run('confirm_design'),
@@ -311,7 +312,23 @@ export default function OrderDetailScreen() {
           />
         ) : null}
 
-        {order.state === 'design_confirm' ? (
+        {order.designFiles?.length ? (
+          <Card>
+            <AppText variant="heading">{t('orderDetail.designTitle')}</AppText>
+            <View className="mt-2 gap-3">
+              {order.designFiles.map((uri, index) => (
+                <RemoteImage
+                  key={index}
+                  uri={resolveAssetUrl(uri) ?? uri}
+                  height={240}
+                  contentFit="contain"
+                />
+              ))}
+            </View>
+          </Card>
+        ) : null}
+
+        {order.state === 'design_confirm' && order.designFiles?.length ? (
           <ApprovalCard
             kind="design"
             title={t('orderDetail.designTitle')}

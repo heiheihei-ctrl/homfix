@@ -1,7 +1,9 @@
-import { document, json } from '../mobile/mobile.utils';
+import { document, json, strings } from '../mobile/mobile.utils';
+import { pushOrderNotification } from '../mobile/mobile-notification';
+import { storeImageDataUrl } from '../mobile/mobile-uploads';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { OrderStatus, Prisma, TechnicianStatus, type Order } from '@prisma/client';
+import { OrderStatus, Prisma, TechnicianStatus, WorkerRole, type Order } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { syncTechnicianStats } from '../technicians/technician-stats';
 import { skipTake, toPage, type PageResult } from '../common/dto/pagination.dto';
@@ -139,7 +141,13 @@ export class OrdersService {
     if (order.status !== OrderStatus.PENDING) {
       throw new BadRequestException('只有待派单的订单可以派单');
     }
-    const requiredSkills = order.requiredSkills;
+    const details = document(order.mobileData);
+    const task = document(order.taskData);
+    const isDesign = task.phase === 'design';
+    if (isDesign && (details.contractSigned !== true || strings(details.designFiles).length > 0)) {
+      throw new BadRequestException('当前订单无需派设计师。');
+    }
+    const requiredSkills = isDesign ? [] : order.requiredSkills;
     if (dto.technicianId == null && !dto.technicianName) {
       throw new BadRequestException('请选择要派单的技师或设计师');
     }
@@ -147,6 +155,7 @@ export class OrdersService {
       where: {
         ...(dto.technicianId != null ? { id: dto.technicianId } : { name: dto.technicianName }),
         city: order.city,
+        role: isDesign ? WorkerRole.DESIGNER : WorkerRole.TECHNICIAN,
         status: TechnicianStatus.AVAILABLE,
       },
     });
@@ -161,17 +170,64 @@ export class OrdersService {
       throw new BadRequestException('存在同名可接单人员，请刷新页面后重新选择');
     }
     const [technician] = eligible;
-    const updated = await this.prisma.order.update({
-      where: { id },
-      data: {
-        technicianName: technician.name,
-        technicianId: technician.id,
-        taskData: { status: 'todo' },
-        status: OrderStatus.PROCESSING,
-      },
+    const updated = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const current = await transaction.order.findUniqueOrThrow({ where: { id } });
+      if (current.status !== OrderStatus.PENDING || document(current.taskData).phase !== task.phase ||
+          (isDesign && strings(document(current.mobileData).designFiles).length)) {
+        throw new BadRequestException('订单阶段已更新，请刷新后再派单。');
+      }
+      return transaction.order.update({
+        where: { id },
+        data: {
+          technicianName: technician.name,
+          technicianId: technician.id,
+          taskData: json({ ...document(current.taskData), status: 'todo' }),
+          status: OrderStatus.PROCESSING,
+        },
+      });
     });
     await syncTechnicianStats(this.prisma, technician.id);
     return toView(updated, requiredSkills);
+  }
+
+  async uploadDesign(id: number, dataUrl: unknown, user: { city?: string; centerId?: number | null }) {
+    if (typeof dataUrl !== 'string' || dataUrl.length > 4 * 1024 * 1024 + 32 ||
+        !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+      throw new BadRequestException('请上传不超过 3 MB 的 PNG、JPEG 或 WebP 图片。');
+    }
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await transaction.order.findFirst({ where: { id, city: user.city } });
+      if (!order) throw new NotFoundException('订单不存在');
+      const details = document(order.mobileData);
+      const task = document(order.taskData);
+      if (user.centerId != null && String(details.centerId) !== String(user.centerId)) {
+        throw new NotFoundException('订单不存在');
+      }
+      if (order.status !== OrderStatus.PENDING || order.technicianId || task.phase !== 'design' ||
+          details.state !== 'design_confirm' || details.contractSigned !== true ||
+          details.designConfirmed === true) {
+        throw new BadRequestException('仅可为已签约且未派设计师的订单上传设计图。');
+      }
+      const files = strings(details.designFiles);
+      if (files.length >= 8) throw new BadRequestException('最多上传 8 张设计图。');
+      const file = await storeImageDataUrl(dataUrl, `orders/${order.orderNo}`);
+      details.designFiles = [...files, file];
+      task.designFiles = details.designFiles;
+      task.status = 'waiting_confirm';
+      const updated = await transaction.order.update({
+        where: { id },
+        data: { mobileData: json(details), taskData: json(task) },
+      });
+      if (order.customerId) await pushOrderNotification(order.customerId, {
+        code: 'design_submitted',
+        title: '设计图待确认',
+        body: '设计图已上传，请在订单详情查看并确认。',
+        orderNo: order.orderNo,
+      }, transaction);
+      return toView(updated, await this.requiredSkillsOf(updated));
+    });
   }
 
   /** 订单对应服务项目的技能要求：优先用下单时写入的 serviceId，其次按服务名称匹配 */

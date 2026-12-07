@@ -18,21 +18,22 @@ import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatSlot } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
+import { taskStage, type TaskStage } from '@/lib/task-display';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
-import type { GrabJob, Task, TaskStatus } from '@/types';
+import type { GrabJob, Task } from '@/types';
 
-type FilterKey = 'all' | 'todo' | 'doing' | 'waiting' | 'done';
+type FilterKey = 'all' | 'todo' | 'visit' | 'doing' | 'done';
 
-const FILTER_TO_STATUS: Record<Exclude<FilterKey, 'all'>, TaskStatus[]> = {
+const FILTER_TO_STATUS: Record<Exclude<FilterKey, 'all'>, TaskStage[]> = {
   todo: ['todo'],
-  doing: ['doing'],
-  waiting: ['waiting_confirm'],
-  done: ['done', 'rejected', 'unable'],
+  visit: ['visit'],
+  doing: ['doing', 'survey'],
+  done: ['done'],
 };
 
 /** Display order: what needs action first, closed work last. */
-const SECTION_ORDER: TaskStatus[] = ['doing', 'todo', 'waiting_confirm', 'done', 'rejected', 'unable'];
+const SECTION_ORDER: TaskStage[] = ['todo', 'visit', 'doing', 'survey', 'done', 'rejected', 'unable'];
 
 export default function TasksScreen() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
@@ -70,17 +71,17 @@ export default function TasksScreen() {
     const allowed = filter === 'all' ? null : FILTER_TO_STATUS[filter];
     return SECTION_ORDER.map((status) => ({
       status,
-      items: tasks.filter((task) => task.status === status && (!allowed || allowed.includes(task.status))),
+      items: allowed && !allowed.includes(status) ? [] : tasks.filter((task) => taskStage(task) === status),
     })).filter((section) => section.items.length > 0);
   }, [filter, tasks]);
 
   const counts = useMemo(
     () => ({
       all: tasks.length,
-      todo: tasks.filter((task) => task.status === 'todo').length,
-      doing: tasks.filter((task) => task.status === 'doing').length,
-      waiting: tasks.filter((task) => task.status === 'waiting_confirm').length,
-      done: tasks.filter((task) => ['done', 'rejected', 'unable'].includes(task.status)).length,
+      todo: tasks.filter((task) => taskStage(task) === 'todo').length,
+      visit: tasks.filter((task) => taskStage(task) === 'visit').length,
+      doing: tasks.filter((task) => FILTER_TO_STATUS.doing.includes(taskStage(task))).length,
+      done: tasks.filter((task) => taskStage(task) === 'done').length,
     }),
     [tasks],
   );
@@ -119,10 +120,10 @@ export default function TasksScreen() {
               onChange={setFilter}
               options={[
                 { value: 'all', label: t('tasks.filterAll'), count: counts.all },
-                { value: 'todo', label: t('tasks.filterTodo'), count: counts.todo },
-                { value: 'doing', label: t('tasks.filterDoing'), count: counts.doing },
-                { value: 'waiting', label: t('tasks.filterWaiting'), count: counts.waiting },
-                { value: 'done', label: t('tasks.filterDone'), count: counts.done },
+                { value: 'todo', label: t('status.todo'), count: counts.todo },
+                { value: 'visit', label: t('status.visit'), count: counts.visit },
+                { value: 'doing', label: t('status.doing'), count: counts.doing },
+                { value: 'done', label: t('status.done'), count: counts.done },
               ]}
             />
           </View>
