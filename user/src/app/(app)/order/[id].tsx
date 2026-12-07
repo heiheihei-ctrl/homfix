@@ -184,7 +184,7 @@ export default function OrderDetailScreen() {
     ) {
       return paymentAction;
     }
-    if (order.state === 'material_confirm') {
+    if (order.state === 'material_confirm' && !order.materialConfirmed) {
       return { label: t('orderDetail.confirmMaterial'), onPress: () => run('confirm_material') };
     }
     if (order.state === 'acceptance' || order.state === 'repair_acceptance') {
@@ -334,17 +334,6 @@ export default function OrderDetailScreen() {
             title={t('orderDetail.designTitle')}
             body={t('orderDetail.designReady')}
             note={t('orderDetail.designLocked')}
-          />
-        ) : null}
-
-        {order.state === 'material_confirm' ? (
-          <ApprovalCard
-            kind="material"
-            title={t('orderDetail.materialTitle')}
-            body={t('orderDetail.materialHint')}
-            buttonLabel={t('orderDetail.confirmMaterial')}
-            busy={busy}
-            onConfirm={() => run('confirm_material')}
           />
         ) : null}
 

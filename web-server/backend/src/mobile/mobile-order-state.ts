@@ -17,6 +17,14 @@ export function mobileOrderState(order: Pick<Order, 'status' | 'mobileData' | 't
   ) {
     return 'pay_first';
   }
+  const task = document(order.taskData);
+  if (state === 'construction' && details.type === 'renovation' &&
+      (order.status === 'PENDING' || task.phase === 'design') &&
+      (details.materialConfirmed !== true || records(details.payments).some((payment) =>
+        payment.id === 'material' && ['scheduled', 'pending'].includes(String(payment.status)) &&
+        Number(payment.amount) > 0))) {
+    return 'material_confirm';
+  }
   if (state && state !== 'repair_dispatched' && state !== 'repair_pending') return state;
   return order.status === 'PENDING' || document(order.taskData).status === 'todo'
     ? 'repair_pending'

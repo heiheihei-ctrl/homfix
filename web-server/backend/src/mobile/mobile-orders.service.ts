@@ -30,7 +30,7 @@ function prepareConstruction(details: Document, task: Document): Document | null
   const renovation = details.type === 'renovation';
   if (renovation) {
     if (details.state !== 'construction' || details.designConfirmed !== true ||
-        details.contractSigned !== true) return null;
+        details.contractSigned !== true || details.materialConfirmed !== true) return null;
   } else if (details.state !== 'repairing' || document(task.quote).status !== 'confirmed') {
     return null;
   }
@@ -360,7 +360,7 @@ export class MobileOrdersService {
         });
       }
 
-      const nextTask = details.state !== document(order.mobileData).state
+      const nextTask = details.state !== mobileOrderState(order)
         ? prepareConstruction(details, task)
         : null;
       const needsDesign = actionBody.action === 'sign_contract' && details.type === 'renovation' &&
@@ -573,7 +573,7 @@ export class MobileOrdersService {
     } else if (!hasPendingPayment(details)) {
       const state = mobileOrderState(order);
       if (state === 'pay_first') {
-        details.state = details.type === 'renovation' ? 'construction' : 'repairing';
+        details.state = details.type === 'renovation' ? 'material_confirm' : 'repairing';
       } else if (state === 'material_confirm' && details.materialConfirmed === true) {
         details.state = 'construction';
       }
@@ -582,7 +582,7 @@ export class MobileOrdersService {
       id: randomUUID(), time: paidAt.toISOString(),
       actor: 'Assure Pay', text: text(`Payment received (${receiptNo})`), type: 'success',
     }, ...records(details.logs)];
-    const nextTask = !cancellationPaid && details.state !== document(order.mobileData).state
+    const nextTask = !cancellationPaid && details.state !== mobileOrderState(order)
       ? prepareConstruction(details, document(order.taskData))
       : null;
     const needsDispatch = nextTask && details.type === 'renovation';
@@ -807,7 +807,7 @@ function customerAction(input: {
     } else {
       releasePayment(details, 'first');
       details.state = hasPendingPayment(details) ? 'pay_first' :
-        details.type === 'renovation' ? 'construction' : 'repairing';
+        details.type === 'renovation' ? 'material_confirm' : 'repairing';
     }
     accountState.contracts = records(accountState.contracts).map((entry) =>
       String(entry.id) === String(details.contractNo)
@@ -852,7 +852,7 @@ function customerAction(input: {
     details.designFiles = strings(details.designFiles ?? task.designFiles);
     details.designConfirmed = true;
     releasePayment(details, 'first');
-    details.state = hasPendingPayment(details) ? 'pay_first' : 'construction';
+    details.state = hasPendingPayment(details) ? 'pay_first' : 'material_confirm';
   } else if (body.action === 'confirm_selected_materials') {
     const selection = document(details.materialSelection);
     if (order.status !== OrderStatus.PROCESSING || selection.status !== 'pending' ||
@@ -866,8 +866,9 @@ function customerAction(input: {
     details.materialSelection = confirmed;
     task.materialSelection = confirmed;
   } else if (body.action === 'confirm_material') {
-    if (details.state !== 'material_confirm')
+    if (mobileOrderState(order) !== 'material_confirm' || details.materialConfirmed === true) {
       throw new BadRequestException('No materials awaiting confirmation.');
+    }
     details.materialConfirmed = true;
     details.state = releasePayment(details, 'material') ? 'material_confirm' : 'construction';
   } else if (body.action === 'approve_addition' || body.action === 'reject_addition') {

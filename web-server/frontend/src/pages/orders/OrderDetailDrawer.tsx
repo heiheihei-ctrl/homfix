@@ -278,7 +278,7 @@ export default function OrderDetailDrawer({
       if (state === "pay_first")
         return mobile.contractNo && mobile.contractSigned !== true ? 3 : 5;
       if (state === "design_confirm") return 4;
-      if (state === "material_confirm") return 6;
+      if (state === "material_confirm") return mobile.materialConfirmed === true ? 7 : 6;
       if (state === "construction" || state === "repairing") return 8;
       if (state === "repair_acceptance" || state === "acceptance") return 9;
       if (state === "completed" || state === "after_sale") return 10;
@@ -472,6 +472,7 @@ export default function OrderDetailDrawer({
       if (designFiles.length) return "待客户确认设计图";
       return order.status === "PENDING" ? "待上传设计图或派设计师" : "待上传设计图";
     }
+    if (state === "material_confirm" && mobile.materialConfirmed === true) return "待二期付款";
     if (state === "construction" || state === "repairing") {
       if (order.status === "PENDING") return "待派施工任务";
       if (task.phase === "construction" && !asDoc(task.checkin).at) {

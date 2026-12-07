@@ -238,6 +238,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
               详情
             </Button>
             {record.status === 'PENDING' && canAssign &&
+              record.mobileData?.state !== 'material_confirm' &&
               !(record.taskData?.phase === 'design' && Array.isArray(record.mobileData?.designFiles) &&
                 record.mobileData.designFiles.length) && (
               <Button type="link" size="small" onClick={() => setAssignTarget(record)}>

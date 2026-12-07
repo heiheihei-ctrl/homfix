@@ -297,6 +297,7 @@
     "designLocked": "Payment unlocks after drawing approval.",
     "designConfirmed": "Drawings approved",
     "materialTitle": "Material check",
+    "noSurveyMaterials": "The survey list contains no materials.",
     "materialHint": "Confirm that these items match what was agreed.",
     "confirmMaterial": "Confirm materials",
     "additionsTitle": "Additional works",

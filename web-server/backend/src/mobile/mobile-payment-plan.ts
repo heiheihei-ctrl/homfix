@@ -7,9 +7,11 @@ export function orderPaymentNodes(details: Document) {
 
 export function releasePayment(details: Document, id: 'first' | 'material' | 'final'): boolean {
   const lines = records(details.payments);
-  details.payments = lines.map((line) =>
-    line.id === id && line.status === 'scheduled' ? { ...line, status: 'pending' } : line,
-  );
+  details.payments = lines.map((line) => {
+    if (line.id !== id || !['scheduled', 'pending'].includes(String(line.status))) return line;
+    if (Number(line.amount) === 0) return { ...line, status: 'skipped' };
+    return line.status === 'scheduled' ? { ...line, status: 'pending' } : line;
+  });
   return records(details.payments).some((line) =>
     line.id === id && line.status === 'pending' && Number(line.amount) > 0,
   );

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { document, json, records, strings, text, type Document } from '../mobile/mobile.utils';
 import { pushOrderNotification } from '../mobile/mobile-notification';
+import { mobileOrderState } from '../mobile/mobile-order-state';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
@@ -164,6 +165,9 @@ export class OrdersService {
     const details = document(order.mobileData);
     const task = document(order.taskData);
     const isDesign = task.phase === 'design';
+    if (mobileOrderState(order) === 'material_confirm') {
+      throw new BadRequestException('请完成材料验收和二期付款后再派施工任务。');
+    }
     if (isDesign && (details.contractSigned !== true || strings(details.designFiles).length > 0)) {
       throw new BadRequestException('当前订单无需派设计师。');
     }
@@ -193,7 +197,8 @@ export class OrdersService {
     const updated = await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
       const current = await transaction.order.findUniqueOrThrow({ where: { id } });
-      if (current.status !== OrderStatus.PENDING || document(current.taskData).phase !== task.phase ||
+      if (current.status !== OrderStatus.PENDING || mobileOrderState(current) === 'material_confirm' ||
+          document(current.taskData).phase !== task.phase ||
           (isDesign && strings(document(current.mobileData).designFiles).length)) {
         throw new BadRequestException('订单阶段已更新，请刷新后再派单。');
       }
@@ -315,5 +320,9 @@ export class OrdersService {
 }
 
 function toView(order: Order, requiredSkills: string[] = []): OrderView {
-  return { ...order, amount: decimalToNumber(order.amount), requiredSkills };
+  const details = document(order.mobileData);
+  const mobileData = details.state === 'construction' && mobileOrderState(order) === 'material_confirm'
+    ? { ...(order.mobileData as Prisma.JsonObject), state: 'material_confirm' }
+    : order.mobileData;
+  return { ...order, mobileData, amount: decimalToNumber(order.amount), requiredSkills };
 }

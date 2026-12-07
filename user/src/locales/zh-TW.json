@@ -287,6 +287,7 @@
     "designLocked": "確認設計圖後才能進行付款。",
     "designConfirmed": "圖紙已確認",
     "materialTitle": "材料驗收",
+    "noSurveyMaterials": "勘測清單中沒有材料。",
     "materialHint": "請確認以下材料與約定一致。",
     "confirmMaterial": "確認材料",
     "additionsTitle": "增項確認",

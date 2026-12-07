@@ -17,15 +17,18 @@ export function MaterialSelectionCard({
 }) {
   const { t } = useTranslation();
   const selection = order.materialSelection;
-  if (!selection?.items.length) return null;
+  const isAcceptance = order.state === 'material_confirm' && !order.materialConfirmed;
+  if (!selection?.items.length && !isAcceptance) return null;
 
   return (
     <Card className="gap-3">
-      <AppText weight="bold">{t('materials.title')}</AppText>
+      <AppText weight="bold">{t(isAcceptance ? 'orderDetail.materialTitle' : 'materials.title')}</AppText>
       <AppText variant="caption" tone="muted">
-        {t('materials.' + selection.status)}
+        {isAcceptance
+          ? t(selection?.items.length ? 'orderDetail.materialHint' : 'orderDetail.noSurveyMaterials')
+          : t('materials.' + selection?.status)}
       </AppText>
-      {selection.items.map((item) => (
+      {selection?.items.map((item) => (
         <View key={item.id} className="gap-1 rounded-xl bg-sand-100 p-3">
           <View className="flex-row justify-between gap-3">
             <AppText weight="semibold" className="flex-1">
@@ -42,7 +45,7 @@ export function MaterialSelectionCard({
           </AppText>
         </View>
       ))}
-      {selection.status === 'pending' && !selection.bundledWithQuote && order.status === 'PROCESSING' ? (
+      {!isAcceptance && selection?.status === 'pending' && !selection.bundledWithQuote && order.status === 'PROCESSING' ? (
         <AppButton
           label={t('materials.confirm')}
           loading={busy}
