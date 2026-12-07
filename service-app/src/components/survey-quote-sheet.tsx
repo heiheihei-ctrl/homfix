@@ -20,7 +20,7 @@ export function SurveyQuoteSheet({
   task: Task;
   quote: NonNullable<Task['quoteDraft']>;
   onDismiss: () => void;
-  onCompleted: () => void;
+  onCompleted: (task: Task) => void;
 }) {
   const { t, locale } = useLocalized();
   const money = (value: number) => formatCurrency(value, locale);
@@ -45,9 +45,9 @@ export function SurveyQuoteSheet({
       revision: quote.revision,
       materialDraftId: task.materialDraft?.id,
     }),
-    onSuccess: () => {
+    onSuccess: (updatedTask) => {
       toast(t('surveyQuote.sent'));
-      onCompleted();
+      onCompleted(updatedTask);
     },
     onError: (error) => toast(getApiErrorMessage(error)),
   });

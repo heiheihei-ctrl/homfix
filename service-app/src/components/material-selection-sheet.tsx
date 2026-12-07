@@ -21,7 +21,7 @@ export function MaterialSelectionSheet({
 }: {
   task: Task;
   onDismiss: () => void;
-  onCompleted: () => void;
+  onCompleted: (task: Task) => void;
 }) {
   const { t, locale } = useLocalized();
   const [adding, setAdding] = useState(false);
@@ -49,9 +49,11 @@ export function MaterialSelectionSheet({
         draft: draftMode,
         items: items.map(({ id, quantity }) => ({ id, quantity })),
       }),
-    onSuccess: () => {
-      toast(t(draftMode ? 'surveyQuote.draftSaved' : 'materialSelection.submitted'));
-      onCompleted();
+    onSuccess: (updatedTask) => {
+      const message = updatedTask.checkin && updatedTask.verification && updatedTask.detection &&
+        updatedTask.quoteDraft ? 'materialsReady' : 'materialsNeedQuote';
+      toast(t(draftMode ? `surveyQuote.${message}` : 'materialSelection.submitted'));
+      onCompleted(updatedTask);
     },
     onError: (error) => toast(getApiErrorMessage(error)),
   });

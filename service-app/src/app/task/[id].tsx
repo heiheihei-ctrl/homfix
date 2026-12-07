@@ -82,9 +82,13 @@ export default function TaskDetailScreen() {
   });
 
   const loadedTask = taskQuery.data;
-  const task = loadedTask?.kind === 'construction' && !loadedTask.constructionWork
+  const phaseTask = loadedTask?.kind === 'construction' && !loadedTask.constructionWork
     ? { ...loadedTask, kind: 'repair' as const, taskCategory: 'survey' as const }
     : loadedTask;
+  const task = phaseTask?.kind === 'repair' && !phaseTask.constructionWork &&
+    phaseTask.surveyReportSubmitted && phaseTask.status === 'doing'
+    ? { ...phaseTask, status: 'done' as const, completedAt: phaseTask.completedAt ?? phaseTask.quote?.submittedAt }
+    : phaseTask;
   const stage = task ? taskStage(task) : null;
 
   const refreshAll = () => {
@@ -658,7 +662,8 @@ export default function TaskDetailScreen() {
           task={task}
           quote={task.quoteDraft}
           onDismiss={() => setSurveyQuoteOpen(false)}
-          onCompleted={() => {
+          onCompleted={(updatedTask) => {
+            queryClient.setQueryData(['task', id], updatedTask);
             setSurveyQuoteOpen(false);
             refreshAll();
           }}

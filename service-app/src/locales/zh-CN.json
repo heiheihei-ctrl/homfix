@@ -197,7 +197,7 @@
     "survey": "勘测中",
     "todo": "待接单",
     "doing": "施工中",
-    "waiting_confirm": "等待用户确认",
+    "waiting_confirm": "待用户确认",
     "done": "已完成",
     "rejected": "已拒单",
     "unable": "已提报无法维修"

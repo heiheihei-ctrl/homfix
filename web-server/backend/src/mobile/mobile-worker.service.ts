@@ -39,6 +39,11 @@ export class MobileWorkerService {
     const task = document(order.taskData);
     const orderState = mobileOrderState(order);
     const isConstruction = constructionWork(details, task, orderState);
+    const surveySubmitted = task.surveyReportSubmitted === true ||
+      Boolean(document(document(details.repairQuote).report).solution);
+    const surveyComplete = !isConstruction && task.phase !== 'design' && surveySubmitted;
+    const awaitingSurveyConfirmation = surveyComplete && details.type !== 'renovation' &&
+      document(task.quote).status === 'waiting_confirm';
     return {
 
       orderType: details.type ?? 'repair',
@@ -52,8 +57,8 @@ export class MobileWorkerService {
       ...task,
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
       orderState,
-      surveyReportSubmitted: task.surveyReportSubmitted === true ||
-        Boolean(document(document(details.repairQuote).report).solution),
+      surveyReportSubmitted: surveySubmitted,
+      completedAt: task.completedAt ?? (surveyComplete ? document(task.quote).submittedAt : undefined),
       constructionWork: isConstruction,
       taskCategory: isConstruction ? 'construction' : 'survey',
       requiredSkills: requiredSkills.map(text),
@@ -64,7 +69,8 @@ export class MobileWorkerService {
       address: order.address,
       phone: order.phone,
       scheduledAt: order.scheduledAt?.toISOString() ?? '',
-      status: order.status === 'COMPLETED' ? 'done' : (task.status ?? 'todo'),
+      status: awaitingSurveyConfirmation ? 'waiting_confirm' :
+        order.status === 'COMPLETED' || surveyComplete ? 'done' : (task.status ?? 'todo'),
     };
   }
 
@@ -306,6 +312,8 @@ export class MobileWorkerService {
         quote.total = money(gross - Math.min(gross, money(Number(details.discount ?? 0))));
         details.state = 'repair_quote';
         task.surveyReportSubmitted = true;
+        task.status = details.type === 'renovation' ? 'done' : 'waiting_confirm';
+        task.completedAt = now;
         delete task.quoteDraft;
         delete task.materialDraft;
         task.logs = [

@@ -1,9 +1,18 @@
 import type { BadgeTone } from '@/components/ui/badge';
 import type { CertStatus, Task, TaskCategory, TaskKind } from '@/types';
 
-export type TaskStage = 'todo' | 'visit' | 'doing' | 'survey' | 'done' | 'rejected' | 'unable';
+export type TaskStage = 'todo' | 'visit' | 'doing' | 'survey' | 'waiting_confirm' | 'done' | 'rejected' | 'unable';
 
-export function taskStage(task: Pick<Task, 'status' | 'checkin' | 'kind' | 'taskCategory'>): TaskStage {
+export function taskStage(task: Pick<Task,
+  'status' | 'checkin' | 'kind' | 'taskCategory' | 'orderType' |
+  'constructionWork' | 'surveyReportSubmitted' | 'quote'
+>): TaskStage {
+  if (task.kind === 'repair' && !task.constructionWork && task.surveyReportSubmitted &&
+      ['doing', 'done', 'waiting_confirm'].includes(task.status)) {
+    return task.orderType === 'repair' && task.quote?.status === 'waiting_confirm'
+      ? 'waiting_confirm'
+      : 'done';
+  }
   if (task.status === 'waiting_confirm') return 'done';
   if (task.status !== 'doing') return task.status;
   if (!task.checkin) return 'visit';
@@ -15,6 +24,7 @@ export const STATUS_TONE: Record<TaskStage, BadgeTone> = {
   visit: 'sun',
   doing: 'sky',
   survey: 'sky',
+  waiting_confirm: 'sun',
   done: 'brand',
   rejected: 'muted',
   unable: 'danger',
@@ -25,6 +35,7 @@ export const STATUS_DOT: Record<TaskStage, string> = {
   visit: 'bg-sun-500',
   doing: 'bg-sky-500',
   survey: 'bg-sky-500',
+  waiting_confirm: 'bg-sun-500',
   done: 'bg-brand-500',
   rejected: 'bg-ink-300',
   unable: 'bg-danger-500',

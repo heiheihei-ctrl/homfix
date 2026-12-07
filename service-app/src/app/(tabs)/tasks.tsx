@@ -33,7 +33,7 @@ const FILTER_TO_STATUS: Record<Exclude<FilterKey, 'all'>, TaskStage[]> = {
 };
 
 /** Display order: what needs action first, closed work last. */
-const SECTION_ORDER: TaskStage[] = ['todo', 'visit', 'doing', 'survey', 'done', 'rejected', 'unable'];
+const SECTION_ORDER: TaskStage[] = ['todo', 'visit', 'doing', 'survey', 'waiting_confirm', 'done', 'rejected', 'unable'];
 
 export default function TasksScreen() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
