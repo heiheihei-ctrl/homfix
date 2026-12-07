@@ -1,7 +1,13 @@
 {
-  "repairWork": {"days":"Hari pembaikan dirancang","invalidDays":"Masukkan bilangan hari yang sah","before":"Foto sebelum pembaikan","after":"Foto selepas pembaikan","photosRequired":"Muat naik foto sebelum dan selepas pembaikan","chooseKind":"Pilih perkhidmatan atau bahan","service":"Perkhidmatan","material":"Bahan","progress":"Rekod pembaikan {{count}} / {{days}} hari"},
+  "repairWork": {"dayUnit":"hari","days":"Hari pembaikan dirancang","invalidDays":"Masukkan bilangan hari yang sah","before":"Foto sebelum pembaikan","after":"Foto selepas pembaikan","photosRequired":"Muat naik foto sebelum dan selepas pembaikan","chooseKind":"Pilih perkhidmatan atau bahan","service":"Perkhidmatan","material":"Bahan","progress":"Rekod pembaikan {{count}} / {{days}} hari"},
   "appUpdate": {"title":"Versi {{version}} tersedia","later":"Kemudian","download":"Muat turun kemas kini","store":"Buka App Store","openFailed":"Pautan kemas kini tidak dapat dibuka"},
   "surveyQuote": {
+    "materialsReady": "Bahan disimpan. Laporan tinjauan dan sebut harga kini boleh dihantar.",
+    "materialsNeedQuote": "Bahan disimpan. Lengkapkan pemeriksaan dan simpan draf sebut harga.",
+    "saveDraft": "Simpan draf sebut harga",
+    "draftNotSaved": "Draf tidak disimpan. Kemas kini pelayan dan cuba lagi.",
+    "confirmSubmit": "Hantar",
+    "confirmBody": "Hantar pelan tinjauan, sebut harga dan senarai bahan bersama untuk semakan pelanggan?",
     "discount": "Diskaun",
     "title": "Hantar laporan tinjauan dan sebut harga",
     "send": "Hantar kepada pelanggan untuk pengesahan",

@@ -1,7 +1,13 @@
 {
-  "repairWork": {"days":"计划维修天数","invalidDays":"请输入有效的维修天数","before":"当天维修前照片","after":"当天维修后照片","photosRequired":"请上传维修前和维修后的照片","chooseKind":"请选择服务或材料","service":"服务","material":"材料","progress":"维修记录 {{count}} / {{days}} 天"},
+  "repairWork": {"dayUnit":"天","days":"计划维修天数","invalidDays":"请输入有效的维修天数","before":"当天维修前照片","after":"当天维修后照片","photosRequired":"请上传维修前和维修后的照片","chooseKind":"请选择服务或材料","service":"服务","material":"材料","progress":"维修记录 {{count}} / {{days}} 天"},
   "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接"},
   "surveyQuote": {
+    "materialsReady": "材料已保存，可提交勘测报告和报价。",
+    "materialsNeedQuote": "材料已保存，请完成标准检测并保存报价草稿。",
+    "saveDraft": "保存报价草稿",
+    "draftNotSaved": "报价草稿未保存，请更新后端后重试。",
+    "confirmSubmit": "确认提交",
+    "confirmBody": "确认将勘测方案、报价和材料清单一起提交给用户吗？",
     "discount": "优惠",
     "title": "提交勘测报告和报价",
     "send": "推送给用户确认",

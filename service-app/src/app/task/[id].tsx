@@ -104,8 +104,8 @@ export default function TaskDetailScreen() {
   });
 
   const reviewBeforeCompletion = task?.kind === 'repair' && task.quote?.status !== 'confirmed';
-  const canReviewQuote = reviewBeforeCompletion && task?.status === 'doing' &&
-    Boolean(task.checkin && task.verification) && (!task.quote || Boolean(task.quoteDraft));
+  const canSubmitSurvey = role === 'tech' && reviewBeforeCompletion && task?.status === 'doing' &&
+    Boolean(task.checkin && task.verification && task.detection && task.quoteDraft);
   const actions = task
     ? availableActions({
         role,
@@ -122,6 +122,7 @@ export default function TaskDetailScreen() {
       )
     : [];
 
+  const secondaryActions = canSubmitSurvey ? actions : actions.slice(1);
   const actionLabel = (action: TaskAction) =>
     t(action === 'quote' && (task?.quoteDraft || task?.quote) ? 'quote.edit' : 'actions.' + action);
   const canChooseMaterials = role === 'tech' && task?.kind === 'repair' &&
@@ -555,7 +556,7 @@ export default function TaskDetailScreen() {
       </ScrollView>
 
       {/* Action bar: the primary step stays pinned; secondary steps stay reachable but quiet. */}
-      {task && actions.length > 0 ? (
+      {task && (actions.length > 0 || canSubmitSurvey) ? (
         <View
           className="shrink-0 border-t border-ink-100 bg-white px-5 pt-3"
           style={{ paddingBottom: insets.bottom + 12 }}
@@ -581,42 +582,35 @@ export default function TaskDetailScreen() {
             </View>
           ) : (
             <>
-              <PrimaryAction
-                action={actions[0]}
-                busy={decide.isPending}
-                label={actionLabel(actions[0])}
-                onPress={() => handleAction(actions[0])}
-              />
-              {actions.length > 1 || canChooseMaterials || canReviewQuote ? (
-                <View className="mt-2 flex-row flex-wrap gap-2">
+              {canSubmitSurvey ? (
+                <AppButton label={t('surveyQuote.title')} onPress={() => setSurveyQuoteOpen(true)} />
+              ) : actions.length > 0 ? (
+                <PrimaryAction
+                  action={actions[0]}
+                  busy={decide.isPending}
+                  label={actionLabel(actions[0])}
+                  onPress={() => handleAction(actions[0])}
+                />
+              ) : null}
+              {secondaryActions.length > 0 || canChooseMaterials ? (
+                <View className="mt-2 flex-row flex-wrap gap-1.5">
                   {canChooseMaterials ? (
                     <AppButton
                       label={t('materialSelection.title')}
                       variant="outline"
                       compact
+                      tight
                       fullWidth={false}
                       onPress={() => setMaterialsOpen(true)}
                     />
                   ) : null}
-                  {canReviewQuote ? (
-                    <AppButton
-                      label={t('surveyQuote.title')}
-                      compact
-                      fullWidth={false}
-                      onPress={() => {
-                        if (!task.detection) return toast(t('complete.needDetection'));
-                        if (!task.quoteDraft) return toast(t('surveyQuote.quoteRequired'));
-                        setSurveyQuoteOpen(true);
-                      }}
-                    />
-                  ) : null}
-                  {actions.slice(1).map((action) => (
+                  {secondaryActions.map((action) => (
                     <Pressable
                       key={action}
                       accessibilityRole="button"
                       accessibilityLabel={actionLabel(action)}
                       onPress={() => handleAction(action)}
-                      className="min-h-[40px] flex-row items-center rounded-full border border-ink-200 px-4 active:opacity-80"
+                      className="min-h-[40px] flex-row items-center rounded-full border border-ink-200 px-2.5 active:opacity-80"
                     >
                       <AppText variant="label" tone="muted">
                         {actionLabel(action)}
@@ -663,7 +657,6 @@ export default function TaskDetailScreen() {
         <SurveyQuoteSheet
           task={task}
           quote={task.quoteDraft}
-          detection={task.detection}
           onDismiss={() => setSurveyQuoteOpen(false)}
           onCompleted={() => {
             setSurveyQuoteOpen(false);
@@ -676,7 +669,8 @@ export default function TaskDetailScreen() {
         <MaterialSelectionSheet
           task={task}
           onDismiss={() => setMaterialsOpen(false)}
-          onCompleted={() => {
+          onCompleted={(updatedTask) => {
+            queryClient.setQueryData(['task', id], updatedTask);
             setMaterialsOpen(false);
             refreshAll();
           }}
@@ -690,7 +684,8 @@ export default function TaskDetailScreen() {
           action={sheetAction}
           arrival={arrival}
           onDismiss={() => setSheetAction(null)}
-          onCompleted={() => {
+          onCompleted={(updatedTask) => {
+            queryClient.setQueryData(['task', id], updatedTask);
             setSheetAction(null);
             refreshAll();
           }}

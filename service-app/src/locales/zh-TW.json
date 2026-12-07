@@ -1,7 +1,13 @@
 {
-  "repairWork": {"days":"計劃維修天數","invalidDays":"請輸入有效的維修天數","before":"當天維修前照片","after":"當天維修後照片","photosRequired":"請上傳維修前和維修後的照片","chooseKind":"請選擇服務或材料","service":"服務","material":"材料","progress":"維修記錄 {{count}} / {{days}} 天"},
+  "repairWork": {"dayUnit":"天","days":"計劃維修天數","invalidDays":"請輸入有效的維修天數","before":"當天維修前照片","after":"當天維修後照片","photosRequired":"請上傳維修前和維修後的照片","chooseKind":"請選擇服務或材料","service":"服務","material":"材料","progress":"維修記錄 {{count}} / {{days}} 天"},
   "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結"},
   "surveyQuote": {
+    "materialsReady": "材料已儲存，可提交勘測報告和報價。",
+    "materialsNeedQuote": "材料已儲存，請完成標準檢測並儲存報價草稿。",
+    "saveDraft": "儲存報價草稿",
+    "draftNotSaved": "報價草稿未儲存，請更新後端後重試。",
+    "confirmSubmit": "確認提交",
+    "confirmBody": "確認將勘測方案、報價和材料清單一起提交給用戶嗎？",
     "discount": "優惠",
     "title": "提交勘測報告和報價",
     "send": "推送給用戶確認",

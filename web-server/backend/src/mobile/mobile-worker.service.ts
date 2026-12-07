@@ -47,12 +47,13 @@ export class MobileWorkerService {
       additions: [],
       repairDays: 1,
       repairLogs: [],
-      surveyReportSubmitted: false,
       designFiles: [],
       logs: [],
       ...task,
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
       orderState,
+      surveyReportSubmitted: task.surveyReportSubmitted === true ||
+        Boolean(document(document(details.repairQuote).report).solution),
       constructionWork: isConstruction,
       taskCategory: isConstruction ? 'construction' : 'survey',
       requiredSkills: requiredSkills.map(text),
@@ -304,6 +305,7 @@ export class MobileWorkerService {
         const gross = money(Number(draft.laborFee) + Number(draft.urgentFee) + Number(quote.auxFee));
         quote.total = money(gross - Math.min(gross, money(Number(details.discount ?? 0))));
         details.state = 'repair_quote';
+        task.surveyReportSubmitted = true;
         delete task.quoteDraft;
         delete task.materialDraft;
         task.logs = [

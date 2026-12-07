@@ -60,7 +60,7 @@ interface TaskActionSheetProps {
   action: TaskAction;
   arrival: ReturnType<typeof useArrivalSharing>;
   onDismiss: () => void;
-  onCompleted: () => void;
+  onCompleted: (task: Task) => void;
 }
 
 /**
@@ -203,19 +203,23 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
     const startedAt = Date.now();
     const send = () => workerApi.taskAction({ taskId: task.id, action, ...payload });
     try {
-      await send().catch(async (error: unknown) => {
+      const updatedTask = await send().catch(async (error: unknown) => {
         if (action !== 'checkin' || !isAxiosError<{ code?: string }>(error) ||
             error.response?.data?.code !== 'arrival_required') throw error;
         if (!(await arrival.waitForLocationUpdate(startedAt))) {
           throw new Error(t('arrival.reconnecting'));
         }
-        await send();
+        return send();
       });
+      if (action === 'quote' && task.kind === 'repair' && !updatedTask.quoteDraft) {
+        toast(t('surveyQuote.draftNotSaved'));
+        return;
+      }
       const successKey = action === 'quote' && task.kind === 'repair'
         ? 'surveyQuote.draftSaved'
         : SUCCESS[action];
       if (successKey) toast(t(successKey));
-      onCompleted();
+      onCompleted(updatedTask);
     } catch (submitError) {
       toast(submitError instanceof Error && submitError.message === t('arrival.reconnecting')
         ? submitError.message
@@ -273,7 +277,13 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
             </AppText>
           </Pressable>
         ) : (
-          <AppButton label={t(`actions.${action}`)} loading={saving} onPress={() => void submit()} />
+          <AppButton
+            label={t(action === 'quote' && task.kind === 'repair'
+              ? 'surveyQuote.saveDraft'
+              : `actions.${action}`)}
+            loading={saving}
+            onPress={() => void submit()}
+          />
         )
       }
     >
@@ -376,6 +386,7 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
             {task.kind === 'repair' ? (
               <NumberField
                 label={t('repairWork.days')}
+                dayUnit={t('repairWork.dayUnit')}
                 value={text.repairDays ?? ''}
                 onChange={(value) => setField('repairDays', value)}
               />
@@ -565,11 +576,13 @@ function NumberField({
   value,
   onChange,
   optional,
+  dayUnit,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   optional?: string;
+  dayUnit?: string;
 }) {
   return (
     <TextInput
@@ -577,8 +590,9 @@ function NumberField({
       label={optional ? `${label} (${optional})` : label}
       value={value}
       onChangeText={onChange}
-      keyboardType="decimal-pad"
-      left={<TextInput.Affix text="RM" />}
+      keyboardType={dayUnit ? 'number-pad' : 'decimal-pad'}
+      left={dayUnit ? undefined : <TextInput.Affix text="RM" />}
+      right={dayUnit ? <TextInput.Affix text={dayUnit} /> : undefined}
       style={{ backgroundColor: '#FFFFFF' }}
       outlineStyle={{ borderRadius: 14 }}
     />

@@ -12,6 +12,7 @@ interface AppButtonProps {
   loading?: boolean;
   icon?: string;
   compact?: boolean;
+  tight?: boolean;
   fullWidth?: boolean;
 }
 
@@ -45,6 +46,7 @@ export function AppButton({
   loading = false,
   icon,
   compact = false,
+  tight = false,
   fullWidth = true,
 }: AppButtonProps) {
   const style = variantStyles[variant];
@@ -68,8 +70,13 @@ export function AppButton({
           : {}),
         opacity: isDisabled ? 0.5 : 1,
       }}
-      contentStyle={{ height: compact ? 40 : 50, paddingHorizontal: compact ? 8 : 12 }}
-      labelStyle={{ fontSize: compact ? 13 : 15, fontWeight: '700', letterSpacing: 0 }}
+      contentStyle={{ height: compact ? 40 : 50, paddingHorizontal: tight ? 0 : compact ? 8 : 12 }}
+      labelStyle={{
+        fontSize: compact ? 13 : 15,
+        fontWeight: '700',
+        letterSpacing: 0,
+        ...(tight ? { marginHorizontal: 10 } : {}),
+      }}
       buttonColor={style.mode === 'contained' ? style.buttonColor : undefined}
       textColor={style.textColor}
     >

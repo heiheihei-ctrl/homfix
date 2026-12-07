@@ -1,7 +1,13 @@
 {
-  "repairWork": {"days":"Planned repair days","invalidDays":"Enter a valid number of repair days","before":"Before repair photos","after":"After repair photos","photosRequired":"Upload before and after repair photos","chooseKind":"Choose service or material","service":"Service","material":"Material","progress":"Repair records {{count}} / {{days}} days"},
+  "repairWork": {"dayUnit":"days","days":"Planned repair days","invalidDays":"Enter a valid number of repair days","before":"Before repair photos","after":"After repair photos","photosRequired":"Upload before and after repair photos","chooseKind":"Choose service or material","service":"Service","material":"Material","progress":"Repair records {{count}} / {{days}} days"},
   "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link"},
   "surveyQuote": {
+    "materialsReady": "Materials saved. You can now submit the survey report and quote.",
+    "materialsNeedQuote": "Materials saved. Finish the inspection and save the quote draft.",
+    "saveDraft": "Save quote draft",
+    "draftNotSaved": "The quote draft was not saved. Update the server and try again.",
+    "confirmSubmit": "Submit",
+    "confirmBody": "Submit the survey plan, quote and materials together for the customer to review?",
     "discount": "Discount",
     "title": "Submit survey report and quote",
     "send": "Push to customer for confirmation",
