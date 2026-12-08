@@ -18,6 +18,7 @@ import { loadCourses, requiredTrainingPassed } from './mobile-courses';
 import { clearArrival, readArrival, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
+import { constructionAssignments, constructionTeamComplete, orderForWorker, workerOrderScope } from './construction-team';
 import {
   Document,
   document,
@@ -55,6 +56,7 @@ export class MobileWorkerService {
       designFiles: [],
       logs: [],
       ...task,
+      ...(task.assigneeId ? { additions: records(details.additions) } : {}),
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
       orderState,
       surveyReportSubmitted: surveySubmitted,
@@ -76,13 +78,15 @@ export class MobileWorkerService {
   }
 
   async list(account: MobileAccount, status?: string) {
+    const technicianId = account.technicianId ?? -1;
     const rows = await this.prisma.order.findMany({
-      where: { technicianId: account.technicianId ?? -1, status: { not: 'CANCELLED' } },
+      where: { ...workerOrderScope(technicianId), status: { not: 'CANCELLED' } },
       orderBy: { scheduledAt: 'desc' },
     });
-    const requiredSkills = await orderServiceSkillsForList(this.prisma, rows);
+    const assigned = rows.flatMap((row) => orderForWorker(row, technicianId) ?? []);
+    const requiredSkills = await orderServiceSkillsForList(this.prisma, assigned);
     return page(
-      rows
+      assigned
         .map((row, index) => this.view(row, requiredSkills[index]))
         .filter((task) => !status || task.status === status),
     );
@@ -94,11 +98,14 @@ export class MobileWorkerService {
   }
 
   async task(account: MobileAccount, id: string) {
-    const order = await this.prisma.order.findFirst({
-      where: { id: Number(id) || -1, technicianId: account.technicianId ?? -1 },
-    });
+    const order = await this.findWorkerOrder(this.prisma, Number(id) || -1, account.technicianId ?? -1);
     if (!order) throw new NotFoundException('Task not found.');
     return order;
+  }
+
+  private async findWorkerOrder(db: Pick<PrismaService, 'order'>, id: number, technicianId: number) {
+    const order = await db.order.findUnique({ where: { id } });
+    return order ? orderForWorker(order, technicianId) : null;
   }
 
   async grab(account: MobileAccount) {
@@ -214,9 +221,7 @@ export class MobileWorkerService {
     return this.prisma.$transaction(async (db) => {
       const orderId = Number(id) || -1;
       await db.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
-      const order = await db.order.findFirst({
-        where: { id: orderId, technicianId: account.technicianId ?? -1 },
-      });
+      const order = await this.findWorkerOrder(db, orderId, account.technicianId ?? -1);
       if (!order) throw new NotFoundException('Task not found.');
       return updateArrival({ db, order, body });
     });
@@ -233,9 +238,9 @@ export class MobileWorkerService {
     const result = await this.prisma.$transaction(async (transaction) => {
       const orderId = Number(id) || -1;
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
-      const order = await transaction.order.findFirst({
-        where: { id: orderId, technicianId: account.technicianId ?? -1 },
-      });
+      const original = await transaction.order.findUnique({ where: { id: orderId } });
+      const technicianId = account.technicianId ?? -1;
+      const order = original && orderForWorker(original, technicianId);
       if (!order || order.status !== 'PROCESSING')
         throw new ConflictException('Task is not active.');
       const requiredSkills = await orderServiceSkills(transaction, order);
@@ -383,18 +388,43 @@ export class MobileWorkerService {
       const pricedMaterials = body.action === 'quote'
         ? await priceSelectedMaterials(transaction, details.materialSelection)
         : [];
-      workerAction({ task, details, body: storedBody, pricedMaterials });
+      const aggregate = document(original?.taskData);
+      const assignments = constructionAssignments(aggregate);
+      const teamTask = assignments[technicianId];
+      const canHandover = !teamTask || constructionTeamComplete({
+        ...assignments, [technicianId]: { ...teamTask, status: 'waiting_confirm' },
+      });
+      const previousWall = document(details.photoWall);
+      workerAction({ task, details, body: storedBody, pricedMaterials, canHandover });
       const rejected = task.status === 'rejected';
       if (rejected) details.logs = [records(task.logs)[0], ...records(details.logs)];
+      if (teamTask) {
+        assignments[technicianId] = task;
+        aggregate.constructionAssignments = assignments;
+        aggregate.status = details.state === 'acceptance' ? 'waiting_confirm' : 'doing';
+        if (task.checkin && !aggregate.checkin) aggregate.checkin = task.checkin;
+        if (task.worksheet && (!aggregate.worksheet || details.state === 'acceptance')) {
+          aggregate.worksheet = task.worksheet;
+        }
+        aggregate.logs = [records(task.logs)[0], ...records(aggregate.logs)];
+        aggregate.repairLogs = Object.values(assignments).flatMap((entry) =>
+          records(entry.repairLogs).map((log) => ({ ...log, technicianName: entry.assigneeName })),
+        );
+        const wall = document(details.photoWall);
+        details.photoWall = Object.fromEntries(['before', 'during', 'after', 'oldPart'].map((stage) =>
+          [stage, [...new Set([...strings(previousWall[stage]), ...strings(wall[stage]), ...strings(document(task.photos)[stage])])]],
+        ));
+        if (details.state === 'acceptance') aggregate.completedAt = task.completedAt;
+      }
       const updated = await transaction.order.update({
         where: { id: order.id },
         data: {
-          taskData: rejected
+          taskData: teamTask ? json(aggregate) : rejected
             ? json(['construction', 'design'].includes(String(task.phase))
               ? { ...document(order.taskData), status: 'todo' } : {})
             : json(task),
           mobileData: json(details),
-          ...(rejected
+          ...(rejected && !teamTask
             ? { technicianId: null, technicianName: null, status: 'PENDING' as const }
             : {}),
         },
@@ -415,8 +445,16 @@ export class MobileWorkerService {
           orderNo: order.orderNo,
         }, transaction);
       }
+      if (teamTask && body.action === 'complete' && details.state === 'acceptance' && order.customerId) {
+        await pushOrderNotification(order.customerId, {
+          code: 'construction_completed',
+          title: '施工已完成，待验收',
+          body: '施工任务均已完成，请在订单详情验收。',
+          orderNo: order.orderNo,
+        }, transaction);
+      }
       if (rejected || task.checkin) await clearArrival(transaction, order);
-      return rejected ? task : this.view(updated, requiredSkills);
+      return rejected ? task : this.view(orderForWorker(updated, technicianId) ?? updated, requiredSkills);
     });
     // 师傅拒单会把订单退回待接单池，接单数需要同步减少
     if (result.status === 'rejected' && account.technicianId) {
@@ -765,6 +803,7 @@ function workerAction(input: {
   details: Document;
   body: Document;
   pricedMaterials?: Document[];
+  canHandover?: boolean;
 }) {
   const { task, details, body } = input;
   const payload = document(body.payload);
@@ -784,7 +823,10 @@ function workerAction(input: {
     }
   } else {
     if (task.status !== 'doing') throw new ConflictException('Task is not in progress.');
-    performWork({ task, details, payload: { ...payload, action }, pricedMaterials: input.pricedMaterials ?? [] });
+    performWork({
+      task, details, payload: { ...payload, action },
+      pricedMaterials: input.pricedMaterials ?? [], canHandover: input.canHandover ?? true,
+    });
   }
   task.photos = photos;
   const logs = records(task.logs);
@@ -824,6 +866,7 @@ function performWork(input: {
   details: Document;
   payload: Document;
   pricedMaterials: Document[];
+  canHandover: boolean;
 }) {
   const { task, details, payload } = input;
   const photos = document(task.photos);
@@ -936,6 +979,7 @@ function performWork(input: {
       signedAt: new Date().toISOString(),
       status: 'completed',
     };
+    if (!input.canHandover) return;
     if (orderPaymentNodes(details).length) {
       const unpaid = records(details.payments).some((payment) =>
         ['first', 'material'].includes(String(payment.id)) &&

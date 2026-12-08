@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { document, json, records, strings, text, type Document } from '../mobile/mobile.utils';
 import { pushOrderNotification } from '../mobile/mobile-notification';
 import { mobileOrderState } from '../mobile/mobile-order-state';
+import { constructionAssignments } from '../mobile/construction-team';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
@@ -133,6 +134,10 @@ export class OrdersService {
         throw new BadRequestException('订单状态已变更，请刷新后重试');
       }
       const details = document(current.mobileData);
+      if (dto.status === OrderStatus.COMPLETED && details.type === 'renovation' &&
+          document(current.taskData).phase === 'construction') {
+        throw new BadRequestException('局改施工完成后须由客户验收。');
+      }
       if (details.cancellationFeePending === true) {
         throw new BadRequestException('取消费用待支付，暂不能变更订单状态');
       }
@@ -159,6 +164,12 @@ export class OrdersService {
     actor = '业务中心',
   ): Promise<OrderView> {
     const order = await this.detail(id, scopedCity);
+    if (document(order.mobileData).type === 'renovation' &&
+        document(order.taskData).phase === 'construction') {
+      const ids = dto.technicianIds ?? (dto.technicianId ? [dto.technicianId] : []);
+      return this.assignConstruction(order, ids, actor);
+    }
+    if (dto.technicianIds) throw new BadRequestException('只有局改施工任务支持多人派单。');
     if (order.status !== OrderStatus.PENDING) {
       throw new BadRequestException('只有待派单的订单可以派单');
     }
@@ -218,6 +229,70 @@ export class OrdersService {
     });
     await syncTechnicianStats(this.prisma, technician.id);
     return toView(updated, requiredSkills);
+  }
+
+  private async assignConstruction(order: OrderView, ids: number[], actor: string): Promise<OrderView> {
+    if (!ids.length) throw new BadRequestException('请选择施工技师。');
+    const updated = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
+      const current = await transaction.order.findUniqueOrThrow({ where: { id: order.id } });
+      const details = document(current.mobileData);
+      const task = document(current.taskData);
+      if (current.city !== order.city || details.type !== 'renovation' || task.phase !== 'construction' ||
+          mobileOrderState(current) !== 'construction' ||
+          details.contractSigned !== true || details.designConfirmed !== true ||
+          details.materialConfirmed !== true ||
+          records(details.payments).some((payment) => payment.id === 'material' &&
+            ['scheduled', 'pending'].includes(String(payment.status)) && Number(payment.amount) > 0) ||
+          !['PENDING', 'PROCESSING'].includes(current.status) ||
+          details.cancellationFeePending === true) {
+        throw new BadRequestException('当前订单不可派发施工任务，请刷新后重试。');
+      }
+      const assignments = constructionAssignments(task);
+      if (!Object.keys(assignments).length && current.technicianId && current.status === 'PROCESSING') {
+        assignments[current.technicianId] = {
+          ...task, assigneeId: current.technicianId, assigneeName: current.technicianName,
+        };
+      }
+      const newIds = ids.filter((id) => !assignments[id] || assignments[id].status === 'rejected');
+      if (!newIds.length) return current;
+      const workers = await transaction.technician.findMany({
+        where: {
+          id: { in: newIds }, city: current.city, role: WorkerRole.TECHNICIAN,
+          status: TechnicianStatus.AVAILABLE,
+        },
+      });
+      if (workers.length !== newIds.length ||
+          workers.some((worker) => !skillMatched(worker.skills, order.requiredSkills))) {
+        throw new BadRequestException('请选择订单所在城市、技能匹配且可接单的技师。');
+      }
+      const replaced = Object.keys(assignments).filter((key) =>
+        assignments[key].status === 'rejected' && !newIds.includes(Number(key)),
+      );
+      const replacementCount = workers.filter((worker) => !assignments[worker.id]).length;
+      for (const key of replaced.slice(0, replacementCount)) delete assignments[key];
+      for (const worker of workers) {
+        assignments[worker.id] = {
+          phase: 'construction', status: 'todo', assigneeId: worker.id, assigneeName: worker.name,
+          repairDays: task.repairDays ?? 1,
+        };
+      }
+      const stillAssigned = current.technicianId != null &&
+        assignments[current.technicianId]?.status !== 'rejected' && assignments[current.technicianId];
+      recordCenterAction(details, actor, `派发施工任务给 ${workers.map((worker) => worker.name).join('、')}`);
+      return transaction.order.update({
+        where: { id: current.id },
+        data: {
+          technicianId: stillAssigned ? current.technicianId : workers[0].id,
+          technicianName: stillAssigned ? current.technicianName : workers[0].name,
+          status: OrderStatus.PROCESSING,
+          taskData: json({ ...task, status: 'doing', constructionAssignments: assignments }),
+          mobileData: json(details),
+        },
+      });
+    });
+    if (updated.technicianId) await syncTechnicianStats(this.prisma, updated.technicianId);
+    return toView(updated, order.requiredSkills);
   }
 
   async uploadDesign(id: number, dataUrl: unknown, user: { city?: string; centerId?: number | null; name?: string }) {

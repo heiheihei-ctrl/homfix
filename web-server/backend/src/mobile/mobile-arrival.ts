@@ -7,7 +7,10 @@ const ARRIVAL_MODULE = 'mobile-arrival-location';
 const LOCATION_LIFETIME_MS = 45_000;
 
 function arrivalId(order: Order) {
-  return 'arrival-location-' + order.id;
+  const assignee = document(order.taskData).assigneeId;
+  return typeof assignee === 'number'
+    ? `arrival-location-${order.id}-${assignee}`
+    : 'arrival-location-' + order.id;
 }
 
 export function arrivalActive(order: Order) {

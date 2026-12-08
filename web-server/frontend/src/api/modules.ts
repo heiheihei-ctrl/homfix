@@ -56,6 +56,7 @@ export interface Order {
   status: OrderStatus;
   amount: number;
   technicianName: string | null;
+  technicianId?: number | null;
   scheduledAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -96,14 +97,16 @@ export function useAssignOrder() {
     mutationFn: ({
       id,
       technicianId,
+      technicianIds,
     }: {
       id: number;
-      technicianId: number;
+      technicianId?: number;
+      technicianIds?: number[];
     }) =>
       request<Order>({
         url: `/orders/${id}/assign`,
         method: 'PATCH',
-        data: { technicianId },
+        data: { technicianId, technicianIds },
       }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['orders'] });

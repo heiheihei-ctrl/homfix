@@ -1,4 +1,5 @@
 import { translate } from '@/i18n';
+import { canDispatchConstruction, constructionTeam, isRenovationConstruction } from './construction';
 import { useMemo, useState } from 'react';
 import {
   App,
@@ -101,12 +102,20 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   const [detail, setDetail] = useState<Order | null>(null);
   const [assignTarget, setAssignTarget] = useState<Order | null>(null);
   const [selectedTech, setSelectedTech] = useState<number>();
+  const [selectedTeam, setSelectedTeam] = useState<number[]>([]);
 
   const ordersQuery = useOrders(query);
   const summaryQuery = useOrderSummary();
   const assignMutation = useAssignOrder();
   const statusMutation = useUpdateOrderStatus();
   const designAssignment = assignTarget?.taskData?.phase === 'design';
+  const constructionAssignment = !!assignTarget && canDispatchConstruction(assignTarget);
+  const assignedIds = new Set(assignTarget ? constructionTeam(assignTarget)
+    .filter((entry) => entry.status !== 'rejected')
+    .map((entry) => entry.assigneeId) : []);
+  if (constructionAssignment && assignTarget?.technicianId && !constructionTeam(assignTarget).length) {
+    assignedIds.add(assignTarget.technicianId);
+  }
   const techniciansQuery = useAvailableTechnicians(
     assignTarget?.city,
     designAssignment ? undefined : assignTarget?.requiredSkills,
@@ -114,7 +123,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   );
 
   const eligibleWorkers = (techniciansQuery.data ?? []).filter(
-    (worker) => worker.role === (designAssignment ? 'DESIGNER' : 'TECHNICIAN'),
+    (worker) => worker.role === (designAssignment ? 'DESIGNER' : 'TECHNICIAN') && !assignedIds.has(worker.id),
   );
 
   const patchQuery = (patch: Partial<OrderQuery>): void =>
@@ -126,11 +135,16 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   };
 
   const handleAssign = async (): Promise<void> => {
-    if (!assignTarget || !selectedTech) return;
-    const assigned = await assignMutation.mutateAsync({ id: assignTarget.id, technicianId: selectedTech });
-    message.success(translate('已派单给 {0}', [assigned.technicianName]));
+    if (!assignTarget || (constructionAssignment ? !selectedTeam.length : !selectedTech)) return;
+    const assigned = await assignMutation.mutateAsync({
+      id: assignTarget.id,
+      ...(constructionAssignment ? { technicianIds: selectedTeam } : { technicianId: selectedTech }),
+    });
+    message.success(constructionAssignment ? translate('施工任务已派发') : translate('已派单给 {0}', [assigned.technicianName]));
+    setDetail((current) => current?.id === assigned.id ? assigned : current);
     setAssignTarget(null);
     setSelectedTech(undefined);
+    setSelectedTeam([]);
   };
 
   /**
@@ -144,7 +158,8 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       return;
     }
     const best = [...list].sort((a, b) => b.rating - a.rating)[0];
-    setSelectedTech(best.id);
+    if (constructionAssignment) setSelectedTeam((ids) => [...new Set([...ids, best.id])]);
+    else setSelectedTech(best.id);
     message.success(
       translate('已推荐评分最高且技能匹配的{0}：{1}', [best.role === 'DESIGNER' ? '设计师' : '技师', best.name]),
     );
@@ -238,15 +253,16 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
             <Button type="link" size="small" onClick={() => setDetail(record)}>
               {translate('详情')}
             </Button>
-            {record.status === 'PENDING' && canAssign &&
+            {canAssign && (canDispatchConstruction(record) || (record.status === 'PENDING' &&
+              !isRenovationConstruction(record) &&
               record.mobileData?.state !== 'material_confirm' &&
               !(record.taskData?.phase === 'design' && Array.isArray(record.mobileData?.designFiles) &&
-                record.mobileData.designFiles.length) && (
+                record.mobileData.designFiles.length))) && (
               <Button type="link" size="small" onClick={() => setAssignTarget(record)}>
-                {translate('派单')}
+                {canDispatchConstruction(record) ? translate('派施工任务') : translate('派单')}
               </Button>
             )}
-            {record.status === 'PROCESSING' && canChangeStatus && (
+            {record.status === 'PROCESSING' && canChangeStatus && !isRenovationConstruction(record) && (
               <Popconfirm
                 title={translate('确认该订单已完工？')}
                 onConfirm={() => changeStatus(record, 'COMPLETED')}
@@ -366,23 +382,30 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       </Card>
 
       {/* 订单详情 */}
-      <OrderDetailDrawer order={detail} onClose={() => setDetail(null)} onReviewed={setDetail} canUploadDesign={canAssign} />
+      <OrderDetailDrawer
+        order={detail}
+        onClose={() => setDetail(null)}
+        onReviewed={setDetail}
+        canUploadDesign={canAssign}
+        onDispatchConstruction={canAssign ? setAssignTarget : undefined}
+      />
 
       {/* 派单 */}
       <Modal
         title={
           <Space>
             <UserSwitchOutlined />
-            {designAssignment ? translate('派设计师') : translate('派技师')} · {assignTarget?.orderNo}
+            {constructionAssignment ? translate('派施工任务') : designAssignment ? translate('派设计师') : translate('派技师')} · {assignTarget?.orderNo}
           </Space>
         }
         open={!!assignTarget}
         okText={translate('确认派单')}
-        okButtonProps={{ disabled: !selectedTech, loading: assignMutation.isPending }}
+        okButtonProps={{ disabled: constructionAssignment ? !selectedTeam.length : !selectedTech, loading: assignMutation.isPending }}
         onOk={() => void handleAssign()}
         onCancel={() => {
           setAssignTarget(null);
           setSelectedTech(undefined);
+          setSelectedTeam([]);
         }}
         destroyOnClose
       >
@@ -408,13 +431,17 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
             </Text>
           )}
           <Space.Compact block>
-            <Select
+            <Select<number | number[]>
+              mode={constructionAssignment ? 'multiple' : undefined}
               showSearch
               placeholder={translate('选择 {0} 可接单人员', [assignTarget?.city ?? ''])}
               style={{ flex: '1 1 0', minWidth: 0 }}
               loading={techniciansQuery.isLoading}
-              value={selectedTech}
-              onChange={setSelectedTech}
+              value={constructionAssignment ? selectedTeam : selectedTech}
+              onChange={(value) => {
+                if (Array.isArray(value)) setSelectedTeam(value);
+                else setSelectedTech(value);
+              }}
               optionFilterProp="label"
               notFoundContent={
                 assignTarget?.requiredSkills.length

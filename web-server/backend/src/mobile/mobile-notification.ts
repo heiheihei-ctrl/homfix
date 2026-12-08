@@ -11,7 +11,8 @@ export async function pushOrderNotification(
       | 'materials_submitted'
       | 'repair_quote_submitted'
       | 'addition_submitted'
-      | 'design_submitted';
+      | 'design_submitted'
+      | 'construction_completed';
     title: string;
     body: string;
     params?: Document;

@@ -9,6 +9,7 @@ import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technic
 import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
+import { constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
 import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
@@ -120,7 +121,8 @@ export class MobileOrdersService {
 
   async arrival(account: MobileAccount, id: string) {
     const order = await this.find(id, account.id);
-    const arrival = await readArrival(this.prisma, order);
+    const lead = order.technicianId ? orderForWorker(order, order.technicianId) : null;
+    const arrival = lead ? await readArrival(this.prisma, lead) : { active: false, position: null };
     if (!arrival.position) return { ...arrival, destination: null };
 
     const snapshot = coordinates(document(document(order.mobileData).serviceLocation));
@@ -820,8 +822,12 @@ function customerAction(input: {
         : entry,
     );
   } else if (body.action === 'accept_work') {
-    if (task.status !== 'waiting_confirm')
+    const team = constructionAssignments(task);
+    if (task.status !== 'waiting_confirm' ||
+        (details.type === 'renovation' && details.state !== 'acceptance') ||
+        (Object.keys(team).length && !constructionTeamComplete(team))) {
       throw new BadRequestException('Work is not awaiting acceptance.');
+    }
     const pendingAddition = records(details.payments).some((payment) =>
       String(payment.id).startsWith('addition-') && payment.status === 'pending',
     );

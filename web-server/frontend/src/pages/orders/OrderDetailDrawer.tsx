@@ -1,4 +1,5 @@
 import { translate } from '@/i18n';
+import { canDispatchConstruction, constructionTeam } from './construction';
 import {
   Alert,
   Button,
@@ -81,6 +82,7 @@ interface Props {
   onClose: () => void;
   onReviewed?: (updated: Order) => void;
   canUploadDesign?: boolean;
+  onDispatchConstruction?: (order: Order) => void;
 }
 
 /** 流程动作代码 -> 中文，用于流程日志 */
@@ -240,6 +242,7 @@ export default function OrderDetailDrawer({
   onClose,
   onReviewed,
   canUploadDesign,
+  onDispatchConstruction,
 }: Props): JSX.Element {
   if (!order) {
     return <Drawer open={false} onClose={onClose} />;
@@ -262,6 +265,9 @@ export default function OrderDetailDrawer({
       (order.status === "COMPLETED" ? "completed" : "repair_dispatched"),
   );
   const isRenovation = String(mobile.type ?? "") === "renovation";
+  const team = constructionTeam(order);
+  const finishedTasks = team.filter((member) => member.status === 'waiting_confirm' || member.status === 'done').length;
+  const activeTasks = team.length;
   const designFiles = stringArray(mobile.designFiles ?? task.designFiles);
   const survey = asDoc(task.surveyResult);
   const detection = asDoc(task.detection);
@@ -318,11 +324,11 @@ export default function OrderDetailDrawer({
     : Boolean(mobile.secondPaymentPaid) ||
       paidPayments.length >= 2 ||
       stateRank > 7;
-  const workDone = stateRank >= (isRenovation ? 8 : 4);
+  const workDone = stateRank >= (isRenovation ? 9 : 4);
   const acceptanceDone =
     order.status === "COMPLETED" ||
     Boolean(mobile.acceptedAt) ||
-    (task.status === "waiting_confirm" && task.phase !== "design") ||
+    (!isRenovation && task.status === "waiting_confirm" && task.phase !== "design") ||
     stateRank >= (isRenovation ? 9 : 5);
   const completed = order.status === "COMPLETED" || state === "completed";
 
@@ -407,7 +413,11 @@ export default function OrderDetailDrawer({
     {
       title: translate('施工'),
       done: workDone,
-      detail: task.status
+      detail: order.status === 'PENDING' && state === 'construction'
+        ? translate('待派施工任务')
+        : activeTasks > 0
+          ? translate('已完工 {0}/{1} 人', [finishedTasks, activeTasks])
+          : task.status
         ? translate('工单状态：{0}；现场照片 {1} 张', [String(task.status), uniqueImages(stringArray(asDoc(task.photos).during)).length])
         : translate('等待进场施工'),
     },
@@ -422,7 +432,7 @@ export default function OrderDetailDrawer({
           ? translate('待付尾款 {0}', [formatCurrency(numberValue(finalPayment.amount), 2)])
           : mobile.acceptedAt
             ? translate('客户验收 {0}，尾款已结清', [dateText(mobile.acceptedAt)])
-            : task.status === "waiting_confirm"
+            : state === "acceptance"
               ? translate('师傅已完工，等待客户验收')
               : translate('等待完工验收与尾款'),
     },
@@ -706,6 +716,41 @@ export default function OrderDetailDrawer({
             />
           </div>
         </Card>
+
+        {isRenovation && (team.length > 0 || (onDispatchConstruction && canDispatchConstruction(order))) && (
+          <Card
+            size="small"
+            title={translate('施工任务')}
+            extra={onDispatchConstruction && canDispatchConstruction(order) && (
+              <Button type="primary" size="small" onClick={() => onDispatchConstruction(order)}>
+                {translate('派施工任务')}
+              </Button>
+            )}
+          >
+            <Space wrap>
+              {team.map((member) => (
+                <Tag key={member.assigneeId}>
+                  {member.assigneeName} · {translate(
+                    member.status === 'rejected' ? '已拒单' :
+                      member.status === 'todo' ? '待接单' :
+                        member.status === 'waiting_confirm' || member.status === 'done' ? '已完工' : '施工中',
+                  )}
+                </Tag>
+              ))}
+              {!team.length && <Text type="secondary">{translate('待派施工任务')}</Text>}
+            </Space>
+            {docArray(task.repairLogs).length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <Text strong>{translate('施工日志')}</Text>
+                <ul>
+                  {docArray(task.repairLogs).map((log, index) => (
+                    <li key={index}>{String(log.date ?? '')} · {String(log.technicianName ?? '')} · {readText(log.description)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
+        )}
 
         <Row gutter={[16, 16]} align="top">
           <Col xs={24} lg={14} xl={15}>
