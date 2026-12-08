@@ -99,7 +99,26 @@
     "orders": "订单",
     "profile": "我的"
   },
+  "languagePicker": {"current":"当前使用","apply":"确认切换","keepForm":"确认后切换，已填写内容会保留。","names":{"en":"英语","ms":"马来语","zh":"Simplified Chinese","zh-TW":"Traditional Chinese"}},
+  "authFeedback": {
+    "invalidCode": "请输入正确的 6 位验证码。",
+    "expiredCode": "验证码已失效，请重新获取。",
+    "credentials": "请核对邮箱地址和密码后重试。",
+    "disabled": "该账号已停用，请联系客服。",
+    "phoneRegistered": "该手机号已注册，请直接登录。",
+    "loginFailed": "登录暂未成功，请重试。",
+    "registerFailed": "网络请求未完成，已填写内容会保留。",
+    "sendCodeFailed": "验证码发送失败，请重试。",
+    "sessionExpired": "登录状态已失效，请重新登录后继续操作。",
+    "registerRequired": "请补全姓名、手机号、验证码和密码。",
+    "retryLogin": "重新登录",
+    "retryRegister": "重新提交"
+  },
   "auth": {
+    "loginHeading": "登录居巧",
+    "fieldCode": "验证码",
+    "fieldPassword": "密码",
+    "namePlaceholder": "输入联系人姓名",
     "welcomeTitle": "你的家，交给我们。",
     "welcomeSubtitle": "马来西亚值得信赖的维修、翻新与保洁专家。",
     "phoneTab": "手机号",
@@ -136,6 +155,9 @@
     "termsRequired": "请先同意服务条款。"
   },
   "home": {
+    "aiAssistant": "AI 助手",
+    "commonServices": "常用服务",
+    "seeAllServices": "查看全部",
     "location": "深圳市",
     "locationUnknown": "设置位置",
     "searchPlaceholder": "洗衣机维修",
@@ -408,6 +430,7 @@
     "help": "帮助中心"
   },
   "settings": {
+    "appAndAccount": "应用与账户",
     "title": "设置",
     "preferences": "偏好设置",
     "language": "应用语言",
@@ -436,6 +459,7 @@
     "demoModeHint": "正在使用本地 Mock 数据。设置 EXPO_PUBLIC_USE_MOCK=false 可连接真实 API。"
   },
   "product": {
+    "bookingSteps": "预约流程",
     "title": "产品详情",
     "promise1": "快速响应",
     "promise2": "就近上门",
@@ -482,6 +506,24 @@
     "selectService": "选择服务"
   },
   "booking": {
+    "stepsAddress": "地址",
+    "stepsTime": "时间",
+    "stepsDetails": "详情",
+    "stepsConfirm": "确认",
+    "addressTitle": "在哪里上门服务？",
+    "addressHint": "请选择房屋，或添加新的服务地址。",
+    "selectedOption": "已选择",
+    "scheduleTitle": "何时方便上门？",
+    "scheduleHint": "选择期望的到达时间段。",
+    "localTime": "当地时间",
+    "scheduleNotice": "这是期望时间，业务中心确认后会通知你。",
+    "pastSlot": "不可预约",
+    "requestUrgent": "申请加急",
+    "urgentSelected": "已申请加急",
+    "serviceProcessHint": "先检查，再报价，经确认后施工",
+    "continueTime": "继续 · 选择时间",
+    "continueDetails": "继续 · 描述问题",
+    "continueConfirm": "继续 · 核对预约",
     "title": "预约服务",
     "summary": "服务项目",
     "addressSection": "服务地址",
@@ -604,6 +646,11 @@
     "downloadUnavailable": "文档服务接入后即可导出 PDF。",
     "shared": "合同链接已复制。"
   },
+  "catalog": {
+    "startingPrice": "RM {{amount}} 起",
+    "freeInspection": "免费勘测",
+    "searchPlaceholder": "搜索服务或问题"
+  },
   "search": {
     "title": "搜索",
     "placeholder": "我们能帮你修什么？",
@@ -614,6 +661,9 @@
     "clear": "清除"
   },
   "support": {
+    "contactHeading": "有问题？联系我们",
+    "whatsappHint": "通过 WhatsApp 联系服务团队",
+    "emailHint": "发送邮件给客服",
     "title": "联系客服",
     "intro": "我们的服务团队每天都在线。",
     "call": "拨打客服热线",
@@ -632,6 +682,9 @@
     "unavailable": "此设备不支持该联系方式。"
   },
   "notifications": {
+    "read": "已读",
+    "unread": "未读",
+    "types": { "order": "订单进度", "promo": "优惠活动", "system": "系统消息" },
     "title": "消息通知",
     "empty": "暂无通知。",
     "emptyHint": "订单进度与优惠信息会显示在这里。",
@@ -682,6 +735,7 @@
     "network": "网络连接失败，请重试。",
     "server": "服务器暂时不可用，请稍后再试。",
     "unauthorized": "登录已过期，请重新登录。",
+    "notFoundHint": "你可以返回首页，继续查找需要的服务。",
     "notFound": "找不到该页面。",
     "timeout": "请求超时，请重试。"
   }

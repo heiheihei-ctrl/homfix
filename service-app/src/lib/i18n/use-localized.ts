@@ -36,7 +36,7 @@ export function localizeText(text: LocalizedText | string | undefined, locale: A
     const value = readField(text, code);
     if (value) return value;
   }
-  return text.en ?? '';
+  return text.en || text['zh-CN'] || text.zh || text['zh-TW'] || text.ms || '';
 }
 
 export function useLocalized() {

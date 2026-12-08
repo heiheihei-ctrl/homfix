@@ -1,28 +1,26 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/ui/app-bar';
+import { AccountPill } from '@/components/account-cards';
+import { authColors } from '@/components/auth/login-styles';
+import { CatalogHeader } from '@/components/catalog-ui';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { EmptyState, LoadingBlock } from '@/components/ui/empty-state';
-import { colors } from '@/constants/theme';
+import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
+import { shadow } from '@/constants/theme';
 import { useMarkAllNotificationsRead, useNotifications } from '@/hooks/queries/user';
 import { formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
 import type { AppNotification } from '@/types';
 
-const TYPE_ICON: Record<AppNotification['type'], { icon: string; bg: string; fg: string }> = {
-  order: { icon: 'clipboard-text-outline', bg: 'bg-brand-50', fg: colors.brandDark },
-  promo: { icon: 'ticket-percent-outline', bg: 'bg-sun-50', fg: colors.sun },
-  system: { icon: 'information-outline', bg: 'bg-sky-50', fg: colors.sky },
-};
-
 export default function NotificationsScreen() {
   const { t } = useTranslation();
   const { tl } = useLocalized();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const notificationsQuery = useNotifications();
   const markAll = useMarkAllNotificationsRead();
   const items = notificationsQuery.data?.items ?? [];
@@ -36,36 +34,46 @@ export default function NotificationsScreen() {
       : tl(item[field]);
 
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar
-        title={t('notifications.title')}
-        right={
-          hasUnread ? (
-            <Pressable onPress={() => markAll.mutate()} hitSlop={8}>
-              <AppText className="text-[12px] font-semibold text-brand-600">
-                {t('notifications.markAllRead')}
-              </AppText>
-            </Pressable>
-          ) : undefined
-        }
-      />
-
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={t('notifications.title')} />
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 10 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 16 }}
         refreshControl={
           <RefreshControl
             refreshing={notificationsQuery.isRefetching}
             onRefresh={() => void notificationsQuery.refetch()}
-            tintColor={colors.brand}
+            tintColor={authColors.teal}
           />
         }
       >
+        {items.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => markAll.mutate()}
+            disabled={!hasUnread || markAll.isPending}
+            className="min-h-[44px] justify-center self-start rounded-full border bg-white px-6 py-2"
+            style={{
+              borderColor: authColors.line,
+              opacity: hasUnread && !markAll.isPending ? 1 : 0.6,
+            }}
+          >
+            <AppText className="text-xs font-bold" style={{ color: authColors.teal }}>
+              {t('notifications.markAllRead')}
+            </AppText>
+          </Pressable>
+        ) : null}
         {notificationsQuery.isLoading ? (
           <>
             <LoadingBlock height={84} />
             <LoadingBlock height={84} />
             <LoadingBlock height={84} />
           </>
+        ) : notificationsQuery.isError && !notificationsQuery.data ? (
+          <ErrorState
+            message={t('errors.server')}
+            onRetry={() => void notificationsQuery.refetch()}
+            retryLabel={t('common.retry')}
+          />
         ) : items.length === 0 ? (
           <EmptyState
             icon="bell-outline"
@@ -73,36 +81,33 @@ export default function NotificationsScreen() {
             description={t('notifications.emptyHint')}
           />
         ) : (
-          items.map((item) => {
-            const tone = TYPE_ICON[item.type];
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => item.orderId && router.push(routes.order(item.orderId))}
-                className={`flex-row gap-3 rounded-2xl border p-3.5 ${
-                  item.read ? 'border-ink-100 bg-white' : 'border-brand-100 bg-brand-50'
-                }`}
-              >
-                <View className={`h-10 w-10 items-center justify-center rounded-2xl ${tone.bg}`}>
-                  <AppIcon name={tone.icon} size={19} color={tone.fg} />
-                </View>
-                <View className="flex-1">
-                  <View className="flex-row items-center gap-2">
-                    <AppText variant="label" className="flex-1" numberOfLines={1}>
-                      {message(item, 'title')}
-                    </AppText>
-                    {!item.read ? <View className="h-2 w-2 rounded-full bg-brand-500" /> : null}
-                  </View>
-                  <AppText variant="caption" tone="muted" className="mt-0.5" numberOfLines={3}>
-                    {message(item, 'body')}
-                  </AppText>
-                  <AppText className="mt-1 text-[10px] text-ink-300">
-                    {formatDateTime(item.createdAt)}
-                  </AppText>
-                </View>
-              </Pressable>
-            );
-          })
+          items.map((item) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole={item.orderId ? 'button' : undefined}
+              disabled={!item.orderId}
+              onPress={() => item.orderId && router.push(routes.order(item.orderId))}
+              className="flex-row items-center gap-3 rounded-3xl bg-white px-4 py-4"
+              style={shadow.card}
+            >
+              <AppIcon name="bell-outline" size={20} color={authColors.teal} />
+              <View className="flex-1 gap-1">
+                <AppText variant="label" style={{ color: authColors.ink }}>
+                  {message(item, 'title')}
+                </AppText>
+                <AppText variant="caption" style={{ color: authColors.muted }}>
+                  {message(item, 'body')}
+                </AppText>
+                <AppText variant="caption" style={{ color: authColors.muted }}>
+                  {formatDateTime(item.createdAt)} · {t(`notifications.types.${item.type}`)}
+                </AppText>
+              </View>
+              <AccountPill
+                label={t(item.read ? 'notifications.read' : 'notifications.unread')}
+                tone={item.read ? 'muted' : 'info'}
+              />
+            </Pressable>
+          ))
         )}
       </ScrollView>
     </View>

@@ -1,4 +1,5 @@
 import { translate } from '@/i18n';
+import { LocalizedFields, alternateFields } from '@/components/LocalizedFields';
 import { useState, type ReactNode } from 'react';
 import {
   App,
@@ -37,6 +38,7 @@ import {
 } from '@/api/modules';
 import ExamConfigModal from './ExamConfigModal';
 import {
+  asArray,
   courseChapterCount,
   courseQuestionCount,
   normalizeChapters,
@@ -79,6 +81,12 @@ interface ChapterFormValue extends CourseChapter {
 
 interface CourseFormValues {
   name: string;
+  nameZhTw?: string;
+  nameEn?: string;
+  nameMs?: string;
+  introZhTw?: string;
+  introEn?: string;
+  introMs?: string;
   code?: string;
   type: string;
   category?: string;
@@ -187,6 +195,12 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
   const initialValues: CourseFormValues = course
     ? {
         name: readText(course.name),
+        nameZhTw: readText(course.nameZhTw),
+        nameEn: readText(course.nameEn),
+        nameMs: readText(course.nameMs),
+        introZhTw: readText(course.introZhTw),
+        introEn: readText(course.introEn),
+        introMs: readText(course.introMs),
         code: String(course.code ?? ''),
         type: String(course.type ?? 'elective'),
         category: String(course.category ?? ''),
@@ -195,7 +209,11 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
         intro: readText(course.intro),
         cover: String(course.cover ?? ''),
         status: String(course.status ?? 'ONGOING'),
-        chapters: normalizeChapters(course.chapters),
+        chapters: normalizeChapters(course.chapters).map((chapter, index) => ({
+          ...chapter,
+          titleEn: chapter.titleEn || readText(asArray(course.chapterEn)[index]),
+          titleMs: chapter.titleMs || readText(asArray(course.chapterMs)[index]),
+        })),
       }
     : {
         name: '',
@@ -210,23 +228,19 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
 
   const handleSave = async (): Promise<void> => {
     const values = await form.validateFields();
-    const originals = normalizeChapters(course?.chapters ?? []);
-    const chapters = values.chapters.map((chapter, index) => {
-      const content = chapter.content?.trim() ?? '';
-      // 中文内容改动后，旧的英/马来文翻译失效，交由后端按中文回退
-      const contentUnchanged = content === (originals[index]?.content ?? '').trim();
-      return {
-        name: chapter.name.trim(),
-        content,
-        contentEn: contentUnchanged ? (chapter.contentEn ?? '') : '',
-        contentMs: contentUnchanged ? (chapter.contentMs ?? '') : '',
-        videoUrl: chapter.videoUrl ?? '',
-        attachmentUrl: chapter.attachmentUrl ?? '',
-        attachmentName: chapter.attachmentName ?? '',
-      };
-    });
+    const chapters = values.chapters.map((chapter) => ({
+      ...chapter,
+      name: chapter.name.trim(),
+      content: chapter.content?.trim() ?? '',
+    }));
     const data: Record<string, unknown> = {
       name: values.name.trim(),
+      nameZhTw: values.nameZhTw?.trim() ?? '',
+      nameEn: values.nameEn?.trim() ?? '',
+      nameMs: values.nameMs?.trim() ?? '',
+      introZhTw: values.introZhTw?.trim() ?? '',
+      introEn: values.introEn?.trim() ?? '',
+      introMs: values.introMs?.trim() ?? '',
       code: values.code?.trim() || String(course?.code ?? '') || `C${Date.now().toString().slice(-6)}`,
       type: values.type,
       category: values.category?.trim() ?? '',
@@ -311,13 +325,11 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
             placeholder={translate('从技能字典选择，完成课程并通过已配置的考试后授予')} />
         </Form.Item>
 
-        <Form.Item
-          name="intro"
-          label={translate('课程简介')}
-          rules={[{ required: true, message: translate('请输入课程简介') }]}
-        >
-          <Input.TextArea rows={3} placeholder={translate('显示在技师端课程卡片与详情页')} />
+        <Form.Item name="intro" label={translate('课程简介')} rules={[{ required: true, whitespace: true }]}>
+          <Input.TextArea rows={3} />
         </Form.Item>
+        <LocalizedFields label={translate('课程名称')} fields={alternateFields('name')} />
+        <LocalizedFields label={translate('课程简介')} fields={alternateFields('intro')} type="textarea" />
 
         <Form.Item
           name="cover"
@@ -401,12 +413,8 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
                     <Form.Item {...restField} name={[name, 'attachmentName']} hidden>
                       <Input />
                     </Form.Item>
-                    <Form.Item {...restField} name={[name, 'contentEn']} hidden>
-                      <Input />
-                    </Form.Item>
-                    <Form.Item {...restField} name={[name, 'contentMs']} hidden>
-                      <Input />
-                    </Form.Item>
+                    <LocalizedFields label={translate('章节名称')} fields={alternateFields('title', [name])} />
+                    <LocalizedFields label={translate('章节内容')} fields={alternateFields('content', [name])} type="textarea" />
                   </Card>
                 );
               })}

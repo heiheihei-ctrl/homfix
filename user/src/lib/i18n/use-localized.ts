@@ -9,7 +9,7 @@ export function localizeText(text: LocalizedText | string | undefined, locale: A
   if (typeof text === 'string') return text;
   // 繁体优先用后台提供的 zh-TW，没有则回退简体，再到英文
   if (locale === 'zh-TW') return text['zh-TW'] || text.zh || text.en;
-  return text[locale] || text.en;
+  return text[locale] || text.en || text.zh || text['zh-TW'] || text.ms || '';
 }
 
 export function useLocalized() {

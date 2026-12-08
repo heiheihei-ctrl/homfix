@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { authColors } from '@/components/auth/login-styles';
 import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
@@ -30,7 +31,7 @@ import type { Service } from '@/types';
 
 type DetailTabKey = 'content' | 'reviews' | 'pricing';
 
-const DEFAULT_BANNER_GRADIENT = ['#2E8B57', '#1C5838'] as const;
+const DEFAULT_BANNER_GRADIENT = [authColors.teal, authColors.deep] as const;
 
 /** 二级分类下的服务卡片：纯文字卡片，选中后直接在下方展示该服务并预约 */
 function ServiceTile({
@@ -51,24 +52,24 @@ function ServiceTile({
       accessibilityState={{ selected }}
       accessibilityLabel={`${name}, ${priceLabel}`}
       className={`mb-3 items-center justify-center rounded-xl border px-1.5 ${
-        selected ? 'border-brand-500 bg-brand-50' : 'border-ink-100 bg-white'
+        selected ? 'border-[#007F8E] bg-[#EAF4F5]' : 'border-[#DDEBED] bg-white'
       }`}
       style={{ width: '31.5%', minHeight: 62, paddingVertical: 8 }}
     >
       <AppText
         className={`text-center text-[12px] leading-4 ${
-          selected ? 'font-bold text-brand-700' : 'font-medium text-ink-900'
+          selected ? 'font-bold text-[#006D78]' : 'font-medium text-[#142F39]'
         }`}
         numberOfLines={2}
         ellipsizeMode="tail"
       >
         {name}
       </AppText>
-      <AppText className="mt-1 text-center text-[11px] font-semibold text-brand-700">
+      <AppText className="mt-1 text-center text-[11px] font-semibold text-[#006D78]">
         {priceLabel}
       </AppText>
       {selected ? (
-        <View className="absolute bottom-0 right-0 h-4 w-4 items-center justify-center rounded-br-xl rounded-tl-md bg-brand-500">
+        <View className="absolute bottom-0 right-0 h-4 w-4 items-center justify-center rounded-br-xl rounded-tl-md bg-[#007F8E]">
           <AppIcon name="check" size={12} color={colors.white} />
         </View>
       ) : null}
@@ -223,7 +224,7 @@ export default function CategoryDetailScreen() {
 
   if (categoriesQuery.isLoading || servicesQuery.isLoading) {
     return (
-      <View className="flex-1 bg-sand-100">
+      <View className="flex-1 bg-[#F3F8F9]">
         <AppBar title={t('product.title')} />
         <LoadingBlock height={320} />
       </View>
@@ -232,7 +233,7 @@ export default function CategoryDetailScreen() {
 
   if (categoriesQuery.isError || servicesQuery.isError) {
     return (
-      <View className="flex-1 bg-sand-100">
+      <View className="flex-1 bg-[#F3F8F9]">
         <AppBar title={t('product.title')} />
         <ErrorState message={t('errors.server')} onRetry={refresh} retryLabel={t('common.retry')} />
       </View>
@@ -241,7 +242,7 @@ export default function CategoryDetailScreen() {
 
   if (!root) {
     return (
-      <View className="flex-1 bg-sand-100">
+      <View className="flex-1 bg-[#F3F8F9]">
         <AppBar title={t('product.title')} />
         <EmptyState
           icon="magnify-close"
@@ -266,7 +267,7 @@ export default function CategoryDetailScreen() {
               couponsQuery.isRefetching
             }
             onRefresh={refresh}
-            tintColor={colors.brand}
+            tintColor={authColors.teal}
           />
         }
       >
@@ -291,7 +292,7 @@ export default function CategoryDetailScreen() {
             </LinearGradient>
           )}
           <LinearGradient
-            colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']}
+            colors={['rgba(3,65,76,0.42)', 'rgba(3,65,76,0)', 'rgba(3,65,76,0.70)']}
             locations={[0, 0.45, 1]}
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
             pointerEvents="none"
@@ -305,7 +306,7 @@ export default function CategoryDetailScreen() {
               onPress={goBack}
               accessibilityRole="button"
               accessibilityLabel={t('common.back')}
-              className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
+              className="h-10 w-10 items-center justify-center rounded-full bg-[#03414C]/55"
             >
               <AppIcon name="chevron-left" size={24} color={colors.white} />
             </Pressable>
@@ -313,7 +314,7 @@ export default function CategoryDetailScreen() {
               onPress={() => router.push(routes.support)}
               accessibilityRole="button"
               accessibilityLabel={t('product.onlineConsult')}
-              className="h-10 w-10 items-center justify-center rounded-full bg-black/30"
+              className="h-10 w-10 items-center justify-center rounded-full bg-[#03414C]/55"
             >
               <AppIcon name="message-text-outline" size={20} color={colors.white} />
             </Pressable>
@@ -340,7 +341,7 @@ export default function CategoryDetailScreen() {
               ].map((item) => (
                 <View
                   key={item.label}
-                  className="flex-row items-center gap-1 rounded-full bg-white/20 px-2 py-1"
+                  className="flex-row items-center gap-1 rounded-full bg-[#03414C]/65 px-2 py-1"
                 >
                   <AppIcon name={item.icon} size={11} color={colors.white} />
                   <AppText className="text-[10px] font-semibold text-white">{item.label}</AppText>
@@ -378,11 +379,11 @@ export default function CategoryDetailScreen() {
                     accessibilityLabel={tl(item.name)}
                     className={`items-center rounded-full border px-3.5 py-2 ${
                       showApplianceGroups ? 'min-w-0 flex-1' : ''
-                    } ${active ? 'border-brand-500 bg-brand-50' : 'border-ink-100 bg-sand-100'}`}
+                    } ${active ? 'border-[#007F8E] bg-[#EAF4F5]' : 'border-[#DDEBED] bg-[#F3F8F9]'}`}
                   >
                     <AppText
                       className={`text-center text-[12.5px] ${
-                        active ? 'font-bold text-brand-600' : 'text-ink-600 font-medium'
+                        active ? 'font-bold text-[#007F8E]' : 'text-[#536976] font-medium'
                       }`}
                       numberOfLines={showApplianceGroups ? 2 : 1}
                     >
@@ -451,18 +452,18 @@ export default function CategoryDetailScreen() {
 
               <View className="mt-4 flex-row items-end justify-between">
                 <View className="flex-row items-end">
-                  <AppText className="mb-1 text-[13px] font-bold text-danger-500">
+                  <AppText className="mb-1 text-[13px] font-bold text-[#B63A13]">
                     {t('common.rm')}
                   </AppText>
-                  <AppText className="text-[30px] font-extrabold leading-8 text-danger-500">
+                  <AppText className="text-[30px] font-extrabold leading-8 text-[#B63A13]">
                     {formatAmount(selected.price)}
                   </AppText>
-                  <AppText className="mb-1 ml-1 text-[12px] font-semibold text-ink-400">
+                  <AppText className="mb-1 ml-1 text-[12px] font-semibold text-[#536976]">
                     {t('product.from')}
                   </AppText>
                 </View>
                 {selected.originalPrice && selected.originalPrice > selected.price ? (
-                  <AppText className="mb-1 text-[12px] text-ink-400 line-through">
+                  <AppText className="mb-1 text-[12px] text-[#536976] line-through">
                     {`RM ${formatAmount(selected.originalPrice)}`}
                   </AppText>
                 ) : null}
@@ -477,12 +478,12 @@ export default function CategoryDetailScreen() {
                   {claimedCoupons.map((coupon) => (
                     <View
                       key={coupon.id}
-                      className="flex-row items-center gap-2 rounded-md border border-danger-500/40 bg-danger-50 px-2 py-1"
+                      className="flex-row items-center gap-2 rounded-md border border-[#F0DDA9] bg-[#FFF0CC] px-2 py-1"
                     >
-                      <AppText className="text-[10px] font-bold text-danger-500">
+                      <AppText className="text-[10px] font-bold text-[#B63A13]">
                         {`- ${t('common.rm')} ${formatAmount(coupon.value)}`}
                       </AppText>
-                      <AppText className="text-[10px] text-danger-500">
+                      <AppText className="text-[10px] text-[#B63A13]">
                         {t('coupons.minSpend', { amount: formatAmount(coupon.minSpend) })}
                       </AppText>
                     </View>
@@ -490,7 +491,7 @@ export default function CategoryDetailScreen() {
                 </ScrollView>
               ) : null}
 
-              <View className="mt-5 flex-row gap-6 border-b border-ink-100">
+              <View className="mt-5 flex-row gap-6 border-b border-[#DDEBED]">
                 {detailTabs.map((item) => {
                   const active = item.key === detailTab;
                   return (
@@ -501,14 +502,14 @@ export default function CategoryDetailScreen() {
                     >
                       <AppText
                         className={`text-[14px] ${
-                          active ? 'font-bold text-brand-600' : 'font-medium text-ink-500'
+                          active ? 'font-bold text-[#007F8E]' : 'font-medium text-[#536976]'
                         }`}
                       >
                         {item.label}
                       </AppText>
                       <View
                         className={`mt-1.5 h-[2px] w-5 rounded-full ${
-                          active ? 'bg-brand-500' : 'bg-transparent'
+                          active ? 'bg-[#007F8E]' : 'bg-transparent'
                         }`}
                       />
                     </Pressable>
@@ -526,8 +527,8 @@ export default function CategoryDetailScreen() {
                       <View className="gap-2">
                         {selected.features.map((feature) => (
                           <View key={tl(feature)} className="flex-row items-center gap-2">
-                            <View className="h-5 w-5 items-center justify-center rounded-full bg-brand-50">
-                              <AppIcon name="check" size={12} color={colors.brand} />
+                            <View className="h-5 w-5 items-center justify-center rounded-full bg-[#EAF4F5]">
+                              <AppIcon name="check" size={12} color={authColors.teal} />
                             </View>
                             <AppText variant="body" className="flex-1">
                               {tl(feature)}
@@ -635,7 +636,7 @@ export default function CategoryDetailScreen() {
       </ScrollView>
 
       <View
-        className="absolute bottom-0 left-0 right-0 flex-row items-center gap-2 border-t border-ink-100 bg-white px-3 pt-2.5"
+        className="absolute bottom-0 left-0 right-0 flex-row items-center gap-2 border-t border-[#DDEBED] bg-white px-3 pt-2.5"
         style={{ paddingBottom: insets.bottom + 10 }}
       >
         <Pressable
@@ -644,10 +645,10 @@ export default function CategoryDetailScreen() {
           accessibilityLabel={t('product.onlineConsult')}
           className="items-center px-1"
         >
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-sand-100">
-            <AppIcon name="chat-processing-outline" size={20} color={colors.brandDark} />
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-[#F3F8F9]">
+            <AppIcon name="chat-processing-outline" size={20} color={authColors.deep} />
           </View>
-          <AppText className="mt-0.5 text-[10px] text-ink-500">
+          <AppText className="mt-0.5 text-[10px] text-[#536976]">
             {t('product.onlineConsult')}
           </AppText>
         </Pressable>
@@ -657,14 +658,15 @@ export default function CategoryDetailScreen() {
           accessibilityLabel={t('product.phoneConsult')}
           className="items-center px-1"
         >
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-sand-100">
-            <AppIcon name="phone-outline" size={19} color={colors.brandDark} />
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-[#F3F8F9]">
+            <AppIcon name="phone-outline" size={19} color={authColors.deep} />
           </View>
-          <AppText className="mt-0.5 text-[10px] text-ink-500">{t('product.phoneConsult')}</AppText>
+          <AppText className="mt-0.5 text-[10px] text-[#536976]">{t('product.phoneConsult')}</AppText>
         </Pressable>
         <View className="ml-1 flex-1">
           <AppButton
             label={t(requiresConsultation ? 'product.onlineConsult' : 'product.bookWithCoupon')}
+            buttonColor={authColors.teal}
             disabled={!selected && !requiresConsultation}
             onPress={book}
           />

@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
+import { authColors } from '@/components/auth/login-styles';
+import { catalogPriceColor, useCatalogPrice } from '@/components/catalog-ui';
 import { shadow } from '@/constants/theme';
 import { formatAmount, formatCurrency } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
@@ -18,9 +20,7 @@ interface CardVariantProps {
 
 /** 后台维护的封面优先，没有时用详情轮播首图，最后回退占位图 */
 function coverOf(service: Service): string {
-  return (
-    resolveAssetUrl(service.coverImage || service.images?.[0]) ?? serviceImageUrl(service.id)
-  );
+  return resolveAssetUrl(service.coverImage || service.images?.[0]) ?? serviceImageUrl(service.id);
 }
 
 function GridCard({ service, name, onPress }: CardVariantProps) {
@@ -107,16 +107,47 @@ function RowCard({ service, name, onPress }: CardVariantProps) {
   );
 }
 
+function CatalogRow({ service, name, onPress }: CardVariantProps) {
+  const { tl } = useLocalized();
+  const priceLabel = useCatalogPrice();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="min-h-[84px] flex-row items-center gap-3 rounded-3xl bg-white p-3"
+      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
+    >
+      <RemoteImage uri={coverOf(service)} width={58} height={58} borderRadius={13} />
+      <View className="flex-1 gap-0.5">
+        <AppText variant="label" numberOfLines={2} style={{ color: authColors.ink }}>
+          {name}
+        </AppText>
+        <AppText variant="caption" numberOfLines={2} style={{ color: authColors.muted }}>
+          {tl(service.summary)}
+        </AppText>
+      </View>
+      <AppText
+        className="max-w-[30%] shrink text-right text-sm font-bold"
+        style={{ color: catalogPriceColor }}
+      >
+        {priceLabel(service)}
+      </AppText>
+    </Pressable>
+  );
+}
+
 interface ServiceCardProps {
   service: Service;
   onPress: () => void;
-  variant?: 'grid' | 'tile' | 'row';
+  variant?: 'grid' | 'tile' | 'row' | 'catalog';
 }
 
 export function ServiceCard({ service, onPress, variant = 'grid' }: ServiceCardProps) {
   const { tl } = useLocalized();
   const name = tl(service.name);
 
+  if (variant === 'catalog') return <CatalogRow service={service} name={name} onPress={onPress} />;
   if (variant === 'tile') return <TileCard service={service} name={name} onPress={onPress} />;
   if (variant === 'row') return <RowCard service={service} name={name} onPress={onPress} />;
   return <GridCard service={service} name={name} onPress={onPress} />;

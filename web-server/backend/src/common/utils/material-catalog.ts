@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Order, Prisma } from '@prisma/client';
-import { Document, document, json, money, records, required } from '../../mobile/mobile.utils';
-import { categoryNames, resolveMaterialCategory } from './material-categories';
+import { Document, document, json, localizedRecordField, money, records, required } from '../../mobile/mobile.utils';
+import { MATERIAL_CATEGORY_MODULE, resolveMaterialCategory } from './material-categories';
 import { orderServiceSkills } from './order-skills';
 import { normalizeSkillList, validateSkillSelection } from './skills';
 
@@ -137,13 +137,18 @@ export async function materialFields(
 export async function materialsForOrder(db: Prisma.TransactionClient, order: Order) {
   const configuredSkills = await orderServiceSkills(db, order);
   const skills = configuredSkills.length ? configuredSkills : CATEGORY_SKILLS[order.category];
+  return activeMaterialCatalog(db, skills ?? []);
+}
+
+export async function activeMaterialCatalog(db: Prisma.TransactionClient, skills?: string[]) {
   await initializeMaterialCatalog(db);
-  const required = new Set((skills ?? []).map((skill) => skill.trim().toLowerCase()));
+  const required = new Set(skills?.map((skill) => skill.trim().toLowerCase()));
   const rows = await db.managementRecord.findMany({
     where: { module: MATERIAL_MODULE },
     orderBy: { id: 'asc' },
   });
-  const categories = await categoryNames(db);
+  const categoryRows = await db.managementRecord.findMany({ where: { module: MATERIAL_CATEGORY_MODULE } });
+  const categories = new Map(categoryRows.map((row) => [row.id, document(row.data)]));
   return rows
     .map<Document & { id: string }>((row) => {
       const {
@@ -151,15 +156,23 @@ export async function materialsForOrder(db: Prisma.TransactionClient, order: Ord
         salePrice,
         ...material
       } = document(row.data);
-      const category = categories.get(String(material.categoryId ?? '')) ?? material.category;
-      return { ...material, category, id: row.id, unitPrice: money(salePrice ?? 0) };
+      const category = categories.get(String(material.categoryId ?? ''));
+      return {
+        ...material,
+        category: category?.name ?? material.category,
+        categoryText: localizedRecordField(category ?? {}, 'name', String(material.category ?? '')),
+        nameText: localizedRecordField(material, 'name'),
+        modelText: localizedRecordField(material, 'model'),
+        id: row.id,
+        unitPrice: money(salePrice ?? 0),
+      };
     })
     .filter(
       (row) =>
         row.status === 'enabled' &&
-        normalizeSkillList(row.skills).some(
+        (!skills || normalizeSkillList(row.skills).some(
           (skill) => skill === ALL_SKILLS || required.has(skill.toLowerCase()),
-        ),
+        )),
     );
 }
 

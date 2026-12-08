@@ -373,6 +373,11 @@
     "required": "請填寫問題判斷、價格與材料。"
   },
   "addition": {
+    "choose": { "service": "選擇服務", "material": "選擇材料" },
+    "search": "搜尋名稱、編號或規格",
+    "loading": "正在載入目錄…",
+    "noMatches": "沒有符合條件的項目",
+    "loadFailed": "目錄載入失敗，點擊重試",
     "title": "追加項目",
     "subtitle": "現場發現、不在原定範圍內的工作。",
     "name": "項目",

@@ -92,7 +92,9 @@ export async function materialCategoryFields(
   ) {
     throw new ConflictException('材料分类编号或名称已存在');
   }
-  return { code, name, nameEn, nameMs };
+  const nameZhTw = typeof data.nameZhTw === 'string' ? data.nameZhTw.trim() : '';
+  if (nameZhTw.length > MAX_CATEGORY_NAME_LENGTH) throw new BadRequestException('Category name is too long.');
+  return { code, name, nameEn, nameMs, nameZhTw };
 }
 
 export async function categoryNames(db: Prisma.TransactionClient) {

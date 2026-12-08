@@ -21,7 +21,7 @@ export function MaterialPickerForm({
   catalog: CatalogMaterial[];
   onPick: (line: MaterialLine) => void;
 }) {
-  const { t, locale } = useLocalized();
+  const { t, tl, locale } = useLocalized();
   const [selected, setSelected] = useState<Partial<Record<Field, string>>>({});
   const [quantity, setQuantity] = useState('1');
   const [openField, setOpenField] = useState<Field>();
@@ -41,10 +41,16 @@ export function MaterialPickerForm({
   const material = catalog.find((item) => matchesSelection(item, fields));
   const validQuantity = /^\d{1,3}$/.test(quantity) && Number(quantity) > 0;
   const subtotal = validQuantity ? materialSubtotalCents(material?.unitPrice, Number(quantity)) : undefined;
-  const labelFor = (field: Field, value: string) =>
-    field === 'kind'
-      ? t('materialSelection.' + value)
-      : value || t('materialSelection.unspecified');
+  const labelFor = (field: Field, value: string) => {
+    if (field === 'kind') return t('materialSelection.' + value);
+    if (field === 'name' || field === 'model' || field === 'category') {
+      const key = `${field}Text` as const;
+      const match = catalog.find((item) => item[field] === value);
+      const label = tl(match?.[key]);
+      if (label) return label;
+    }
+    return value || t('materialSelection.unspecified');
+  };
 
   return (
     <View className="gap-3">
@@ -95,7 +101,7 @@ export function MaterialPickerForm({
             accessibilityLabel={material.name}
           />
           <View className="flex-1 gap-1">
-            <AppText weight="bold">{material.name}</AppText>
+            <AppText weight="bold">{labelFor('name', material.name)}</AppText>
             <AppText variant="caption" tone="muted">
               {t('materialSelection.unitPrice', {
                 price: formatCurrency(material.unitPrice, locale),

@@ -3,7 +3,7 @@ import { App, Button, Image, Input, Progress, Select, Space, Tag, Upload } from 
 import { UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ReactNode } from 'react';
-import type { ManagementField, ManagementPageProps } from './ManagementTablePage';
+import { managementTranslations, type ManagementField, type ManagementPageProps } from './ManagementTablePage';
 import { formatCurrency } from '@/utils/format';
 
 const number = (value: unknown): number => {
@@ -41,10 +41,11 @@ export const couponConfig: ManagementPageProps = {
   title: translate('优惠券'),
   parents: [],
   description:
-    translate('状态为「发放中」且在有效期内的优惠券会展示在 App 首页「早鸟福利」，App 默认显示「满 RMxx 减 RMxx」；每位用户每种优惠券仅可领取一次'),
+    translate('状态为「发放中」且在有效期内的优惠券会展示在 App 首页「早鸟福利」，App 展示对应语言的优惠券名称；每位用户每种优惠券仅可领取一次'),
   addLabel: translate('新增优惠券'),
   fields: [
-    { key: 'name', label: translate('优惠券名称'), required: true },
+    { key: 'name', label: translate('优惠券名称') + ' · 简体中文', required: true },
+    ...managementTranslations('name', translate('优惠券名称')),
     {
       key: 'validity',
       label: translate('有效期'),

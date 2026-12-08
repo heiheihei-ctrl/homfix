@@ -18,6 +18,7 @@ interface AuthState {
   token: string | null;
   user: User | null;
   error: string | null;
+  sessionExpired: boolean;
   hydrate: () => Promise<void>;
   signIn: (input: LoginInput) => Promise<AuthSession>;
   register: (input: RegisterInput) => Promise<AuthSession>;
@@ -33,6 +34,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   token: null,
   user: null,
   error: null,
+  sessionExpired: false,
 
   hydrate: async () => {
     if (hydrating || get().status === 'authenticated') return;
@@ -52,7 +54,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const isAuthError = isAxiosError(error) && error.response?.status === 401;
       if (isAuthError) {
         await clearSessionTokens();
-        set({ status: 'unauthenticated', token: null, user: null });
+        set({ status: 'unauthenticated', token: null, user: null, sessionExpired: true });
       } else {
         // Network hiccup: keep the cached token so the user can retry from the app.
         const token = await getAccessToken();
@@ -76,6 +78,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         token: session.accessToken,
         user: session.user,
         error: null,
+        sessionExpired: false,
       });
       return session;
     } catch (error) {
@@ -97,6 +100,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         token: session.accessToken,
         user: session.user,
         error: null,
+        sessionExpired: false,
       });
       return session;
     } catch (error) {

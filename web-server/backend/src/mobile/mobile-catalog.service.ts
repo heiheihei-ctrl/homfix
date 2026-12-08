@@ -44,7 +44,7 @@ function maskName(value: string): string {
 function localizedOr(value: unknown, fallback: string): unknown {
   if (typeof value === 'string' && value.trim()) return text(value);
   const details = document(value);
-  const filled = ['zh', 'zh-CN', 'en', 'ms'].some(
+  const filled = ['zh', 'zh-CN', 'zh-TW', 'en', 'ms'].some(
     (key) => typeof details[key] === 'string' && String(details[key]).trim(),
   );
   return filled ? value : text(fallback);
@@ -110,15 +110,35 @@ export class MobileCatalogService {
         : curatedCategoryId || fallbackCategoryId);
     const summaryText = localizedPlain(details.summary) || item.name;
     const descriptionText = localizedPlain(details.description) || summaryText;
+    const translations = document(details.localizedContent);
+    const translationsFor = (field: string) => Object.fromEntries(
+      Object.entries(document(translations[field])).filter(([, value]) =>
+        typeof value === 'string' && value.trim()),
+    );
+    const translatedList = (field: string) => {
+      const base = strings(details[field]);
+      const versions = Object.entries(document(translations[field]))
+        .map(([locale, value]) => ({ locale, lines: strings(value) }));
+      const count = Math.max(base.length, ...versions.map(({ lines }) => lines.length));
+      return Array.from({ length: count }, (_, index) => ({
+        ...text(base[index] ?? ''),
+        ...Object.fromEntries(versions.flatMap(({ locale, lines }) =>
+          lines[index] ? [[locale, lines[index]]] : [])),
+      }));
+    };
     return {
       ...details,
-      summary: localizedOr(details.summary, summaryText),
-      description: localizedOr(details.description, descriptionText),
+      summary: { ...document(localizedOr(details.summary, summaryText)), ...translationsFor('summary') },
+      description: { ...document(localizedOr(details.description, descriptionText)), ...translationsFor('description') },
+      homeBadgeText: { ...text(String(details.homeBadge ?? '')), ...translationsFor('homeBadge') },
+      homeShortcutBadgeText: { ...text(String(details.homeShortcutBadge ?? '')), ...translationsFor('homeShortcutBadge') },
+      warrantyText: { ...text(String(details.warranty ?? '')), ...translationsFor('warranty') },
+      bookingStepTexts: translatedList('bookingSteps'),
       unit: text('per visit'),
       icon: 'wrench',
       color: '#EFF8F2',
       // 后台「服务保障标签」：转成多语言结构，App 直接按当前语言渲染
-      features: strings(details.features).map((feature) => text(feature)),
+      features: translatedList('features'),
       images: strings(details.images),
       detailImages: strings(details.detailImages),
       categoryId,
@@ -130,7 +150,7 @@ export class MobileCatalogService {
       rating: extras.rating ?? 0,
       reviewsCount: extras.reviewsCount ?? 0,
       warrantyDays: extras.warrantyDays ?? Number(details.warrantyDays ?? 30),
-      name: { ...document(details.name), zh: item.name },
+      name: { ...document(details.name), ...translationsFor('name'), zh: item.name, 'zh-CN': item.name },
     };
   }
 
@@ -400,7 +420,7 @@ export class MobileCatalogService {
         return {
           id,
           code: id,
-          title: couponTitle(minSpend, value),
+          title: couponTitle(minSpend, value, data),
           value,
           minSpend,
           validFrom: validityStart(data.validity),

@@ -373,6 +373,11 @@
     "required": "Complete the finding, price and materials."
   },
   "addition": {
+    "choose": { "service": "Select service", "material": "Select material" },
+    "search": "Search by name, code or specification",
+    "loading": "Loading catalog…",
+    "noMatches": "No matching items",
+    "loadFailed": "Could not load catalog. Tap to retry.",
     "title": "Additional work",
     "subtitle": "Extra work found on site that was not in the original scope.",
     "name": "Item",

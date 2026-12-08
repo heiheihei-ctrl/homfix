@@ -521,6 +521,14 @@ export default function OrderDetailDrawer({
   // ---------------- 照片档案墙 ----------------
   const wall = asDoc(mobile.photoWall);
   const taskPhotos = asDoc(task.photos);
+  const teamLogs = Object.values(asDoc(task.constructionAssignments)).flatMap((entry) => {
+    const assignment = asDoc(entry);
+    return docArray(assignment.repairLogs).map((log): Doc => ({
+      ...log,
+      technicianName: assignment.assigneeName,
+    }));
+  });
+  const repairLogs = teamLogs.length ? teamLogs : docArray(task.repairLogs);
   const photoGroups = [
     {
       title: translate('预约现场 / 客户需求'),
@@ -538,6 +546,7 @@ export default function OrderDetailDrawer({
       images: uniqueImages(
         stringArray(wall.during),
         stringArray(taskPhotos.during),
+        repairLogs.flatMap((log) => uniqueImages(stringArray(log.beforePhotos), stringArray(log.afterPhotos))),
       ),
     },
     {
@@ -639,6 +648,11 @@ export default function OrderDetailDrawer({
 
   const statusInfo =
     ORDER_STATUS[order.status as OrderStatus] ?? ORDER_STATUS.PROCESSING;
+  const dispatchAction = onDispatchConstruction && canDispatchConstruction(order) ? (
+    <Button type="primary" onClick={() => onDispatchConstruction(order)}>
+      {translate('派施工任务')}
+    </Button>
+  ) : null;
 
   return (
     <Drawer
@@ -651,6 +665,7 @@ export default function OrderDetailDrawer({
           </Tag>
         </Space>
       }
+      extra={dispatchAction}
       width="min(1400px, 100vw)"
       open
       onClose={onClose}
@@ -717,16 +732,8 @@ export default function OrderDetailDrawer({
           </div>
         </Card>
 
-        {isRenovation && (team.length > 0 || (onDispatchConstruction && canDispatchConstruction(order))) && (
-          <Card
-            size="small"
-            title={translate('施工任务')}
-            extra={onDispatchConstruction && canDispatchConstruction(order) && (
-              <Button type="primary" size="small" onClick={() => onDispatchConstruction(order)}>
-                {translate('派施工任务')}
-              </Button>
-            )}
-          >
+        {isRenovation && (team.length > 0 || dispatchAction) && (
+          <Card size="small" title={translate('施工任务')}>
             <Space wrap>
               {team.map((member) => (
                 <Tag key={member.assigneeId}>
@@ -739,16 +746,6 @@ export default function OrderDetailDrawer({
               ))}
               {!team.length && <Text type="secondary">{translate('待派施工任务')}</Text>}
             </Space>
-            {docArray(task.repairLogs).length > 0 && (
-              <div style={{ marginTop: 12 }}>
-                <Text strong>{translate('施工日志')}</Text>
-                <ul>
-                  {docArray(task.repairLogs).map((log, index) => (
-                    <li key={index}>{String(log.date ?? '')} · {String(log.technicianName ?? '')} · {readText(log.description)}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </Card>
         )}
 
@@ -958,6 +955,25 @@ export default function OrderDetailDrawer({
                     </Col>
                   ))}
                 </Row>
+                {repairLogs.length > 0 && (
+                  <Space direction="vertical" style={{ display: 'flex', marginTop: 16 }}>
+                    <Text strong>{translate('施工日志')}</Text>
+                    {repairLogs.map((log, index) => (
+                      <Card key={index} size="small"
+                        title={[log.date, log.technicianName].filter(Boolean).join(' · ')}>
+                        {readText(log.description) && <p>{readText(log.description)}</p>}
+                        <Row gutter={[16, 12]}>
+                          <Col xs={24} sm={12}>
+                            <PhotoGroup title={translate('上门前 / 施工前')} images={uniqueImages(stringArray(log.beforePhotos))} />
+                          </Col>
+                          <Col xs={24} sm={12}>
+                            <PhotoGroup title={translate('完工后')} images={uniqueImages(stringArray(log.afterPhotos))} />
+                          </Col>
+                        </Row>
+                      </Card>
+                    ))}
+                  </Space>
+                )}
               </Card>
 
               {/* 增项记录 */}

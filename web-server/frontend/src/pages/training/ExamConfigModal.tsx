@@ -1,4 +1,5 @@
 import { translate } from '@/i18n';
+import { LocalizedFields, translatedFields } from '@/components/LocalizedFields';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   App,
@@ -42,6 +43,7 @@ interface Props {
 }
 
 interface QuestionFormValues {
+  localizedContent?: CourseQuestion['localizedContent'];
   id: string;
   prompt: string;
   optionA: string;
@@ -130,6 +132,7 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
     setEditingIndex(null);
     questionForm.setFieldsValue({
       id: draft.id,
+      localizedContent: {},
       prompt: '',
       optionA: '',
       optionB: '',
@@ -146,6 +149,7 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
     questionForm.setFieldsValue({
       id: question.id,
       prompt: question.prompt,
+      localizedContent: question.localizedContent ?? {},
       optionA: question.options[0] ?? '',
       optionB: question.options[1] ?? '',
       optionC: question.options[2] ?? '',
@@ -164,6 +168,7 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
     const next: CourseQuestion = {
       id: values.id.trim(),
       prompt: values.prompt.trim(),
+      localizedContent: values.localizedContent,
       options,
       answerIndex: Math.min(values.answerIndex, options.length - 1),
       score: numberValue(values.score, 10) || 10,
@@ -265,7 +270,20 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
       data: {
         name: course.name,
         chapters: course.chapters,
-        exam: { passScore, questions },
+        exam: { passScore, questions: questions.map(({ localizedContent, ...question }) => {
+          const localized = (base: string, field: string) => ({
+            zh: base,
+            ...Object.fromEntries(['zh-TW', 'en', 'ms'].flatMap((locale) => {
+              const value = localizedContent?.[field]?.[locale]?.trim();
+              return value ? [[locale, value]] : [];
+            })),
+          });
+          return {
+            ...question,
+            prompt: localized(question.prompt, 'prompt'),
+            options: question.options.map((option, index) => localized(option, 'option' + 'ABCD'[index])),
+          };
+        }) },
       },
     });
     message.success(translate('考试配置已保存'));
@@ -464,6 +482,12 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
               </Col>
             ))}
           </Row>
+          <LocalizedFields label={translate('题干')} type="textarea"
+            fields={{ ...translatedFields('prompt'), zh: undefined }} />
+          {(['optionA', 'optionB', 'optionC', 'optionD'] as const).map((field, index) => (
+            <LocalizedFields key={field} label={translate('选项 {0}', [ANSWER_LABELS[index]])}
+              fields={{ ...translatedFields(field), zh: undefined }} />
+          ))}
         </Form>
       </Modal>
     </>

@@ -148,7 +148,7 @@ export class MobilePersonalService {
     const coupon = {
       id: couponId,
       code: couponId,
-      title: couponTitle(minSpend, value),
+      title: couponTitle(minSpend, value, data),
       value,
       minSpend,
       validFrom: validityStart(data.validity),

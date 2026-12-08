@@ -1,4 +1,4 @@
-import { materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
+import { activeMaterialCatalog, MATERIAL_MODULE, materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
 import { pushOrderNotification } from './mobile-notification';
 import { orderPaymentNodes, releasePayment } from './mobile-payment-plan';
 import {
@@ -233,6 +233,33 @@ export class MobileWorkerService {
     return this.prisma.$transaction((db) => materialsForOrder(db, order));
   }
 
+  async additionCatalog(account: MobileAccount, id: string, kind: unknown) {
+    const order = await this.task(account, id);
+    if (order.status !== 'PROCESSING' ||
+        !constructionWork(document(order.mobileData), document(order.taskData), mobileOrderState(order))) {
+      throw new ConflictException('Construction task is not active.');
+    }
+    if (kind === 'material') {
+      const materials = await this.prisma.$transaction((db) => activeMaterialCatalog(db));
+      return materials.map((material) => ({
+        id: material.id,
+        name: String(material.name),
+        detail: [material.category, material.brand, material.model, material.supplier]
+          .filter(Boolean).join(' · '),
+        amount: material.unitPrice,
+      }));
+    }
+    if (kind !== 'service') throw new BadRequestException('Invalid addition kind.');
+    const services = await this.prisma.serviceItem.findMany({
+      where: { enabled: true },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, code: true, basePrice: true },
+    });
+    return services.map((item) => ({
+      id: String(item.id), name: item.name, detail: item.code, amount: Number(item.basePrice),
+    }));
+  }
+
   async action(account: MobileAccount, id: string, body: Document) {
     if (body.action === 'accept') await this.requireTraining(account);
     const result = await this.prisma.$transaction(async (transaction) => {
@@ -383,6 +410,32 @@ export class MobileWorkerService {
           }, transaction);
         }
         return this.view(updated, requiredSkills);
+      }
+      const additionPayload = document(actionBody.payload);
+      if (body.action === 'addition' && additionPayload.catalogId !== undefined) {
+        const catalogId = required(additionPayload.catalogId, 'catalogId');
+        let name: unknown;
+        if (additionPayload.kind === 'service' && /^\d+$/.test(catalogId) &&
+            Number(catalogId) <= 2147483647) {
+          const item = await transaction.serviceItem.findFirst({
+            where: { id: Number(catalogId), enabled: true },
+            select: { name: true },
+          });
+          name = item?.name;
+        } else if (additionPayload.kind === 'material') {
+          const record = await transaction.managementRecord.findUnique({
+            where: { id: catalogId },
+            select: { module: true, data: true },
+          });
+          const material = document(record?.data);
+          if (record?.module === MATERIAL_MODULE && material.status === 'enabled') {
+            name = material.name;
+          }
+        }
+        if (typeof name !== 'string' || !name.trim()) {
+          throw new BadRequestException('The selected catalog item is unavailable.');
+        }
+        actionBody = { ...actionBody, payload: { ...additionPayload, name, catalogId } };
       }
       const storedBody = await storeImagesDeep(actionBody, `orders/${order.orderNo}`);
       const pricedMaterials = body.action === 'quote'
@@ -1008,6 +1061,7 @@ function performWork(input: {
     const addition = {
       id: randomUUID(),
       name: text(required(payload.name, 'name')),
+      catalogId: payload.catalogId,
       kind,
       amount,
       reason: text(required(payload.reason, 'reason')),

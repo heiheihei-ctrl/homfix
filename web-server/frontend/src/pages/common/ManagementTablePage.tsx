@@ -44,6 +44,16 @@ export type ManagementFieldType =
   | "dateRange"
   | "timeRange";
 
+export function managementTranslations(
+  key: string, label: string, type: 'text' | 'textarea' = 'text',
+): ManagementField[] {
+  return [
+    { key: key + 'ZhTw', label: label + ' · 繁體中文', type },
+    { key: key + 'En', label: label + ' · English', type },
+    { key: key + 'Ms', label: label + ' · Bahasa Melayu', type },
+  ];
+}
+
 export interface ManagementField {
   key: string;
   label: string;

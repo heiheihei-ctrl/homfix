@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -11,7 +12,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { PhotoField } from '@/components/ui/photo-field';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
-import { workerApi } from '@/lib/api/worker';
+import { workerApi, type AdditionCatalogItem } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { QUOTE_LABOR_RANGE, type TaskAction } from '@/lib/tasks';
 import { toast } from '@/stores/toast';
@@ -88,7 +89,19 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
   const [consent, setConsent] = useState(false);
   const [detectItems, setDetectItems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
-  const [additionKind, setAdditionKind] = useState<'service' | 'material' | null>(null);
+  const [additionKind, setAdditionKind] = useState<'service' | 'material'>('service');
+  const [additionItem, setAdditionItem] = useState<AdditionCatalogItem>();
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const catalog = useQuery({
+    queryKey: ['addition-catalog', task.id, additionKind],
+    queryFn: () => workerApi.additionCatalog(task.id, additionKind),
+    enabled: action === 'addition' && catalogOpen,
+  });
+  const catalogTerm = catalogQuery.trim().toLowerCase();
+  const catalogItems = catalog.data?.filter(
+    (item) => [item.name, item.detail].some((value) => value.toLowerCase().includes(catalogTerm)),
+  ) ?? [];
 
   const setField = (key: string, value: string) =>
     setText((current) => ({ ...current, [key]: value }));
@@ -174,12 +187,14 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
         break;
       }
       case 'addition': {
-        if (!additionKind) return toast(t('repairWork.chooseKind'));
         const amount = toNumber('amount');
-        if (!text.name?.trim() || amount <= 0 || !text.reason?.trim()) {
+        if (!additionItem || amount <= 0 || !text.reason?.trim()) {
           return toast(t('addition.required'));
         }
-        payload = { kind: additionKind, name: text.name, amount, reason: text.reason };
+        payload = {
+          kind: additionKind, catalogId: additionItem.id, name: additionItem.name,
+          amount, reason: text.reason,
+        };
         break;
       }
       case 'unable': {
@@ -480,16 +495,50 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
                   fullWidth={false}
                   label={t('repairWork.' + kind)}
                   variant={additionKind === kind ? 'primary' : 'outline'}
-                  onPress={() => setAdditionKind(kind)}
+                  onPress={() => {
+                    if (kind === additionKind) return;
+                    setAdditionKind(kind);
+                    setAdditionItem(undefined);
+                    setField('amount', '');
+                    setCatalogQuery('');
+                    setCatalogOpen(true);
+                  }}
                 />
               ))}
             </View>
-            <TextField
-              label={t('addition.name')}
-              placeholder={t('addition.namePlaceholder')}
-              value={text.name ?? ''}
-              onChangeText={(value) => setField('name', value)}
+            <AppButton
+              label={additionItem?.name ?? t(`addition.choose.${additionKind}`)}
+              variant="outline"
+              onPress={() => setCatalogOpen((open) => !open)}
             />
+            {catalogOpen ? (
+              <View className="gap-2">
+                <TextField label={t('addition.search')} value={catalogQuery} onChangeText={setCatalogQuery} />
+                {catalog.isError ? (
+                  <AppButton label={t('addition.loadFailed')} variant="outline"
+                    onPress={() => void catalog.refetch()} />
+                ) : catalog.isLoading ? (
+                  <AppText tone="muted">{t('addition.loading')}</AppText>
+                ) : !catalogItems.length ? (
+                  <AppText tone="muted">{t('addition.noMatches')}</AppText>
+                ) : catalogItems.map((item) => (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: additionItem?.id === item.id }}
+                    className="rounded-xl border border-ink-100 px-4 py-3"
+                    onPress={() => {
+                      setAdditionItem(item);
+                      setField('amount', item.amount > 0 ? item.amount.toFixed(2) : '');
+                      setCatalogOpen(false);
+                    }}
+                  >
+                    <AppText variant="label">{item.name}</AppText>
+                    {item.detail ? <AppText variant="caption" tone="muted">{item.detail}</AppText> : null}
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             <NumberField
               label={t('addition.amount')}
               value={text.amount ?? ''}
@@ -502,9 +551,6 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
               onChangeText={(value) => setField('reason', value)}
               multiline
             />
-            <AppText variant="caption" tone="muted">
-              {t('addition.crossSkillHint')}
-            </AppText>
           </>
         ) : null}
 

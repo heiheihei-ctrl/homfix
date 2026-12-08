@@ -1,90 +1,121 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 
+import { authColors } from '@/components/auth/login-styles';
+import { CatalogHeader } from '@/components/catalog-ui';
 import { ServiceCard } from '@/components/service-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { EmptyState, LoadingBlock } from '@/components/ui/empty-state';
-import { colors } from '@/constants/theme';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { useServices } from '@/hooks/queries/catalog';
 import { routes } from '@/lib/routes';
 import { usePreferencesStore } from '@/stores/preferences';
 
+const diagnosisModes = ['photo', 'voice'] as const;
+
 export default function SearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const recent = usePreferencesStore((state) => state.recentSearches);
   const addRecent = usePreferencesStore((state) => state.addRecentSearch);
   const clearRecent = usePreferencesStore((state) => state.clearRecentSearches);
-
   const [query, setQuery] = useState('');
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const trimmed = query.trim();
   const servicesQuery = useServices(trimmed ? { q: trimmed } : undefined);
-  const results = trimmed ? (servicesQuery.data?.items ?? []) : [];
+  const services = servicesQuery.data?.items ?? [];
+  const popular = services.filter((service) => service.popular);
+  const results = trimmed ? services : (popular.length ? popular : services).slice(0, 6);
 
   return (
-    <View className="flex-1 bg-sand-100" style={{ paddingTop: insets.top + 8 }}>
-      <View className="flex-row items-center gap-2 px-4 pb-3">
-        <View className="flex-1 flex-row items-center gap-2 rounded-full border border-ink-100 bg-white px-3.5">
-          <AppIcon name="magnify" size={18} color={colors.inkMuted} />
-          <TextInput
-            autoFocus
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={() => trimmed && addRecent(trimmed)}
-            placeholder={t('search.placeholder')}
-            placeholderTextColor={colors.inkMuted}
-            returnKeyType="search"
-            className="h-11 flex-1 text-[14px] text-ink-900"
-          />
-          {query ? (
-            <Pressable onPress={() => setQuery('')} hitSlop={8}>
-              <AppIcon name="close-circle" size={16} color={colors.inkMuted} />
-            </Pressable>
-          ) : null}
-        </View>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <AppText className="text-[14px] font-semibold text-brand-600">
-            {t('common.cancel')}
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={t('search.title')} />
+      <View
+        className="mx-4 my-4 min-h-[46px] flex-row items-center gap-2 rounded-full px-3"
+        style={{ backgroundColor: authColors.tint }}
+      >
+        <AppIcon name="magnify" size={19} color={authColors.teal} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={() => trimmed && addRecent(trimmed)}
+          placeholder={t('catalog.searchPlaceholder')}
+          placeholderTextColor={authColors.muted}
+          returnKeyType="search"
+          className="min-h-[44px] flex-1 p-0 text-sm"
+          style={{ color: authColors.ink }}
+        />
+        {query ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('search.clear')}
+            onPress={() => setQuery('')}
+            hitSlop={6}
+          >
+            <AppIcon name="close-circle" size={18} color={authColors.muted} />
+          </Pressable>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            Keyboard.dismiss();
+            setAssistantOpen(true);
+          }}
+          className="flex-row items-center gap-1 rounded-full px-3 py-2"
+          style={{ backgroundColor: authColors.icon }}
+        >
+          <AppIcon name="message-processing-outline" size={16} color={authColors.teal} />
+          <AppText className="text-xs font-semibold" style={{ color: authColors.teal }}>
+            {t('home.aiAssistant')}
           </AppText>
         </Pressable>
       </View>
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 16 }}
       >
-        {!trimmed ? (
-          <View>
-            <View className="mb-2 flex-row items-center justify-between">
-              <AppText variant="label">{t('search.recent')}</AppText>
-              {recent.length ? (
-                <Pressable onPress={clearRecent} hitSlop={8}>
-                  <AppText className="text-[12px] text-ink-400">{t('search.clear')}</AppText>
-                </Pressable>
-              ) : null}
-            </View>
-            <View className="flex-row flex-wrap gap-2">
+        {!trimmed && recent.length ? (
+          <View className="gap-3">
+            <AppText variant="label">{t('search.recent')}</AppText>
+            <View className="flex-row flex-wrap items-center gap-2">
               {recent.map((item) => (
                 <Pressable
                   key={item}
+                  accessibilityRole="button"
                   onPress={() => setQuery(item)}
-                  className="rounded-full border border-ink-100 bg-white px-3 py-1.5"
+                  className="rounded-full border bg-white px-3 py-2"
+                  style={{ borderColor: authColors.icon }}
                 >
-                  <AppText className="text-[12px] text-ink-700">{item}</AppText>
+                  <AppText className="text-xs" style={{ color: authColors.ink }}>
+                    {item}
+                  </AppText>
                 </Pressable>
               ))}
+              <Pressable accessibilityRole="button" onPress={clearRecent} className="px-3 py-2">
+                <AppText className="text-xs font-semibold" style={{ color: authColors.teal }}>
+                  {t('search.clear')}
+                </AppText>
+              </Pressable>
             </View>
           </View>
-        ) : servicesQuery.isLoading ? (
+        ) : null}
+
+        <AppText variant="label">{t(trimmed ? 'search.results' : 'home.commonServices')}</AppText>
+        {servicesQuery.isLoading ? (
           <View className="gap-2">
-            <LoadingBlock height={70} />
-            <LoadingBlock height={70} />
+            <LoadingBlock height={86} />
+            <LoadingBlock height={86} />
           </View>
+        ) : servicesQuery.isError && !servicesQuery.data ? (
+          <ErrorState
+            message={t('errors.server')}
+            onRetry={() => void servicesQuery.refetch()}
+            retryLabel={t('common.retry')}
+          />
         ) : results.length === 0 ? (
           <EmptyState
             icon="magnify-close"
@@ -93,16 +124,13 @@ export default function SearchScreen() {
           />
         ) : (
           <View className="gap-2">
-            <AppText variant="micro" className="mb-1">
-              {`${t('search.results')} · ${results.length}`}
-            </AppText>
             {results.map((service) => (
               <ServiceCard
                 key={service.id}
                 service={service}
-                variant="row"
+                variant="catalog"
                 onPress={() => {
-                  addRecent(trimmed);
+                  if (trimmed) addRecent(trimmed);
                   router.push(routes.service(service.id));
                 }}
               />
@@ -110,6 +138,34 @@ export default function SearchScreen() {
           </View>
         )}
       </ScrollView>
+
+      <BottomSheet
+        visible={assistantOpen}
+        onDismiss={() => setAssistantOpen(false)}
+        title={t('diagnosis.title')}
+      >
+        <View className="gap-2 pb-2">
+          {diagnosisModes.map((mode) => (
+            <Pressable
+              key={mode}
+              accessibilityRole="button"
+              onPress={() => {
+                setAssistantOpen(false);
+                router.push(routes.diagnosis(mode));
+              }}
+              className="flex-row items-center gap-2 rounded-2xl px-3 py-4"
+              style={{ backgroundColor: authColors.tint }}
+            >
+              <AppIcon
+                name={mode === 'photo' ? 'camera-outline' : 'microphone-outline'}
+                size={19}
+                color={authColors.teal}
+              />
+              <AppText variant="label">{t('diagnosis.' + mode)}</AppText>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
     </View>
   );
 }

@@ -18,6 +18,7 @@ export type OrderView = Omit<Order, 'amount'> & {
   amount: number;
   /** 该服务项目要求的技能（派单时须匹配全部技能） */
   requiredSkills: string[];
+  canDispatchConstruction: boolean;
 };
 
 function recordCenterAction(details: Document, actor: string, label: string) {
@@ -164,8 +165,9 @@ export class OrdersService {
     actor = '业务中心',
   ): Promise<OrderView> {
     const order = await this.detail(id, scopedCity);
-    if (document(order.mobileData).type === 'renovation' &&
-        document(order.taskData).phase === 'construction') {
+    const state = mobileOrderState(order);
+    if (isRenovationConstruction(order) || (document(order.mobileData).type === 'renovation' &&
+        (state === 'construction' || state === 'material_confirm'))) {
       const ids = dto.technicianIds ?? (dto.technicianId ? [dto.technicianId] : []);
       return this.assignConstruction(order, ids, actor);
     }
@@ -176,7 +178,7 @@ export class OrdersService {
     const details = document(order.mobileData);
     const task = document(order.taskData);
     const isDesign = task.phase === 'design';
-    if (mobileOrderState(order) === 'material_confirm') {
+    if (state === 'material_confirm') {
       throw new BadRequestException('请完成材料验收和二期付款后再派施工任务。');
     }
     if (isDesign && (details.contractSigned !== true || strings(details.designFiles).length > 0)) {
@@ -237,17 +239,24 @@ export class OrdersService {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
       const current = await transaction.order.findUniqueOrThrow({ where: { id: order.id } });
       const details = document(current.mobileData);
-      const task = document(current.taskData);
-      if (current.city !== order.city || details.type !== 'renovation' || task.phase !== 'construction' ||
-          mobileOrderState(current) !== 'construction' ||
-          details.contractSigned !== true || details.designConfirmed !== true ||
-          details.materialConfirmed !== true ||
-          records(details.payments).some((payment) => payment.id === 'material' &&
-            ['scheduled', 'pending'].includes(String(payment.status)) && Number(payment.amount) > 0) ||
-          !['PENDING', 'PROCESSING'].includes(current.status) ||
-          details.cancellationFeePending === true) {
+      const previousTask = document(current.taskData);
+      const task = previousTask.phase === 'construction'
+        ? previousTask
+        : {
+            phase: 'construction',
+            status: 'todo',
+            quote: previousTask.quote,
+            repairDays: previousTask.repairDays ?? 1,
+            materialSelection: previousTask.materialSelection,
+            designFiles: previousTask.designFiles,
+            surveyArchive: previousTask.surveyArchive ??
+              (previousTask.phase === 'design' ? undefined : previousTask),
+            designArchive: previousTask.phase === 'design' ? previousTask : undefined,
+          };
+      if (current.city !== order.city || !canDispatchConstruction(current)) {
         throw new BadRequestException('当前订单不可派发施工任务，请刷新后重试。');
       }
+      details.state = 'construction';
       const assignments = constructionAssignments(task);
       if (!Object.keys(assignments).length && current.technicianId && current.status === 'PROCESSING') {
         assignments[current.technicianId] = {
@@ -394,10 +403,35 @@ export class OrdersService {
   }
 }
 
+function isRenovationConstruction(order: Pick<Order, 'mobileData' | 'taskData'>): boolean {
+  return document(order.mobileData).type === 'renovation' &&
+    document(order.taskData).phase === 'construction';
+}
+
+function canDispatchConstruction(order: Order): boolean {
+  const details = document(order.mobileData);
+  const state = mobileOrderState(order);
+  return details.type === 'renovation' &&
+    (order.status === OrderStatus.PENDING ||
+      (order.status === OrderStatus.PROCESSING && isRenovationConstruction(order))) &&
+    (state === 'construction' || state === 'material_confirm') &&
+    details.contractSigned === true && details.designConfirmed === true &&
+    details.materialConfirmed === true && details.cancellationFeePending !== true &&
+    !records(details.payments).some((payment) =>
+      (payment.id === 'first' || payment.id === 'material') &&
+      Number(payment.amount) > 0 && payment.status !== 'paid');
+}
+
 function toView(order: Order, requiredSkills: string[] = []): OrderView {
   const details = document(order.mobileData);
   const mobileData = details.state === 'construction' && mobileOrderState(order) === 'material_confirm'
     ? { ...(order.mobileData as Prisma.JsonObject), state: 'material_confirm' }
     : order.mobileData;
-  return { ...order, mobileData, amount: decimalToNumber(order.amount), requiredSkills };
+  return {
+    ...order,
+    mobileData,
+    amount: decimalToNumber(order.amount),
+    requiredSkills,
+    canDispatchConstruction: canDispatchConstruction(order),
+  };
 }

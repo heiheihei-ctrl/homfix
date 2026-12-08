@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { useManagementRecords, useSaveManagementRecord, useSkillDictionary } from '@/api/modules';
 import brandMark from '@/assets/homfix-brand-mark.png';
-import ManagementTablePage, { type ManagementField, type ManagementColumn } from '@/pages/common/ManagementTablePage';
+import ManagementTablePage, { managementTranslations, type ManagementField, type ManagementColumn } from '@/pages/common/ManagementTablePage';
 import { ImagePicker } from '@/pages/services/ServiceCatalogPage';
 import { materialCategoryLabel } from '@/utils/category';
 import { formatCurrency } from '@/utils/format';
@@ -21,7 +21,8 @@ const statuses = [
 ];
 
 const fields: ManagementField[] = [
-  { key: 'name', label: translate('材料名称'), required: true },
+  { key: 'name', label: translate('材料名称') + ' · 简体中文', required: true },
+  ...managementTranslations('name', translate('材料名称')),
   {
     key: 'kind',
     label: translate('材料类型'),
@@ -31,7 +32,8 @@ const fields: ManagementField[] = [
     options: types,
   },
   { key: 'brand', label: translate('品牌') },
-  { key: 'model', label: translate('型号 / 规格') },
+  { key: 'model', label: translate('型号 / 规格') + ' · 简体中文' },
+  ...managementTranslations('model', translate('型号 / 规格')),
   { key: 'supplier', label: translate('供应商') },
   { key: 'unit', label: translate('单位'), required: true },
   { key: 'purchasePrice', label: translate('采购价（RM）'), type: 'number', precision: 2, required: true },

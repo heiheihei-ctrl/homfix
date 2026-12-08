@@ -22,6 +22,7 @@ export const routes = {
   cancelOrder: (id: string) => asHref('/order-cancel?orderId=' + encodeURIComponent(id)),
   afterSale: (orderId: string) => asHref(`/order-after-sale?orderId=${orderId}`),
   houses: asHref('/houses'),
+  addHouse: asHref('/houses?add=1'),
   favorites: asHref('/favorites'),
   footprints: asHref('/footprints'),
   coupons: asHref('/coupons'),

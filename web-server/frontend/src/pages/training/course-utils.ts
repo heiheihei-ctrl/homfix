@@ -4,6 +4,10 @@ export type CourseRecord = ManagementRecord;
 
 export interface CourseChapter {
   name: string;
+  titleZhTw?: string;
+  titleEn?: string;
+  titleMs?: string;
+  contentZhTw?: string;
   content?: string;
   contentEn?: string;
   contentMs?: string;
@@ -16,6 +20,7 @@ export interface CourseQuestion {
   id: string;
   prompt: string;
   options: string[];
+  localizedContent?: Record<string, Record<string, string>>;
   answerIndex: number;
   score: number;
 }
@@ -54,6 +59,10 @@ export function normalizeChapters(value: unknown): CourseChapter[] {
     const item = asDoc(entry);
     return {
       name: readText(item.name),
+      titleZhTw: String(item.titleZhTw ?? ''),
+      titleEn: String(item.titleEn ?? ''),
+      titleMs: String(item.titleMs ?? ''),
+      contentZhTw: String(item.contentZhTw ?? ''),
       content: readText(item.content),
       contentEn: String(item.contentEn ?? ''),
       contentMs: String(item.contentMs ?? ''),
@@ -70,7 +79,13 @@ export function readExam(value: unknown): CourseExam {
     passScore: numberValue(exam.passScore, 80),
     questions: asArray(exam.questions).map((entry, index) => {
       const item = asDoc(entry);
+      const options = asArray(item.options);
+      const localizedContent = Object.fromEntries([
+        ['prompt', asDoc(item.prompt)],
+        ...options.map((option, index) => ['option' + 'ABCD'[index], asDoc(option)]),
+      ]);
       return {
+        localizedContent,
         id: String(item.id ?? `Q${index + 1}`),
         prompt: readText(item.prompt),
         options: asArray(item.options).map((option) => readText(option)),

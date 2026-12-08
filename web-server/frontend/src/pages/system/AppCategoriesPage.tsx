@@ -1,4 +1,5 @@
 import { language, translate } from '@/i18n';
+import { LocalizedFields } from '@/components/LocalizedFields';
 import { categoryLabel } from '@/utils/category';
 import { useEffect, useState } from 'react';
 import {
@@ -158,7 +159,7 @@ async function toBannerDataUrl(file: File): Promise<string> {
 }
 
 interface CategoryFormValues {
-  name: { zh: string; en: string; ms: string };
+  name: { zh: string; 'zh-TW'?: string; en: string; ms: string };
   emoji?: string;
   sort?: number;
   visible: boolean;
@@ -285,6 +286,7 @@ export default function AppCategoriesPage({
     const scene = {
       name: {
         zh: values.name.zh.trim(),
+        'zh-TW': values.name['zh-TW']?.trim() || values.name.zh.trim(),
         en: values.name.en.trim() || values.name.zh.trim(),
         ms: values.name.ms.trim() || values.name.zh.trim(),
       },
@@ -560,23 +562,14 @@ export default function AppCategoriesPage({
       >
         <Form.Item
           name={['name', 'zh']}
-          label={translate('分类名称')}
+          label={translate('分类名称') + ' · 简体中文'}
           rules={[{ required: true, message: translate('请填写分类名称') }]}
         >
           <Input placeholder={translate('如：水电维修')} maxLength={32} />
         </Form.Item>
-        <Space size={12} style={{ display: 'flex' }} align="start">
-          <Form.Item name={['name', 'en']} label="English" style={{ flex: 1 }}>
-            <Input placeholder="Repairs" maxLength={32} />
-          </Form.Item>
-          <Form.Item
-            name={['name', 'ms']}
-            label="Bahasa Melayu"
-            style={{ flex: 1 }}
-          >
-            <Input placeholder="Pembaikan" maxLength={32} />
-          </Form.Item>
-        </Space>
+        <LocalizedFields label={translate('分类名称')} maxLength={32}
+          fields={{ 'zh-TW': ['name', 'zh-TW'], en: ['name', 'en'], ms: ['name', 'ms'] }}
+        />
 
         <Form.Item
           name="parentId"

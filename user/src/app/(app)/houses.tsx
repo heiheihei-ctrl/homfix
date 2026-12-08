@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
@@ -47,6 +48,7 @@ const inputProps = {
 
 export default function HousesScreen() {
   const { t } = useTranslation();
+  const { add } = useLocalSearchParams<{ add?: string }>();
   const insets = useSafeAreaInsets();
   const housesQuery = useHouses();
   const createHouse = useCreateHouse();
@@ -54,7 +56,7 @@ export default function HousesScreen() {
   const setDefault = useSetDefaultHouse();
 
   const [houseToDelete, setHouseToDelete] = useState<House | null>(null);
-  const [formVisible, setFormVisible] = useState(false);
+  const [formVisible, setFormVisible] = useState(add === '1');
   const [draft, setDraft] = useState<HouseDraft>(EMPTY_DRAFT);
   const houses = housesQuery.data?.items ?? [];
 

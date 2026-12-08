@@ -4,6 +4,39 @@ const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 
+test('construction additions list active services and materials across skill sets', async () => {
+  const order = {
+    id: 42, technicianId: 101, status: 'PROCESSING',
+    mobileData: {
+      type: 'renovation', state: 'construction', materialConfirmed: true,
+      contractSigned: true, designConfirmed: true,
+    },
+    taskData: { phase: 'construction', status: 'doing' },
+  };
+  const prisma = {
+    $transaction: async (action) => action(prisma),
+    order: { findUnique: async () => order },
+    serviceItem: {
+      findMany: async ({ where }) => {
+        assert.deepEqual(where, { enabled: true });
+        return [{ id: 7, name: 'Electrical work', code: 'ELEC', basePrice: 40 }];
+      },
+    },
+    managementRecord: {
+      findUnique: async () => ({}),
+      findMany: async ({ where }) => where.module === 'materials' ? [
+        { id: 'pipe', data: { name: 'Pipe', status: 'enabled', skills: ['Plumbing'], salePrice: 14 } },
+        { id: 'wire', data: { name: 'Wire', status: 'enabled', skills: ['Electrical'], salePrice: 8 } },
+        { id: 'disabled', data: { name: 'Disabled', status: 'disabled', salePrice: 1 } },
+      ] : [],
+    },
+  };
+  const worker = new MobileWorkerService(prisma);
+  assert.deepEqual((await worker.additionCatalog({ technicianId: 101 }, '42', 'service')).map((item) => item.id), ['7']);
+  assert.deepEqual((await worker.additionCatalog({ technicianId: 101 }, '42', 'material')).map((item) => item.id), ['pipe', 'wire']);
+  await assert.rejects(worker.additionCatalog({ technicianId: 102 }, '42', 'material'), { status: 404 });
+});
+
 test('dispatches independent construction tasks and opens acceptance only after the last completion', async () => {
   const date = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
   let order = {
@@ -16,7 +49,7 @@ test('dispatches independent construction tasks and opens acceptance only after 
       payments: [{ id: 'first', status: 'paid', amount: 20 }, { id: 'material', status: 'paid', amount: 30 },
         { id: 'final', status: 'scheduled', amount: 50 }],
     },
-    taskData: { phase: 'construction', status: 'waiting_confirm', repairDays: 1 },
+    taskData: { phase: 'design', status: 'waiting_confirm', repairDays: 1, surveyArchive: { phase: 'survey' } },
   };
   const ids = [101, 102, 103];
   const prisma = {
@@ -45,7 +78,14 @@ test('dispatches independent construction tasks and opens acceptance only after 
   await assert.rejects(customer.action(account, order.orderNo, { action: 'accept_work' }), { status: 400 });
   await assert.rejects(admin.assign(41, { technicianIds: [101, 999] }), { status: 400 });
   assert.equal(order.status, 'PENDING');
+  assert.equal((await admin.detail(41)).canDispatchConstruction, true);
+  order.mobileData.payments[1].status = 'pending';
+  assert.equal((await admin.detail(41)).canDispatchConstruction, false);
+  await assert.rejects(admin.assign(41, { technicianIds: [101, 102] }), { status: 400 });
+  order.mobileData.payments[1].status = 'paid';
   await admin.assign(41, { technicianIds: [101, 102] });
+  assert.equal(order.taskData.phase, 'construction');
+  assert.equal(order.taskData.surveyArchive.phase, 'survey');
   await admin.assign(41, { technicianIds: [101] });
   assert.equal(Object.keys(order.taskData.constructionAssignments).length, 2);
   assert.equal((await workers.taskDetail({ technicianId: 102 }, '41')).kind, 'construction');

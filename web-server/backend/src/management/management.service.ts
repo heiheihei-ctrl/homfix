@@ -58,19 +58,19 @@ interface ModuleSpec {
  */
 const MODULES: Record<string, ModuleSpec> = {
   [MATERIAL_MODULE]: {
-    fields: ['name', 'kind', 'categoryId', 'brand', 'model', 'supplier', 'unit', 'skills', 'status', 'images', 'purchasePrice', 'salePrice'],
+    fields: ['name', 'kind', 'categoryId', 'brand', 'model', 'supplier', 'unit', 'skills', 'status', 'images', 'purchasePrice', 'salePrice', 'nameZhTw', 'nameEn', 'nameMs', 'modelZhTw', 'modelEn', 'modelMs'],
     arrays: ['skills', 'images'],
     numbers: ['purchasePrice', 'salePrice'],
-    strings: ['name', 'kind', 'categoryId', 'brand', 'model', 'supplier', 'unit', 'status'],
+    strings: ['name', 'kind', 'categoryId', 'brand', 'model', 'supplier', 'unit', 'status', 'nameZhTw', 'nameEn', 'nameMs', 'modelZhTw', 'modelEn', 'modelMs'],
   },
   [MATERIAL_CATEGORY_MODULE]: {
-    fields: ['code', 'name', 'nameEn', 'nameMs'],
-    strings: ['code', 'name', 'nameEn', 'nameMs'],
+    fields: ['code', 'name', 'nameEn', 'nameMs', 'nameZhTw'],
+    strings: ['code', 'name', 'nameEn', 'nameMs', 'nameZhTw'],
   },
   coupons: {
-    fields: ['name', 'validity', 'value', 'minSpend', 'status'],
+    fields: ['name', 'nameZhTw', 'nameEn', 'nameMs', 'validity', 'value', 'minSpend', 'status'],
     numbers: ['value', 'minSpend'],
-    strings: ['name', 'validity', 'status'],
+    strings: ['name', 'nameZhTw', 'nameEn', 'nameMs', 'validity', 'status'],
   },
   stores: {
     fields: ['name', 'center', 'manager', 'phone', 'status', 'openedAt'],
@@ -111,6 +111,7 @@ const MODULES: Record<string, ModuleSpec> = {
       'intro',
       'category',
       'lecturer',
+      'nameZhTw', 'nameEn', 'nameMs', 'introZhTw', 'introEn', 'introMs',
       'enrolled',
       'completed',
       'status',
@@ -121,7 +122,7 @@ const MODULES: Record<string, ModuleSpec> = {
     ],
     numbers: ['enrolled', 'completed'],
     arrays: ['skills'],
-    strings: ['code', 'name', 'type', 'intro', 'category', 'lecturer', 'status', 'cover'],
+    strings: ['code', 'name', 'type', 'intro', 'category', 'lecturer', 'status', 'cover', 'nameZhTw', 'nameEn', 'nameMs', 'introZhTw', 'introEn', 'introMs'],
   },
   certificates: {
     fields: ['name', 'technician', 'issuedAt', 'expireAt', 'status'],
@@ -349,7 +350,11 @@ export class ManagementService {
 
   async list(module: string): Promise<{ items: Array<Document & { id: string }>; total: number }> {
     if (module === SKILL_DICTIONARY_MODULE) {
-      return { items: [{ id: SKILL_DICTIONARY_ID, skills: await loadSkillDictionary(this.prisma) }], total: 1 };
+      const [skills, record] = await Promise.all([
+        loadSkillDictionary(this.prisma),
+        this.prisma.managementRecord.findUnique({ where: { id: SKILL_DICTIONARY_ID } }),
+      ]);
+      return { items: [{ id: SKILL_DICTIONARY_ID, skills, labels: document(document(record?.data).labels) }], total: 1 };
     }
     this.spec(module);
     if (module === MATERIAL_MODULE || module === MATERIAL_CATEGORY_MODULE) {
@@ -433,13 +438,25 @@ export class ManagementService {
           new Set(skills.map((skill) => skill.toLowerCase())).size !== skills.length) {
         throw new BadRequestException('技能名称不可重复、包含逗号或超过 40 字，最多 100 项');
       }
-      const payload = json({ skills });
+      const previous = await this.prisma.managementRecord.findUnique({ where: { id: SKILL_DICTIONARY_ID } });
+      const stored = document(document(previous?.data).labels);
+      const incoming = document(data.labels);
+      const labels = Object.fromEntries(skills.map((skill) => {
+        const source = document(incoming[skill] ?? stored[skill]);
+        return [skill, Object.fromEntries(['zh-TW', 'en', 'ms'].flatMap((locale) => {
+          const value = source[locale];
+          if (typeof value !== 'string' || !value.trim()) return [];
+          if (value.length > 80) throw new BadRequestException('Skill translation is too long.');
+          return [[locale, value.trim()]];
+        }))];
+      }));
+      const payload = json({ skills, labels });
       const record = await this.prisma.managementRecord.upsert({
         where: { id: SKILL_DICTIONARY_ID },
         create: { id: SKILL_DICTIONARY_ID, module, data: payload },
         update: { data: payload },
       });
-      return { id: record.id, skills };
+      return { id: record.id, skills, labels };
     }
     const spec = this.spec(module);
     if (id && (module === 'worker-credentials' || module === 'worker-certs') &&
@@ -516,6 +533,8 @@ export class ManagementService {
         return {
           name,
           content: String(item.content ?? '').trim(),
+          ...Object.fromEntries(['titleZhTw', 'titleEn', 'titleMs', 'contentZhTw'].flatMap((key) =>
+            typeof item[key] === 'string' ? [[key, String(item[key]).trim()]] : [])),
           contentEn: String(item.contentEn ?? '').trim(),
           contentMs: String(item.contentMs ?? '').trim(),
           videoUrl: String(item.videoUrl ?? '').trim(),
@@ -612,8 +631,8 @@ export class ManagementService {
             if (chapter.name !== old.name) return chapter;
             return {
               ...chapter,
-              ...(old.titleZhTw ? { titleZhTw: old.titleZhTw } : {}),
-              ...(chapter.content === old.content && old.contentZhTw
+              ...(chapter.titleZhTw === undefined && old.titleZhTw ? { titleZhTw: old.titleZhTw } : {}),
+              ...(chapter.contentZhTw === undefined && chapter.content === old.content && old.contentZhTw
                 ? { contentZhTw: old.contentZhTw }
                 : {}),
             };

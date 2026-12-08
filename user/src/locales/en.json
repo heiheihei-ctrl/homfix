@@ -109,7 +109,26 @@
     "orders": "Repairs",
     "profile": "Profile"
   },
+  "languagePicker": {"current":"Currently using","apply":"Confirm switch","keepForm":"Your entries are kept when you change languages.","names":{"en":"English","ms":"Malay","zh":"Simplified Chinese","zh-TW":"Traditional Chinese"}},
+  "authFeedback": {
+    "invalidCode": "Enter a valid 6-digit verification code.",
+    "expiredCode": "This code is no longer valid. Request a new one.",
+    "credentials": "Check your email and password, then try again.",
+    "disabled": "This account is disabled. Contact support.",
+    "phoneRegistered": "This phone number is already registered. Please sign in.",
+    "loginFailed": "We couldn’t sign you in. Please try again.",
+    "registerFailed": "We couldn’t complete the request. Your entries are kept.",
+    "sendCodeFailed": "We couldn’t send the verification code. Try again.",
+    "sessionExpired": "Your session has expired. Sign in again to continue.",
+    "registerRequired": "Enter your name, phone number, verification code and password.",
+    "retryLogin": "Try signing in again",
+    "retryRegister": "Retry submission"
+  },
   "auth": {
+    "loginHeading": "Sign in to Homfix",
+    "fieldCode": "Verification code",
+    "fieldPassword": "Password",
+    "namePlaceholder": "Enter contact name",
     "welcomeTitle": "Your home, handled.",
     "welcomeSubtitle": "Trusted repair, renovation and cleaning experts across Malaysia.",
     "phoneTab": "Phone",
@@ -146,6 +165,9 @@
     "termsRequired": "Please accept the terms to continue."
   },
   "home": {
+    "aiAssistant": "AI assistant",
+    "commonServices": "Popular services",
+    "seeAllServices": "View all",
     "location": "Shenzhen",
     "locationUnknown": "Set location",
     "searchPlaceholder": "Washing machine repair",
@@ -418,6 +440,7 @@
     "help": "Help centre"
   },
   "settings": {
+    "appAndAccount": "App & account",
     "title": "Settings",
     "preferences": "Preferences",
     "language": "App language",
@@ -446,6 +469,7 @@
     "demoModeHint": "Using local mock data. Set EXPO_PUBLIC_USE_MOCK=false to connect the API."
   },
   "product": {
+    "bookingSteps": "Booking steps",
     "title": "Product details",
     "promise1": "Fast response",
     "promise2": "Nearby technician",
@@ -492,6 +516,24 @@
     "selectService": "Choose a service"
   },
   "booking": {
+    "stepsAddress": "Address",
+    "stepsTime": "Time",
+    "stepsDetails": "Details",
+    "stepsConfirm": "Confirm",
+    "addressTitle": "Where should we come?",
+    "addressHint": "Choose a property or add a service address.",
+    "selectedOption": "Selected",
+    "scheduleTitle": "When should we come?",
+    "scheduleHint": "Choose your preferred arrival window.",
+    "localTime": "Local time",
+    "scheduleNotice": "This is a preferred time. The service centre will notify you once it is confirmed.",
+    "pastSlot": "Unavailable",
+    "requestUrgent": "Request priority",
+    "urgentSelected": "Priority requested",
+    "serviceProcessHint": "Inspection and quote before work starts",
+    "continueTime": "Continue · Pick time",
+    "continueDetails": "Continue · Add details",
+    "continueConfirm": "Continue · Review",
     "title": "Book service",
     "summary": "Service",
     "addressSection": "Service address",
@@ -614,6 +656,11 @@
     "downloadUnavailable": "PDF export will be available once the document service is connected.",
     "shared": "Contract link copied."
   },
+  "catalog": {
+    "startingPrice": "From RM {{amount}}",
+    "freeInspection": "Free inspection",
+    "searchPlaceholder": "Search for services or issues"
+  },
   "search": {
     "title": "Search",
     "placeholder": "What can we fix for you?",
@@ -624,6 +671,9 @@
     "clear": "Clear"
   },
   "support": {
+    "contactHeading": "Need help? Contact us",
+    "whatsappHint": "Message our support team on WhatsApp",
+    "emailHint": "Send an email to customer support",
     "title": "Contact support",
     "intro": "Our service team is here every day.",
     "call": "Call hotline",
@@ -642,6 +692,9 @@
     "unavailable": "This contact option is not available on this device."
   },
   "notifications": {
+    "read": "Read",
+    "unread": "Unread",
+    "types": { "order": "Order updates", "promo": "Promotions", "system": "System messages" },
     "title": "Notifications",
     "empty": "No notifications yet.",
     "emptyHint": "Order updates and offers will appear here.",
@@ -692,6 +745,7 @@
     "network": "No internet connection. Please try again.",
     "server": "The server is taking a break. Please try again later.",
     "unauthorized": "Your session expired. Please sign in again.",
+    "notFoundHint": "Go back to the home page to find the service you need.",
     "notFound": "We couldn't find that page.",
     "timeout": "The request timed out. Please try again."
   }

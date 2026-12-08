@@ -1,29 +1,18 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
-import { HelperText, TextInput } from 'react-native-paper';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LanguageSwitcher } from '@/components/i18n/language-switcher';
-import { AppBar } from '@/components/ui/app-bar';
-import { AppButton } from '@/components/ui/app-button';
-import { AppText } from '@/components/ui/app-text';
+import { AuthCodeButton, AuthErrorAlert, AuthField, AuthHeader, AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authRequestIssue, type AuthIssue } from '@/components/auth/auth-errors';
+import { loginStyles as styles } from '@/components/auth/login-styles';
 import { MOCK_OTP_CODE } from '@/constants/auth';
-import { colors } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { authApi } from '@/lib/api/auth';
-import { getApiErrorMessage, USE_MOCK } from '@/lib/api/client';
+import { USE_MOCK } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/stores/toast';
-
-const inputProps = {
-  mode: 'outlined' as const,
-  outlineStyle: { borderRadius: 16 },
-  outlineColor: colors.line,
-  activeOutlineColor: colors.brand,
-  style: { backgroundColor: colors.surface },
-};
 
 export default function RegisterScreen() {
   const { t } = useTranslation();
@@ -37,141 +26,107 @@ export default function RegisterScreen() {
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AuthIssue | null>(null);
 
   const phoneValid = phone.replace(/\D/g, '').length >= 9;
 
   const sendCode = async () => {
-    if (!phoneValid) return setError(t('auth.invalidPhone'));
+    if (!phoneValid) return setError({ key: 'auth.invalidPhone', fields: ['phone'] });
     setError(null);
     try {
       const { demoCode } = await authApi.sendOtp(phone);
       countdown.start();
       toast(demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
     } catch (cause) {
-      setError(getApiErrorMessage(cause));
+      setError(authRequestIssue(cause, 'sendCode'));
     }
   };
 
   const submit = async () => {
-    if (!name.trim() || !phoneValid) return setError(t('houses.required'));
-    if (!/^\d{6}$/.test(code)) return setError(t('auth.invalidCode'));
-    if (password.length < 6) return setError(t('auth.passwordHint'));
+    if (!name.trim() || !phone.trim() || !code || !password) {
+      return setError({ key: 'authFeedback.registerRequired' });
+    }
+    if (!phoneValid) return setError({ key: 'auth.invalidPhone', fields: ['phone'] });
+    if (!/^\d{6}$/.test(code)) return setError({ key: 'authFeedback.invalidCode', fields: ['code'] });
+    if (password.length < 6) return setError({ key: 'auth.passwordHint', fields: ['password'] });
 
     setSubmitting(true);
     setError(null);
     try {
       await register({ name: name.trim(), phone, code, password });
     } catch (cause) {
-      setError(getApiErrorMessage(cause));
+      setError(authRequestIssue(cause, 'register'));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar transparent right={<LanguageSwitcher />} />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        style={styles.scroller}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.scroll, {
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 24,
+        }]}
       >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32 }}
-        >
-          <AppText variant="display">{t('auth.registerTitle')}</AppText>
-          <AppText variant="body" tone="muted" className="mt-2">
-            {t('auth.registerSubtitle')}
-          </AppText>
-
-          <View className="mt-7 gap-3">
-            <TextInput
-              {...inputProps}
-              label={t('booking.contactName')}
-              value={name}
-              onChangeText={setName}
-              autoComplete="name"
-              left={<TextInput.Icon icon="account-outline" />}
-            />
-            <TextInput
-              {...inputProps}
-              label={t('auth.phonePlaceholder')}
-              value={phone}
-              onChangeText={setPhone}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              left={<TextInput.Icon icon="phone-outline" />}
-            />
-            <View className="flex-row items-end gap-2">
-              <View className="flex-1">
-                <TextInput
-                  {...inputProps}
-                  label={t('auth.codePlaceholder')}
-                  value={code}
-                  onChangeText={(value) =>
-                    setCode(value.replace(/\D/g, '').slice(0, USE_MOCK ? MOCK_OTP_CODE.length : 6))
-                  }
-                  keyboardType="number-pad"
-                  left={<TextInput.Icon icon="shield-key-outline" />}
-                />
-              </View>
-              <Pressable
-                onPress={sendCode}
+        <AuthHeader />
+        <View style={[styles.card, { marginTop: 28 }]}>
+          <Text style={styles.heading}>{t('auth.registerTitle')}</Text>
+          <Text style={styles.hint}>{t('auth.registerSubtitle')}</Text>
+          <View style={styles.fields}>
+            <AuthField label={t('booking.contactName')} placeholder={t('auth.namePlaceholder')}
+              value={name} onChangeText={setName} autoComplete="name" />
+            <AuthField label={t('auth.phoneTab')} placeholder={t('auth.phonePlaceholder')}
+              value={phone} onChangeText={setPhone} invalid={error?.fields?.includes('phone')}
+              keyboardType="phone-pad" autoComplete="tel" />
+            <View style={styles.inputRow}>
+              <AuthField
+                label={t('auth.fieldCode')}
+                placeholder={t('auth.codePlaceholder')}
+                value={code}
+                invalid={error?.fields?.includes('code')}
+                onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, USE_MOCK ? MOCK_OTP_CODE.length : 6))}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+              />
+              <AuthCodeButton
+                label={countdown.active
+                  ? t('auth.resendIn', { seconds: countdown.remaining })
+                  : t('auth.getCode')}
+                onPress={() => void sendCode()}
                 disabled={countdown.active}
-                className={`mb-1 h-[50px] items-center justify-center rounded-2xl px-4 ${
-                  countdown.active ? 'bg-ink-100' : 'bg-brand-50'
-                }`}
-              >
-                <AppText
-                  className={`text-[12px] font-bold ${
-                    countdown.active ? 'text-ink-400' : 'text-brand-600'
-                  }`}
-                >
-                  {countdown.active
-                    ? t('auth.resendIn', { seconds: countdown.remaining })
-                    : t('auth.getCode')}
-                </AppText>
-              </Pressable>
+              />
             </View>
-            <TextInput
-              {...inputProps}
-              label={t('auth.passwordPlaceholder')}
+            <AuthField
+              label={t('auth.fieldPassword')}
+              placeholder={t('auth.passwordPlaceholder')}
               value={password}
+              invalid={error?.fields?.includes('password')}
               onChangeText={setPassword}
               secureTextEntry
               autoComplete="new-password"
-              left={<TextInput.Icon icon="lock-outline" />}
             />
-            <HelperText type="info" visible>
-              {USE_MOCK
-                ? `${t('auth.passwordHint')} · ${t('auth.demoHint', { code: MOCK_OTP_CODE })}`
-                : t('auth.passwordHint')}
-            </HelperText>
+            <Text style={styles.hint}>
+              {t('auth.passwordHint')}
+              {USE_MOCK ? ' \u00b7 ' + t('auth.demoHint', { code: MOCK_OTP_CODE }) : ''}
+            </Text>
           </View>
-
-          {error ? (
-            <HelperText type="error" visible>
-              {error}
-            </HelperText>
-          ) : null}
-
-          <View className="mt-3">
-            <AppButton label={t('auth.createAccount')} onPress={submit} loading={submitting} />
-          </View>
-
-          <View className="mt-5 flex-row items-center justify-center gap-1.5">
-            <AppText variant="caption" tone="muted">
-              {t('auth.haveAccount')}
-            </AppText>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <AppText className="text-[13px] font-bold text-brand-600">
-                {t('auth.loginNow')}
-              </AppText>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+          {error ? <AuthErrorAlert message={t(error.key)} /> : null}
+          <AuthPrimaryButton
+            label={t(submitting ? 'common.loading' : error ? 'authFeedback.retryRegister' : 'auth.createAccount')}
+            disabled={submitting}
+            onPress={() => void submit()}
+          />
+        </View>
+        <View style={styles.signup}>
+          <Text style={styles.signupText}>{t('auth.haveAccount')}</Text>
+          <Pressable onPress={() => router.replace('/login')} hitSlop={8} accessibilityRole="link">
+            <Text style={[styles.signupText, styles.link]}>{t('auth.loginNow')}</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

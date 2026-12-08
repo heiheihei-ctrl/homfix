@@ -35,6 +35,13 @@ import type {
   Withdrawal,
 } from '@/types';
 
+export interface AdditionCatalogItem {
+  id: string;
+  name: string;
+  detail: string;
+  amount: number;
+}
+
 export interface ExamResult {
   correct: number;
   total: number;
@@ -118,6 +125,14 @@ export const workerApi = {
       action,
       payload,
     });
+    return data;
+  },
+
+  async additionCatalog(taskId: string, kind: 'service' | 'material') {
+    const { data } = await api.get<AdditionCatalogItem[]>(
+      `/worker/tasks/${taskId}/addition-catalog`,
+      { params: { kind } },
+    );
     return data;
   },
 

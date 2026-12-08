@@ -8,6 +8,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -31,6 +32,10 @@ export class QueryServiceDto extends PaginationQueryDto {
 }
 
 export class CreateServiceDto {
+  @IsOptional()
+  @IsObject()
+  localizedContent?: Record<string, unknown>;
+
   @IsString()
   @IsNotEmpty()
   @MaxLength(64)
@@ -283,6 +288,10 @@ export class CreateServiceDto {
 }
 
 export class UpdateServiceDto {
+  @IsOptional()
+  @IsObject()
+  localizedContent?: Record<string, unknown>;
+
   @IsOptional()
   @IsString()
   @MaxLength(64)

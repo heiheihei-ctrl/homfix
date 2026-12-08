@@ -1,10 +1,13 @@
 import { Image as ExpoImage } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { authColors } from '@/components/auth/login-styles';
+import { catalogPriceColor } from '@/components/catalog-ui';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import {
@@ -23,21 +26,16 @@ import { routes } from '@/lib/routes';
 import { toast } from '@/stores/toast';
 import type { CaseStudy, Category, HomeData, HomeSection, Service } from '@/types';
 
-/** 后台未配置图片时使用的内置插画（含文案，直接整图展示） */
-const DEFAULT_BANNER_IMAGE = require('../../assets/images/home-banner.png');
+const DEFAULT_BANNER_IMAGE = require('../../assets/images/auth-living-room.png');
 
 interface HomeBannerProps {
   hero: HomeData['hero'];
   onPress: () => void;
 }
 
-/**
- * 首页横幅：后台「首页运营」上传的整张图。
- * 未配置时展示客户端内置的绿色插画。
- */
 export function HomeBanner({ hero, onPress }: HomeBannerProps) {
   const { t } = useTranslation();
-  const image = hero.imageUrl?.trim();
+  const image = resolveAssetUrl(hero.imageUrl?.trim());
 
   return (
     <Pressable
@@ -45,11 +43,12 @@ export function HomeBanner({ hero, onPress }: HomeBannerProps) {
       accessibilityRole="button"
       accessibilityLabel={t('home.heroCta')}
       className="overflow-hidden rounded-[18px]"
-      style={{ height: 178 }}
+      style={{ height: 158, backgroundColor: authColors.tint }}
     >
       <ExpoImage
         source={image ? { uri: image } : DEFAULT_BANNER_IMAGE}
         contentFit="cover"
+        contentPosition="right"
         transition={200}
         style={{ width: '100%', height: '100%' }}
       />
@@ -126,19 +125,20 @@ export function CategoryGrid({
   );
 }
 
-/** 金刚区第一排：后台标记的大分类，图标比下方快捷入口更大 */
-export function PrimaryCategories({
+const SHORTCUT_LABEL_CLASS = 'px-0.5 text-center text-xs font-semibold leading-4 text-ink-900';
+
+function PrimaryCategories({
   categories,
   onSelect,
   itemWidth,
+  iconSize,
 }: {
   categories: Category[];
   onSelect: (category: Category) => void;
-  itemWidth?: number;
+  itemWidth: number;
+  iconSize: number;
 }) {
   const { tl } = useLocalized();
-  // 第一排大分类图标比下方快捷入口更大，同时按列宽自适应，避免窄屏溢出
-  const iconSize = itemWidth ? Math.min(68, Math.max(48, Math.floor(itemWidth) - 4)) : 56;
 
   return (
     <View className="flex-row">
@@ -155,8 +155,8 @@ export function PrimaryCategories({
             onPress={() => onSelect(category)}
             accessibilityRole="button"
             accessibilityLabel={tl(category.name)}
-            className="items-center gap-1.5 py-1"
-            style={itemWidth ? { width: itemWidth } : { width: '20%' }}
+            className="items-center gap-1 py-2"
+            style={{ width: itemWidth }}
           >
             <View
               className="items-center justify-center rounded-2xl"
@@ -177,7 +177,7 @@ export function PrimaryCategories({
                   source={{ uri: image }}
                   contentFit="contain"
                   cachePolicy="memory-disk"
-                  style={{ width: iconSize - 6, height: iconSize - 6 }}
+                  style={{ width: iconSize, height: iconSize }}
                 />
               ) : category.emoji ? (
                 <AppText
@@ -197,7 +197,7 @@ export function PrimaryCategories({
               )}
             </View>
             <AppText
-              className="px-0.5 text-center text-[13px] font-bold leading-[17px] text-ink-900"
+              className={SHORTCUT_LABEL_CLASS}
               numberOfLines={1}
               ellipsizeMode="tail"
               allowFontScaling={false}
@@ -273,15 +273,17 @@ export function ShortcutGrid({
   // 用实际测量宽度作为每页宽度，避免外层卡片内边距造成分页与指示器对不上
   const [gridWidth, setGridWidth] = useState(0);
   const pageWidth = Math.max(1, gridWidth || width - 32);
-  // 用像素宽度代替 20%：百分比在 flex-wrap 下会因小数取整导致每行只排 4 个
-  const cellWidth = Math.max(1, Math.floor(pageWidth / 5));
+  // 使用实际宽度计算四列，避免百分比取整挤到下一行。
+  const cellWidth = Math.max(1, Math.floor(pageWidth / 4));
+  const iconSize = Math.max(1, Math.min(60, cellWidth - 8));
+  const fallbackIconSize = Math.round(iconSize * 0.52);
   const categoryById = new Map(categories.map((item) => [item.id, item]));
 
-  // 第一页除大分类外再放 14 个服务（3 行），之后的页每页 19 个服务（4 行），每页固定留一格给「全部服务」
+  const firstPageCategories = primaryCategories.slice(0, 4);
   const pages: Service[][] = [];
   let cursor = 0;
   while (cursor < shortcuts.length) {
-    const capacity = (pages.length === 0 ? 15 : 20) - 1;
+    const capacity = pages.length === 0 ? 7 - firstPageCategories.length : 7;
     pages.push(shortcuts.slice(cursor, cursor + capacity));
     cursor += capacity;
   }
@@ -312,9 +314,10 @@ export function ShortcutGrid({
             {/* 大分类只出现在第一页，第二页不再重复第一行图标 */}
             {pageIndex === 0 && primaryCategories.length > 0 ? (
               <PrimaryCategories
-                categories={primaryCategories.slice(0, 5)}
+                categories={firstPageCategories}
                 onSelect={onSelectCategory}
                 itemWidth={cellWidth}
+                iconSize={iconSize}
               />
             ) : null}
             <View className="flex-row flex-wrap">
@@ -327,6 +330,7 @@ export function ShortcutGrid({
                       service.code,
                       `${service.name.zh ?? ''} ${service.name.en ?? ''}`,
                     );
+                const badge = tl(service.homeShortcutBadgeText) || service.homeShortcutBadge;
                 const emoji = shortcutEmoji(service);
                 const remoteImage = resolveAssetUrl(service.coverImage || category?.imageUrl);
                 const hasIcon = Boolean(backendIcon || localIcon || remoteImage);
@@ -342,8 +346,8 @@ export function ShortcutGrid({
                     <View
                       className="items-center justify-center rounded-xl"
                       style={{
-                        width: 44,
-                        height: 44,
+                        width: iconSize,
+                        height: iconSize,
                         backgroundColor: hasIcon
                           ? 'transparent'
                           : category?.color || colors.brandTint,
@@ -354,42 +358,46 @@ export function ShortcutGrid({
                           source={{ uri: backendIcon }}
                           contentFit="contain"
                           cachePolicy="memory-disk"
-                          style={{ width: 44, height: 44 }}
+                          style={{ width: iconSize, height: iconSize }}
                         />
                       ) : localIcon ? (
                         <ExpoImage
                           source={localIcon}
                           contentFit="contain"
-                          style={{ width: 44, height: 44 }}
+                          style={{ width: iconSize, height: iconSize }}
                         />
                       ) : remoteImage ? (
                         <ExpoImage
                           source={{ uri: remoteImage }}
                           contentFit="contain"
                           cachePolicy="memory-disk"
-                          style={{ width: 40, height: 40 }}
+                          style={{ width: iconSize, height: iconSize }}
                         />
                       ) : emoji ? (
-                        <AppText style={{ fontSize: 22, lineHeight: 28 }}>{emoji}</AppText>
+                        <AppText style={{ fontSize: fallbackIconSize, lineHeight: iconSize }}>
+                          {emoji}
+                        </AppText>
                       ) : category?.emoji ? (
-                        <AppText style={{ fontSize: 22, lineHeight: 28 }}>{category.emoji}</AppText>
+                        <AppText style={{ fontSize: fallbackIconSize, lineHeight: iconSize }}>
+                          {category.emoji}
+                        </AppText>
                       ) : (
                         <AppIcon
                           name={category?.icon || 'wrench'}
-                          size={22}
+                          size={fallbackIconSize}
                           color={colors.brandDark}
                         />
                       )}
-                      {service.homeShortcutBadge ? (
+                      {badge ? (
                         <View className="absolute -top-1.5 right-0 rounded-full bg-danger-500 px-1.5 py-[1px]">
                           <AppText className="text-[8.5px] font-bold text-white">
-                            {service.homeShortcutBadge}
+                            {badge}
                           </AppText>
                         </View>
                       ) : null}
                     </View>
                     <AppText
-                      className="px-0.5 text-center text-[10.5px] font-medium leading-[14px] text-ink-700"
+                      className={SHORTCUT_LABEL_CLASS}
                       numberOfLines={1}
                       ellipsizeMode="tail"
                       allowFontScaling={false}
@@ -409,10 +417,10 @@ export function ShortcutGrid({
                 <ExpoImage
                   source={ALL_SERVICES_ICON}
                   contentFit="contain"
-                  style={{ width: 44, height: 44 }}
+                  style={{ width: iconSize, height: iconSize }}
                 />
                 <AppText
-                  className="text-center text-[10.5px] font-medium leading-[14px] text-ink-700"
+                  className={SHORTCUT_LABEL_CLASS}
                   numberOfLines={1}
                   allowFontScaling={false}
                 >
@@ -470,8 +478,8 @@ function SectionHeader({ sectionKey }: { sectionKey: string }) {
           {title}
         </AppText>
         {badge ? (
-          <View className="shrink-0 rounded-full bg-danger-500 px-2 py-0.5">
-            <AppText className="text-[10px] font-bold text-white" numberOfLines={1}>
+          <View className="shrink-0 rounded-full bg-[#FFF0B5] px-2 py-0.5">
+            <AppText className="text-[10px] font-semibold text-[#805614]" numberOfLines={1}>
               {badge}
             </AppText>
           </View>
@@ -490,149 +498,96 @@ function SectionHeader({ sectionKey }: { sectionKey: string }) {
   );
 }
 
-function FeatureSection({
-  section,
-  onSelect,
-  onBook,
-}: {
-  section: HomeSection;
+interface HomeServiceGridProps {
+  services: Service[];
   onSelect: (service: Service) => void;
   onBook?: (service: Service) => void;
-}) {
-  const { t } = useTranslation();
-  const { tl } = useLocalized();
-
-  return (
-    <View className="mt-4 rounded-2xl bg-brand-50/70 p-3">
-      <SectionHeader sectionKey={section.key} />
-      <View className="flex-row flex-wrap justify-between" style={{ rowGap: 10 }}>
-        {section.services.slice(0, 6).map((service) => {
-          const image =
-            resolveAssetUrl(service.coverImage || service.images?.[0]) ??
-            serviceImageUrl(service.id);
-          return (
-            <View
-              key={service.id}
-              className="overflow-hidden rounded-xl bg-white"
-              style={{ width: '48.5%' }}
-            >
-              <Pressable
-                onPress={() => onSelect(service)}
-                accessibilityRole="button"
-                accessibilityLabel={tl(service.name)}
-              >
-                <RemoteImage uri={image} height={94} borderRadius={0} />
-              </Pressable>
-              <View className="gap-1.5 p-2">
-                <Pressable
-                  onPress={() => onSelect(service)}
-                  accessibilityRole="button"
-                  accessibilityLabel={tl(service.name)}
-                >
-                  <AppText
-                    className="text-[12.5px] font-bold leading-4 text-ink-900"
-                    numberOfLines={2}
-                  >
-                    {tl(service.name)}
-                  </AppText>
-                </Pressable>
-                <Pressable
-                  onPress={() => (onBook ?? onSelect)(service)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('service.bookNow')} ${tl(service.name)}`}
-                  className="self-start rounded-full bg-sand-100 px-2 py-0.5"
-                >
-                  <AppText className="text-[10px] font-semibold text-brand-700">
-                    {t('service.bookNow')}
-                  </AppText>
-                </Pressable>
-              </View>
-            </View>
-          );
-        })}
-      </View>
-    </View>
-  );
+  showPricing?: boolean;
 }
 
-/** 商品卡：价格 + 原价 + 立即预约，对应「更多热销服务推荐」 */
 export function ProductGrid({
   services,
   onSelect,
   onBook,
-}: {
-  services: Service[];
-  onSelect: (service: Service) => void;
-  onBook?: (service: Service) => void;
-}) {
+  showPricing = true,
+}: HomeServiceGridProps) {
   const { t } = useTranslation();
   const { tl } = useLocalized();
 
   return (
-    <View
-      className="flex-row flex-wrap justify-between"
-      style={{ rowGap: 10, alignItems: 'stretch' }}
-    >
+    <View className="flex-row flex-wrap justify-between" style={{ rowGap: 10 }}>
       {services.map((service) => {
         const image =
           resolveAssetUrl(service.coverImage || service.images?.[0]) ?? serviceImageUrl(service.id);
-        const original = Number(service.originalPrice ?? 0);
+        const name = tl(service.name);
+        const original = service.originalPrice ?? 0;
+
         return (
-          <View
-            key={service.id}
-            className="overflow-hidden rounded-xl border border-ink-100 bg-white"
-            style={{ width: '48.5%' }}
-          >
-            <View>
-              <Pressable
-                onPress={() => onSelect(service)}
-                accessibilityRole="button"
-                accessibilityLabel={tl(service.name)}
-              >
-                <RemoteImage uri={image} height={112} borderRadius={0} />
-              </Pressable>
-              {service.homeBadge ? (
-                <View className="absolute left-0 top-0 rounded-br-lg bg-danger-500 px-2 py-1">
-                  <AppText className="text-[10px] font-bold text-white">
-                    {service.homeBadge}
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
-            <View className="flex-1 gap-1 p-2.5">
-              <Pressable
-                onPress={() => onSelect(service)}
-                accessibilityRole="button"
-                accessibilityLabel={tl(service.name)}
-              >
-                <AppText className="text-[13px] font-bold text-ink-900" numberOfLines={1}>
-                  {tl(service.name)}
-                </AppText>
-              </Pressable>
-              <AppText className="text-[10.5px] leading-[15px] text-ink-500" numberOfLines={2}>
-                {tl(service.summary)}
-              </AppText>
-              <View className="mt-auto flex-row flex-wrap items-end gap-1 pt-1">
-                <AppText className="text-[15px] font-extrabold text-danger-500">
-                  {formatCurrency(service.price)}
-                </AppText>
-                {original > service.price ? (
-                  <AppText className="text-[10px] text-ink-400 line-through">
-                    {formatCurrency(original)}
-                  </AppText>
-                ) : null}
+          <View key={service.id} className="rounded-2xl bg-white p-2" style={{ width: '48.5%' }}>
+            <Pressable
+              onPress={() => onSelect(service)}
+              accessibilityRole="button"
+              accessibilityLabel={name}
+              className="flex-1 gap-1.5"
+            >
+              <View className={showPricing ? 'aspect-[1.35]' : 'aspect-[1.55]'}>
+                <RemoteImage uri={image} height="100%" borderRadius={10} />
               </View>
-              <Pressable
-                onPress={() => (onBook ?? onSelect)(service)}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('service.bookNow')} ${tl(service.name)}`}
-                className="mt-1 items-center rounded-full bg-sky-500 py-1.5"
+              <AppText
+                className="text-[13px] font-bold leading-[17px]"
+                style={{ color: authColors.ink }}
+                numberOfLines={2}
               >
-                <AppText className="text-[11px] font-bold text-white">
+                {name}
+              </AppText>
+              {showPricing ? (
+                <>
+                  <AppText
+                    className="text-[11px] leading-4"
+                    style={{ color: authColors.muted }}
+                    numberOfLines={2}
+                  >
+                    {tl(service.summary)}
+                  </AppText>
+                  <View className="mt-auto flex-row flex-wrap items-baseline gap-x-1.5">
+                    <AppText className="text-[15px] font-bold" style={{ color: catalogPriceColor }}>
+                      {formatCurrency(service.price)}
+                    </AppText>
+                    {original > service.price ? (
+                      <AppText
+                        className="text-[10px] line-through"
+                        style={{ color: authColors.muted }}
+                      >
+                        {formatCurrency(original)}
+                      </AppText>
+                    ) : null}
+                  </View>
+                </>
+              ) : null}
+            </Pressable>
+            <Pressable
+              onPress={() => (onBook ?? onSelect)(service)}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('service.bookNow')} ${name}`}
+              className="mt-2 overflow-hidden rounded-full"
+            >
+              <LinearGradient
+                colors={['#C53D00', '#D52E2B']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={{
+                  minHeight: 34,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: 6,
+                  paddingVertical: 4,
+                }}
+              >
+                <AppText className="text-center text-xs font-bold text-white">
                   {t('service.bookNow')}
                 </AppText>
-              </Pressable>
-            </View>
+              </LinearGradient>
+            </Pressable>
           </View>
         );
       })}
@@ -640,7 +595,6 @@ export function ProductGrid({
   );
 }
 
-/** 首页板块：feature 为图文双列（暖冬专区 / 门窗修换），product 为商品卡 */
 export function HomeSectionBlock({
   section,
   onSelect,
@@ -650,13 +604,20 @@ export function HomeSectionBlock({
   onSelect: (service: Service) => void;
   onBook?: (service: Service) => void;
 }) {
-  if (section.style === 'feature') {
-    return <FeatureSection section={section} onSelect={onSelect} onBook={onBook} />;
-  }
+  const isFeature = section.style === 'feature';
+
   return (
-    <View className="mt-4 rounded-2xl bg-white p-3">
+    <View
+      className={isFeature ? 'mt-4 rounded-[22px] p-3' : 'mt-5'}
+      style={isFeature ? { backgroundColor: authColors.icon } : undefined}
+    >
       <SectionHeader sectionKey={section.key} />
-      <ProductGrid services={section.services.slice(0, 6)} onSelect={onSelect} onBook={onBook} />
+      <ProductGrid
+        services={section.services.slice(0, 6)}
+        onSelect={onSelect}
+        onBook={onBook}
+        showPricing={!isFeature}
+      />
     </View>
   );
 }
@@ -710,6 +671,7 @@ export function CouponStrip({ coupons }: { coupons: HomeData['coupons'] }) {
         return (
           <Pressable
             key={coupon.id}
+            style={{ backgroundColor: coupon.value >= 10 ? '#FFF2D6' : authColors.icon }}
             onPress={() => void claim(coupon)}
             disabled={claimingId !== null}
             accessibilityRole="button"
@@ -719,18 +681,30 @@ export function CouponStrip({ coupons }: { coupons: HomeData['coupons'] }) {
                 ? `${t('coupons.claimedBadge')} ${tl(coupon.title)}`
                 : `${t('home.claimNow')} ${tl(coupon.title)}`
             }
-            className={`w-[142px] overflow-hidden rounded-2xl border border-brand-100 bg-white p-2.5 ${
+            className={`w-[156px] overflow-hidden rounded-2xl p-3 ${
               claimed ? 'opacity-50' : ''
             } ${!claimed && claimingId !== null && !claiming ? 'opacity-60' : ''}`}
           >
-            <View className="self-start rounded-md bg-danger-50 px-1.5 py-0.5">
-              <AppText className="text-[9px] font-bold text-danger-500" numberOfLines={1}>
+            <View className="self-start rounded-full bg-amber-100 px-2 py-0.5">
+              <AppText className="text-[10px] font-bold text-amber-700" numberOfLines={1}>
                 {t('coupons.limited')}
               </AppText>
             </View>
-            <View className="mt-2 flex-row items-end">
-              <AppText className="text-[11px] font-bold text-brand-700">RM</AppText>
-              <AppText className="ml-0.5 text-[24px] font-bold leading-7 text-brand-700">
+            <View className="absolute right-3 top-4">
+              <AppIcon
+                name={coupon.value >= 10 ? 'gift-outline' : 'ticket-percent-outline'}
+                size={29}
+                color={coupon.value >= 10 ? '#A96A12' : authColors.teal}
+              />
+            </View>
+            <View className="mt-3 flex-row items-end">
+              <AppText className="text-[11px] font-bold" style={{ color: authColors.teal }}>
+                RM
+              </AppText>
+              <AppText
+                className="ml-0.5 text-[24px] font-bold leading-7"
+                style={{ color: authColors.teal }}
+              >
                 {formatAmount(coupon.value)}
               </AppText>
             </View>
@@ -740,9 +714,8 @@ export function CouponStrip({ coupons }: { coupons: HomeData['coupons'] }) {
                 : t('coupons.voucher')}
             </AppText>
             <View
-              className={`mt-2 flex-row items-center justify-center rounded-full py-1.5 ${
-                claimed ? 'bg-ink-200' : claiming ? 'bg-brand-400' : 'bg-brand-500'
-              }`}
+              className="mt-2 flex-row items-center justify-center rounded-full py-2"
+              style={{ backgroundColor: claimed ? authColors.tint : authColors.teal }}
             >
               <AppText
                 className={`text-[11px] font-bold ${claimed ? 'text-ink-500' : 'text-white'}`}

@@ -1,4 +1,5 @@
 import { language, translate } from '@/i18n';
+import { LocalizedFields, translatedFields } from '@/components/LocalizedFields';
 import { useState } from 'react';
 import ServiceCommissionFields, { commissionFields, commissionValues } from './ServiceCommissionFields';
 import {
@@ -312,29 +313,6 @@ function IconPicker({
 }
 
 /** 预约流程：数组与文本框互相转换（每行一个步骤） */
-function StepsTextArea({
-  value,
-  onChange,
-}: {
-  value?: string[];
-  onChange?: (value: string[]) => void;
-}): JSX.Element {
-  return (
-    <Input.TextArea
-      rows={5}
-      value={(value ?? []).join('\n')}
-      placeholder={translate('1. 小程序预约\n2. 后台派单\n3. 上门服务\n4. 服务验收')}
-      onChange={(event) =>
-        onChange?.(
-          event.target.value
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean),
-        )
-      }
-    />
-  );
-}
 
 function paymentNodeNames(type?: string): string[] {
   return type === 'RENOVATION' ? ['首付款', '二期材料付款', '尾款'] : ['首付款', '尾款'];
@@ -445,6 +423,7 @@ export default function ServiceCatalogPage({
         ? {
             name: '',
             nameEn: '',
+            localizedContent: {},
             categoryId: defaultCategoryId,
             businessType: 'REPAIR',
             fulfillmentMode: 'ON_SITE',
@@ -476,6 +455,7 @@ export default function ServiceCatalogPage({
         : {
             name: item.name,
             nameEn: item.nameEn,
+            localizedContent: item.localizedContent ?? {},
             categoryId: item.categoryId ?? defaultCategoryId,
             businessType: item.businessType || 'REPAIR',
             fulfillmentMode: item.fulfillmentMode || 'ON_SITE',
@@ -647,7 +627,8 @@ export default function ServiceCatalogPage({
       title: translate('服务名称'),
       dataIndex: 'name',
       width: 170,
-      render: (_, item) => language === 'en' ? item.nameEn || item.name : item.name,
+      render: (_, item) => language === 'en' ? item.nameEn || item.name :
+        String(item.localizedContent?.name?.[language] || item.name),
     },
     {
       title: translate('分类'),
@@ -922,14 +903,14 @@ export default function ServiceCatalogPage({
             <>
               <Form.Item
                 name="name"
-                label={translate('服务名称（中文）')}
+                label={translate('服务名称') + ' · 简体中文'}
                 rules={[{ required: true, message: translate('请输入服务名称') }]}
               >
                 <Input maxLength={64} placeholder={translate('如：卫生间翻新服务')} />
               </Form.Item>
-              <Form.Item name="nameEn" label={translate('服务名称（英文）')}>
-                <Input maxLength={64} placeholder={translate('如：Bathroom Renovation')} />
-              </Form.Item>
+              <LocalizedFields label={translate('服务名称')} maxLength={64}
+                fields={{ ...translatedFields('name'), zh: undefined, en: ['nameEn'] }}
+              />
               <Form.Item
                 name="categoryId"
                 label={translate('所属分类')}
@@ -983,14 +964,7 @@ export default function ServiceCatalogPage({
                   placeholder={translate('选择技能，可多选')}
                 />
               </Form.Item>
-              <Form.Item name="summary" label={translate('服务简介')}>
-                <Input.TextArea
-                  rows={2}
-                  maxLength={200}
-                  showCount
-                  placeholder={translate('一句话介绍，App 列表与详情使用')}
-                />
-              </Form.Item>
+              <LocalizedFields label={translate('服务简介')} fields={translatedFields('summary')} maxLength={200} type="textarea" />
             </>
           </div>
 
@@ -1063,9 +1037,7 @@ export default function ServiceCatalogPage({
               >
                 <InputNumber min={0} max={999999} precision={2} addonBefore="RM" />
               </Form.Item>
-              <Form.Item name="warranty" label={translate('质保期')}>
-                <Input maxLength={64} placeholder={translate('如：10 个月')} />
-              </Form.Item>
+              <LocalizedFields label={translate('质保期')} fields={translatedFields('warranty')} maxLength={64} type="text" />
             </>
           </div>
 
@@ -1087,13 +1059,7 @@ export default function ServiceCatalogPage({
               >
                 <Checkbox>{translate('展示在首页第一排分类下方的小图标区')}</Checkbox>
               </Form.Item>
-              <Form.Item name="homeShortcutBadge" label={translate('快捷入口角标')}>
-                <Input
-                  maxLength={8}
-                  placeholder={translate('如：补贴 / 暖冬（可选）')}
-                  style={{ width: 200 }}
-                />
-              </Form.Item>
+              <LocalizedFields label={translate('快捷入口角标')} fields={translatedFields('homeShortcutBadge')} maxLength={8} type="text" />
               <Form.Item
                 name="homeShortcutIcon"
                 label={translate('快捷入口图标')}
@@ -1109,13 +1075,7 @@ export default function ServiceCatalogPage({
                   style={{ width: 200 }}
                 />
               </Form.Item>
-              <Form.Item name="homeBadge" label={translate('首页卡片角标')}>
-                <Input
-                  maxLength={16}
-                  placeholder={translate('如：任选1件（可选）')}
-                  style={{ width: 260 }}
-                />
-              </Form.Item>
+              <LocalizedFields label={translate('首页卡片角标')} fields={translatedFields('homeBadge')} maxLength={16} type="text" />
               <Form.Item name="homeSection" label={translate('首页展示板块')}>
                 <Select
                   allowClear
@@ -1123,27 +1083,9 @@ export default function ServiceCatalogPage({
                   placeholder={translate('选择首页展示板块')}
                 />
               </Form.Item>
-              <Form.Item name="features" label={translate('服务保障标签')}>
-                <Select
-                  mode="tags"
-                  tokenSeparators={[',']}
-                  placeholder={translate('输入后回车，如 持证上岗')}
-                />
-              </Form.Item>
-              <Form.Item
-                name="bookingSteps"
-                label={translate('预约流程说明（每行一个步骤）')}
-              >
-                <StepsTextArea />
-              </Form.Item>
-              <Form.Item name="description" label={translate('服务说明')}>
-                <Input.TextArea
-                  rows={4}
-                  maxLength={4000}
-                  showCount
-                  placeholder={translate('详情页的服务说明文字（可选）')}
-                />
-              </Form.Item>
+              <LocalizedFields label={translate('服务保障标签')} fields={translatedFields('features')} type="tags" />
+              <LocalizedFields label={translate('预约流程说明')} fields={translatedFields('bookingSteps')} type="tags" />
+              <LocalizedFields label={translate('服务说明')} fields={translatedFields('description')} maxLength={4000} type="textarea" />
             </>
           </div>
 

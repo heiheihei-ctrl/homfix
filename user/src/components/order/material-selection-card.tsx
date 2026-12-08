@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
+import { useLocalized } from '@/lib/i18n/use-localized';
 import type { Order } from '@/types';
 
 export function MaterialSelectionCard({
@@ -16,6 +17,7 @@ export function MaterialSelectionCard({
   onConfirm: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const { tl } = useLocalized();
   const selection = order.materialSelection;
   const isAcceptance = order.state === 'material_confirm' && !order.materialConfirmed;
   if (!selection?.items.length && !isAcceptance) return null;
@@ -32,14 +34,14 @@ export function MaterialSelectionCard({
         <View key={item.id} className="gap-1 rounded-xl bg-sand-100 p-3">
           <View className="flex-row justify-between gap-3">
             <AppText weight="semibold" className="flex-1">
-              {item.name}
+              {tl(item.nameText) || item.name}
             </AppText>
             <AppText>
               {item.quantity} {item.unit}
             </AppText>
           </View>
           <AppText variant="caption" tone="muted">
-            {[t('materials.' + item.kind), item.model, item.brand, item.supplier]
+            {[t('materials.' + item.kind), tl(item.modelText) || item.model, item.brand, item.supplier]
               .filter(Boolean)
               .join(' · ')}
           </AppText>

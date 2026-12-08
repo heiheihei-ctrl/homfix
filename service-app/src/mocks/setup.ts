@@ -214,6 +214,14 @@ export function setupMocks(api: AxiosInstance) {
     return task ? [200, task] : fail(404, 'not_found', 'Task not found.');
   });
 
+  mock.onGet(/\/worker\/tasks\/[^/]+\/addition-catalog$/).reply((config) => {
+    const task = tasks.find((entry) => entry.id === segments(config)[2]);
+    if (!task) return fail(404, 'not_found', 'Task not found.');
+    return [200, param(config, 'kind') === 'material'
+      ? [{ id: 'material-pipe-tape', name: 'Thread seal tape', detail: 'Plumbing · 1 roll', amount: 2.5 }]
+      : [{ id: '1', name: 'Leak repair', detail: 'PLUMBING', amount: 80 }]];
+  });
+
   mock.onPost(/\/worker\/tasks\/[^/]+\/arrival$/).reply((config) => {
     const id = segments(config)[2];
     const task = tasks.find((entry) => entry.id === id);

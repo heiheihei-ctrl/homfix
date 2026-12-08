@@ -373,6 +373,11 @@
     "required": "Lengkapkan penemuan, harga dan bahan."
   },
   "addition": {
+    "choose": { "service": "Pilih perkhidmatan", "material": "Pilih bahan" },
+    "search": "Cari mengikut nama, kod atau spesifikasi",
+    "loading": "Memuatkan katalog…",
+    "noMatches": "Tiada item yang sepadan",
+    "loadFailed": "Katalog gagal dimuatkan. Ketik untuk cuba lagi.",
     "title": "Kerja tambahan",
     "subtitle": "Kerja tambahan yang ditemui di lokasi dan tiada dalam skop asal.",
     "name": "Item",

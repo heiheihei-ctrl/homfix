@@ -2,17 +2,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable, ScrollView, Switch, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
 import { Dialog, Portal, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  DateStrip,
-  FormSection,
-  OptionChip,
-  SummaryRow,
-} from '@/components/booking/booking-form-parts';
-import { AppBar } from '@/components/ui/app-bar';
+import { AuthField, AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authColors } from '@/components/auth/login-styles';
+import { DateStrip, FormSection, SummaryRow } from '@/components/booking/booking-form-parts';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -24,22 +20,20 @@ import { useService } from '@/hooks/queries/catalog';
 import { useCreateOrder } from '@/hooks/queries/orders';
 import { useCoupons, useHouses } from '@/hooks/queries/user';
 import { getApiErrorMessage } from '@/lib/api/client';
-import { formatCurrency, nextDays, startOfDayIso, toIsoDate } from '@/lib/format';
+import { formatCurrency, nextDays, startOfDayIso } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
 import type { CreateOrderInput } from '@/types';
 
 const TIME_SLOTS = [
-  { key: 'morning' as const, labelKey: 'booking.morning', timeKey: 'booking.morningTime', hour: 9 },
+  { key: 'morning' as const, timeKey: 'booking.morningTime', hour: 9 },
   {
     key: 'afternoon' as const,
-    labelKey: 'booking.afternoon',
     timeKey: 'booking.afternoonTime',
     hour: 13,
   },
   {
     key: 'evening' as const,
-    labelKey: 'booking.evening',
     timeKey: 'booking.eveningTime',
     hour: 18,
   },
@@ -81,7 +75,7 @@ function firstAvailableSlot(date: Date, now: number): SlotKey | null {
 }
 
 export default function BookingScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -98,6 +92,7 @@ export default function BookingScreen() {
   const dates = useMemo(() => nextDays(14), []);
 
   const [now, setNow] = useState(() => Date.now());
+  const [step, setStep] = useState(0);
   const [houseId, setHouseId] = useState<string | null>(null);
   const [dateIndex, setDateIndex] = useState(() => {
     const stamp = Date.now();
@@ -216,6 +211,30 @@ export default function BookingScreen() {
     }
   };
 
+  const steps = [
+    t('booking.stepsAddress'),
+    t('booking.stepsTime'),
+    t('booking.stepsDetails'),
+    t('booking.stepsConfirm'),
+  ];
+  const advance = () => {
+    setError(null);
+    if (step === 0) {
+      if (!selectedHouse) return setError(t('booking.selectAddressError'));
+      if (!effectiveContact.name.trim() || !effectiveContact.phone.trim()) {
+        return setError(t('booking.contactError'));
+      }
+    }
+    if (step === 1 && isPastSlot(dates[dateIndex], slotHour(timeSlot), now)) {
+      return setError(t('booking.selectTimeError'));
+    }
+    if (step === steps.length - 1) {
+      void submit();
+    } else {
+      setStep(step + 1);
+    }
+  };
+
   if (serviceQuery.isLoading || !service) {
     return (
       <View className="flex-1 items-center justify-center bg-sand-100">
@@ -225,212 +244,412 @@ export default function BookingScreen() {
   }
 
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar title={t('booking.title')} subtitle={tl(service.name)} />
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <View
+        className="flex-row items-center gap-2 border-b bg-white px-4 pb-3"
+        style={{ paddingTop: insets.top + 10, borderColor: authColors.tint }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          className="h-10 w-8 items-center justify-center"
+          onPress={() => {
+            if (step > 0) {
+              setError(null);
+              setStep(step - 1);
+            } else if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace(routes.home);
+            }
+          }}
+        >
+          <AppIcon name="arrow-left" size={21} color={authColors.teal} />
+        </Pressable>
+        <AppText variant="heading" className="flex-1">
+          {t('booking.title')}
+        </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('support.title')}
+          className="h-10 w-8 items-center justify-center"
+          onPress={() => router.push(routes.support)}
+        >
+          <AppIcon name="headset" size={21} color={authColors.teal} />
+        </Pressable>
+      </View>
 
       <ScrollView
+        key={step}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140, gap: 14 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 20,
+          paddingBottom: 24,
+          gap: 14,
+        }}
       >
-        <View className="flex-row items-center gap-3 rounded-3xl border border-ink-100 bg-white p-3.5">
-          <View
-            className="h-12 w-12 items-center justify-center rounded-2xl"
-            style={{ backgroundColor: service.color }}
-          >
-            <AppIcon name={service.icon} size={22} color={colors.brandDark} />
-          </View>
-          <View className="flex-1">
-            <AppText variant="label" numberOfLines={1}>
-              {tl(service.name)}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {`${formatCurrency(service.price)} · ${tl(service.unit)}`}
-            </AppText>
-          </View>
-          <Badge label={t('service.availability')} tone="brand" />
-        </View>
-
-        <FormSection
-          title={t('booking.addressSection')}
-          action={
-            <Pressable onPress={() => setHouseSheet(true)} hitSlop={8}>
-              <AppText className="text-[12px] font-bold text-brand-600">
-                {t('booking.selectAddress')}
+        <View className="mb-1 flex-row">
+          {steps.map((label, index) => (
+            <View key={label} className="flex-1 items-center">
+              {index < steps.length - 1 ? (
+                <View
+                  className="absolute left-1/2 top-3.5 h-0.5 w-full"
+                  style={{ backgroundColor: index < step ? authColors.teal : authColors.icon }}
+                />
+              ) : null}
+              <View
+                className="h-7 w-7 items-center justify-center rounded-full border"
+                style={{
+                  borderColor: index <= step ? authColors.teal : authColors.icon,
+                  backgroundColor: index === step ? authColors.teal : authColors.tint,
+                }}
+              >
+                <AppText
+                  variant="caption"
+                  style={{ color: index === step ? authColors.white : authColors.muted }}
+                >
+                  {index + 1}
+                </AppText>
+              </View>
+              <AppText
+                variant="caption"
+                className="mt-2 text-center"
+                style={{ color: index <= step ? authColors.teal : authColors.muted }}
+              >
+                {label}
               </AppText>
-            </Pressable>
-          }
-        >
-          {selectedHouse ? (
-            <View className="flex-row items-start gap-2.5">
-              <AppIcon name="home-map-marker" size={18} color={colors.brand} />
-              <View className="flex-1">
-                <View className="flex-row items-center gap-2">
-                  <AppText variant="label">{selectedHouse.label}</AppText>
-                  {selectedHouse.isDefault ? (
-                    <Badge label={t('houses.default')} tone="brand" />
-                  ) : null}
-                </View>
-                <AppText variant="caption" tone="muted" className="mt-0.5">
-                  {`${selectedHouse.addressLine}, ${selectedHouse.postcode} ${selectedHouse.city}`}
+            </View>
+          ))}
+        </View>
+        {step === 0 ? (
+          <View className="flex-row items-center gap-3 rounded-3xl bg-white p-4">
+            <View
+              className="h-12 w-12 items-center justify-center rounded-2xl"
+              style={{ backgroundColor: authColors.icon }}
+            >
+              <AppIcon name={service.icon} size={22} color={authColors.teal} />
+            </View>
+            <View className="flex-1">
+              <AppText variant="label" numberOfLines={1}>
+                {tl(service.name)}
+              </AppText>
+              <AppText variant="caption" tone="muted">
+                {t('booking.serviceProcessHint')}
+              </AppText>
+            </View>
+          </View>
+        ) : null}
+
+        {step === 0 ? (
+          <FormSection title={t('booking.addressTitle')}>
+            <View className="gap-3">
+              <AppText variant="caption" tone="muted">
+                {t('booking.addressHint')}
+              </AppText>
+              {selectedHouse ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setHouseSheet(true)}
+                  className="gap-2 rounded-3xl border p-4"
+                  style={{ backgroundColor: authColors.icon, borderColor: authColors.teal }}
+                >
+                  <View className="flex-row flex-wrap items-center gap-2">
+                    <AppIcon name="home-outline" size={20} color={authColors.teal} />
+                    <AppText variant="label">{selectedHouse.label}</AppText>
+                    {selectedHouse.isDefault ? (
+                      <Badge label={t('houses.default')} tone="muted" />
+                    ) : null}
+                    <AppText variant="caption" style={{ color: authColors.teal }}>
+                      {t('booking.selectedOption')}
+                    </AppText>
+                  </View>
+                  <AppText variant="body">{selectedHouse.addressLine}</AppText>
+                  <AppText variant="caption" tone="muted">
+                    {[selectedHouse.city, selectedHouse.postcode].filter(Boolean).join(' ? ')}
+                  </AppText>
+                  <AppText variant="caption" tone="muted">
+                    {[selectedHouse.contactName, selectedHouse.phone].filter(Boolean).join(' ? ')}
+                  </AppText>
+                </Pressable>
+              ) : (
+                <AppText variant="body" tone="muted">
+                  {t('booking.selectAddressError')}
+                </AppText>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push(routes.addHouse)}
+                className="min-h-[46px] flex-row items-center justify-center gap-1 rounded-full border px-3"
+                style={{ borderColor: authColors.line }}
+              >
+                <AppIcon name="plus" size={18} color={authColors.teal} />
+                <AppText variant="label" style={{ color: authColors.teal }}>
+                  {t('houses.add')}
+                </AppText>
+              </Pressable>
+              <AuthField
+                label={t('booking.contactName')}
+                value={contactName}
+                onChangeText={setContactName}
+                placeholder={selectedHouse?.contactName}
+                autoComplete="name"
+              />
+              <AuthField
+                label={t('booking.contactPhone')}
+                value={contactPhone}
+                onChangeText={setContactPhone}
+                keyboardType="phone-pad"
+                placeholder={selectedHouse?.phone}
+                autoComplete="tel"
+              />
+            </View>
+          </FormSection>
+        ) : null}
+
+        {step === 1 ? (
+          <FormSection title={t('booking.scheduleTitle')}>
+            <View className="gap-3">
+              <AppText variant="caption" tone="muted">
+                {t('booking.scheduleHint')}
+              </AppText>
+              <View className="flex-row items-center justify-between gap-2">
+                <AppText variant="label">
+                  {dates[dateIndex].toLocaleDateString(i18n.resolvedLanguage, {
+                    year: 'numeric',
+                    month: 'long',
+                  })}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {`${selectedHouse.contactName} · ${selectedHouse.phone}`}
+                  {t('booking.localTime')}
                 </AppText>
               </View>
-            </View>
-          ) : (
-            <Pressable onPress={() => router.push(routes.houses)}>
-              <AppText variant="body" tone="muted">
-                {t('booking.selectAddressError')}
-              </AppText>
-            </Pressable>
-          )}
-        </FormSection>
-
-        <FormSection title={t('booking.scheduleSection')}>
-          <DateStrip dates={dates} selectedIndex={dateIndex} onSelect={selectDate} />
-          <AppText variant="caption" tone="muted" className="mb-2 mt-3">
-            {`${t('booking.timeSlot')} · ${toIsoDate(dates[dateIndex])}`}
-          </AppText>
-          <View className="flex-row gap-2">
-            {TIME_SLOTS.map((slot) => (
-              <OptionChip
-                key={slot.key}
-                label={t(slot.labelKey)}
-                sublabel={t(slot.timeKey)}
-                active={timeSlot === slot.key}
-                disabled={isPastSlot(dates[dateIndex], slot.hour, now)}
-                onPress={() => setTimeSlot(slot.key)}
+              <DateStrip
+                dates={dates}
+                selectedIndex={dateIndex}
+                onSelect={selectDate}
+                locale={i18n.resolvedLanguage}
               />
-            ))}
-          </View>
-        </FormSection>
-
-        <FormSection title={t('booking.contactSection')}>
-          <View className="gap-2.5">
-            <TextInput
-              {...inputProps}
-              label={t('booking.contactName')}
-              value={contactName}
-              onChangeText={setContactName}
-              placeholder={selectedHouse?.contactName}
-              left={<TextInput.Icon icon="account-outline" />}
-            />
-            <TextInput
-              {...inputProps}
-              label={t('booking.contactPhone')}
-              value={contactPhone}
-              onChangeText={setContactPhone}
-              keyboardType="phone-pad"
-              placeholder={selectedHouse?.phone}
-              left={<TextInput.Icon icon="phone-outline" />}
-            />
-          </View>
-        </FormSection>
-
-        <FormSection title={t('booking.notes')}>
-          <TextInput
-            {...inputProps}
-            mode="outlined"
-            multiline
-            numberOfLines={3}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder={t('booking.notesPlaceholder')}
-            style={{ backgroundColor: colors.surface, minHeight: 88 }}
-          />
-        </FormSection>
-
-        <FormSection title={t('booking.photos')}>
-          <AppText variant="caption" tone="muted" className="mb-2">
-            {t('booking.photoHint')}
-          </AppText>
-          <View className="flex-row flex-wrap gap-2">
-            {photos.map((uri, index) => (
-              <View key={`${uri}-${index}`} className="relative">
-                <Image source={{ uri }} className="h-16 w-16 rounded-xl" />
+              {TIME_SLOTS.map((slot) => {
+                const active = timeSlot === slot.key;
+                const disabled = isPastSlot(dates[dateIndex], slot.hour, now);
+                return (
+                  <Pressable
+                    key={slot.key}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active && !disabled, disabled }}
+                    disabled={disabled}
+                    onPress={() => setTimeSlot(slot.key)}
+                    className="min-h-[46px] flex-row items-center justify-between gap-2 rounded-2xl border px-3"
+                    style={{
+                      borderColor: active && !disabled ? authColors.teal : authColors.line,
+                      backgroundColor: disabled
+                        ? authColors.tint
+                        : active
+                          ? authColors.icon
+                          : authColors.white,
+                    }}
+                  >
+                    <AppText
+                      variant="label"
+                      style={{
+                        color: disabled
+                          ? authColors.muted
+                          : active
+                            ? authColors.teal
+                            : authColors.ink,
+                      }}
+                    >
+                      {t(slot.timeKey)}
+                    </AppText>
+                    <AppText variant="caption" tone="muted">
+                      {t(
+                        disabled
+                          ? 'booking.pastSlot'
+                          : active
+                            ? 'booking.selectedOption'
+                            : 'service.available',
+                      )}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+              <View
+                className="flex-row items-start gap-2 rounded-2xl border p-3"
+                style={{
+                  backgroundColor: authColors.errorSurface,
+                  borderColor: authColors.errorLine,
+                }}
+              >
+                <AppIcon name="information-outline" size={18} color={authColors.error} />
+                <AppText className="flex-1" variant="caption" style={{ color: authColors.error }}>
+                  {t('booking.scheduleNotice')}
+                </AppText>
+              </View>
+              <View className="flex-row items-center gap-2">
+                <AppIcon name="flash-outline" size={21} color={authColors.teal} />
+                <View className="flex-1">
+                  <AppText variant="label">{t('booking.urgent')}</AppText>
+                  <AppText variant="caption" tone="muted">
+                    {t('booking.urgentHint')}
+                  </AppText>
+                </View>
                 <Pressable
-                  onPress={() => setPhotos((current) => current.filter((_, i) => i !== index))}
-                  className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full"
-                  style={{ backgroundColor: colors.destructiveSurface }}
-                  hitSlop={6}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: urgent }}
+                  onPress={() => setUrgent((value) => !value)}
+                  className="rounded-full border px-3 py-2.5"
+                  style={{
+                    borderColor: authColors.line,
+                    backgroundColor: urgent ? authColors.icon : authColors.white,
+                  }}
                 >
-                  <AppIcon name="close" size={12} color={colors.destructiveText} />
+                  <AppText variant="caption" style={{ color: authColors.teal }}>
+                    {t(urgent ? 'booking.urgentSelected' : 'booking.requestUrgent')}
+                  </AppText>
                 </Pressable>
               </View>
-            ))}
-            {photos.length < MAX_PHOTOS ? (
-              <Pressable
-                onPress={() => void pickPhoto()}
-                className="h-16 w-16 items-center justify-center rounded-xl border border-dashed border-brand-300 bg-brand-50"
-              >
-                <AppIcon name="camera-plus-outline" size={20} color={colors.brand} />
-              </Pressable>
-            ) : null}
-          </View>
-        </FormSection>
-
-        <FormSection
-          title={t('booking.coupon')}
-          action={
-            <Pressable onPress={() => setCouponSheet(true)} hitSlop={8}>
-              <AppText className="text-[12px] font-bold text-brand-600">
-                {selectedCoupon ? t('coupons.use') : t('common.all')}
-              </AppText>
-            </Pressable>
-          }
-        >
-          <AppText variant="body" tone={selectedCoupon ? 'default' : 'muted'} numberOfLines={2}>
-            {selectedCoupon ? tl(selectedCoupon.title) : t('booking.noCoupon')}
-          </AppText>
-        </FormSection>
-
-        <FormSection title={t('booking.urgent')}>
-          <View className="flex-row items-center gap-3">
-            <View className="flex-1">
-              <AppText variant="caption" tone="muted">
-                {t('booking.urgentHint')}
-              </AppText>
             </View>
-            <Switch
-              value={urgent}
-              onValueChange={setUrgent}
-              trackColor={{ false: colors.lineStrong, true: colors.brandLight }}
-              thumbColor={urgent ? colors.brand : colors.white}
-            />
-          </View>
-        </FormSection>
+          </FormSection>
+        ) : null}
 
-        <FormSection title={t('booking.priceDetail')}>
-          <SummaryRow label={t('booking.serviceFee')} value={formatCurrency(servicePrice)} />
-          {urgentFee > 0 ? (
-            <SummaryRow label={t('booking.urgentFee')} value={formatCurrency(urgentFee)} />
-          ) : null}
-          {discount > 0 ? (
-            <SummaryRow
-              label={t('booking.discount')}
-              value={`- ${formatCurrency(discount)}`}
-              tone="brand"
-            />
-          ) : null}
-          <View className="my-1.5 h-px bg-ink-100" />
-          <SummaryRow label={t('booking.total')} value={formatCurrency(total)} strong />
-        </FormSection>
+        {step === 2 ? (
+          <>
+            <FormSection title={t('booking.notes')}>
+              <TextInput
+                {...inputProps}
+                mode="outlined"
+                multiline
+                numberOfLines={3}
+                value={notes}
+                onChangeText={setNotes}
+                placeholder={t('booking.notesPlaceholder')}
+                style={{ backgroundColor: colors.surface, minHeight: 88 }}
+              />
+            </FormSection>
+
+            <FormSection title={t('booking.photos')}>
+              <AppText variant="caption" tone="muted" className="mb-2">
+                {t('booking.photoHint')}
+              </AppText>
+              <View className="flex-row flex-wrap gap-2">
+                {photos.map((uri, index) => (
+                  <View key={`${uri}-${index}`} className="relative">
+                    <Image source={{ uri }} className="h-16 w-16 rounded-xl" />
+                    <Pressable
+                      onPress={() => setPhotos((current) => current.filter((_, i) => i !== index))}
+                      className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full"
+                      style={{ backgroundColor: colors.destructiveSurface }}
+                      hitSlop={6}
+                    >
+                      <AppIcon name="close" size={12} color={colors.destructiveText} />
+                    </Pressable>
+                  </View>
+                ))}
+                {photos.length < MAX_PHOTOS ? (
+                  <Pressable
+                    onPress={() => void pickPhoto()}
+                    className="h-16 w-16 items-center justify-center rounded-xl border border-dashed border-brand-300 bg-brand-50"
+                  >
+                    <AppIcon name="camera-plus-outline" size={20} color={colors.brand} />
+                  </Pressable>
+                ) : null}
+              </View>
+            </FormSection>
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <FormSection
+              title={t('booking.coupon')}
+              action={
+                <Pressable onPress={() => setCouponSheet(true)} hitSlop={8}>
+                  <AppText className="text-[12px] font-bold text-brand-600">
+                    {selectedCoupon ? t('coupons.use') : t('common.all')}
+                  </AppText>
+                </Pressable>
+              }
+            >
+              <AppText variant="body" tone={selectedCoupon ? 'default' : 'muted'} numberOfLines={2}>
+                {selectedCoupon ? tl(selectedCoupon.title) : t('booking.noCoupon')}
+              </AppText>
+            </FormSection>
+
+            <FormSection title={t('booking.stepsConfirm')}>
+              <SummaryRow
+                label={t('booking.addressSection')}
+                value={selectedHouse?.addressLine ?? ''}
+              />
+              <SummaryRow
+                label={t('booking.timeSlot')}
+                value={
+                  dates[dateIndex].toLocaleDateString(i18n.resolvedLanguage) +
+                  ' ' +
+                  t(
+                    TIME_SLOTS.find((slot) => slot.key === timeSlot)?.timeKey ??
+                      'booking.morningTime',
+                  )
+                }
+              />
+            </FormSection>
+
+            <FormSection title={t('booking.priceDetail')}>
+              <SummaryRow label={t('booking.serviceFee')} value={formatCurrency(servicePrice)} />
+              {urgentFee > 0 ? (
+                <SummaryRow label={t('booking.urgentFee')} value={formatCurrency(urgentFee)} />
+              ) : null}
+              {discount > 0 ? (
+                <SummaryRow
+                  label={t('booking.discount')}
+                  value={`- ${formatCurrency(discount)}`}
+                  tone="brand"
+                />
+              ) : null}
+              <View className="my-1.5 h-px bg-ink-100" />
+              <SummaryRow label={t('booking.total')} value={formatCurrency(total)} strong />
+            </FormSection>
+          </>
+        ) : null}
       </ScrollView>
 
       <FloatingAlert message={error} onDismiss={dismissError} />
 
       <View
-        className="absolute bottom-0 left-0 right-0 border-t border-ink-100 bg-white px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="flex-row items-center gap-4 border-t bg-white px-4 pt-3"
+        style={{ borderColor: authColors.tint, paddingBottom: insets.bottom + 12 }}
       >
-        <AppButton
-          label={t('booking.submit')}
-          onPress={submit}
-          loading={createOrder.isPending}
-          disabled={!selectedHouse}
-        />
+        <View className="flex-1">
+          <AppText variant="caption" tone="muted">
+            {t(
+              step === 3
+                ? 'booking.total'
+                : service.defaultVisitFee != null
+                  ? 'quote.visitFee'
+                  : 'booking.serviceFee',
+            )}
+          </AppText>
+          <AppText variant="subtitle" style={{ color: '#B53415' }}>
+            {formatCurrency(step === 3 ? total : (service.defaultVisitFee ?? servicePrice), 2)}
+          </AppText>
+        </View>
+        <View style={{ flex: 1.65 }}>
+          <AuthPrimaryButton
+            label={
+              createOrder.isPending
+                ? t('common.loading')
+                : [
+                    t('booking.continueTime'),
+                    t('booking.continueDetails'),
+                    t('booking.continueConfirm'),
+                    t('booking.submit'),
+                  ][step]
+            }
+            onPress={advance}
+            disabled={createOrder.isPending}
+          />
+        </View>
       </View>
 
       <BottomSheet
@@ -469,7 +688,7 @@ export default function BookingScreen() {
           <Pressable
             onPress={() => {
               setHouseSheet(false);
-              router.push(routes.houses);
+              router.push(routes.addHouse);
             }}
             className="items-center rounded-2xl border border-dashed border-brand-300 py-3"
           >

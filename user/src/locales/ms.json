@@ -109,7 +109,26 @@
     "orders": "Pembaikan",
     "profile": "Profil"
   },
+  "languagePicker": {"current":"Bahasa semasa","apply":"Sahkan pertukaran","keepForm":"Maklumat yang telah diisi akan dikekalkan.","names":{"en":"Bahasa Inggeris","ms":"Bahasa Melayu","zh":"Cina Ringkas","zh-TW":"Cina Tradisional"}},
+  "authFeedback": {
+    "invalidCode": "Masukkan kod pengesahan 6 digit yang betul.",
+    "expiredCode": "Kod ini tidak lagi sah. Minta kod baharu.",
+    "credentials": "Semak e-mel dan kata laluan anda, kemudian cuba lagi.",
+    "disabled": "Akaun ini telah dinyahaktifkan. Hubungi khidmat pelanggan.",
+    "phoneRegistered": "Nombor telefon ini sudah didaftarkan. Sila log masuk.",
+    "loginFailed": "Log masuk gagal. Sila cuba lagi.",
+    "registerFailed": "Permintaan tidak selesai. Maklumat yang diisi dikekalkan.",
+    "sendCodeFailed": "Kod pengesahan gagal dihantar. Cuba lagi.",
+    "sessionExpired": "Sesi anda telah tamat. Log masuk semula untuk meneruskan.",
+    "registerRequired": "Masukkan nama, nombor telefon, kod pengesahan dan kata laluan.",
+    "retryLogin": "Cuba log masuk semula",
+    "retryRegister": "Hantar semula"
+  },
   "auth": {
+    "loginHeading": "Log masuk ke Homfix",
+    "fieldCode": "Kod pengesahan",
+    "fieldPassword": "Kata laluan",
+    "namePlaceholder": "Masukkan nama kenalan",
     "welcomeTitle": "Rumah anda, kami uruskan.",
     "welcomeSubtitle": "Pakar pembaikan, pengubahsuaian dan pembersihan yang dipercayai di seluruh Malaysia.",
     "phoneTab": "Telefon",
@@ -146,6 +165,9 @@
     "termsRequired": "Sila terima terma untuk meneruskan."
   },
   "home": {
+    "aiAssistant": "Pembantu AI",
+    "commonServices": "Perkhidmatan popular",
+    "seeAllServices": "Lihat semua",
     "location": "Shenzhen",
     "locationUnknown": "Tetapkan lokasi",
     "searchPlaceholder": "Baiki mesin basuh",
@@ -418,6 +440,7 @@
     "help": "Pusat bantuan"
   },
   "settings": {
+    "appAndAccount": "Aplikasi dan akaun",
     "title": "Tetapan",
     "preferences": "Keutamaan",
     "language": "Bahasa aplikasi",
@@ -446,6 +469,7 @@
     "demoModeHint": "Menggunakan data mock tempatan. Tetapkan EXPO_PUBLIC_USE_MOCK=false untuk menyambung API."
   },
   "product": {
+    "bookingSteps": "Langkah tempahan",
     "title": "Butiran produk",
     "promise1": "Respons pantas",
     "promise2": "Tukang berdekatan",
@@ -492,6 +516,24 @@
     "selectService": "Pilih perkhidmatan"
   },
   "booking": {
+    "stepsAddress": "Alamat",
+    "stepsTime": "Masa",
+    "stepsDetails": "Butiran",
+    "stepsConfirm": "Sahkan",
+    "addressTitle": "Di mana lokasi servis?",
+    "addressHint": "Pilih rumah atau tambah alamat servis.",
+    "selectedOption": "Dipilih",
+    "scheduleTitle": "Bilakah kami boleh datang?",
+    "scheduleHint": "Pilih waktu ketibaan pilihan anda.",
+    "localTime": "Waktu tempatan",
+    "scheduleNotice": "Ini waktu pilihan. Pusat servis akan memaklumkan anda selepas pengesahan.",
+    "pastSlot": "Tidak tersedia",
+    "requestUrgent": "Minta keutamaan",
+    "urgentSelected": "Keutamaan diminta",
+    "serviceProcessHint": "Pemeriksaan dan sebut harga sebelum kerja bermula",
+    "continueTime": "Teruskan · Pilih masa",
+    "continueDetails": "Teruskan · Terangkan isu",
+    "continueConfirm": "Teruskan · Semak",
     "title": "Tempah perkhidmatan",
     "summary": "Perkhidmatan",
     "addressSection": "Alamat perkhidmatan",
@@ -614,6 +656,11 @@
     "downloadUnavailable": "Eksport PDF akan tersedia apabila perkhidmatan dokumen disambungkan.",
     "shared": "Pautan kontrak disalin."
   },
+  "catalog": {
+    "startingPrice": "Dari RM {{amount}}",
+    "freeInspection": "Pemeriksaan percuma",
+    "searchPlaceholder": "Cari perkhidmatan atau masalah"
+  },
   "search": {
     "title": "Cari",
     "placeholder": "Apa yang boleh kami baiki?",
@@ -624,6 +671,9 @@
     "clear": "Kosongkan"
   },
   "support": {
+    "contactHeading": "Perlukan bantuan? Hubungi kami",
+    "whatsappHint": "Hubungi pasukan sokongan melalui WhatsApp",
+    "emailHint": "Hantar e-mel kepada khidmat pelanggan",
     "title": "Hubungi sokongan",
     "intro": "Pasukan perkhidmatan kami sedia setiap hari.",
     "call": "Panggil hotline",
@@ -642,6 +692,9 @@
     "unavailable": "Pilihan hubungan ini tidak tersedia pada peranti ini."
   },
   "notifications": {
+    "read": "Dibaca",
+    "unread": "Belum dibaca",
+    "types": { "order": "Perkembangan pesanan", "promo": "Promosi", "system": "Mesej sistem" },
     "title": "Pemberitahuan",
     "empty": "Belum ada pemberitahuan.",
     "emptyHint": "Kemas kini pesanan dan tawaran akan muncul di sini.",
@@ -692,6 +745,7 @@
     "network": "Tiada sambungan internet. Sila cuba lagi.",
     "server": "Pelayan sedang berehat. Sila cuba lagi kemudian.",
     "unauthorized": "Sesi anda tamat. Sila log masuk semula.",
+    "notFoundHint": "Kembali ke halaman utama untuk mencari perkhidmatan yang diperlukan.",
     "notFound": "Kami tidak menemui halaman itu.",
     "timeout": "Permintaan tamat masa. Sila cuba lagi."
   }

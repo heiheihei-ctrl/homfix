@@ -63,6 +63,7 @@ export interface Order {
   /** App / 师傅端写入的扩展数据（施工照片墙等） */
   mobileData?: Record<string, unknown>;
   taskData?: Record<string, unknown>;
+  canDispatchConstruction?: boolean;
   /** 服务项目要求的技能（派单时须匹配全部技能） */
   requiredSkills: string[];
 }
@@ -152,7 +153,10 @@ export interface ServiceCommission {
   platformRate: number;
 }
 
+export type ServiceLocalizedContent = Record<string, Record<string, string | string[]>>;
+
 export interface ServiceItem extends ServiceCommission {
+  localizedContent?: ServiceLocalizedContent;
   id: number;
   code: string;
   name: string;
@@ -198,6 +202,7 @@ export interface ServiceItem extends ServiceCommission {
 }
 
 export type ServiceInput = Partial<ServiceCommission> & {
+  localizedContent?: ServiceLocalizedContent;
   name: string;
   nameEn?: string;
   categoryId: string;
@@ -986,7 +991,7 @@ export function useSaveAppContent<T>(key: string) {
 // ============================================================
 // App 分类（首页宫格 / 分类页左侧导航）
 // ============================================================
-export type AppLocale = 'zh' | 'en' | 'ms';
+export type AppLocale = 'zh' | 'en' | 'ms' | 'zh-TW';
 
 export interface AppCategoryInput {
   /** 后台新增时可不传，由服务端生成，如 repair */

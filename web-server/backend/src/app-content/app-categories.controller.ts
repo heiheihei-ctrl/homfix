@@ -23,7 +23,7 @@ const ID_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const IMAGE_PREFIX = /^(https?:\/\/|data:image\/|\/)/i;
 const MAX_IMAGE_CHARS = 1_500_000;
-const LOCALES = ['zh', 'en', 'ms'] as const;
+const LOCALES = ['zh', 'zh-TW', 'en', 'ms'] as const;
 const MAX_CATEGORIES = 20;
 
 export interface AppCategory {
@@ -54,7 +54,7 @@ export interface AppCategory {
 
 function localized(value: unknown, field: string): Record<string, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new BadRequestException(`${field} 必须包含中文、英文、马来文名称`);
+    throw new BadRequestException(`${field} 必须包含简体中文、繁体中文、英文和马来文名称`);
   }
   const source = value as Record<string, unknown>;
   const picked = LOCALES.reduce<Record<string, string>>((acc, locale) => {

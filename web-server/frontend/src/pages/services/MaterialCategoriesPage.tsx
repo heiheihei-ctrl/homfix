@@ -26,6 +26,10 @@ export default function MaterialCategoriesPage({ readOnly = false, embedded = fa
           required: true,
         },
         {
+          key: 'nameZhTw',
+          label: '分類名稱 · 繁體中文',
+        },
+        {
           key: 'nameEn',
           label: translate('分类名称（英文）'),
           placeholder: translate('例如：Electrical Accessories'),

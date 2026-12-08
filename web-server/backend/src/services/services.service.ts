@@ -38,6 +38,7 @@ import { DEFAULT_COMMISSION, readCommission } from './service-commission';
 export type ServiceView = Omit<ServiceItem, 'basePrice'> & {
   basePrice: number;
   nameEn: string;
+  localizedContent: Document;
   /** 服务简介（中文优先） */
   summary: string;
   /** 详情介绍文字（中文优先） */
@@ -126,6 +127,50 @@ function setLocalized(
 function localizedName(name: string, nameEn?: string): Document {
   const english = nameEn?.trim() || name;
   return { zh: name, 'zh-CN': name, en: english, ms: english };
+}
+
+const TRANSLATABLE_SERVICE_FIELDS = {
+  name: 64, summary: 200, description: 4000, warranty: 64,
+  homeShortcutBadge: 8, homeBadge: 16, features: 100, bookingSteps: 4000,
+} as const;
+const SERVICE_TRANSLATION_LOCALES = ['zh-TW', 'en', 'ms'] as const;
+
+function serviceTranslations(details: Document): Document {
+  const stored = document(details.localizedContent);
+  return Object.fromEntries(Object.keys(TRANSLATABLE_SERVICE_FIELDS).map((key) => {
+    const legacy = document(details[key]);
+    return [key, { ...Object.fromEntries(SERVICE_TRANSLATION_LOCALES
+      .filter((locale) => typeof legacy[locale] === 'string')
+      .map((locale) => [locale, legacy[locale]])), ...document(stored[key]) }];
+  }));
+}
+
+function applyServiceTranslations(details: Document, value: unknown): void {
+  if (value === undefined) return;
+  const incoming = document(value);
+  const translations = serviceTranslations(details);
+  for (const [field, limit] of Object.entries(TRANSLATABLE_SERVICE_FIELDS)) {
+    const row = document(incoming[field]);
+    const result = document(translations[field]);
+    for (const locale of SERVICE_TRANSLATION_LOCALES) {
+      const translation = row[locale];
+      if (translation === undefined) continue;
+      if (field === 'features' || field === 'bookingSteps') {
+        if (!Array.isArray(translation) || translation.length > 30 ||
+            translation.some((item) => typeof item !== 'string' || item.length > limit)) {
+          throw new BadRequestException('Invalid service translation list.');
+        }
+        result[locale] = translation.map((item: string) => item.trim()).filter(Boolean);
+      } else {
+        if (typeof translation !== 'string' || translation.length > limit) {
+          throw new BadRequestException('Invalid service translation.');
+        }
+        result[locale] = translation.trim();
+      }
+    }
+    translations[field] = result;
+  }
+  details.localizedContent = translations;
 }
 
 function stringOf(value: unknown): string {
@@ -250,6 +295,7 @@ export class ServicesService {
       platformRate: dto.platformRate ?? DEFAULT_COMMISSION.platformRate,
     };
     this.validateCommission(details);
+    applyServiceTranslations(details, dto.localizedContent);
     setLocalized(details, 'summary', dto.summary);
     setLocalized(details, 'description', dto.description);
     if (dto.businessType) details.businessType = dto.businessType;
@@ -347,6 +393,7 @@ export class ServicesService {
           ? englishName
           : String(previousName.ms ?? '').trim()) || englishName,
     };
+    applyServiceTranslations(details, dto.localizedContent);
     setLocalized(details, 'summary', dto.summary);
     setLocalized(details, 'description', dto.description);
     if (dto.businessType !== undefined) details.businessType = dto.businessType;
@@ -540,6 +587,7 @@ function toView(item: ServiceItem): ServiceView {
     ...item,
     basePrice: decimalToNumber(item.basePrice),
     nameEn: stringOf(name.en),
+    localizedContent: serviceTranslations(details),
     summary: plainText(details.summary),
     description: plainText(details.description),
     businessType: stringOf(details.businessType),

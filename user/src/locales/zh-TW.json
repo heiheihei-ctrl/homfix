@@ -99,7 +99,26 @@
     "orders": "訂單",
     "profile": "我的"
   },
+  "languagePicker": {"current":"目前使用","apply":"確認切換","keepForm":"確認後切換，已填寫的內容會保留。","names":{"en":"英語","ms":"馬來語","zh":"Simplified Chinese","zh-TW":"Traditional Chinese"}},
+  "authFeedback": {
+    "invalidCode": "請輸入正確的 6 位驗證碼。",
+    "expiredCode": "驗證碼已失效，請重新取得。",
+    "credentials": "請核對電子郵件地址和密碼後重試。",
+    "disabled": "此帳號已停用，請聯絡客服。",
+    "phoneRegistered": "此手機號碼已註冊，請直接登入。",
+    "loginFailed": "暫時無法登入，請重試。",
+    "registerFailed": "網路請求未完成，已填寫的內容會保留。",
+    "sendCodeFailed": "驗證碼傳送失敗，請重試。",
+    "sessionExpired": "登入狀態已失效，請重新登入後繼續操作。",
+    "registerRequired": "請補全姓名、手機號碼、驗證碼和密碼。",
+    "retryLogin": "重新登入",
+    "retryRegister": "重新提交"
+  },
   "auth": {
+    "loginHeading": "登入居巧",
+    "fieldCode": "驗證碼",
+    "fieldPassword": "密碼",
+    "namePlaceholder": "輸入聯絡人姓名",
     "welcomeTitle": "你的家，交給我們。",
     "welcomeSubtitle": "馬來西亞值得信賴的維修、翻新與保潔專家。",
     "phoneTab": "手機號",
@@ -136,6 +155,9 @@
     "termsRequired": "請先同意服務條款。"
   },
   "home": {
+    "aiAssistant": "AI 助手",
+    "commonServices": "常用服務",
+    "seeAllServices": "查看全部",
     "location": "深圳市",
     "locationUnknown": "設定位置",
     "searchPlaceholder": "洗衣機維修",
@@ -408,6 +430,7 @@
     "help": "幫助中心"
   },
   "settings": {
+    "appAndAccount": "應用程式與帳戶",
     "title": "設定",
     "preferences": "偏好設定",
     "language": "應用語言",
@@ -436,6 +459,7 @@
     "demoModeHint": "正在使用本地 Mock 資料。設定 EXPO_PUBLIC_USE_MOCK=false 可連線真實 API。"
   },
   "product": {
+    "bookingSteps": "預約流程",
     "title": "產品詳情",
     "promise1": "快速響應",
     "promise2": "就近上門",
@@ -482,6 +506,24 @@
     "selectService": "選擇服務"
   },
   "booking": {
+    "stepsAddress": "地址",
+    "stepsTime": "時間",
+    "stepsDetails": "詳情",
+    "stepsConfirm": "確認",
+    "addressTitle": "在哪裡上門服務？",
+    "addressHint": "請選擇房屋，或新增服務地址。",
+    "selectedOption": "已選擇",
+    "scheduleTitle": "何時方便上門？",
+    "scheduleHint": "選擇期望的到達時段。",
+    "localTime": "當地時間",
+    "scheduleNotice": "這是期望時間，業務中心確認後會通知你。",
+    "pastSlot": "不可預約",
+    "requestUrgent": "申請加急",
+    "urgentSelected": "已申請加急",
+    "serviceProcessHint": "先檢查，再報價，經確認後施工",
+    "continueTime": "繼續 · 選擇時間",
+    "continueDetails": "繼續 · 描述問題",
+    "continueConfirm": "繼續 · 核對預約",
     "title": "預約服務",
     "summary": "服務專案",
     "addressSection": "服務地址",
@@ -604,6 +646,11 @@
     "downloadUnavailable": "文件服務接入後即可匯出 PDF。",
     "shared": "合同連結已複製。"
   },
+  "catalog": {
+    "startingPrice": "RM {{amount}} 起",
+    "freeInspection": "免費勘測",
+    "searchPlaceholder": "搜尋服務或問題"
+  },
   "search": {
     "title": "搜尋",
     "placeholder": "我們能幫你修什麼？",
@@ -614,6 +661,9 @@
     "clear": "清除"
   },
   "support": {
+    "contactHeading": "有問題？聯絡我們",
+    "whatsappHint": "透過 WhatsApp 聯絡服務團隊",
+    "emailHint": "傳送電子郵件給客服",
     "title": "聯絡客服",
     "intro": "我們的服務團隊每天都線上。",
     "call": "撥打客服熱線",
@@ -632,6 +682,9 @@
     "unavailable": "此裝置不支援該聯絡方式。"
   },
   "notifications": {
+    "read": "已讀",
+    "unread": "未讀",
+    "types": { "order": "訂單進度", "promo": "優惠活動", "system": "系統訊息" },
     "title": "訊息通知",
     "empty": "暫無通知。",
     "emptyHint": "訂單進度與優惠資訊會顯示在這裡。",
@@ -682,6 +735,7 @@
     "network": "網路連線失敗，請重試。",
     "server": "伺服器暫時不可用，請稍後再試。",
     "unauthorized": "登入已過期，請重新登入。",
+    "notFoundHint": "你可以返回首頁，繼續尋找需要的服務。",
     "notFound": "找不到該頁面。",
     "timeout": "請求超時，請重試。"
   }

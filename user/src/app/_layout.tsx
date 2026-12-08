@@ -58,7 +58,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      void useAuthStore.getState().signOut();
+      void useAuthStore.getState().signOut().then(() => {
+        useAuthStore.setState({ sessionExpired: true });
+      });
     });
     return () => setUnauthorizedHandler(null);
   }, []);

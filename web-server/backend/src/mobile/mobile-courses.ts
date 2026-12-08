@@ -73,8 +73,8 @@ export async function loadCourses(
       category: String(data.category ?? ''),
       skills: normalizeSkillList(data.skills),
       type: data.type === 'elective' ? 'elective' : 'required',
-      name: localized(data.name, data.nameEn, data.nameMs),
-      intro: localized(data.intro, data.introEn, data.introMs),
+      name: localized(data.name, data.nameEn, data.nameMs, data.nameZhTw),
+      intro: localized(data.intro, data.introEn, data.introMs, data.introZhTw),
       cover: String(data.cover ?? ''),
       progress,
       watchedChapters: watchedChapterIndices(saved, rawChapters.length, progress),
@@ -86,8 +86,8 @@ export async function loadCourses(
         const item = document(entry);
         const title = typeof entry === 'string' ? entry : String(item.name ?? '');
         return {
-          title: localized(title, titlesEn[index], titlesMs[index], item.titleZhTw),
-          videoTitle: localized(title, titlesEn[index], titlesMs[index], item.titleZhTw),
+          title: localized(title, item.titleEn ?? titlesEn[index], item.titleMs ?? titlesMs[index], item.titleZhTw),
+          videoTitle: localized(title, item.titleEn ?? titlesEn[index], item.titleMs ?? titlesMs[index], item.titleZhTw),
           content: localized(item.content, item.contentEn, item.contentMs, item.contentZhTw),
           videoUrl: String(item.videoUrl ?? ''),
           attachmentUrl: String(item.attachmentUrl ?? ''),

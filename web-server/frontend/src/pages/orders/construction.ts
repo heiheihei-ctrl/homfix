@@ -5,8 +5,7 @@ export function isRenovationConstruction(order: Order): boolean {
 }
 
 export function canDispatchConstruction(order: Order): boolean {
-  return isRenovationConstruction(order) && order.mobileData?.state === 'construction' &&
-    (order.status === 'PENDING' || order.status === 'PROCESSING');
+  return order.canDispatchConstruction === true;
 }
 
 export function constructionTeam(order: Order) {

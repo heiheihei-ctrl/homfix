@@ -27,6 +27,7 @@ export interface Category {
 
 export interface ServiceCenter {
   id: string;
+  city?: string;
   name: LocalizedText;
   address: LocalizedText;
   phone: string;
@@ -46,6 +47,7 @@ export interface Service {
   description: LocalizedText;
   price: number;
   originalPrice?: number;
+  defaultVisitFee?: number;
   unit: LocalizedText;
   durationMinutes: number;
   icon: string;
@@ -82,8 +84,12 @@ export interface Service {
   homeSort?: number;
   /** 首页卡片角标，如「任选1件」 */
   homeBadge?: string;
+  homeBadgeText?: LocalizedText;
+  homeShortcutBadgeText?: LocalizedText;
   /** 预约流程说明 */
   bookingSteps?: string[];
+  bookingStepTexts?: LocalizedText[];
+  warrantyText?: LocalizedText;
 }
 
 export interface Coupon {
@@ -251,8 +257,10 @@ export interface Order {
       id: string;
       kind: 'main' | 'aux';
       name: string;
+      nameText?: LocalizedText;
       brand?: string;
       model?: string;
+      modelText?: LocalizedText;
       supplier?: string;
       quantity: number;
       unit: string;

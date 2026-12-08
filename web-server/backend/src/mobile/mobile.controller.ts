@@ -124,6 +124,9 @@ export class MobileController {
       return this.worker.profile(account);
     if (method === 'GET' && resource === 'workboard') return this.worker.workboard(account);
     if (resource === 'tasks') {
+      if (method === 'GET' && path.length === 3 && action === 'addition-catalog') {
+        return this.worker.additionCatalog(account, id, query.kind);
+      }
       if (method === 'GET' && path.length === 3 && action === 'materials') {
         return this.worker.materialCatalog(account, id);
       }

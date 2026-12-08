@@ -8,6 +8,7 @@ interface AppButtonProps {
   label: string;
   onPress?: () => void;
   variant?: ButtonVariant;
+  buttonColor?: string;
   disabled?: boolean;
   loading?: boolean;
   icon?: string;
@@ -40,6 +41,7 @@ export function AppButton({
   label,
   onPress,
   variant = 'primary',
+  buttonColor,
   disabled = false,
   loading = false,
   icon,
@@ -69,7 +71,7 @@ export function AppButton({
       }}
       contentStyle={{ height: compact ? 40 : 50, paddingHorizontal: compact ? 8 : 12 }}
       labelStyle={{ fontSize: compact ? 13 : 15, fontWeight: '700', letterSpacing: 0 }}
-      buttonColor={style.mode === 'contained' ? style.buttonColor : undefined}
+      buttonColor={style.mode === 'contained' ? (buttonColor ?? style.buttonColor) : undefined}
       textColor={style.textColor}
     >
       {loading ? <ActivityIndicator size={18} color={style.textColor} /> : label}

@@ -23,12 +23,33 @@ export const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 export const text = (value: string) => ({ en: value, ms: value, zh: value, 'zh-CN': value });
 
+export function localizedRecordField(record: Document, field: string, fallback = '') {
+  const base = typeof record[field] === 'string' ? String(record[field]).trim() : fallback;
+  const localeValue = (suffix: string) => {
+    const value = record[field + suffix];
+    return typeof value === 'string' ? value.trim() || base : base;
+  };
+  return {
+    zh: base, 'zh-CN': base, 'zh-TW': localeValue('ZhTw'),
+    en: localeValue('En'), ms: localeValue('Ms'),
+  };
+}
+
 /** App 端优惠券默认文案：满 RMxx 减 RMxx（无门槛时显示直接减免） */
-export const couponTitle = (minSpend: number, value: number) => ({
+export const couponTitle = (minSpend: number, value: number, data: Document = {}) => ({
+  ...couponDefaultTitle(minSpend, value),
+  ...Object.fromEntries([['zh', 'name'], ['zh-CN', 'name'], ['zh-TW', 'nameZhTw'], ['en', 'nameEn'], ['ms', 'nameMs']].flatMap(([locale, field]) => {
+    const name = data[field];
+    return typeof name === 'string' && name.trim() ? [[locale, name.trim()]] : [];
+  })),
+});
+
+const couponDefaultTitle = (minSpend: number, value: number) => ({
   en: minSpend > 0 ? `Spend RM${minSpend}, save RM${value}` : `RM${value} off`,
   ms: minSpend > 0 ? `Belanja RM${minSpend}, jimat RM${value}` : `Jimat RM${value}`,
   zh: minSpend > 0 ? `满 RM${minSpend} 减 RM${value}` : `无门槛减 RM${value}`,
   'zh-CN': minSpend > 0 ? `满 RM${minSpend} 减 RM${value}` : `无门槛减 RM${value}`,
+  'zh-TW': minSpend > 0 ? `滿 RM${minSpend} 減 RM${value}` : `無門檻減 RM${value}`,
 });
 
 /** 解析单个日期（YYYY-MM-DD 或 YYYY-MM-DD HH:mm）为本地时间戳 */

@@ -23,7 +23,7 @@ export function MaterialSelectionSheet({
   onDismiss: () => void;
   onCompleted: (task: Task) => void;
 }) {
-  const { t, locale } = useLocalized();
+  const { t, tl, locale } = useLocalized();
   const [adding, setAdding] = useState(false);
   const draftMode = task.kind === 'repair';
   const [items, setItems] = useState<MaterialLine[]>(
@@ -126,10 +126,10 @@ export function MaterialSelectionSheet({
             <View key={item.id} className="flex-row items-center gap-2 rounded-xl bg-steel-100 p-3">
               <View className="flex-1 gap-1">
                 <AppText weight="bold">
-                  {item.name} × {item.quantity} {item.unit}
+                  {tl(item.nameText) || item.name} × {item.quantity} {item.unit}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {[item.brand, item.model, item.supplier].filter(Boolean).join(' · ')}
+                  {[item.brand, tl(item.modelText) || item.model, item.supplier].filter(Boolean).join(' · ')}
                 </AppText>
                 {subtotals[index] !== undefined ? (
                   <AppText variant="caption" tone="brand">

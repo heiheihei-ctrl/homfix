@@ -108,8 +108,8 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   const summaryQuery = useOrderSummary();
   const assignMutation = useAssignOrder();
   const statusMutation = useUpdateOrderStatus();
-  const designAssignment = assignTarget?.taskData?.phase === 'design';
   const constructionAssignment = !!assignTarget && canDispatchConstruction(assignTarget);
+  const designAssignment = !constructionAssignment && assignTarget?.taskData?.phase === 'design';
   const assignedIds = new Set(assignTarget ? constructionTeam(assignTarget)
     .filter((entry) => entry.status !== 'rejected')
     .map((entry) => entry.assigneeId) : []);
@@ -246,7 +246,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       {
         title: translate('操作'),
         key: 'action',
-        width: 170,
+        width: 216,
         fixed: 'right',
         render: (_, record) => (
           <Space size={4}>
@@ -256,21 +256,16 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
             {canAssign && (canDispatchConstruction(record) || (record.status === 'PENDING' &&
               !isRenovationConstruction(record) &&
               record.mobileData?.state !== 'material_confirm' &&
+              !(record.mobileData?.type === 'renovation' && record.mobileData.state === 'construction') &&
               !(record.taskData?.phase === 'design' && Array.isArray(record.mobileData?.designFiles) &&
                 record.mobileData.designFiles.length))) && (
-              <Button type="link" size="small" onClick={() => setAssignTarget(record)}>
+              <Button
+                type={canDispatchConstruction(record) ? 'primary' : 'link'}
+                size="small"
+                onClick={() => setAssignTarget(record)}
+              >
                 {canDispatchConstruction(record) ? translate('派施工任务') : translate('派单')}
               </Button>
-            )}
-            {record.status === 'PROCESSING' && canChangeStatus && !isRenovationConstruction(record) && (
-              <Popconfirm
-                title={translate('确认该订单已完工？')}
-                onConfirm={() => changeStatus(record, 'COMPLETED')}
-              >
-                <Button type="link" size="small">
-                  {translate('完工')}
-                </Button>
-              </Popconfirm>
             )}
             {(record.status === 'PENDING' || record.status === 'PROCESSING') && canChangeStatus && (
               <Popconfirm

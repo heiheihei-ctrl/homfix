@@ -373,6 +373,11 @@
     "required": "请填写勘测结论、预估价格与所需材料。"
   },
   "addition": {
+    "choose": { "service": "选择服务", "material": "选择材料" },
+    "search": "搜索名称、编号或规格",
+    "loading": "正在加载目录…",
+    "noMatches": "没有符合条件的项目",
+    "loadFailed": "目录加载失败，点击重试",
     "title": "发起增项",
     "subtitle": "现场发现的、不在原定范围内的额外工作。",
     "name": "增项名称",

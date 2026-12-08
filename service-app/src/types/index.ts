@@ -150,9 +150,12 @@ export interface CatalogMaterial {
   id: string;
   kind: 'main' | 'aux';
   category: string;
+  categoryText?: LocalizedText;
   name: string;
+  nameText?: LocalizedText;
   brand?: string;
   model?: string;
+  modelText?: LocalizedText;
   supplier?: string;
   unit: string;
   images?: string[];

@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/constants/theme';
+import { authColors } from '@/components/auth/login-styles';
 
 type TabIcon = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -17,28 +17,31 @@ const TAB_ICONS: Record<string, { active: TabIcon; inactive: TabIcon }> = {
 export default function TabsLayout() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const bottomPadding = Math.max(insets.bottom, 12);
+  const bottomPadding = Math.max(insets.bottom, 8);
 
   return (
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.inkMuted,
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 16, fontWeight: '600', marginTop: 2 },
+        tabBarActiveTintColor: authColors.teal,
+        tabBarInactiveTintColor: authColors.ink,
+        tabBarActiveBackgroundColor: authColors.icon,
+        tabBarItemStyle: { marginHorizontal: 5, borderRadius: 16, overflow: 'hidden' },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.line,
-          height: 70 + bottomPadding,
-          paddingTop: 7,
+          backgroundColor: authColors.white,
+          borderTopColor: authColors.tint,
+          height: 56 + bottomPadding,
+          paddingTop: 5,
+          paddingHorizontal: 8,
           paddingBottom: bottomPadding,
         },
-        tabBarIcon: ({ color, focused, size }) => {
+        tabBarIcon: ({ color, focused }) => {
           const icons = TAB_ICONS[route.name] ?? TAB_ICONS.index;
           return (
             <MaterialCommunityIcons
               name={focused ? icons.active : icons.inactive}
-              size={size - 1}
+              size={20}
               color={color as string}
             />
           );
