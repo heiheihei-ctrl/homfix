@@ -6,6 +6,7 @@ import { useManagementRecords, useSaveManagementRecord, useSkillDictionary } fro
 import brandMark from '@/assets/homfix-brand-mark.png';
 import ManagementTablePage, { type ManagementField, type ManagementColumn } from '@/pages/common/ManagementTablePage';
 import { ImagePicker } from '@/pages/services/ServiceCatalogPage';
+import { materialCategoryLabel } from '@/utils/category';
 import { formatCurrency } from '@/utils/format';
 
 const IMAGE_LIMIT = 3;
@@ -76,7 +77,7 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
     : [];
   const categoryOptions = (categories.data?.items ?? []).map((category) => ({
     value: category.id,
-    label: String(category.name),
+    label: materialCategoryLabel(category),
   }));
   const search = keyword.trim().toLowerCase();
 
@@ -156,7 +157,13 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
           width: 80,
           render: (value) => (value === 'main' ? translate('主材') : translate('辅材')),
         },
-        { key: 'category', title: translate('分类') },
+        {
+          key: 'category',
+          title: translate('分类'),
+          render: (value, row) =>
+            categoryOptions.find((option) => option.value === row.categoryId)?.label ??
+            (typeof value === 'string' ? value : '-'),
+        },
         { key: 'brand', title: translate('品牌') },
         { key: 'model', title: translate('型号 / 规格') },
         { key: 'supplier', title: translate('供应商') },

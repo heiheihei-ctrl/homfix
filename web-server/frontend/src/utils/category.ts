@@ -26,3 +26,11 @@ export function categoryTagColor(id: string): string {
 export function categoryLabel(name: Record<string, string> | undefined, id: string): string {
   return name?.[language] || name?.zh || name?.en || name?.ms || id;
 }
+
+export function materialCategoryLabel(category: Record<string, unknown>): string {
+  return categoryLabel({
+    zh: typeof category.name === 'string' ? category.name : '',
+    en: typeof category.nameEn === 'string' ? category.nameEn : '',
+    ms: typeof category.nameMs === 'string' ? category.nameMs : '',
+  }, '');
+}

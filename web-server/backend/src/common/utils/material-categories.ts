@@ -5,6 +5,8 @@ import { document, json, required, type Document } from '../../mobile/mobile.uti
 export const MATERIAL_CATEGORY_MODULE = 'material-categories';
 const MATERIALS = 'materials';
 const CATEGORY_SEED_MARKER = 'homfix-material-categories-initialized';
+const MAX_CATEGORY_CODE_LENGTH = 40;
+const MAX_CATEGORY_NAME_LENGTH = 80;
 
 export async function initializeMaterialCategories(db: Prisma.TransactionClient) {
   if (await db.managementRecord.findUnique({ where: { id: CATEGORY_SEED_MARKER } })) return;
@@ -70,8 +72,15 @@ export async function materialCategoryFields(
   id?: string,
 ) {
   const code = required(data.code, '编号').toUpperCase();
-  const name = required(data.name, '材料分类');
-  if (code.length > 40 || name.length > 80) throw new BadRequestException('编号或分类名称过长');
+  const name = required(data.name, '分类名称（中文）');
+  const nameEn = required(data.nameEn, '分类名称（英文）');
+  const nameMs = required(data.nameMs, '分类名称（马来文）');
+  if (
+    code.length > MAX_CATEGORY_CODE_LENGTH ||
+    [name, nameEn, nameMs].some((label) => label.length > MAX_CATEGORY_NAME_LENGTH)
+  ) {
+    throw new BadRequestException('编号或分类名称过长');
+  }
   const rows = await db.managementRecord.findMany({
     where: { module: MATERIAL_CATEGORY_MODULE, ...(id ? { id: { not: id } } : {}) },
   });
@@ -83,7 +92,7 @@ export async function materialCategoryFields(
   ) {
     throw new ConflictException('材料分类编号或名称已存在');
   }
-  return { code, name };
+  return { code, name, nameEn, nameMs };
 }
 
 export async function categoryNames(db: Prisma.TransactionClient) {

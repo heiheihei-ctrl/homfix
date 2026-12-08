@@ -64,8 +64,8 @@ const MODULES: Record<string, ModuleSpec> = {
     strings: ['name', 'kind', 'categoryId', 'brand', 'model', 'supplier', 'unit', 'status'],
   },
   [MATERIAL_CATEGORY_MODULE]: {
-    fields: ['code', 'name'],
-    strings: ['code', 'name'],
+    fields: ['code', 'name', 'nameEn', 'nameMs'],
+    strings: ['code', 'name', 'nameEn', 'nameMs'],
   },
   coupons: {
     fields: ['name', 'validity', 'value', 'minSpend', 'status'],
