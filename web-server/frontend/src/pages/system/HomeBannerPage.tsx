@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useEffect, useState } from 'react';
 import {
   App,
@@ -63,45 +64,45 @@ export default function HomeBannerPage(): JSX.Element {
 
   const pickImage = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      message.error('请选择图片文件');
+      message.error(translate('请选择图片文件'));
       return Upload.LIST_IGNORE;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      message.error('图片不能超过 8MB');
+      message.error(translate('图片不能超过 8MB'));
       return Upload.LIST_IGNORE;
     }
     void compressImage(file)
       .then((url) => setImageUrl(url))
-      .catch(() => message.error('图片读取失败，请换一张试试'));
+      .catch(() => message.error(translate('图片读取失败，请换一张试试')));
     return Upload.LIST_IGNORE;
   };
 
   const submit = async () => {
     await saveContent.mutateAsync({ imageUrl: imageUrl.trim() });
-    message.success('首页 Banner 已保存');
+    message.success(translate('首页 Banner 已保存'));
   };
 
   return (
     <PageContainer
-      title="首页运营"
-      parents={['运营']}
-      description="维护 App 首页顶部横幅；金刚区、主题版块与热销商品卡由分类管理和服务管理自动生成"
+      title={translate('首页运营')}
+      parents={[translate('运营')]}
+      description={translate('维护 App 首页顶部横幅；金刚区、主题版块与热销商品卡由分类管理和服务管理自动生成')}
       extra={
         <Space>
           <Button
             onClick={() => {
               setImageUrl('');
-              message.info('已清空，保存后生效');
+              message.info(translate('已清空，保存后生效'));
             }}
           >
-            清空
+            {translate('清空')}
           </Button>
           <Button
             type="primary"
             loading={saveContent.isPending}
             onClick={() => void submit()}
           >
-            保存
+            {translate('保存')}
           </Button>
         </Space>
       }
@@ -110,7 +111,7 @@ export default function HomeBannerPage(): JSX.Element {
         <Col xs={24} xl={14}>
           <Card
             variant="borderless"
-            title="横幅图片"
+            title={translate('横幅图片')}
             loading={contentQuery.isLoading}
           >
             <Space direction="vertical" size={12} style={{ width: '100%' }}>
@@ -124,16 +125,16 @@ export default function HomeBannerPage(): JSX.Element {
                   <InboxOutlined />
                 </p>
                 <p className="ant-upload-text">
-                  点击或拖拽图片到此处上传（不超过 8MB，自动压缩）
+                  {translate('点击或拖拽图片到此处上传（不超过 8MB，自动压缩）')}
                 </p>
                 <p className="ant-upload-hint">
-                  建议比例 2:1（如 1200×600），文案已画在图上时直接上传整图即可
+                  {translate('建议比例 2:1（如 1200×600），文案已画在图上时直接上传整图即可')}
                 </p>
               </Upload.Dragger>
               <Input
                 value={imageUrl}
                 onChange={(event) => setImageUrl(event.target.value)}
-                placeholder="或直接填写图片地址 https://..."
+                placeholder={translate('或直接填写图片地址 https://...')}
                 allowClear
               />
             </Space>
@@ -141,7 +142,7 @@ export default function HomeBannerPage(): JSX.Element {
         </Col>
 
         <Col xs={24} xl={10}>
-          <Card variant="borderless" title="预览">
+          <Card variant="borderless" title={translate('预览')}>
             <div
               style={{
                 aspectRatio: '2 / 1',
@@ -158,27 +159,26 @@ export default function HomeBannerPage(): JSX.Element {
               {imageUrl ? (
                 <img
                   src={imageUrl}
-                  alt="首页横幅预览"
+                  alt={translate('首页横幅预览')}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               ) : (
-                <span>未上传，App 将显示内置插画</span>
+                <span>{translate('未上传，App 将显示内置插画')}</span>
               )}
             </div>
             <Paragraph
               type="secondary"
               style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}
             >
-              <Text strong>提示：</Text>
-              横幅是一整张图，请把文案一起设计在图中；保存后客户端下拉刷新即可看到。
+              <Text strong>{translate('提示：')}</Text>
+              {translate('横幅是一整张图，请把文案一起设计在图中；保存后客户端下拉刷新即可看到。')}
             </Paragraph>
             <Paragraph
               type="secondary"
               style={{ marginTop: 8, marginBottom: 0, fontSize: 12 }}
             >
-              <Text strong>首页版块：</Text>
-              金刚区第一排来自「分类管理」勾选的大图标分类；下方小图标、暖冬专区、门窗修换和热销商品卡来自「服务管理」的首页快捷入口
-              / 展示板块设置。
+              <Text strong>{translate('首页版块：')}</Text>
+              {translate('金刚区第一排来自「分类管理」勾选的大图标分类；下方小图标、暖冬专区、门窗修换和热销商品卡来自「服务管理」的首页快捷入口\r\n              / 展示板块设置。')}
             </Paragraph>
           </Card>
         </Col>

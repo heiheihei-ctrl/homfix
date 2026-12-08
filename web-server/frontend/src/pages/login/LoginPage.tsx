@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState } from 'react';
 import { Alert, Button, Card, Checkbox, Form, Input, Typography, App as AntdApp } from 'antd';
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
@@ -6,6 +7,7 @@ import { authApi, type LoginParams } from '@/api/auth';
 import { ApiError } from '@/api/request';
 import { useAuthStore } from '@/stores/auth';
 import { safeRedirect } from '@/utils/role';
+import LanguageSelector from '@/components/LanguageSelector';
 
 const { Title, Text } = Typography;
 
@@ -33,11 +35,11 @@ export default function LoginPage(): JSX.Element {
       // 只提交后端 DTO 声明的字段（remember 仅为前端偏好）
       const result = await authApi.login({ username: values.username, password: values.password });
       setAuth(result.accessToken, result.user);
-      message.success(`欢迎回来，${result.user.username}`);
+      message.success(translate('欢迎回来，{0}', [result.user.username]));
       // 换账号登录时，旧账号留下的?redirect= 可能指向另一种角色的页面，需要按新角色纠正
       navigate(safeRedirect(result.user.role, redirect), { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '登录失败，请稍后重试');
+      setError(err instanceof ApiError ? err.message : translate('登录失败，请稍后重试'));
     } finally {
       setLoading(false);
     }
@@ -81,10 +83,10 @@ export default function LoginPage(): JSX.Element {
           HOMFIX
         </div>
         <Title level={2} style={{ color: '#fff', marginTop: 28, marginBottom: 8 }}>
-          家居维修服务平台 · 后台管理
+          {translate('家居维修服务平台 · 后台管理')}
         </Title>
         <Text style={{ color: 'rgba(255,255,255,.72)', fontSize: 15 }}>
-          订单派单、服务履约、人员资源池与财务结算，一站式管理马来西亚本地业务。
+          {translate('订单派单、服务履约、人员资源池与财务结算，一站式管理马来西亚本地业务。')}
         </Text>
         <div style={{ marginTop: 36, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           {['KUALA LUMPUR', 'PENANG', 'IPOH', 'JOHOR BAHRU'].map((city) => (
@@ -118,10 +120,13 @@ export default function LoginPage(): JSX.Element {
         }}
       >
         <Card style={{ width: '100%', boxShadow: '0 10px 30px rgba(0,21,41,.08)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+            <LanguageSelector />
+          </div>
           <Title level={3} style={{ marginBottom: 4 }}>
-            登录
+            {translate('登录')}
           </Title>
-          <Text type="secondary">请使用后台账号登录系统</Text>
+          <Text type="secondary">{translate('请使用后台账号登录系统')}</Text>
 
           {error && <Alert type="error" message={error} showIcon style={{ marginTop: 16 }} />}
 
@@ -134,38 +139,38 @@ export default function LoginPage(): JSX.Element {
           >
             <Form.Item
               name="username"
-              label="用户名"
-              rules={[{ required: true, message: '请输入用户名' }]}
+              label={translate('用户名')}
+              rules={[{ required: true, message: translate('请输入用户名') }]}
             >
-              <Input prefix={<UserOutlined />} placeholder="请输入用户名" autoComplete="username" />
+              <Input prefix={<UserOutlined />} placeholder={translate('请输入用户名')} autoComplete="username" />
             </Form.Item>
 
             <Form.Item
               name="password"
-              label="密码"
+              label={translate('密码')}
               rules={[
-                { required: true, message: '请输入密码' },
-                { min: 6, message: '密码至少 6 位' },
+                { required: true, message: translate('请输入密码') },
+                { min: 6, message: translate('密码至少 6 位') },
               ]}
             >
               <Input.Password
                 prefix={<LockOutlined />}
-                placeholder="请输入密码"
+                placeholder={translate('请输入密码')}
                 autoComplete="current-password"
               />
             </Form.Item>
 
             <Form.Item name="remember" valuePropName="checked" style={{ marginBottom: 12 }}>
-              <Checkbox>记住我</Checkbox>
+              <Checkbox>{translate('记住我')}</Checkbox>
             </Form.Item>
 
             <Button type="primary" htmlType="submit" loading={loading} block>
-              登录
+              {translate('登录')}
             </Button>
           </Form>
 
           <Text type="secondary" style={{ display: 'block', marginTop: 16, fontSize: 12 }}>
-            默认管理员账号：admin / admin123（业务中心：penang / penang123）
+            {translate('默认管理员账号：admin / admin123（业务中心：penang / penang123）')}
           </Text>
         </Card>
       </div>

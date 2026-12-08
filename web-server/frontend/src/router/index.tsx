@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import type { ReactNode } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router-dom';
 import BasicLayout from '@/layouts/BasicLayout';
@@ -64,7 +65,7 @@ interface RouteConfig {
 /** 受登录保护的路由（菜单结构与 config/menu.tsx 一一对应） */
 const protectedRoutes: RouteConfig[] = [
   { path: 'admin/home', element: <DashboardPage />, roles: ['admin', 'manager', 'finance', 'staff'] },
-  { path: 'admin/orders', element: <OrderListPage title="订单管理" />, roles: ['admin', 'manager', 'finance', 'staff'] },
+  { path: 'admin/orders', element: <OrderListPage title={translate('订单管理')} />, roles: ['admin', 'manager', 'finance', 'staff'] },
   { path: 'admin/service-config', element: <ServiceConfigPage />, roles: ['admin', 'manager', 'staff'] },
   // 旧入口保留，直接定位到对应标签
   { path: 'admin/services', element: <ServiceConfigPage defaultTab="services" />, roles: ['admin', 'manager', 'staff'] },
@@ -174,10 +175,10 @@ const protectedRoutes: RouteConfig[] = [
 
   { path: 'dashboard', element: <DashboardPage />, roles: ['admin', 'manager', 'finance', 'staff'] },
 
-  { path: 'orders/list', element: <OrderListPage title="全部订单" />, roles: ['admin', 'manager', 'finance', 'staff'] },
-  { path: 'orders/dispatch', element: <OrderListPage title="待派单" presetStatus="PENDING" />, roles: ['admin', 'manager', 'staff'] },
-  { path: 'orders/processing', element: <OrderListPage title="服务中" presetStatus="PROCESSING" />, roles: ['admin', 'manager', 'staff'] },
-  { path: 'orders/completed', element: <OrderListPage title="已完成" presetStatus="COMPLETED" />, roles: ['admin', 'manager', 'finance', 'staff'] },
+  { path: 'orders/list', element: <OrderListPage title={translate('全部订单')} />, roles: ['admin', 'manager', 'finance', 'staff'] },
+  { path: 'orders/dispatch', element: <OrderListPage title={translate('待派单')} presetStatus="PENDING" />, roles: ['admin', 'manager', 'staff'] },
+  { path: 'orders/processing', element: <OrderListPage title={translate('服务中')} presetStatus="PROCESSING" />, roles: ['admin', 'manager', 'staff'] },
+  { path: 'orders/completed', element: <OrderListPage title={translate('已完成')} presetStatus="COMPLETED" />, roles: ['admin', 'manager', 'finance', 'staff'] },
 
   { path: 'categories', element: <CategoryListPage />, roles: ['admin', 'manager'] },
 
@@ -216,7 +217,7 @@ const protectedRoutes: RouteConfig[] = [
   // 业务中心端
   { path: 'branch', element: <BranchHomePage />, roles: ['branch'] },
   { path: 'branch/home', element: <BranchHomePage />, roles: ['branch'] },
-  { path: 'branch/orders', element: <OrderListPage title="订单管理" />, roles: ['branch'] },
+  { path: 'branch/orders', element: <OrderListPage title={translate('订单管理')} />, roles: ['branch'] },
   { path: 'branch/services', element: <BranchServicePage />, roles: ['branch'] },
   {
     path: 'branch/after-sales',

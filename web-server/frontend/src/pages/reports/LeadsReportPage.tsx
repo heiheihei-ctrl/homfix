@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useMemo } from 'react';
 import { Card, Col, Progress, Row, Space, Statistic, Table, Tag, Typography } from 'antd';
 import type { EChartsOption } from 'echarts';
@@ -23,7 +24,7 @@ export default function LeadsReportPage(): JSX.Element {
       yAxis: { type: 'value', minInterval: 1 },
       series: [
         {
-          name: '新增线索',
+          name: translate('新增线索'),
           type: 'line',
           smooth: true,
           showSymbol: false,
@@ -38,7 +39,7 @@ export default function LeadsReportPage(): JSX.Element {
 
   const sourceOption = useMemo<EChartsOption>(
     () => ({
-      tooltip: { trigger: 'item', formatter: '{b}: {c} 条 ({d}%)' },
+      tooltip: { trigger: 'item', formatter: translate('{b}: {c} 条 ({d}%)') },
       legend: { bottom: 0, icon: 'circle' },
       series: [
         {
@@ -83,17 +84,17 @@ export default function LeadsReportPage(): JSX.Element {
   const funnelTotal = data?.funnel[0]?.count ?? 0;
 
   return (
-    <PageContainer title="线索分析" parents={['数据报表']} description="线索来源、区域分布与转化漏斗（近 30 天趋势）">
+    <PageContainer title={translate('线索分析')} parents={[translate('数据报表')]} description={translate('线索来源、区域分布与转化漏斗（近 30 天趋势）')}>
       <Row gutter={[16, 16]}>
         <Col xs={12} md={8}>
           <Card variant="borderless">
-            <Statistic title="累计线索" value={data?.total ?? 0} suffix="条" />
+            <Statistic title={translate('累计线索')} value={data?.total ?? 0} suffix={translate('条')} />
           </Card>
         </Col>
         <Col xs={12} md={8}>
           <Card variant="borderless">
             <Statistic
-              title="整体转化率"
+              title={translate('整体转化率')}
               value={((data?.conversionRate ?? 0) * 100).toFixed(1)}
               suffix="%"
               valueStyle={{ color: '#52c41a' }}
@@ -103,32 +104,32 @@ export default function LeadsReportPage(): JSX.Element {
         <Col xs={12} md={8}>
           <Card variant="borderless">
             <Statistic
-              title="近 30 天新增"
+              title={translate('近 30 天新增')}
               value={(data?.trend ?? []).reduce((sum, row) => sum + row.count, 0)}
-              suffix="条"
+              suffix={translate('条')}
             />
           </Card>
         </Col>
       </Row>
 
-      <Card variant="borderless" title="近 30 天新增线索" loading={isLoading}>
+      <Card variant="borderless" title={translate('近 30 天新增线索')} loading={isLoading}>
         <EChart option={trendOption} height={260} />
       </Card>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={10}>
-          <Card variant="borderless" title="线索来源" loading={isLoading}>
+          <Card variant="borderless" title={translate('线索来源')} loading={isLoading}>
             <EChart option={sourceOption} height={300} />
           </Card>
         </Col>
         <Col xs={24} xl={14}>
-          <Card variant="borderless" title="城市分布" loading={isLoading}>
+          <Card variant="borderless" title={translate('城市分布')} loading={isLoading}>
             <EChart option={cityOption} height={300} />
           </Card>
         </Col>
       </Row>
 
-      <Card variant="borderless" title="转化漏斗">
+      <Card variant="borderless" title={translate('转化漏斗')}>
         <Table
           rowKey="stage"
           size="small"
@@ -137,7 +138,7 @@ export default function LeadsReportPage(): JSX.Element {
           dataSource={data?.funnel ?? []}
           columns={[
             {
-              title: '阶段',
+              title: translate('阶段'),
               dataIndex: 'stage',
               render: (value: string) => (
                 <Tag bordered={false} color={value === 'WON' ? 'success' : 'blue'}>
@@ -146,13 +147,13 @@ export default function LeadsReportPage(): JSX.Element {
               ),
             },
             {
-              title: '线索数',
+              title: translate('线索数'),
               dataIndex: 'count',
               align: 'right',
               render: (value: number) => <Text strong>{value}</Text>,
             },
             {
-              title: '漏斗占比',
+              title: translate('漏斗占比'),
               key: 'ratio',
               width: 360,
               render: (_: unknown, record: { count: number }) => (

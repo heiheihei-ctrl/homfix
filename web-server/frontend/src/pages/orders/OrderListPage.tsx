@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useMemo, useState } from 'react';
 import {
   App,
@@ -65,15 +66,15 @@ function readPayments(order: Order): MobilePayment[] {
 /** 后台列表展示的支付状态：与 App 订单详情「付款信息」一致 */
 function paymentSummary(order: Order): { label: string; color: string } {
   const payments = readPayments(order);
-  if (!payments.length) return { label: '未支付', color: 'default' };
+  if (!payments.length) return { label: translate('未支付'), color: 'default' };
   const paid = payments.filter((item) => item.status === 'paid').length;
   const pending = payments.filter((item) => item.status === 'pending').length;
   const refunded = payments.filter((item) => item.status === 'refunded').length;
-  if (pending && paid) return { label: '部分支付', color: 'warning' };
-  if (pending) return { label: '待付', color: 'warning' };
-  if (paid) return { label: '已付', color: 'success' };
-  if (refunded) return { label: '已退款', color: 'error' };
-  return { label: '未支付', color: 'default' };
+  if (pending && paid) return { label: translate('部分支付'), color: 'warning' };
+  if (pending) return { label: translate('待付'), color: 'warning' };
+  if (paid) return { label: translate('已付'), color: 'success' };
+  if (refunded) return { label: translate('已退款'), color: 'error' };
+  return { label: translate('未支付'), color: 'default' };
 }
 
 interface Props {
@@ -121,13 +122,13 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
 
   const changeStatus = async (order: Order, status: OrderStatus): Promise<void> => {
     await statusMutation.mutateAsync({ id: order.id, status });
-    message.success(`订单 ${order.orderNo} 已${ORDER_STATUS[status].label}`);
+    message.success(translate('订单 {0} 已{1}', [order.orderNo, ORDER_STATUS[status].label]));
   };
 
   const handleAssign = async (): Promise<void> => {
     if (!assignTarget || !selectedTech) return;
     const assigned = await assignMutation.mutateAsync({ id: assignTarget.id, technicianId: selectedTech });
-    message.success(`已派单给 ${assigned.technicianName}`);
+    message.success(translate('已派单给 {0}', [assigned.technicianName]));
     setAssignTarget(null);
     setSelectedTech(undefined);
   };
@@ -139,20 +140,20 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   const suggestTechnician = (): void => {
     const list = eligibleWorkers;
     if (!list.length) {
-      message.warning('该城市暂无可接单人员');
+      message.warning(translate('该城市暂无可接单人员'));
       return;
     }
     const best = [...list].sort((a, b) => b.rating - a.rating)[0];
     setSelectedTech(best.id);
     message.success(
-      `已推荐评分最高且技能匹配的${best.role === 'DESIGNER' ? '设计师' : '技师'}：${best.name}`,
+      translate('已推荐评分最高且技能匹配的{0}：{1}', [best.role === 'DESIGNER' ? '设计师' : '技师', best.name]),
     );
   };
 
   const columns = useMemo<TableColumnsType<Order>>(
     () => [
       {
-        title: '订单号',
+        title: translate('订单号'),
         dataIndex: 'orderNo',
         width: 150,
         fixed: 'left',
@@ -161,7 +162,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         ),
       },
       {
-        title: '客户',
+        title: translate('客户'),
         dataIndex: 'customerName',
         width: 170,
         render: (value: string, record) => (
@@ -174,7 +175,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         ),
       },
       {
-        title: '服务项目',
+        title: translate('服务项目'),
         dataIndex: 'serviceName',
         width: 170,
         render: (value: string, record) => (
@@ -186,22 +187,22 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
           </Space>
         ),
       },
-      { title: '城市', dataIndex: 'city', width: 120 },
+      { title: translate('城市'), dataIndex: 'city', width: 120 },
       {
-        title: '金额',
+        title: translate('金额'),
         dataIndex: 'amount',
         width: 120,
         align: 'right',
         render: (value: number) => <Text strong>{formatCurrency(value)}</Text>,
       },
       {
-        title: '师傅',
+        title: translate('师傅'),
         dataIndex: 'technicianName',
         width: 150,
-        render: (value: string | null) => value ?? <Text type="secondary">未派单</Text>,
+        render: (value: string | null) => value ?? <Text type="secondary">{translate('未派单')}</Text>,
       },
       {
-        title: '支付状态',
+        title: translate('支付状态'),
         key: 'paymentStatus',
         width: 110,
         render: (_, record) => {
@@ -214,7 +215,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         },
       },
       {
-        title: '状态',
+        title: translate('状态'),
         dataIndex: 'status',
         width: 100,
         render: (value: OrderStatus) => (
@@ -222,47 +223,47 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         ),
       },
       {
-        title: '下单时间',
+        title: translate('下单时间'),
         dataIndex: 'createdAt',
         width: 150,
         render: (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm'),
       },
       {
-        title: '操作',
+        title: translate('操作'),
         key: 'action',
         width: 170,
         fixed: 'right',
         render: (_, record) => (
           <Space size={4}>
             <Button type="link" size="small" onClick={() => setDetail(record)}>
-              详情
+              {translate('详情')}
             </Button>
             {record.status === 'PENDING' && canAssign &&
               record.mobileData?.state !== 'material_confirm' &&
               !(record.taskData?.phase === 'design' && Array.isArray(record.mobileData?.designFiles) &&
                 record.mobileData.designFiles.length) && (
               <Button type="link" size="small" onClick={() => setAssignTarget(record)}>
-                派单
+                {translate('派单')}
               </Button>
             )}
             {record.status === 'PROCESSING' && canChangeStatus && (
               <Popconfirm
-                title="确认该订单已完工？"
+                title={translate('确认该订单已完工？')}
                 onConfirm={() => changeStatus(record, 'COMPLETED')}
               >
                 <Button type="link" size="small">
-                  完工
+                  {translate('完工')}
                 </Button>
               </Popconfirm>
             )}
             {(record.status === 'PENDING' || record.status === 'PROCESSING') && canChangeStatus && (
               <Popconfirm
-                title="确定取消该订单？"
+                title={translate('确定取消该订单？')}
                 okButtonProps={{ danger: true }}
                 onConfirm={() => changeStatus(record, 'CANCELLED')}
               >
                 <Button type="link" size="small" danger>
-                  取消
+                  {translate('取消')}
                 </Button>
               </Popconfirm>
             )}
@@ -276,7 +277,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
 
   const summary = summaryQuery.data;
   const tabItems = [
-    { key: 'ALL', label: '全部', count: summary?.ALL },
+    { key: 'ALL', label: translate('全部'), count: summary?.ALL },
     ...ORDER_STATUS_OPTIONS.map((option) => ({
       key: option.value,
       label: option.label,
@@ -301,8 +302,8 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   return (
     <PageContainer
       title={title}
-      parents={['订单管理']}
-      description="管理客户下单、派单给师傅以及履约状态流转"
+      parents={[translate('订单管理')]}
+      description={translate('管理客户下单、派单给师傅以及履约状态流转')}
     >
       <Card variant="borderless" styles={{ body: { paddingTop: presetStatus ? 20 : 4 } }}>
         {!presetStatus && (
@@ -317,7 +318,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
           <Input
             allowClear
             prefix={<SearchOutlined />}
-            placeholder="订单号 / 客户 / 电话 / 服务"
+            placeholder={translate('订单号 / 客户 / 电话 / 服务')}
             style={{ width: 260 }}
             value={keywordInput}
             onChange={(event) => setKeywordInput(event.target.value)}
@@ -326,14 +327,14 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
           />
           <AutoComplete
             allowClear
-            placeholder="城市（可选可输入）"
+            placeholder={translate('城市（可选可输入）')}
             style={{ width: 180 }}
             options={CITY_OPTIONS}
             value={query.city}
             onChange={(city?: string) => patchQuery({ city })}
           />
           <Button type="primary" onClick={() => patchQuery({ keyword: keywordInput })}>
-            查询
+            {translate('查询')}
           </Button>
           <Button
             icon={<ReloadOutlined />}
@@ -342,7 +343,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
               setQuery({ page: 1, pageSize: query.pageSize, status: presetStatus });
             }}
           >
-            重置
+            {translate('重置')}
           </Button>
         </Space>
 
@@ -358,7 +359,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
             pageSize: query.pageSize,
             total: ordersQuery.data?.total ?? 0,
             showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
+            showTotal: (total) => translate('共 {0} 条', [total]),
             onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
           }}
         />
@@ -372,11 +373,11 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         title={
           <Space>
             <UserSwitchOutlined />
-            {designAssignment ? "派设计师" : "派技师"} · {assignTarget?.orderNo}
+            {designAssignment ? translate('派设计师') : translate('派技师')} · {assignTarget?.orderNo}
           </Space>
         }
         open={!!assignTarget}
-        okText="确认派单"
+        okText={translate('确认派单')}
         okButtonProps={{ disabled: !selectedTech, loading: assignMutation.isPending }}
         onOk={() => void handleAssign()}
         onCancel={() => {
@@ -391,25 +392,25 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
           </Text>
           {!designAssignment && assignTarget?.requiredSkills.length ? (
             <Space size={4} wrap>
-              <Text type="secondary">技能要求：</Text>
+              <Text type="secondary">{translate('技能要求：')}</Text>
               {assignTarget.requiredSkills.map((skill) => (
                 <Tag key={skill} bordered={false} color="blue">
                   {skill}
                 </Tag>
               ))}
               <Text type="secondary" style={{ fontSize: 12 }}>
-                候选人员须具备全部所需技能
+                {translate('候选人员须具备全部所需技能')}
               </Text>
             </Space>
           ) : (
             <Text type="secondary" style={{ fontSize: 12 }}>
-              该服务项目未配置技能要求，可派给任意可接单人员
+              {translate('该服务项目未配置技能要求，可派给任意可接单人员')}
             </Text>
           )}
           <Space.Compact block>
             <Select
               showSearch
-              placeholder={`选择 ${assignTarget?.city ?? ''} 可接单人员`}
+              placeholder={translate('选择 {0} 可接单人员', [assignTarget?.city ?? ''])}
               style={{ flex: '1 1 0', minWidth: 0 }}
               loading={techniciansQuery.isLoading}
               value={selectedTech}
@@ -417,22 +418,22 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
               optionFilterProp="label"
               notFoundContent={
                 assignTarget?.requiredSkills.length
-                  ? `该城市暂无具备「${assignTarget.requiredSkills.join('、')}」技能的技师`
-                  : '该城市暂无可接单人员'
+                  ? translate('该城市暂无具备「{0}」技能的技师', [assignTarget.requiredSkills.join('、')])
+                  : translate('该城市暂无可接单人员')
               }
               options={eligibleWorkers.map((tech) => ({
                 value: tech.id,
-                label: `[${tech.role === 'DESIGNER' ? '设计师' : '技师'}] ${tech.name}  ★${tech.rating.toFixed(1)}${
+                label: `[${tech.role === 'DESIGNER' ? translate('设计师') : translate('技师')}] ${tech.name}  ★${tech.rating.toFixed(1)}${
                   tech.skills.length ? `  ${tech.skills.join(' / ')}` : ''
                 }`,
               }))}
             />
             <Button icon={<RobotOutlined />} onClick={suggestTechnician} style={{ flex: 'none' }}>
-              智能推荐
+              {translate('智能推荐')}
             </Button>
           </Space.Compact>
           <Text type="secondary" style={{ fontSize: 12 }}>
-            仅显示订单所在城市、具备全部所需技能的候选人员。
+            {translate('仅显示订单所在城市、具备全部所需技能的候选人员。')}
           </Text>
         </Space>
       </Modal>

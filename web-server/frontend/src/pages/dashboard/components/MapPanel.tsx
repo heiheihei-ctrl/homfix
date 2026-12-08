@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Button,
@@ -103,9 +104,9 @@ function OrderArchiveDrawer({
   };
   const wall = mobileData.photoWall ?? {};
   const photoGroups = [
-    { key: 'before', label: '上门前', photos: readPhotos(wall.before) },
-    { key: 'during', label: '维修中', photos: readPhotos(wall.during) },
-    { key: 'after', label: '完工后', photos: readPhotos(wall.after) },
+    { key: 'before', label: translate('上门前'), photos: readPhotos(wall.before) },
+    { key: 'during', label: translate('维修中'), photos: readPhotos(wall.during) },
+    { key: 'after', label: translate('完工后'), photos: readPhotos(wall.after) },
   ].filter((group) => group.photos.length);
   const photoCount = photoGroups.reduce((sum, group) => sum + group.photos.length, 0);
 
@@ -115,7 +116,7 @@ function OrderArchiveDrawer({
     <Drawer
       open
       width={560}
-      title="订单全息档案"
+      title={translate('订单全息档案')}
       onClose={onClose}
       destroyOnHidden
       styles={{ body: { paddingTop: 12 } }}
@@ -139,10 +140,10 @@ function OrderArchiveDrawer({
         </div>
 
         <Descriptions bordered size="small" column={1} labelStyle={{ width: 120 }}>
-          <Descriptions.Item label="用户">{order.customerName}</Descriptions.Item>
-          <Descriptions.Item label="手机号">{order.phone}</Descriptions.Item>
-          <Descriptions.Item label="归属业务中心">{order.city}</Descriptions.Item>
-          <Descriptions.Item label="服务项目">
+          <Descriptions.Item label={translate('用户')}>{order.customerName}</Descriptions.Item>
+          <Descriptions.Item label={translate('手机号')}>{order.phone}</Descriptions.Item>
+          <Descriptions.Item label={translate('归属业务中心')}>{order.city}</Descriptions.Item>
+          <Descriptions.Item label={translate('服务项目')}>
             <Space size={6} wrap>
               <span>{order.serviceName}</span>
               <Tag bordered={false} color={SERVICE_CATEGORY[order.category]?.color}>
@@ -150,17 +151,17 @@ function OrderArchiveDrawer({
               </Tag>
             </Space>
           </Descriptions.Item>
-          <Descriptions.Item label="服务地址">{order.address}</Descriptions.Item>
-          <Descriptions.Item label="预约时间">
-            {order.scheduledAt ? dayjs(order.scheduledAt).format('YYYY-MM-DD HH:mm') : '待确认'}
+          <Descriptions.Item label={translate('服务地址')}>{order.address}</Descriptions.Item>
+          <Descriptions.Item label={translate('预约时间')}>
+            {order.scheduledAt ? dayjs(order.scheduledAt).format('YYYY-MM-DD HH:mm') : translate('待确认')}
           </Descriptions.Item>
-          <Descriptions.Item label="服务师傅">
-            {order.technicianName ?? <Text type="secondary">未派单</Text>}
+          <Descriptions.Item label={translate('服务师傅')}>
+            {order.technicianName ?? <Text type="secondary">{translate('未派单')}</Text>}
           </Descriptions.Item>
-          <Descriptions.Item label="合同金额">
+          <Descriptions.Item label={translate('合同金额')}>
             <Text strong>{formatCurrency(order.amount, 2)}</Text>
           </Descriptions.Item>
-          <Descriptions.Item label="下单时间">
+          <Descriptions.Item label={translate('下单时间')}>
             {dayjs(order.createdAt).format('YYYY-MM-DD HH:mm:ss')}
           </Descriptions.Item>
         </Descriptions>
@@ -168,7 +169,7 @@ function OrderArchiveDrawer({
         {/* 订单流程 */}
         <div>
           <Text strong style={{ fontSize: 14 }}>
-            订单流程
+            {translate('订单流程')}
           </Text>
           {cancelled ? (
             <div
@@ -181,7 +182,7 @@ function OrderArchiveDrawer({
                 fontSize: 13,
               }}
             >
-              订单已取消 · {dayjs(order.updatedAt).format('YYYY-MM-DD HH:mm')}
+              {translate('订单已取消 ·')} {dayjs(order.updatedAt).format('YYYY-MM-DD HH:mm')}
             </div>
           ) : (
             <Steps
@@ -191,30 +192,30 @@ function OrderArchiveDrawer({
               style={{ marginTop: 12 }}
               items={[
                 {
-                  title: '预约上门',
+                  title: translate('预约上门'),
                   description: dayjs(order.createdAt).format('YYYY-MM-DD HH:mm'),
                 },
                 {
-                  title: '派单完成',
+                  title: translate('派单完成'),
                   description: order.technicianName
-                    ? `师傅：${order.technicianName}`
-                    : '等待客服派单',
+                    ? translate('师傅：{0}', [order.technicianName])
+                    : translate('等待客服派单'),
                 },
                 {
-                  title: '施工中',
+                  title: translate('施工中'),
                   description:
                     order.status === 'PROCESSING'
-                      ? '师傅正在现场施工'
+                      ? translate('师傅正在现场施工')
                       : order.status === 'COMPLETED'
-                        ? '施工已完成'
-                        : '等待开工',
+                        ? translate('施工已完成')
+                        : translate('等待开工'),
                 },
                 {
-                  title: '已完成',
+                  title: translate('已完成'),
                   description:
                     order.status === 'COMPLETED'
                       ? dayjs(order.updatedAt).format('YYYY-MM-DD HH:mm')
-                      : '待验收',
+                      : translate('待验收'),
                 },
               ]}
             />
@@ -225,10 +226,10 @@ function OrderArchiveDrawer({
         <div>
           <Space size={8}>
             <Text strong style={{ fontSize: 14 }}>
-              施工照片档案墙
+              {translate('施工照片档案墙')}
             </Text>
             <Text type="secondary" style={{ fontSize: 12 }}>
-              {photoCount ? `${photoCount} 张` : '暂无照片'}
+              {photoCount ? translate('{0} 张', [photoCount]) : translate('暂无照片')}
             </Text>
           </Space>
           {photoCount ? (
@@ -265,7 +266,7 @@ function OrderArchiveDrawer({
                 color: '#8c8c8c',
               }}
             >
-              暂无施工照片，师傅在 App 上传「上门前 / 维修中 / 完工后」照片后会展示在这里。
+              {translate('暂无施工照片，师傅在 App 上传「上门前 / 维修中 / 完工后」照片后会展示在这里。')}
             </div>
           )}
         </div>
@@ -274,10 +275,10 @@ function OrderArchiveDrawer({
         <div>
           <Space size={8}>
             <Text strong style={{ fontSize: 14 }}>
-              财务流水
+              {translate('财务流水')}
             </Text>
             <Text type="secondary" style={{ fontSize: 12 }}>
-              {canViewFinance ? `共 ${paymentsQuery.data?.total ?? 0} 笔` : '当前角色无财务查看权限'}
+              {canViewFinance ? translate('共 {0} 笔', [paymentsQuery.data?.total ?? 0]) : translate('当前角色无财务查看权限')}
             </Text>
           </Space>
           {canViewFinance &&
@@ -317,7 +318,7 @@ function OrderArchiveDrawer({
                   color: '#8c8c8c',
                 }}
               >
-                暂无收款流水。
+                {translate('暂无收款流水。')}
               </div>
             ))}
         </div>
@@ -331,9 +332,9 @@ function OrderArchiveDrawer({
               navigate(`/orders/list?city=${encodeURIComponent(order.city)}`);
             }}
           >
-            查看该城市订单 <RightOutlined style={{ fontSize: 10 }} />
+            {translate('查看该城市订单')} <RightOutlined style={{ fontSize: 10 }} />
           </Button>
-          <Button onClick={onClose}>关闭</Button>
+          <Button onClick={onClose}>{translate('关闭')}</Button>
         </Space>
       </div>
     </Drawer>
@@ -467,7 +468,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
   };
 
   const statusSegments = [
-    { label: `全部 ${statusCounts.ALL}`, value: 'ALL' },
+    { label: translate('全部 {0}', [statusCounts.ALL]), value: 'ALL' },
     ...ORDER_STATUS_OPTIONS.filter((item) => item.value !== 'CANCELLED').map((item) => ({
       label: `${item.label} ${statusCounts[item.value]}`,
       value: item.value,
@@ -483,15 +484,15 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
             loading={loading}
             title={
               <Space size={8} wrap>
-                <span>客户与服务地图</span>
+                <span>{translate('客户与服务地图')}</span>
                 <Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>
-                  支持滚轮缩放 · 拖拽平移 · 点击气泡查看订单档案
+                  {translate('支持滚轮缩放 · 拖拽平移 · 点击气泡查看订单档案')}
                 </Text>
               </Space>
             }
             extra={
               <Text type="secondary" style={{ fontSize: 12 }}>
-                共 {formatNumber(filteredOrders.length)} 单
+                {translate('共')} {formatNumber(filteredOrders.length)} {translate('单')}
               </Text>
             }
             styles={{ body: { padding: '14px 16px 16px' } }}
@@ -507,7 +508,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
               }}
             >
               <Text type="secondary" style={{ fontSize: 12 }}>
-                筛选
+                {translate('筛选')}
               </Text>
               <Segmented
                 size="small"
@@ -532,11 +533,11 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                 onChange={setCenterFilter}
                 options={centerOptions}
                 loading={centersQuery.isLoading}
-                placeholder="全部业务中心"
+                placeholder={translate('全部业务中心')}
                 style={{ minWidth: 170 }}
               />
               <Button size="small" onClick={resetFilters}>
-                重置
+                {translate('重置')}
               </Button>
             </div>
 
@@ -564,19 +565,19 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                   size="small"
                   icon={<PlusOutlined />}
                   onClick={() => zoomBy(1.35)}
-                  title="放大"
+                  title={translate('放大')}
                 />
                 <Button
                   size="small"
                   icon={<MinusOutlined />}
                   onClick={() => zoomBy(1 / 1.35)}
-                  title="缩小"
+                  title={translate('缩小')}
                 />
                 <Button
                   size="small"
                   icon={<ReloadOutlined />}
                   onClick={resetView}
-                  title="重置视图"
+                  title={translate('重置视图')}
                 />
                 <Button
                   size="small"
@@ -586,7 +587,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                     setCenterFilter(undefined);
                     setDateRange(null);
                   }}
-                  title="重置筛选"
+                  title={translate('重置筛选')}
                 />
               </div>
 
@@ -634,10 +635,10 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
         <Col xs={24} lg={7}>
           <Card
             variant="borderless"
-            title="订单状态分布"
+            title={translate('订单状态分布')}
             extra={
               <Text type="secondary" style={{ fontSize: 12 }}>
-                {formatNumber(filteredOrders.length)} 单
+                {formatNumber(filteredOrders.length)} {translate('单')}
               </Text>
             }
             styles={{ body: { padding: '12px 16px 16px' } }}
@@ -679,7 +680,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
 
             <div style={{ marginTop: 18 }}>
               <Text strong style={{ fontSize: 13 }}>
-                城市订单排行
+                {translate('城市订单排行')}
               </Text>
               <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {data
@@ -700,12 +701,12 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                         <Text type="secondary">{index + 1}</Text>
                         <Text>{item.cityName}</Text>
                       </Space>
-                      <Text strong>{item.orderCount} 单</Text>
+                      <Text strong>{item.orderCount} {translate('单')}</Text>
                     </div>
                   ))}
                 {!filteredOrders.length && (
                   <Text type="secondary" style={{ fontSize: 12 }}>
-                    暂无订单数据
+                    {translate('暂无订单数据')}
                   </Text>
                 )}
               </div>
@@ -721,7 +722,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
                 color: '#8c8c8c',
               }}
             >
-              点击地图上的彩色气泡，查看该订单的客户信息、履约流程、施工照片与财务流水。
+              {translate('点击地图上的彩色气泡，查看该订单的客户信息、履约流程、施工照片与财务流水。')}
             </div>
           </Card>
         </Col>

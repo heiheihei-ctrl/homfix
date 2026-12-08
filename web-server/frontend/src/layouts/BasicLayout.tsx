@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useMemo, useState } from 'react';
 import { Avatar, Breadcrumb, Dropdown, Layout, Menu, Space, Tag, theme } from 'antd';
 import type { MenuProps } from 'antd';
@@ -13,15 +14,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { findMenuPath, filterMenuTree, getMenuTree, type MenuNode } from '@/config/menu';
 import { useRolePermissions } from '@/api/modules';
 import { useAuthStore, type Role } from '@/stores/auth';
+import LanguageSelector from '@/components/LanguageSelector';
 
 const { Header, Sider, Content } = Layout;
 
 const ROLE_LABEL: Record<Role, string> = {
-  admin: '超级管理员',
-  manager: '运营经理',
-  finance: '财务',
-  staff: '客服',
-  branch: '业务中心',
+  admin: translate('超级管理员'),
+  manager: translate('运营经理'),
+  finance: translate('财务'),
+  staff: translate('客服'),
+  branch: translate('业务中心'),
 };
 
 /** 已合并的旧菜单路径 → 现行菜单路径（仅用于菜单高亮 / 面包屑） */
@@ -90,12 +92,12 @@ export default function BasicLayout(): JSX.Element {
   }, [menuTree, menuPath]);
 
   const userMenu: MenuProps['items'] = [
-    { key: 'role', label: `角色：${user ? ROLE_LABEL[user.role] : '-'}`, disabled: true },
+    { key: 'role', label: translate('角色：{0}', [user ? ROLE_LABEL[user.role] : '-']), disabled: true },
     { type: 'divider' },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
-      label: '退出登录',
+      label: translate('退出登录'),
       onClick: () => {
         logout();
         queryClient.clear();
@@ -172,7 +174,7 @@ export default function BasicLayout(): JSX.Element {
             <span
               role="button"
               tabIndex={0}
-              aria-label={collapsed ? '展开菜单' : '收起菜单'}
+              aria-label={collapsed ? translate('展开菜单') : translate('收起菜单')}
               onClick={() => setCollapsed((value) => !value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') setCollapsed((value) => !value);
@@ -185,17 +187,18 @@ export default function BasicLayout(): JSX.Element {
           </Space>
 
           <Space size={16}>
+            <LanguageSelector />
             {user?.businessCenterName && <Tag color="cyan">{user.businessCenterName}</Tag>}
-            <Tag color="blue">中国 · 深圳</Tag>
+            <Tag color="blue">{translate('中国 · 深圳')}</Tag>
             <ReloadOutlined
-              title="刷新数据"
+              title={translate('刷新数据')}
               style={{ cursor: 'pointer', color: '#595959' }}
               onClick={() => void queryClient.invalidateQueries()}
             />
             <Dropdown menu={{ items: userMenu }} placement="bottomRight" trigger={['click']}>
               <Space style={{ cursor: 'pointer' }}>
                 <Avatar size={30} icon={<UserOutlined />} style={{ background: '#1677ff' }} />
-                <span style={{ color: '#1f1f1f' }}>{user?.username ?? '未登录'}</span>
+                <span style={{ color: '#1f1f1f' }}>{user?.username ?? translate('未登录')}</span>
               </Space>
             </Dropdown>
           </Space>

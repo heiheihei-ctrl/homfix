@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/auth';
 import { getMessageApi } from '@/components/MessageBridge';
@@ -46,12 +47,14 @@ http.interceptors.response.use(
     const status = error.response?.status ?? 0;
     const body = error.response?.data;
     const raw = body?.message;
-    let text = Array.isArray(raw) ? raw.join('；') : raw;
+    let text = Array.isArray(raw)
+      ? raw.map((message) => translate(message)).join('；')
+      : raw && translate(raw);
 
     if (!text) {
-      if (error.code === 'ECONNABORTED') text = '请求超时，请检查网络';
-      else if (!error.response) text = '网络异常，无法连接服务器';
-      else text = `请求失败（${status}）`;
+      if (error.code === 'ECONNABORTED') text = translate('请求超时，请检查网络');
+      else if (!error.response) text = translate('网络异常，无法连接服务器');
+      else text = translate('请求失败（{0}）', [status]);
     }
 
     const isLoginRequest = error.config?.url?.includes('/auth/login') ?? false;
@@ -62,12 +65,12 @@ http.interceptors.response.use(
       useAuthStore.getState().logout();
       if (!redirecting) {
         redirecting = true;
-        message?.warning('登录已过期，请重新登录');
+        message?.warning(translate('登录已过期，请重新登录'));
         const redirect = encodeURIComponent(window.location.pathname + window.location.search);
         window.location.replace(`/login?redirect=${redirect}`);
       }
     } else if (status === 403) {
-      message?.error(text || '无权限访问');
+      message?.error(text || translate('无权限访问'));
     } else if (!isLoginRequest) {
       // 登录接口的错误交给登录页自己展示
       message?.error(text);

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { App, Button, Card, Popconfirm, Space, Table, Tag, Typography } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
 import PageContainer from '@/components/PageContainer';
@@ -9,14 +10,14 @@ const { Text } = Typography;
 
 /** 导出 CSV（纯前端） */
 function exportCsv(rows: Settlement[]): void {
-  const header = ['师傅', '完成订单', '订单总额(RM)', '平台管理费(RM)', '应结算(RM)', '状态'];
+  const header = [translate('师傅'), translate('完成订单'), translate('订单总额(RM)'), translate('平台管理费(RM)'), translate('应结算(RM)'), translate('状态')];
   const body = rows.map((row) => [
     row.technicianName,
     row.orderCount,
     row.grossAmount.toFixed(2),
     row.commission.toFixed(2),
     row.payable.toFixed(2),
-    row.status === 'SETTLED' ? '已结算' : '待结算',
+    row.status === 'SETTLED' ? translate('已结算') : translate('待结算'),
   ]);
   const csv = [header, ...body].map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' });
@@ -38,19 +39,19 @@ export default function SettlementsPage(): JSX.Element {
 
   return (
     <PageContainer
-      title="结算单"
-      parents={['财务中心']}
-      description="按师傅汇总已完成订单，按服务分账规则计算应结算金额"
+      title={translate('结算单')}
+      parents={[translate('财务中心')]}
+      description={translate('按师傅汇总已完成订单，按服务分账规则计算应结算金额')}
       extra={
         <Button
           icon={<DownloadOutlined />}
           disabled={data.length === 0}
           onClick={() => {
             exportCsv(data);
-            message.success('已导出结算单');
+            message.success(translate('已导出结算单'));
           }}
         >
-          导出 CSV
+          {translate('导出 CSV')}
         </Button>
       }
     >
@@ -60,9 +61,9 @@ export default function SettlementsPage(): JSX.Element {
         variant="borderless"
         title={
           <Space>
-            师傅结算明细
+            {translate('师傅结算明细')}
             <Tag color="warning" bordered={false}>
-              待结算 {pending.length} 人 · {formatCurrency(pendingAmount, 2)}
+              {translate('待结算')} {pending.length} {translate('人 ·')} {formatCurrency(pendingAmount, 2)}
             </Tag>
           </Space>
         }
@@ -72,56 +73,56 @@ export default function SettlementsPage(): JSX.Element {
           size="middle"
           loading={isLoading}
           dataSource={data}
-          pagination={{ pageSize: 10, showTotal: (total) => `共 ${total} 位师傅` }}
+          pagination={{ pageSize: 10, showTotal: (total) => translate('共 {0} 位师傅', [total]) }}
           columns={[
-            { title: '师傅', dataIndex: 'technicianName' },
-            { title: '完成订单', dataIndex: 'orderCount', align: 'right', sorter: (a, b) => a.orderCount - b.orderCount },
+            { title: translate('师傅'), dataIndex: 'technicianName' },
+            { title: translate('完成订单'), dataIndex: 'orderCount', align: 'right', sorter: (a, b) => a.orderCount - b.orderCount },
             {
-              title: '订单总额',
+              title: translate('订单总额'),
               dataIndex: 'grossAmount',
               align: 'right',
               sorter: (a, b) => a.grossAmount - b.grossAmount,
               render: (value: number) => formatCurrency(value, 2),
             },
             {
-              title: '平台管理费',
+              title: translate('平台管理费'),
               dataIndex: 'commission',
               align: 'right',
               render: (value: number) => <Text type="secondary">-{formatCurrency(value, 2)}</Text>,
             },
             {
-              title: '应结算',
+              title: translate('应结算'),
               dataIndex: 'payable',
               align: 'right',
               render: (value: number) => <Text strong>{formatCurrency(value, 2)}</Text>,
             },
             {
-              title: '状态',
+              title: translate('状态'),
               dataIndex: 'status',
               filters: [
-                { text: '已结算', value: 'SETTLED' },
-                { text: '待结算', value: 'PENDING' },
+                { text: translate('已结算'), value: 'SETTLED' },
+                { text: translate('待结算'), value: 'PENDING' },
               ],
               onFilter: (value, record) => record.status === value,
               render: (value: Settlement['status']) =>
-                value === 'SETTLED' ? <Tag color="success">已结算</Tag> : <Tag color="warning">待结算</Tag>,
+                value === 'SETTLED' ? <Tag color="success">{translate('已结算')}</Tag> : <Tag color="warning">{translate('待结算')}</Tag>,
             },
             {
-              title: '操作',
+              title: translate('操作'),
               key: 'action',
               width: 130,
               render: (_: unknown, record) =>
                 record.status === 'PENDING' ? (
                   <Popconfirm
-                    title="确认将该师傅的已完成订单标记为已结算？"
-                    okText="确认"
-                    cancelText="取消"
+                    title={translate('确认将该师傅的已完成订单标记为已结算？')}
+                    okText={translate('确认')}
+                    cancelText={translate('取消')}
                     onConfirm={() =>
-                      settle.mutateAsync(record.technicianName).then(() => message.success('已结算'))
+                      settle.mutateAsync(record.technicianName).then(() => message.success(translate('已结算')))
                     }
                   >
                     <Button type="link" size="small" loading={settle.isPending}>
-                      标记已结算
+                      {translate('标记已结算')}
                     </Button>
                   </Popconfirm>
                 ) : (

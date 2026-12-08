@@ -1,4 +1,4 @@
-/** 「分类管理」里的分类在表格/标签中的展示辅助 */
+import { language } from '@/i18n';
 
 const TAG_COLORS = [
   'cyan',
@@ -23,7 +23,6 @@ export function categoryTagColor(id: string): string {
   return TAG_COLORS[hash % TAG_COLORS.length];
 }
 
-/** 分类名称：优先中文，其次英文/马来文，最后退回标识 */
 export function categoryLabel(name: Record<string, string> | undefined, id: string): string {
-  return name?.zh || name?.en || name?.ms || id;
+  return name?.[language] || name?.zh || name?.en || name?.ms || id;
 }

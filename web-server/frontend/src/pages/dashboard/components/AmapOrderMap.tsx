@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { Order } from '@/api/modules';
 
@@ -134,7 +135,7 @@ export default function AmapOrderMap({ markers, focus, onSelect, onControls }: P
   return (
     <>
       {!active && <div style={{ padding: 20, color: '#666' }}>
-        {key ? '正在加载高德地图。若持续空白，请检查地图 Key 和代理。' : '请配置高德 Web 端地图 Key。'}
+        {key ? translate('正在加载高德地图。若持续空白，请检查地图 Key 和代理。') : translate('请配置高德 Web 端地图 Key。')}
       </div>}
       <div ref={container} style={{
       position: 'absolute', inset: 0, borderRadius: 8, overflow: 'hidden',

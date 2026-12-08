@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useMemo } from 'react';
 import { Card, Progress, Table, Typography } from 'antd';
 import type { EChartsOption } from 'echarts';
@@ -20,23 +21,23 @@ export default function StatementsPage(): JSX.Element {
       xAxis: { type: 'category', data: rows.map((row) => row.month) },
       yAxis: [
         { type: 'value', name: 'RM', axisLabel: { formatter: (v: number) => `${v / 1000}K` } },
-        { type: 'value', name: '回款率', max: 100, axisLabel: { formatter: '{value}%' } },
+        { type: 'value', name: translate('回款率'), max: 100, axisLabel: { formatter: '{value}%' } },
       ],
       series: [
-        { name: '合同额', type: 'bar', data: rows.map((row) => Math.round(row.contractAmount)), itemStyle: { color: '#91caff', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 32 },
-        { name: '实收', type: 'bar', data: rows.map((row) => Math.round(row.receivedAmount)), itemStyle: { color: '#1677ff', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 32 },
-        { name: '回款率', type: 'line', yAxisIndex: 1, smooth: true, data: rows.map((row) => Math.round(row.collectionRate * 100)), itemStyle: { color: '#fa8c16' } },
+        { name: translate('合同额'), type: 'bar', data: rows.map((row) => Math.round(row.contractAmount)), itemStyle: { color: '#91caff', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 32 },
+        { name: translate('实收'), type: 'bar', data: rows.map((row) => Math.round(row.receivedAmount)), itemStyle: { color: '#1677ff', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 32 },
+        { name: translate('回款率'), type: 'line', yAxisIndex: 1, smooth: true, data: rows.map((row) => Math.round(row.collectionRate * 100)), itemStyle: { color: '#fa8c16' } },
       ],
     };
   }, [data]);
 
   return (
-    <PageContainer title="对账单" parents={['财务中心']} description="按月汇总合同额、实收与退款，核对回款情况">
-      <Card variant="borderless" title="月度回款趋势" loading={isLoading}>
+    <PageContainer title={translate('对账单')} parents={[translate('财务中心')]} description={translate('按月汇总合同额、实收与退款，核对回款情况')}>
+      <Card variant="borderless" title={translate('月度回款趋势')} loading={isLoading}>
         <EChart option={option} height={320} />
       </Card>
 
-      <Card variant="borderless" title="月度对账明细">
+      <Card variant="borderless" title={translate('月度对账明细')}>
         <Table<Statement>
           rowKey="month"
           size="middle"
@@ -44,18 +45,18 @@ export default function StatementsPage(): JSX.Element {
           dataSource={data}
           pagination={false}
           columns={[
-            { title: '月份', dataIndex: 'month', render: (value: string) => <Text strong>{value}</Text> },
-            { title: '订单数', dataIndex: 'orderCount', align: 'right' },
-            { title: '合同额', dataIndex: 'contractAmount', align: 'right', render: (v: number) => formatCurrency(v, 2) },
-            { title: '实收', dataIndex: 'receivedAmount', align: 'right', render: (v: number) => <Text strong>{formatCurrency(v, 2)}</Text> },
+            { title: translate('月份'), dataIndex: 'month', render: (value: string) => <Text strong>{value}</Text> },
+            { title: translate('订单数'), dataIndex: 'orderCount', align: 'right' },
+            { title: translate('合同额'), dataIndex: 'contractAmount', align: 'right', render: (v: number) => formatCurrency(v, 2) },
+            { title: translate('实收'), dataIndex: 'receivedAmount', align: 'right', render: (v: number) => <Text strong>{formatCurrency(v, 2)}</Text> },
             {
-              title: '退款',
+              title: translate('退款'),
               dataIndex: 'refundedAmount',
               align: 'right',
               render: (v: number) => (v > 0 ? <Text type="danger">-{formatCurrency(v, 2)}</Text> : '-'),
             },
             {
-              title: '回款率',
+              title: translate('回款率'),
               dataIndex: 'collectionRate',
               width: 200,
               render: (v: number) => <Progress percent={Math.round(v * 100)} size="small" />,

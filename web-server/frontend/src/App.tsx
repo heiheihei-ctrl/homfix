@@ -1,6 +1,10 @@
 import { App as AntdApp, ConfigProvider, theme } from 'antd';
+import enGB from 'antd/locale/en_GB';
+import msMY from 'antd/locale/ms_MY';
 import zhCN from 'antd/locale/zh_CN';
 import dayjs from 'dayjs';
+import 'dayjs/locale/en-gb';
+import 'dayjs/locale/ms';
 import 'dayjs/locale/zh-cn';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
@@ -8,14 +12,16 @@ import { queryClient } from './api/queryClient';
 import { router } from './router';
 import ErrorBoundary from './components/ErrorBoundary';
 import MessageBridge from './components/MessageBridge';
+import { language } from './i18n';
 
-dayjs.locale('zh-cn');
+const locales = { zh: zhCN, en: enGB, ms: msMY };
+dayjs.locale({ zh: 'zh-cn', en: 'en-gb', ms: 'ms' }[language]);
 
 export default function App(): JSX.Element {
   return (
     <ErrorBoundary>
       <ConfigProvider
-        locale={zhCN}
+        locale={locales[language]}
         theme={{
           algorithm: theme.defaultAlgorithm,
           token: {

@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import {
   Alert,
   Button,
@@ -43,7 +44,7 @@ function DesignUpload({ orderId, onUploaded }: {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("读取图片失败"));
+        reader.onerror = () => reject(new Error(translate('读取图片失败')));
         reader.readAsDataURL(file);
       });
       return request<Order>({ url: `/orders/${orderId}/design`, method: "PATCH", data: { dataUrl } });
@@ -51,7 +52,7 @@ function DesignUpload({ orderId, onUploaded }: {
     onSuccess: (order) => {
       onUploaded?.(order);
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
-      void message.success("设计图已上传，等待客户确认");
+      void message.success(translate('设计图已上传，等待客户确认'));
     },
   });
 
@@ -61,14 +62,14 @@ function DesignUpload({ orderId, onUploaded }: {
       showUploadList={false}
       beforeUpload={(file) => {
         if (file.size > 3 * 1024 * 1024) {
-          void message.error("单张设计图不能超过 3 MB");
+          void message.error(translate('单张设计图不能超过 3 MB'));
         } else {
           upload.mutate(file);
         }
         return false;
       }}
     >
-      <Button loading={upload.isPending}>上传设计图</Button>
+      <Button loading={upload.isPending}>{translate('上传设计图')}</Button>
     </Upload>
   );
 }
@@ -84,67 +85,67 @@ interface Props {
 
 /** 流程动作代码 -> 中文，用于流程日志 */
 const ACTION_LABEL: Record<string, string> = {
-  submitted: "客户下单",
-  cancel: "客户取消订单",
-  reschedule: "客户改约时间",
-  approve_quote: "客户确认报价",
-  decline_repair: "客户拒绝维修",
-  sign_contract: "客户签署合同",
-  accept_work: "客户验收并确认尾款",
-  confirm_design: "客户确认设计图",
-  confirm_material: "客户完成材料验收",
-  approve_addition: "客户确认增项",
-  reject_addition: "客户拒绝增项",
-  request_after_sale: "客户申请售后",
-  cancel_after_sale: "客户取消售后",
-  pay: "客户完成支付",
-  checkin: "技师到场打卡",
-  survey_checkin: "技师上门勘测",
-  design_checkin: "设计师到场打卡",
-  construction_checkin: "技师上门施工",
-  "submit-survey-quote": "提交勘测方案、费用和材料",
-  verify: "师傅完成三重核验",
-  detect: "师傅提交标准检测",
-  quote: "师傅提交报价",
-  complete: "师傅提交完工",
-  log: "师傅提交施工日志",
-  addition: "师傅发起增项",
-  unable: "师傅上报无法维修",
-  design: "设计师上传设计图",
-  survey: "提交勘测报告",
-  "main-material": "确认主材型号",
-  accept: "接单",
-  reject: "拒单",
-  start: "开始作业",
+  submitted: translate('客户下单'),
+  cancel: translate('客户取消订单'),
+  reschedule: translate('客户改约时间'),
+  approve_quote: translate('客户确认报价'),
+  decline_repair: translate('客户拒绝维修'),
+  sign_contract: translate('客户签署合同'),
+  accept_work: translate('客户验收并确认尾款'),
+  confirm_design: translate('客户确认设计图'),
+  confirm_material: translate('客户完成材料验收'),
+  approve_addition: translate('客户确认增项'),
+  reject_addition: translate('客户拒绝增项'),
+  request_after_sale: translate('客户申请售后'),
+  cancel_after_sale: translate('客户取消售后'),
+  pay: translate('客户完成支付'),
+  checkin: translate('技师到场打卡'),
+  survey_checkin: translate('技师上门勘测'),
+  design_checkin: translate('设计师到场打卡'),
+  construction_checkin: translate('技师上门施工'),
+  "submit-survey-quote": translate('提交勘测方案、费用和材料'),
+  verify: translate('师傅完成三重核验'),
+  detect: translate('师傅提交标准检测'),
+  quote: translate('师傅提交报价'),
+  complete: translate('师傅提交完工'),
+  log: translate('师傅提交施工日志'),
+  addition: translate('师傅发起增项'),
+  unable: translate('师傅上报无法维修'),
+  design: translate('设计师上传设计图'),
+  survey: translate('提交勘测报告'),
+  "main-material": translate('确认主材型号'),
+  accept: translate('接单'),
+  reject: translate('拒单'),
+  start: translate('开始作业'),
 };
 
 const STATE_LABEL: Record<string, string> = {
-  repair_quote: "待确认方案与材料",
-  pay_first: "待支付首付款",
-  material_confirm: "待材料验收",
-  construction: "施工中",
-  repairing: "维修中",
-  repair_acceptance: "待客户验收",
-  acceptance: "待客户验收",
-  completed: "已完成",
-  refund_pending: "待退款",
-  after_sale: "售后处理中",
+  repair_quote: translate('待确认方案与材料'),
+  pay_first: translate('待支付首付款'),
+  material_confirm: translate('待材料验收'),
+  construction: translate('施工中'),
+  repairing: translate('维修中'),
+  repair_acceptance: translate('待客户验收'),
+  acceptance: translate('待客户验收'),
+  completed: translate('已完成'),
+  refund_pending: translate('待退款'),
+  after_sale: translate('售后处理中'),
 };
 
 const PAYMENT_STATUS: Record<string, { label: string; color: string }> = {
-  scheduled: { label: "待到付款节点", color: "default" },
-  skipped: { label: "无需支付", color: "default" },
-  paid: { label: "已支付", color: "success" },
-  pending: { label: "待支付", color: "warning" },
-  refunded: { label: "已退款", color: "error" },
-  frozen: { label: "冻结中", color: "default" },
-  released: { label: "已释放", color: "success" },
+  scheduled: { label: translate('待到付款节点'), color: "default" },
+  skipped: { label: translate('无需支付'), color: "default" },
+  paid: { label: translate('已支付'), color: "success" },
+  pending: { label: translate('待支付'), color: "warning" },
+  refunded: { label: translate('已退款'), color: "error" },
+  frozen: { label: translate('冻结中'), color: "default" },
+  released: { label: translate('已释放'), color: "success" },
 };
 
 const ADDITION_STATUS: Record<string, { label: string; color: string }> = {
-  pending: { label: "待确认", color: "warning" },
-  approved: { label: "已确认", color: "success" },
-  rejected: { label: "已拒绝", color: "error" },
+  pending: { label: translate('待确认'), color: "warning" },
+  approved: { label: translate('已确认'), color: "success" },
+  rejected: { label: translate('已拒绝'), color: "error" },
 };
 
 function asDoc(value: unknown): Doc {
@@ -188,7 +189,7 @@ function uniqueImages(...groups: string[][]): string[] {
 
 function PaymentTag({ status }: { status: unknown }): JSX.Element {
   const config = PAYMENT_STATUS[String(status)] ?? {
-    label: String(status || "未知"),
+    label: String(status || translate('未知')),
     color: "default",
   };
   return (
@@ -209,7 +210,7 @@ function PhotoGroup({
     <div style={{ minHeight: 74 }}>
       <Space size={6} style={{ marginBottom: 6 }}>
         <Text strong>{title}</Text>
-        <Tag bordered={false}>{images.length} 张</Tag>
+        <Tag bordered={false}>{images.length} {translate('张')}</Tag>
       </Space>
       {images.length ? (
         <Image.PreviewGroup>
@@ -227,7 +228,7 @@ function PhotoGroup({
         </Image.PreviewGroup>
       ) : (
         <Text type="secondary" style={{ fontSize: 12 }}>
-          暂无照片
+          {translate('暂无照片')}
         </Text>
       )}
     </div>
@@ -327,53 +328,53 @@ export default function OrderDetailDrawer({
 
   const renovationSteps = [
     {
-      title: "已预约",
+      title: translate('已预约'),
       done: true,
-      detail: `预约 ${dateText(order.scheduledAt)} · 下单 ${dateText(order.createdAt)}`,
+      detail: translate('预约 {0} · 下单 {1}', [dateText(order.scheduledAt), dateText(order.createdAt)]),
     },
     {
-      title: "勘测",
+      title: translate('勘测'),
       done: surveySubmitted,
       detail: Object.keys(survey).length
-        ? `诊断：${readText(survey.diagnosis)}；预估 ${formatCurrency(numberValue(survey.estimatedPrice), 2)}`
+        ? translate('诊断：{0}；预估 {1}', [readText(survey.diagnosis), formatCurrency(numberValue(survey.estimatedPrice), 2)])
         : checkin.at
-          ? `到场打卡 ${dateText(checkin.at)}${surveySubmitted ? "" : "，等待提交勘测方案、费用和材料"}`
-          : "等待师傅上门勘测",
+          ? translate('到场打卡 {0}{1}', [dateText(checkin.at), surveySubmitted ? "" : "，等待提交勘测方案、费用和材料"])
+          : translate('等待师傅上门勘测'),
     },
     {
-      title: "确认方案与材料",
+      title: translate('确认方案与材料'),
       done: quoteDone,
       detail: Object.keys(quote).length
-        ? `报价合计 ${formatCurrency(numberValue(quote.total) || numberValue(mobile.quoteAmount), 2)}；状态：${String(quote.status ?? "-")}`
-        : "等待提交方案与报价",
+        ? translate('报价合计 {0}；状态：{1}', [formatCurrency(numberValue(quote.total) || numberValue(mobile.quoteAmount), 2), String(quote.status ?? "-")])
+        : translate('等待提交方案与报价'),
     },
     {
-      title: "签约",
+      title: translate('签约'),
       done: contractDone,
       detail: mobile.contractNo
-        ? `合同号 ${String(mobile.contractNo)}；${mobile.contractSigned ? `已签署 ${dateText(mobile.contractSignedAt)}` : "待客户签署"}`
-        : "等待确认方案后生成合同",
+        ? translate('合同号 {0}；{1}', [String(mobile.contractNo), mobile.contractSigned ? `已签署 ${dateText(mobile.contractSignedAt)}` : "待客户签署"])
+        : translate('等待确认方案后生成合同'),
     },
     {
-      title: "确认设计图",
+      title: translate('确认设计图'),
       done: designDone,
       detail: designFiles.length
-        ? `设计文件 ${designFiles.length} 份${mobile.designConfirmed ? "，客户已确认" : "，待客户确认"}`
+        ? translate('设计文件 {0} 份{1}', [designFiles.length, mobile.designConfirmed ? "，客户已确认" : "，待客户确认"])
         : mobile.designConfirmed
-          ? "客户已确认设计图"
-          : "等待上传/确认设计图",
+          ? translate('客户已确认设计图')
+          : translate('等待上传/确认设计图'),
     },
     {
-      title: "付首付款",
+      title: translate('付首付款'),
       done:
         paidFirst ||
         firstPayment?.status === "skipped" ||
         stateRank > (isRenovation ? 5 : 3),
       detail:
         firstPayment?.status === "skipped"
-          ? "首付款为 RM 0.00，无需支付"
+          ? translate('首付款为 RM 0.00，无需支付')
           : paidFirst
-            ? `已收 ${formatCurrency(
+            ? translate('已收 {0}', [formatCurrency(
                 firstPayment
                   ? numberValue(firstPayment.amount)
                   : paidPayments.reduce(
@@ -381,60 +382,58 @@ export default function OrderDetailDrawer({
                       0,
                     ),
                 2,
-              )}`
-            : "待客户支付首付款",
+              )])
+            : translate('待客户支付首付款'),
     },
     {
-      title: "材料验收",
+      title: translate('材料验收'),
       done: materialDone,
       detail: task.mainMaterial
-        ? `主材型号：${String(task.mainMaterial)}${mobile.materialConfirmed ? "，客户已验收" : "，待客户验收"}`
+        ? translate('主材型号：{0}{1}', [String(task.mainMaterial), mobile.materialConfirmed ? "，客户已验收" : "，待客户验收"])
         : mobile.materialConfirmed
-          ? "客户已完成材料验收"
-          : "等待主材到场并验收",
+          ? translate('客户已完成材料验收')
+          : translate('等待主材到场并验收'),
     },
     {
-      title: "二期付款",
+      title: translate('二期付款'),
       done: secondPaid,
       detail:
         materialPayment?.status === "skipped"
-          ? "二期材料款无需支付"
+          ? translate('二期材料款无需支付')
           : secondPaid
-            ? "二期款项已收"
-            : "等待二期付款",
+            ? translate('二期款项已收')
+            : translate('等待二期付款'),
     },
     {
-      title: "施工",
+      title: translate('施工'),
       done: workDone,
       detail: task.status
-        ? `工单状态：${String(task.status)}；现场照片 ${
-            uniqueImages(stringArray(asDoc(task.photos).during)).length
-          } 张`
-        : "等待进场施工",
+        ? translate('工单状态：{0}；现场照片 {1} 张', [String(task.status), uniqueImages(stringArray(asDoc(task.photos).during)).length])
+        : translate('等待进场施工'),
     },
     {
-      title: "验收尾款",
+      title: translate('验收尾款'),
       done:
         acceptanceDone &&
         (!finalPayment ||
           ["paid", "skipped"].includes(String(finalPayment.status))),
       detail:
         finalPayment?.status === "pending"
-          ? `待付尾款 ${formatCurrency(numberValue(finalPayment.amount), 2)}`
+          ? translate('待付尾款 {0}', [formatCurrency(numberValue(finalPayment.amount), 2)])
           : mobile.acceptedAt
-            ? `客户验收 ${dateText(mobile.acceptedAt)}，尾款已结清`
+            ? translate('客户验收 {0}，尾款已结清', [dateText(mobile.acceptedAt)])
             : task.status === "waiting_confirm"
-              ? "师傅已完工，等待客户验收"
-              : "等待完工验收与尾款",
+              ? translate('师傅已完工，等待客户验收')
+              : translate('等待完工验收与尾款'),
     },
     {
-      title: "已完成",
+      title: translate('已完成'),
       done: completed,
       detail: mobile.warrantyUntil
-        ? `质保至 ${dateText(mobile.warrantyUntil, false)}`
+        ? translate('质保至 {0}', [dateText(mobile.warrantyUntil, false)])
         : completed
-          ? "订单已完成"
-          : "待完成",
+          ? translate('订单已完成')
+          : translate('待完成'),
     },
   ];
 
@@ -457,26 +456,26 @@ export default function OrderDetailDrawer({
         ? stateRank
         : Math.max(0, currentIndex);
   const statusLabel = (() => {
-    if (order.status === "CANCELLED") return state === "refund_pending" ? "待退款" : "已取消";
+    if (order.status === "CANCELLED") return state === "refund_pending" ? translate('待退款') : translate('已取消');
     if (state === "after_sale") return STATE_LABEL.after_sale;
-    if (completed) return "已完成";
+    if (completed) return translate('已完成');
     if (currentStep <= 1) {
-      if (checkin.at) return "勘测中";
-      if (order.status === "PENDING") return "待派勘测任务";
-      return task.status === "doing" ? "待上门勘测" : "待接勘测任务";
+      if (checkin.at) return translate('勘测中');
+      if (order.status === "PENDING") return translate('待派勘测任务');
+      return task.status === "doing" ? translate('待上门勘测') : translate('待接勘测任务');
     }
     if (state === "pay_first" && mobile.contractNo && mobile.contractSigned !== true) {
-      return "待签约";
+      return translate('待签约');
     }
     if (state === "design_confirm") {
-      if (designFiles.length) return "待客户确认设计图";
-      return order.status === "PENDING" ? "待上传设计图或派设计师" : "待上传设计图";
+      if (designFiles.length) return translate('待客户确认设计图');
+      return order.status === "PENDING" ? translate('待上传设计图或派设计师') : translate('待上传设计图');
     }
-    if (state === "material_confirm" && mobile.materialConfirmed === true) return "待二期付款";
+    if (state === "material_confirm" && mobile.materialConfirmed === true) return translate('待二期付款');
     if (state === "construction" || state === "repairing") {
-      if (order.status === "PENDING") return "待派施工任务";
+      if (order.status === "PENDING") return translate('待派施工任务');
       if (task.phase === "construction" && !asDoc(task.checkin).at) {
-        return task.status === "doing" ? "待上门施工" : "待接施工任务";
+        return task.status === "doing" ? translate('待上门施工') : translate('待接施工任务');
       }
     }
     return STATE_LABEL[state] ?? steps[currentStep]?.title ?? ORDER_STATUS[order.status].label;
@@ -514,32 +513,32 @@ export default function OrderDetailDrawer({
   const taskPhotos = asDoc(task.photos);
   const photoGroups = [
     {
-      title: "预约现场 / 客户需求",
+      title: translate('预约现场 / 客户需求'),
       images: uniqueImages(stringArray(wall.user), stringArray(mobile.photos)),
     },
     {
-      title: "上门前 / 施工前",
+      title: translate('上门前 / 施工前'),
       images: uniqueImages(
         stringArray(wall.before),
         stringArray(taskPhotos.before),
       ),
     },
     {
-      title: "维修中 / 施工中",
+      title: translate('维修中 / 施工中'),
       images: uniqueImages(
         stringArray(wall.during),
         stringArray(taskPhotos.during),
       ),
     },
     {
-      title: "完工后",
+      title: translate('完工后'),
       images: uniqueImages(
         stringArray(wall.after),
         stringArray(taskPhotos.after),
       ),
     },
     {
-      title: "更换旧件",
+      title: translate('更换旧件'),
       images: uniqueImages(stringArray(taskPhotos.oldPart)),
     },
   ];
@@ -551,13 +550,13 @@ export default function OrderDetailDrawer({
     actor: readText(log.actor) || order.customerName,
   }));
   const taskHistory = [
-    { data: surveyTask, phase: "survey", actor: readText(surveyTask.technicianName) || "技师" },
-    { data: asDoc(task.designArchive), phase: "design", actor: "设计师" },
+    { data: surveyTask, phase: "survey", actor: readText(surveyTask.technicianName) || translate('技师') },
+    { data: asDoc(task.designArchive), phase: "design", actor: translate('设计师') },
     {
       data: task,
       phase: String(task.phase ?? "survey"),
       actor: order.technicianName || readText(task.technicianName) ||
-        (task.phase === "design" ? "设计师" : "技师"),
+        (task.phase === "design" ? translate('设计师') : translate('技师')),
     },
   ];
   for (const { data, phase, actor } of taskHistory) {
@@ -587,25 +586,25 @@ export default function OrderDetailDrawer({
 
   const additionColumns: TableColumnsType<Doc> = [
     {
-      title: "增项名称",
+      title: translate('增项名称'),
       dataIndex: "name",
       render: (value) => readText(value) || "-",
     },
     {
-      title: "金额",
+      title: translate('金额'),
       dataIndex: "amount",
       width: 120,
       align: "right",
       render: (value) => formatCurrency(numberValue(value), 2),
     },
     {
-      title: "原因说明",
+      title: translate('原因说明'),
       dataIndex: "reason",
       ellipsis: true,
       render: (value) => readText(value) || "-",
     },
     {
-      title: "状态",
+      title: translate('状态'),
       dataIndex: "status",
       width: 100,
       render: (value) => {
@@ -621,7 +620,7 @@ export default function OrderDetailDrawer({
       },
     },
     {
-      title: "发起时间",
+      title: translate('发起时间'),
       dataIndex: "createdAt",
       width: 150,
       render: (value) => dateText(value),
@@ -635,10 +634,10 @@ export default function OrderDetailDrawer({
     <Drawer
       title={
         <Space wrap>
-          <span>订单详情 · {order.orderNo}</span>
+          <span>{translate('订单详情 ·')} {order.orderNo}</span>
           <Tag color={statusInfo.color}>{statusInfo.label}</Tag>
           <Tag bordered={false} color="blue">
-            {isRenovation ? "局改（11 节点）" : "维修（7 节点）"}
+            {isRenovation ? translate('局改（11 节点）') : translate('维修（7 节点）')}
           </Tag>
         </Space>
       }
@@ -651,9 +650,9 @@ export default function OrderDetailDrawer({
         {docArray(materials.items).length ? (
           <Card
             size="small"
-            title="材料清单"
+            title={translate('材料清单')}
             extra={<Tag color={materials.status === 'confirmed' ? 'green' : 'gold'}>
-              {materials.status === 'confirmed' ? '客户已确认' : '待客户确认'}
+              {materials.status === 'confirmed' ? translate('客户已确认') : translate('待客户确认')}
             </Tag>}
           >
             <Space direction="vertical">
@@ -671,11 +670,11 @@ export default function OrderDetailDrawer({
           <Alert
             type="warning"
             showIcon
-            message="订单已取消"
+            message={translate('订单已取消')}
             description={
               payments.length
-                ? `已产生 ${payments.length} 笔支付记录，请财务核对待退款金额。`
-                : "客户已取消订单，未产生支付记录。"
+                ? translate('已产生 {0} 笔支付记录，请财务核对待退款金额。', [payments.length])
+                : translate('客户已取消订单，未产生支付记录。')
             }
           />
         )}
@@ -683,8 +682,8 @@ export default function OrderDetailDrawer({
           <Alert
             type="error"
             showIcon
-            message={`售后处理中 · ${String(afterSale.status ?? "OPEN")}`}
-            description={`原因：${readText(afterSale.reason) || "-"}；申请时间：${dateText(afterSale.requestedAt)}`}
+            message={translate('售后处理中 · {0}', [String(afterSale.status ?? "OPEN")])}
+            description={translate('原因：{0}；申请时间：{1}', [readText(afterSale.reason) || "-", dateText(afterSale.requestedAt)])}
           />
         )}
 
@@ -692,7 +691,7 @@ export default function OrderDetailDrawer({
         <Card
           size="small"
           title={
-            isRenovation ? "局改流程节点（11 个）" : "维修流程节点（7 个）"
+            isRenovation ? translate('局改流程节点（11 个）') : translate('维修流程节点（7 个）')
           }
           extra={<Text type="secondary">{statusLabel}</Text>}
         >
@@ -712,35 +711,35 @@ export default function OrderDetailDrawer({
           <Col xs={24} lg={14} xl={15}>
             <Space direction="vertical" size={16} style={{ display: "flex" }}>
               {/* 服务与合同信息 */}
-              <Card size="small" title="服务与合同信息">
+              <Card size="small" title={translate('服务与合同信息')}>
                 <Descriptions
                   column={{ xs: 1, sm: 2 }}
                   size="small"
                   bordered
                   labelStyle={{ width: 110 }}
                 >
-                  <Descriptions.Item label="客户">
+                  <Descriptions.Item label={translate('客户')}>
                     {order.customerName}
                   </Descriptions.Item>
-                  <Descriptions.Item label="联系电话">
+                  <Descriptions.Item label={translate('联系电话')}>
                     {order.phone}
                   </Descriptions.Item>
-                  <Descriptions.Item label="服务地址" span={2}>
+                  <Descriptions.Item label={translate('服务地址')} span={2}>
                     {order.address}
                   </Descriptions.Item>
-                  <Descriptions.Item label="服务项目">
+                  <Descriptions.Item label={translate('服务项目')}>
                     {order.serviceName}（{category?.label ?? order.category}）
                   </Descriptions.Item>
-                  <Descriptions.Item label="订单类型">
-                    {isRenovation ? "局改" : "维修"}
+                  <Descriptions.Item label={translate('订单类型')}>
+                    {isRenovation ? translate('局改') : translate('维修')}
                   </Descriptions.Item>
-                  <Descriptions.Item label="服务师傅">
-                    {order.technicianName ?? "未派单"}
+                  <Descriptions.Item label={translate('服务师傅')}>
+                    {order.technicianName ?? translate('未派单')}
                   </Descriptions.Item>
-                  <Descriptions.Item label="服务城市">
+                  <Descriptions.Item label={translate('服务城市')}>
                     {order.city}
                   </Descriptions.Item>
-                  <Descriptions.Item label="技能要求">
+                  <Descriptions.Item label={translate('技能要求')}>
                     {order.requiredSkills?.length ? (
                       <Space size={4} wrap>
                         {order.requiredSkills.map((skill) => (
@@ -753,41 +752,41 @@ export default function OrderDetailDrawer({
                       "-"
                     )}
                   </Descriptions.Item>
-                  <Descriptions.Item label="预约时间">
+                  <Descriptions.Item label={translate('预约时间')}>
                     {dateText(order.scheduledAt)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="下单时间">
+                  <Descriptions.Item label={translate('下单时间')}>
                     {dateText(order.createdAt)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="更新时间">
+                  <Descriptions.Item label={translate('更新时间')}>
                     {dateText(order.updatedAt)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="质保截止">
+                  <Descriptions.Item label={translate('质保截止')}>
                     {dateText(mobile.warrantyUntil, false)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="客户备注" span={2}>
+                  <Descriptions.Item label={translate('客户备注')} span={2}>
                     {String(mobile.notes ?? "") || "-"}
                   </Descriptions.Item>
-                  <Descriptions.Item label="合同号">
-                    {readText(mobile.contractNo) || "未生成"}
+                  <Descriptions.Item label={translate('合同号')}>
+                    {readText(mobile.contractNo) || translate('未生成')}
                   </Descriptions.Item>
-                  <Descriptions.Item label="合同状态">
+                  <Descriptions.Item label={translate('合同状态')}>
                     {mobile.contractSigned
-                      ? "已签署"
+                      ? translate('已签署')
                       : mobile.contractNo
-                        ? "待签署"
-                        : "未生成"}
+                        ? translate('待签署')
+                        : translate('未生成')}
                   </Descriptions.Item>
-                  <Descriptions.Item label="签署时间">
+                  <Descriptions.Item label={translate('签署时间')}>
                     {dateText(mobile.contractSignedAt)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="合同金额">
+                  <Descriptions.Item label={translate('合同金额')}>
                     {formatCurrency(order.amount, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="电子工单">
-                    {readText(worksheet.no) || "未生成"}
+                  <Descriptions.Item label={translate('电子工单')}>
+                    {readText(worksheet.no) || translate('未生成')}
                   </Descriptions.Item>
-                  <Descriptions.Item label="设计文件">
+                  <Descriptions.Item label={translate('设计文件')}>
                     <Space direction="vertical">
                       {designFiles.length ? (
                         <Image.PreviewGroup>
@@ -801,10 +800,10 @@ export default function OrderDetailDrawer({
                       ) : null}
                     </Space>
                   </Descriptions.Item>
-                  <Descriptions.Item label="检测结果" span={2}>
+                  <Descriptions.Item label={translate('检测结果')} span={2}>
                     {readText(detection.result) || "-"}
                   </Descriptions.Item>
-                  <Descriptions.Item label="检测项目" span={2}>
+                  <Descriptions.Item label={translate('检测项目')} span={2}>
                     {stringArray(detection.items).length
                       ? stringArray(detection.items).join("、")
                       : "-"}
@@ -812,40 +811,40 @@ export default function OrderDetailDrawer({
                 </Descriptions>
               </Card>
 
-              <Card size="small" title="报价与费用明细">
+              <Card size="small" title={translate('报价与费用明细')}>
                 <Descriptions
                   column={1}
                   size="small"
                   bordered
                   labelStyle={{ width: 130 }}
                 >
-                  <Descriptions.Item label="上门费">
+                  <Descriptions.Item label={translate('上门费')}>
                     {formatCurrency(visitFee, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="手工费">
+                  <Descriptions.Item label={translate('手工费')}>
                     {formatCurrency(laborFee, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="辅材费">
+                  <Descriptions.Item label={translate('辅材费')}>
                     {formatCurrency(auxFee, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="主材费">
+                  <Descriptions.Item label={translate('主材费')}>
                     {formatCurrency(mainMaterialFee, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="紧急费">
+                  <Descriptions.Item label={translate('紧急费')}>
                     {formatCurrency(urgentFee, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="报价合计">
+                  <Descriptions.Item label={translate('报价合计')}>
                     <Text strong>
                       {formatCurrency(quoteGross || order.amount, 2)}
                     </Text>
                   </Descriptions.Item>
-                  <Descriptions.Item label="优惠金额">
+                  <Descriptions.Item label={translate('优惠金额')}>
                     <Text type="danger">- {formatCurrency(discount, 2)}</Text>
                   </Descriptions.Item>
-                  <Descriptions.Item label="增项合计">
+                  <Descriptions.Item label={translate('增项合计')}>
                     {formatCurrency(approvedAdditionTotal, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="应收合计">
+                  <Descriptions.Item label={translate('应收合计')}>
                     <Text strong style={{ color: "#cf1322" }}>
                       {formatCurrency(order.amount, 2)}
                     </Text>
@@ -853,7 +852,7 @@ export default function OrderDetailDrawer({
                 </Descriptions>
               </Card>
 
-              <Card size="small" title="付款记录">
+              <Card size="small" title={translate('付款记录')}>
                 {payments.length ? (
                   <Space
                     direction="vertical"
@@ -870,7 +869,7 @@ export default function OrderDetailDrawer({
                         }}
                       >
                         <Space size={6}>
-                          <Text>{readText(payment.name) || "服务费用"}</Text>
+                          <Text>{readText(payment.name) || translate('服务费用')}</Text>
                           <PaymentTag status={payment.status} />
                         </Space>
                         <Text strong>
@@ -885,7 +884,7 @@ export default function OrderDetailDrawer({
                         justifyContent: "space-between",
                       }}
                     >
-                      <Text type="secondary">已收金额</Text>
+                      <Text type="secondary">{translate('已收金额')}</Text>
                       <Text strong style={{ color: "#389e0d" }}>
                         {formatCurrency(
                           paidPayments.reduce(
@@ -900,13 +899,13 @@ export default function OrderDetailDrawer({
                 ) : (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="暂无付款记录"
+                    description={translate('暂无付款记录')}
                   />
                 )}
               </Card>
 
               {/* 照片档案墙 */}
-              <Card size="small" title="照片档案">
+              <Card size="small" title={translate('照片档案')}>
                 <Row gutter={[16, 16]}>
                   {photoGroups.map((group) => (
                     <Col xs={24} md={12} xl={8} key={group.title}>
@@ -919,7 +918,7 @@ export default function OrderDetailDrawer({
               {/* 增项记录 */}
               <Card
                 size="small"
-                title={`增项记录${additions.length ? `（${additions.length}）` : ""}`}
+                title={translate('增项记录{0}', [additions.length ? `（${additions.length}）` : ""])}
               >
                 <Table<Doc>
                   rowKey={(record, index) => String(record.id ?? index)}
@@ -928,14 +927,14 @@ export default function OrderDetailDrawer({
                   dataSource={additions}
                   pagination={false}
                   scroll={{ x: 560 }}
-                  locale={{ emptyText: "暂无增项" }}
+                  locale={{ emptyText: translate('暂无增项') }}
                 />
               </Card>
             </Space>
           </Col>
           <Col xs={24} lg={10} xl={9}>
             {/* 流程日志 */}
-            <Card size="small" title="订单流转轨迹">
+            <Card size="small" title={translate('订单流转轨迹')}>
               {logs.length ? (
                 <Timeline
                   items={logs.map((log, index) => ({
@@ -973,7 +972,7 @@ export default function OrderDetailDrawer({
               ) : (
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="暂无流转记录"
+                  description={translate('暂无流转记录')}
                 />
               )}
             </Card>

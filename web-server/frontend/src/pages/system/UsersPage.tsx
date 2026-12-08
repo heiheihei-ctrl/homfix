@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState } from 'react';
 import {
   App,
@@ -81,18 +82,18 @@ export default function UsersPage(): JSX.Element {
             businessCenterId: values.role === 'branch' ? values.businessCenterId : undefined,
           },
     });
-    message.success(isNew ? '账号已创建' : '账号已更新');
+    message.success(isNew ? translate('账号已创建') : translate('账号已更新'));
     setEditing(null);
   };
 
   return (
     <PageContainer
-      title="用户管理"
-      parents={['系统管理']}
-      description="后台账号与角色分配（仅超级管理员可见）"
+      title={translate('用户管理')}
+      parents={[translate('系统管理')]}
+      description={translate('后台账号与角色分配（仅超级管理员可见）')}
       extra={
         <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor('new')}>
-          新增账号
+          {translate('新增账号')}
         </Button>
       }
     >
@@ -100,13 +101,13 @@ export default function UsersPage(): JSX.Element {
         <Space wrap style={{ marginBottom: 16 }}>
           <Input.Search
             allowClear
-            placeholder="用户名"
+            placeholder={translate('用户名')}
             style={{ width: 220 }}
             onSearch={(keyword) => setQuery((prev) => ({ ...prev, keyword, page: 1 }))}
           />
           <Select
             allowClear
-            placeholder="角色"
+            placeholder={translate('角色')}
             style={{ width: 160 }}
             options={ROLE_OPTIONS}
             onChange={(role?: RoleValue) => setQuery((prev) => ({ ...prev, role, page: 1 }))}
@@ -127,57 +128,57 @@ export default function UsersPage(): JSX.Element {
           columns={[
             { title: 'ID', dataIndex: 'id', width: 70 },
             {
-              title: '用户名',
+              title: translate('用户名'),
               dataIndex: 'username',
               render: (value: string, record) => (
                 <Space>
                   <Text strong>{value}</Text>
                   {record.id === currentUser?.id && (
                     <Tag color="blue" bordered={false}>
-                      当前登录
+                      {translate('当前登录')}
                     </Tag>
                   )}
                 </Space>
               ),
             },
             {
-              title: '角色',
+              title: translate('角色'),
               dataIndex: 'role',
               width: 140,
               render: (value: RoleValue) => <Tag color={ROLE[value].color}>{ROLE[value].label}</Tag>,
             },
             {
-              title: '所属业务中心',
+              title: translate('所属业务中心'),
               dataIndex: 'businessCenterId',
               render: (value: number | null) =>
                 centersQuery.data?.find((center) => center.id === value)?.name ?? '-',
             },
             {
-              title: '创建时间',
+              title: translate('创建时间'),
               dataIndex: 'createdAt',
               width: 180,
               render: (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm'),
             },
             {
-              title: '操作',
+              title: translate('操作'),
               key: 'action',
               width: 140,
               render: (_, record) => (
                 <Space size={4}>
                   <Button type="link" size="small" onClick={() => openEditor(record)}>
-                    编辑
+                    {translate('编辑')}
                   </Button>
                   <Popconfirm
-                    title={`确定删除账号 ${record.username}？`}
+                    title={translate('确定删除账号 {0}？', [record.username])}
                     okButtonProps={{ danger: true }}
                     disabled={record.id === currentUser?.id}
                     onConfirm={async () => {
                       await deleteMutation.mutateAsync(record.id);
-                      message.success('已删除');
+                      message.success(translate('已删除'));
                     }}
                   >
                     <Button type="link" size="small" danger disabled={record.id === currentUser?.id}>
-                      删除
+                      {translate('删除')}
                     </Button>
                   </Popconfirm>
                 </Space>
@@ -188,7 +189,7 @@ export default function UsersPage(): JSX.Element {
       </Card>
 
       <Modal
-        title={editing === 'new' ? '新增账号' : `编辑账号 · ${(editing as SystemUser | null)?.username ?? ''}`}
+        title={editing === 'new' ? translate('新增账号') : translate('编辑账号 · {0}', [(editing as SystemUser | null)?.username ?? ''])}
         open={!!editing}
         onOk={() => void handleSave()}
         onCancel={() => setEditing(null)}
@@ -198,34 +199,34 @@ export default function UsersPage(): JSX.Element {
         <Form form={form} layout="vertical" preserve={false} style={{ marginTop: 12 }}>
           <Form.Item
             name="username"
-            label="用户名"
+            label={translate('用户名')}
             rules={[
-              { required: true, message: '请输入用户名' },
-              { pattern: /^[a-zA-Z0-9_.-]{3,32}$/, message: '3-32 位字母、数字或 _ . -' },
+              { required: true, message: translate('请输入用户名') },
+              { pattern: /^[a-zA-Z0-9_.-]{3,32}$/, message: translate('3-32 位字母、数字或 _ . -') },
             ]}
           >
             <Input disabled={editing !== 'new'} />
           </Form.Item>
           <Form.Item
             name="password"
-            label={editing === 'new' ? '密码' : '密码（留空则不修改）'}
+            label={editing === 'new' ? translate('密码') : translate('密码（留空则不修改）')}
             rules={
               editing === 'new'
-                ? [{ required: true, message: '请输入密码' }, { min: 6, message: '至少 6 位' }]
-                : [{ min: 6, message: '至少 6 位' }]
+                ? [{ required: true, message: translate('请输入密码') }, { min: 6, message: translate('至少 6 位') }]
+                : [{ min: 6, message: translate('至少 6 位') }]
             }
           >
-            <Input.Password placeholder={editing === 'new' ? '至少 6 位' : '不修改请留空'} />
+            <Input.Password placeholder={editing === 'new' ? translate('至少 6 位') : translate('不修改请留空')} />
           </Form.Item>
-          <Form.Item name="role" label="角色" rules={[{ required: true }]}>
+          <Form.Item name="role" label={translate('角色')} rules={[{ required: true }]}>
             <Select options={ROLE_OPTIONS} />
           </Form.Item>
           <Form.Item
             name="businessCenterId"
-            label="所属业务中心"
+            label={translate('所属业务中心')}
             hidden={role !== 'branch'}
             rules={
-              role === 'branch' ? [{ required: true, message: '请选择业务中心' }] : undefined
+              role === 'branch' ? [{ required: true, message: translate('请选择业务中心') }] : undefined
             }
           >
             <Select

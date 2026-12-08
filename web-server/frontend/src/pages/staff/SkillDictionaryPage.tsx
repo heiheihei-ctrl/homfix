@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState } from 'react';
 import { App, Button, Card, Form, Input, Modal, Popconfirm, Space, Table } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
@@ -21,24 +22,24 @@ export default function SkillDictionaryPage({ readOnly = false }: { readOnly?: b
       onSuccess: async () => {
         await dictionary.refetch();
         setDraft(undefined);
-        message.success('技能字典已保存');
+        message.success(translate('技能字典已保存'));
       },
     });
   };
 
   return (
     <PageContainer
-      title="技能字典"
+      title={translate('技能字典')}
       extra={!readOnly ? (
         <Space wrap>
           <Button icon={<PlusOutlined />} disabled={locked} onClick={() => {
             form.resetFields();
             setAdding(true);
           }}>
-            新增技能
+            {translate('新增技能')}
           </Button>
           <Button type="primary" disabled={!draft || locked} loading={save.isPending} onClick={saveDraft}>
-            保存修改
+            {translate('保存修改')}
           </Button>
         </Space>
       ) : null}
@@ -49,46 +50,46 @@ export default function SkillDictionaryPage({ readOnly = false }: { readOnly?: b
           size="middle"
           loading={dictionary.isLoading}
           dataSource={skills.map((name) => ({ name }))}
-          locale={{ emptyText: dictionary.isError ? '技能字典加载失败，请刷新重试' : '暂无技能' }}
-          pagination={{ pageSize: 10, showTotal: (total) => `共 ${total} 项` }}
+          locale={{ emptyText: dictionary.isError ? translate('技能字典加载失败，请刷新重试') : translate('暂无技能') }}
+          pagination={{ pageSize: 10, showTotal: (total) => translate('共 {0} 项', [total]) }}
           columns={[
-            { title: '技能名称', dataIndex: 'name' },
+            { title: translate('技能名称'), dataIndex: 'name' },
             ...(readOnly ? [] : [{
-              title: '操作', key: 'actions', width: 120,
+              title: translate('操作'), key: 'actions', width: 120,
               render: (_: unknown, { name }: { name: string }) => (
                 <Popconfirm
-                  title={`移除「${name}」？`}
-                  description="保存后将从可选技能中移除，已有引用会保留。"
+                  title={translate('移除「{0}」？', [name])}
+                  description={translate('保存后将从可选技能中移除，已有引用会保留。')}
                   onConfirm={() => setDraft(skills.filter((skill) => skill !== name))}
-                  okText="移除"
-                  cancelText="取消"
+                  okText={translate('移除')}
+                  cancelText={translate('取消')}
                   disabled={locked}
                 >
-                  <Button type="link" danger size="small" disabled={locked}>移除</Button>
+                  <Button type="link" danger size="small" disabled={locked}>{translate('移除')}</Button>
                 </Popconfirm>
               ),
             }]),
           ]}
         />
       </Card>
-      <Modal open={adding && !readOnly} title="新增技能" okText="添加" cancelText="取消"
+      <Modal open={adding && !readOnly} title={translate('新增技能')} okText={translate('添加')} cancelText={translate('取消')}
         onOk={() => form.submit()} onCancel={() => setAdding(false)}>
         <Form form={form} layout="vertical" onFinish={({ name }) => {
           setDraft([...skills, name.trim()]);
           setAdding(false);
         }}>
-          <Form.Item name="name" label="技能名称" rules={[
-            { required: true, whitespace: true, message: '请输入技能名称' },
+          <Form.Item name="name" label={translate('技能名称')} rules={[
+            { required: true, whitespace: true, message: translate('请输入技能名称') },
             { validator: (_, value: string = '') => {
-              if (/[,，]/.test(value)) return Promise.reject(new Error('技能名称不能包含逗号'));
+              if (/[,，]/.test(value)) return Promise.reject(new Error(translate('技能名称不能包含逗号')));
               if (skills.some((skill) => skill.toLowerCase() === value.trim().toLowerCase())) {
-                return Promise.reject(new Error('该技能已存在'));
+                return Promise.reject(new Error(translate('该技能已存在')));
               }
-              if (skills.length >= 100) return Promise.reject(new Error('最多配置 100 项技能'));
+              if (skills.length >= 100) return Promise.reject(new Error(translate('最多配置 100 项技能')));
               return Promise.resolve();
             } },
           ]}>
-            <Input maxLength={40} placeholder="例如 装修木工" />
+            <Input maxLength={40} placeholder={translate('例如 装修木工')} />
           </Form.Item>
         </Form>
       </Modal>

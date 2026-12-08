@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button, Result } from 'antd';
 
@@ -32,11 +33,11 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <Result
           status="error"
-          title="页面出错了"
-          subTitle={this.state.error.message || '发生未知错误，请刷新重试'}
+          title={translate('页面出错了')}
+          subTitle={this.state.error.message || translate('发生未知错误，请刷新重试')}
           extra={
             <Button type="primary" onClick={this.handleReload}>
-              刷新页面
+              {translate('刷新页面')}
             </Button>
           }
         />

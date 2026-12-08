@@ -1,3 +1,4 @@
+import { language, translate } from '@/i18n';
 import { useState } from 'react';
 import ServiceCommissionFields, { commissionFields, commissionValues } from './ServiceCommissionFields';
 import {
@@ -58,34 +59,34 @@ interface Props {
 
 /** 业务类型：服务的大类，用于 App 筛选与订单归类 */
 const BUSINESS_TYPE_OPTIONS = [
-  { value: 'REPAIR', label: '维修服务' },
-  { value: 'RENOVATION', label: '局部改造' },
+  { value: 'REPAIR', label: translate('维修服务') },
+  { value: 'RENOVATION', label: translate('局部改造') },
 ];
 
 /** 履约模式：上门 / 到店 / 远程 */
 const FULFILLMENT_OPTIONS = [
-  { value: 'ON_SITE', label: '上门服务' },
-  { value: 'IN_STORE', label: '到店服务' },
-  { value: 'REMOTE', label: '远程服务' },
+  { value: 'ON_SITE', label: translate('上门服务') },
+  { value: 'IN_STORE', label: translate('到店服务') },
+  { value: 'REMOTE', label: translate('远程服务') },
 ];
 
 /** 首页推荐板块 */
 const HOME_SECTION_OPTIONS = [
-  { value: 'WINTER', label: '暖冬专区（双列图文）' },
-  { value: 'DOORS', label: '门窗修换（双列图文）' },
-  { value: 'HOT', label: '热门推荐（商品卡）' },
-  { value: 'NEW', label: '新品上架（商品卡）' },
-  { value: 'DEAL', label: '限时优惠（商品卡）' },
+  { value: 'WINTER', label: translate('暖冬专区（双列图文）') },
+  { value: 'DOORS', label: translate('门窗修换（双列图文）') },
+  { value: 'HOT', label: translate('热门推荐（商品卡）') },
+  { value: 'NEW', label: translate('新品上架（商品卡）') },
+  { value: 'DEAL', label: translate('限时优惠（商品卡）') },
 ];
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 function formatDuration(minutes: number): string {
   if (minutes >= 480)
-    return `${(minutes / 480).toFixed(minutes % 480 === 0 ? 0 : 1)} 个工作日`;
+    return translate('{0} 个工作日', [(minutes / 480).toFixed(minutes % 480 === 0 ? 0 : 1)]);
   if (minutes >= 60)
-    return `${(minutes / 60).toFixed(minutes % 60 === 0 ? 0 : 1)} 小时`;
-  return `${minutes} 分钟`;
+    return translate('{0} 小时', [(minutes / 60).toFixed(minutes % 60 === 0 ? 0 : 1)]);
+  return translate('{0} 分钟', [minutes]);
 }
 
 /** 浏览器端压缩图片，避免大图 base64 撑爆接口 */
@@ -134,15 +135,15 @@ export function ImagePicker({
 
   const pick = async (file: File): Promise<typeof Upload.LIST_IGNORE> => {
     if (!file.type.startsWith('image/')) {
-      message.error('请选择图片文件');
+      message.error(translate('请选择图片文件'));
       return Upload.LIST_IGNORE;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      message.error('图片不能超过 10MB');
+      message.error(translate('图片不能超过 10MB'));
       return Upload.LIST_IGNORE;
     }
     if (value.length >= max) {
-      message.warning(`最多上传 ${max} 张图片`);
+      message.warning(translate('最多上传 {0} 张图片', [max]));
       return Upload.LIST_IGNORE;
     }
     try {
@@ -152,7 +153,7 @@ export function ImagePicker({
       const next = max === 1 ? [url] : [...value, url];
       onChange?.(next);
     } catch {
-      message.error('图片上传失败，请重试');
+      message.error(translate('图片上传失败，请重试'));
     } finally {
       setUploading(false);
     }
@@ -208,7 +209,7 @@ export function ImagePicker({
               gap: 4,
             }}
           >
-            上传图片
+            {translate('上传图片')}
           </Button>
         </Upload>
       ) : null}
@@ -247,11 +248,11 @@ function IconPicker({
 
   const pick = async (file: File): Promise<typeof Upload.LIST_IGNORE> => {
     if (!file.type.startsWith('image/')) {
-      message.error('请选择图片文件');
+      message.error(translate('请选择图片文件'));
       return Upload.LIST_IGNORE;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      message.error('图片不能超过 10MB');
+      message.error(translate('图片不能超过 10MB'));
       return Upload.LIST_IGNORE;
     }
     try {
@@ -260,7 +261,7 @@ function IconPicker({
       const { url } = await upload.mutateAsync(dataUrl);
       onChange?.(url);
     } catch {
-      message.error('图标上传失败，请重试');
+      message.error(translate('图标上传失败，请重试'));
     } finally {
       setUploading(false);
     }
@@ -298,12 +299,12 @@ function IconPicker({
         disabled={uploading}
       >
         <Button icon={<UploadOutlined />} loading={uploading}>
-          {value ? '更换图标' : '上传图标'}
+          {value ? translate('更换图标') : translate('上传图标')}
         </Button>
       </Upload>
       {value ? (
         <Button size="small" danger onClick={() => onChange?.('')}>
-          移除
+          {translate('移除')}
         </Button>
       ) : null}
     </Space>
@@ -322,7 +323,7 @@ function StepsTextArea({
     <Input.TextArea
       rows={5}
       value={(value ?? []).join('\n')}
-      placeholder={'1. 小程序预约\n2. 后台派单\n3. 上门服务\n4. 服务验收'}
+      placeholder={translate('1. 小程序预约\n2. 后台派单\n3. 上门服务\n4. 服务验收')}
       onChange={(event) =>
         onChange?.(
           event.target.value
@@ -348,10 +349,10 @@ function configuredNodes(type?: string, previous: ServicePaymentNode[] = []): Se
 }
 
 const STEP_ITEMS = [
-  { title: '基础信息' },
-  { title: '图片与价格' },
-  { title: '内容详情' },
-  { title: '履约与分账' },
+  { title: translate('基础信息') },
+  { title: translate('图片与价格') },
+  { title: translate('内容详情') },
+  { title: translate('履约与分账') },
 ];
 
 /** 各步骤需要校验的字段：只校验当前步骤，避免被后续步骤的必填项卡住 */
@@ -540,11 +541,11 @@ export default function ServiceCatalogPage({
     if (nodes.length !== names.length || names.some(
       (name) => nodes.filter((node) => node.name === name).length !== 1,
     )) {
-      message.error('请选择该服务类型的全部付款节点，每个节点只能出现一次');
+      message.error(translate('请选择该服务类型的全部付款节点，每个节点只能出现一次'));
       return;
     }
     if (Math.round(total * 100) !== 10000) {
-      message.error(`付款节点比例总和必须为 100%，当前为 ${total}%`);
+      message.error(translate('付款节点比例总和必须为 100%，当前为 {0}%', [total]));
       return;
     }
     const selectedStoreIds = values.storeIds ?? [];
@@ -571,7 +572,7 @@ export default function ServiceCatalogPage({
       id: isNew ? undefined : (editing as ServiceItem).id,
       data: payload,
     });
-    message.success(isNew ? '服务项目已创建' : '服务项目已更新');
+    message.success(isNew ? translate('服务项目已创建') : translate('服务项目已更新'));
     setEditing(null);
   };
 
@@ -580,7 +581,7 @@ export default function ServiceCatalogPage({
     enabled: boolean,
   ): Promise<void> => {
     await saveMutation.mutateAsync({ id: item.id, data: { enabled } });
-    message.success(enabled ? `${item.name} 已上架` : `${item.name} 已下架`);
+    message.success(enabled ? translate('{0} 已上架', [item.name]) : translate('{0} 已下架', [item.name]));
   };
 
   const renderCategory = (record: ServiceItem): JSX.Element => {
@@ -595,14 +596,14 @@ export default function ServiceCatalogPage({
     const legacy = SERVICE_CATEGORY[record.category];
     return (
       <Tag bordered={false} color={legacy?.color}>
-        {legacy?.label ?? '未分类'}
+        {legacy?.label ?? translate('未分类')}
       </Tag>
     );
   };
 
   const columns: TableColumnsType<ServiceItem> = [
     {
-      title: '封面',
+      title: translate('封面'),
       dataIndex: 'coverImage',
       width: 74,
       render: (value: string, record) => {
@@ -615,12 +616,12 @@ export default function ServiceCatalogPage({
             style={{ objectFit: 'cover', borderRadius: 6 }}
           />
         ) : (
-          <Text type="secondary">无</Text>
+          <Text type="secondary">{translate('无')}</Text>
         );
       },
     },
     {
-      title: '快捷图标',
+      title: translate('快捷图标'),
       dataIndex: 'homeShortcutIcon',
       width: 84,
       render: (value: string) =>
@@ -637,20 +638,25 @@ export default function ServiceCatalogPage({
         ),
     },
     {
-      title: '编码',
+      title: translate('编码'),
       dataIndex: 'code',
       width: 110,
       render: (value: string) => <Text code>{value}</Text>,
     },
-    { title: '服务名称', dataIndex: 'name', width: 170 },
     {
-      title: '分类',
+      title: translate('服务名称'),
+      dataIndex: 'name',
+      width: 170,
+      render: (_, item) => language === 'en' ? item.nameEn || item.name : item.name,
+    },
+    {
+      title: translate('分类'),
       dataIndex: 'categoryId',
       width: 120,
       render: (_: unknown, record) => renderCategory(record),
     },
     {
-      title: '首页',
+      title: translate('首页'),
       key: 'home',
       width: 170,
       render: (_: unknown, record) => {
@@ -661,7 +667,7 @@ export default function ServiceCatalogPage({
           <Space size={4} wrap>
             {record.homeShortcut ? (
               <Tag bordered={false} color="blue">
-                金刚区
+                {translate('金刚区')}
               </Tag>
             ) : null}
             {section ? (
@@ -671,7 +677,7 @@ export default function ServiceCatalogPage({
             ) : null}
             {record.popular ? (
               <Tag bordered={false} color="orange">
-                热销
+                {translate('热销')}
               </Tag>
             ) : null}
             {!record.homeShortcut && !section && !record.popular ? (
@@ -682,7 +688,7 @@ export default function ServiceCatalogPage({
       },
     },
     {
-      title: mode === 'pricing' ? '基础价 (RM)' : '基础价',
+      title: mode === 'pricing' ? translate('基础价 (RM)') : translate('基础价'),
       dataIndex: 'basePrice',
       width: 130,
       align: 'right',
@@ -692,7 +698,7 @@ export default function ServiceCatalogPage({
     ...(mode === 'pricing'
       ? ([
           {
-            title: '含 SST 价 (8%)',
+            title: translate('含 SST 价 (8%)'),
             key: 'sst',
             width: 140,
             align: 'right',
@@ -700,7 +706,7 @@ export default function ServiceCatalogPage({
               formatCurrency(record.basePrice * 1.08, 2),
           },
           {
-            title: '会员价 (9 折)',
+            title: translate('会员价 (9 折)'),
             key: 'member',
             width: 130,
             align: 'right',
@@ -713,13 +719,13 @@ export default function ServiceCatalogPage({
         ] satisfies TableColumnsType<ServiceItem>)
       : []),
     {
-      title: '预计工时',
+      title: translate('预计工时'),
       dataIndex: 'durationMin',
       width: 120,
       render: (value: number) => formatDuration(value),
     },
     {
-      title: '覆盖城市',
+      title: translate('覆盖城市'),
       dataIndex: 'cities',
       render: (cities: string[]) =>
         cities.length === 0 ? (
@@ -738,7 +744,7 @@ export default function ServiceCatalogPage({
         ),
     },
     {
-      title: '状态',
+      title: translate('状态'),
       dataIndex: 'enabled',
       width: 100,
       render: (value: boolean, record) =>
@@ -746,20 +752,20 @@ export default function ServiceCatalogPage({
           <Switch
             size="small"
             checked={value}
-            checkedChildren="上架"
-            unCheckedChildren="下架"
+            checkedChildren={translate('上架')}
+            unCheckedChildren={translate('下架')}
             onChange={(checked) => void toggleEnabled(record, checked)}
           />
         ) : (
           <Tag color={value ? 'success' : 'default'}>
-            {value ? '上架' : '下架'}
+            {value ? translate('上架') : translate('下架')}
           </Tag>
         ),
     },
     ...(canEdit
       ? ([
           {
-            title: '操作',
+            title: translate('操作'),
             key: 'action',
             width: 130,
             fixed: 'right',
@@ -770,19 +776,19 @@ export default function ServiceCatalogPage({
                   size="small"
                   onClick={() => openEditor(record)}
                 >
-                  编辑
+                  {translate('编辑')}
                 </Button>
                 {canDelete && (
                   <Popconfirm
-                    title={`确定删除「${record.name}」？`}
+                    title={translate('确定删除「{0}」？', [record.name])}
                     okButtonProps={{ danger: true }}
                     onConfirm={async () => {
                       await deleteMutation.mutateAsync(record.id);
-                      message.success('已删除');
+                      message.success(translate('已删除'));
                     }}
                   >
                     <Button type="link" size="small" danger>
-                      删除
+                      {translate('删除')}
                     </Button>
                   </Popconfirm>
                 )}
@@ -800,7 +806,7 @@ export default function ServiceCatalogPage({
         icon={<PlusOutlined />}
         onClick={() => openEditor('new')}
       >
-        新增服务
+        {translate('新增服务')}
       </Button>
     ) : undefined;
 
@@ -808,7 +814,7 @@ export default function ServiceCatalogPage({
     <>
       <Card
         variant="borderless"
-        title={embedded ? '服务管理' : undefined}
+        title={embedded ? translate('服务管理') : undefined}
         extra={embedded ? addButton : undefined}
       >
         {!categoriesQuery.isLoading && categories.length === 0 && (
@@ -816,14 +822,14 @@ export default function ServiceCatalogPage({
             type="warning"
             showIcon
             style={{ marginBottom: 16 }}
-            message="还没有服务分类"
-            description="服务项目的分类来自「分类管理」标签页，请先在那里新增分类。"
+            message={translate('还没有服务分类')}
+            description={translate('服务项目的分类来自「分类管理」标签页，请先在那里新增分类。')}
           />
         )}
         <Space wrap style={{ marginBottom: 16 }}>
           <Input.Search
             allowClear
-            placeholder="服务名称 / 编码"
+            placeholder={translate('服务名称 / 编码')}
             prefix={<SearchOutlined />}
             style={{ width: 260 }}
             onSearch={(keyword) =>
@@ -835,7 +841,7 @@ export default function ServiceCatalogPage({
             showSearch
             optionFilterProp="label"
             loading={categoriesQuery.isLoading}
-            placeholder="服务分类"
+            placeholder={translate('服务分类')}
             style={{ width: 180 }}
             options={categoryOptions}
             value={query.categoryId}
@@ -856,7 +862,7 @@ export default function ServiceCatalogPage({
             current: query.page,
             pageSize: query.pageSize,
             total: servicesQuery.data?.total ?? 0,
-            showTotal: (total) => `共 ${total} 项`,
+            showTotal: (total) => translate('共 {0} 项', [total]),
             onChange: (page, pageSize) =>
               setQuery((prev) => ({ ...prev, page, pageSize })),
           }}
@@ -864,22 +870,22 @@ export default function ServiceCatalogPage({
       </Card>
 
       <Modal
-        title={editing === 'new' ? '新增服务' : '编辑服务'}
+        title={editing === 'new' ? translate('新增服务') : translate('编辑服务')}
         open={!!editing}
         onCancel={() => setEditing(null)}
         width={760}
         forceRender
         footer={
           <Space>
-            <Button onClick={() => setEditing(null)}>取消</Button>
+            <Button onClick={() => setEditing(null)}>{translate('取消')}</Button>
             {step > 0 && (
               <Button onClick={() => setStep((prev) => prev - 1)}>
-                上一步
+                {translate('上一步')}
               </Button>
             )}
             {step < STEP_ITEMS.length - 1 ? (
               <Button type="primary" onClick={() => void nextStep()}>
-                下一步
+                {translate('下一步')}
               </Button>
             ) : (
               <Button
@@ -887,7 +893,7 @@ export default function ServiceCatalogPage({
                 loading={saveMutation.isPending}
                 onClick={() => void handleSave()}
               >
-                保存
+                {translate('保存')}
               </Button>
             )}
           </Space>
@@ -916,73 +922,73 @@ export default function ServiceCatalogPage({
             <>
               <Form.Item
                 name="name"
-                label="服务名称（中文）"
-                rules={[{ required: true, message: '请输入服务名称' }]}
+                label={translate('服务名称（中文）')}
+                rules={[{ required: true, message: translate('请输入服务名称') }]}
               >
-                <Input maxLength={64} placeholder="如：卫生间翻新服务" />
+                <Input maxLength={64} placeholder={translate('如：卫生间翻新服务')} />
               </Form.Item>
-              <Form.Item name="nameEn" label="服务名称（英文）">
-                <Input maxLength={64} placeholder="如：Bathroom Renovation" />
+              <Form.Item name="nameEn" label={translate('服务名称（英文）')}>
+                <Input maxLength={64} placeholder={translate('如：Bathroom Renovation')} />
               </Form.Item>
               <Form.Item
                 name="categoryId"
-                label="所属分类"
-                rules={[{ required: true, message: '请选择服务分类' }]}
+                label={translate('所属分类')}
+                rules={[{ required: true, message: translate('请选择服务分类') }]}
               >
                 <Select
                   showSearch
                   optionFilterProp="label"
                   loading={categoriesQuery.isLoading}
                   options={categoryOptions}
-                  placeholder="来自「分类管理」"
+                  placeholder={translate('来自「分类管理」')}
                 />
               </Form.Item>
               <Space style={{ display: 'flex' }} align="start">
                 <Form.Item
                   name="businessType"
-                  label="业务类型"
-                  rules={[{ required: true, message: '请选择业务类型' }]}
+                  label={translate('业务类型')}
+                  rules={[{ required: true, message: translate('请选择业务类型') }]}
                   style={{ width: 260 }}
                 >
                   <Select
                     options={BUSINESS_TYPE_OPTIONS}
-                    placeholder="请选择业务类型"
+                    placeholder={translate('请选择业务类型')}
                   />
                 </Form.Item>
                 <Form.Item
                   name="fulfillmentMode"
-                  label="履约模式"
-                  rules={[{ required: true, message: '请选择履约模式' }]}
+                  label={translate('履约模式')}
+                  rules={[{ required: true, message: translate('请选择履约模式') }]}
                   style={{ width: 260 }}
                 >
                   <Select
                     options={FULFILLMENT_OPTIONS}
-                    placeholder="请选择履约模式"
+                    placeholder={translate('请选择履约模式')}
                   />
                 </Form.Item>
-                <Form.Item name="enabled" label="状态" valuePropName="checked">
-                  <Switch checkedChildren="上架" unCheckedChildren="下架" />
+                <Form.Item name="enabled" label={translate('状态')} valuePropName="checked">
+                  <Switch checkedChildren={translate('上架')} unCheckedChildren={translate('下架')} />
                 </Form.Item>
               </Space>
               <Form.Item
                 name="skills"
-                label="服务所需技能"
-                rules={[{ required: true, message: '请至少选择一个技能' }]}
+                label={translate('服务所需技能')}
+                rules={[{ required: true, message: translate('请至少选择一个技能') }]}
               >
                 <Select
                   mode="multiple"
                   allowClear
                   options={skillOptions}
                   loading={dictionary.isLoading}
-                  placeholder="选择技能，可多选"
+                  placeholder={translate('选择技能，可多选')}
                 />
               </Form.Item>
-              <Form.Item name="summary" label="服务简介">
+              <Form.Item name="summary" label={translate('服务简介')}>
                 <Input.TextArea
                   rows={2}
                   maxLength={200}
                   showCount
-                  placeholder="一句话介绍，App 列表与详情使用"
+                  placeholder={translate('一句话介绍，App 列表与详情使用')}
                 />
               </Form.Item>
             </>
@@ -992,29 +998,29 @@ export default function ServiceCatalogPage({
             <>
               <Form.Item
                 name="coverImage"
-                label="服务封面图（必填，用于 C 端首页卡片展示）"
-                rules={[{ required: true, message: '请上传服务封面图' }]}
+                label={translate('服务封面图（必填，用于 C 端首页卡片展示）')}
+                rules={[{ required: true, message: translate('请上传服务封面图') }]}
               >
                 <CoverPicker />
               </Form.Item>
               <Form.Item
                 name="images"
-                label="服务轮播图（必填，用于 C 端详情页顶部轮播，支持多图）"
-                rules={[{ required: true, message: '请至少上传一张轮播图' }]}
+                label={translate('服务轮播图（必填，用于 C 端详情页顶部轮播，支持多图）')}
+                rules={[{ required: true, message: translate('请至少上传一张轮播图') }]}
               >
                 <ImagePicker max={9} />
               </Form.Item>
               <Form.Item
                 name="detailImages"
-                label="详情长图 / 营销图（非必填，用于 C 端营销区块展示，支持多图）"
+                label={translate('详情长图 / 营销图（非必填，用于 C 端营销区块展示，支持多图）')}
               >
                 <ImagePicker max={30} />
               </Form.Item>
               <Space style={{ display: 'flex' }} align="start">
                 <Form.Item
                   name="basePrice"
-                  label="现价（RM，0 表示 0 元预约）"
-                  rules={[{ required: true, message: '请输入现价' }]}
+                  label={translate('现价（RM，0 表示 0 元预约）')}
+                  rules={[{ required: true, message: translate('请输入现价') }]}
                   style={{ width: 220 }}
                 >
                   <InputNumber
@@ -1026,7 +1032,7 @@ export default function ServiceCatalogPage({
                 </Form.Item>
                 <Form.Item
                   name="originalPrice"
-                  label="原价（RM）"
+                  label={translate('原价（RM）')}
                   style={{ width: 220 }}
                 >
                   <InputNumber
@@ -1038,8 +1044,8 @@ export default function ServiceCatalogPage({
                 </Form.Item>
                 <Form.Item
                   name="durationMin"
-                  label="预计工时（分钟）"
-                  rules={[{ required: true, message: '请输入预计工时' }]}
+                  label={translate('预计工时（分钟）')}
+                  rules={[{ required: true, message: translate('请输入预计工时') }]}
                   style={{ width: 180 }}
                 >
                   <InputNumber
@@ -1052,13 +1058,13 @@ export default function ServiceCatalogPage({
               </Space>
               <Form.Item
                 name="defaultVisitFee"
-                label="默认上门费（RM）"
-                extra="技师已打卡且未填写上门费时，用于取消订单结算。"
+                label={translate('默认上门费（RM）')}
+                extra={translate('技师已打卡且未填写上门费时，用于取消订单结算。')}
               >
                 <InputNumber min={0} max={999999} precision={2} addonBefore="RM" />
               </Form.Item>
-              <Form.Item name="warranty" label="质保期">
-                <Input maxLength={64} placeholder="如：10 个月" />
+              <Form.Item name="warranty" label={translate('质保期')}>
+                <Input maxLength={64} placeholder={translate('如：10 个月')} />
               </Form.Item>
             </>
           </div>
@@ -1067,75 +1073,75 @@ export default function ServiceCatalogPage({
             <>
               <Form.Item
                 name="popular"
-                label="首页推荐位设置"
+                label={translate('首页推荐位设置')}
                 valuePropName="checked"
               >
                 <Checkbox>
-                  设为首页推荐服务（进入「更多热销服务推荐」）
+                  {translate('设为首页推荐服务（进入「更多热销服务推荐」）')}
                 </Checkbox>
               </Form.Item>
               <Form.Item
                 name="homeShortcut"
-                label="首页金刚区快捷入口"
+                label={translate('首页金刚区快捷入口')}
                 valuePropName="checked"
               >
-                <Checkbox>展示在首页第一排分类下方的小图标区</Checkbox>
+                <Checkbox>{translate('展示在首页第一排分类下方的小图标区')}</Checkbox>
               </Form.Item>
-              <Form.Item name="homeShortcutBadge" label="快捷入口角标">
+              <Form.Item name="homeShortcutBadge" label={translate('快捷入口角标')}>
                 <Input
                   maxLength={8}
-                  placeholder="如：补贴 / 暖冬（可选）"
+                  placeholder={translate('如：补贴 / 暖冬（可选）')}
                   style={{ width: 200 }}
                 />
               </Form.Item>
               <Form.Item
                 name="homeShortcutIcon"
-                label="快捷入口图标"
-                extra="上传 256px 透明底 PNG；未配置时 App 按服务自动匹配内置图标"
+                label={translate('快捷入口图标')}
+                extra={translate('上传 256px 透明底 PNG；未配置时 App 按服务自动匹配内置图标')}
               >
                 <IconPicker />
               </Form.Item>
-              <Form.Item name="homeSort" label="快捷入口排序">
+              <Form.Item name="homeSort" label={translate('快捷入口排序')}>
                 <InputNumber
                   min={0}
                   max={999}
-                  placeholder="数字越小越靠前"
+                  placeholder={translate('数字越小越靠前')}
                   style={{ width: 200 }}
                 />
               </Form.Item>
-              <Form.Item name="homeBadge" label="首页卡片角标">
+              <Form.Item name="homeBadge" label={translate('首页卡片角标')}>
                 <Input
                   maxLength={16}
-                  placeholder="如：任选1件（可选）"
+                  placeholder={translate('如：任选1件（可选）')}
                   style={{ width: 260 }}
                 />
               </Form.Item>
-              <Form.Item name="homeSection" label="首页展示板块">
+              <Form.Item name="homeSection" label={translate('首页展示板块')}>
                 <Select
                   allowClear
                   options={HOME_SECTION_OPTIONS}
-                  placeholder="选择首页展示板块"
+                  placeholder={translate('选择首页展示板块')}
                 />
               </Form.Item>
-              <Form.Item name="features" label="服务保障标签">
+              <Form.Item name="features" label={translate('服务保障标签')}>
                 <Select
                   mode="tags"
                   tokenSeparators={[',']}
-                  placeholder="输入后回车，如 持证上岗"
+                  placeholder={translate('输入后回车，如 持证上岗')}
                 />
               </Form.Item>
               <Form.Item
                 name="bookingSteps"
-                label="预约流程说明（每行一个步骤）"
+                label={translate('预约流程说明（每行一个步骤）')}
               >
                 <StepsTextArea />
               </Form.Item>
-              <Form.Item name="description" label="服务说明">
+              <Form.Item name="description" label={translate('服务说明')}>
                 <Input.TextArea
                   rows={4}
                   maxLength={4000}
                   showCount
-                  placeholder="详情页的服务说明文字（可选）"
+                  placeholder={translate('详情页的服务说明文字（可选）')}
                 />
               </Form.Item>
             </>
@@ -1144,19 +1150,19 @@ export default function ServiceCatalogPage({
           <div style={{ display: step === 3 ? 'block' : 'none' }}>
             <ServiceCommissionFields form={form} />
             <>
-              <Form.Item name="storeIds" label="适用门店（多选）">
+              <Form.Item name="storeIds" label={translate('适用门店（多选）')}>
                 <Select
                   mode="multiple"
                   optionFilterProp="label"
                   loading={centersQuery.isLoading}
                   options={centers.map((center) => ({
                     value: center.id,
-                    label: `${center.name}（${center.city}）${center.status === 'OPEN' ? '' : ' · 未营业'}`,
+                    label: `${center.name}（${center.city}）${center.status === 'OPEN' ? '' : translate(' · 未营业')}`,
                   }))}
-                  placeholder="选择可提供该服务的业务中心"
+                  placeholder={translate('选择可提供该服务的业务中心')}
                 />
               </Form.Item>
-              <Form.Item label="付款节点配置">
+              <Form.Item label={translate('付款节点配置')}>
                 <Form.List name="paymentNodes">
                   {(fields) => (
                     <Space
@@ -1174,13 +1180,13 @@ export default function ServiceCatalogPage({
                             {...rest}
                             name={[name, 'name']}
                             rules={[
-                              { required: true, message: '请选择节点' },
+                              { required: true, message: translate('请选择节点') },
                             ]}
                             style={{ marginBottom: 0 }}
                           >
                             <Select
                               options={paymentNodeNames(businessType).map((node) => ({
-                                label: node, value: node,
+                                label: translate(node), value: node,
                               }))}
                               style={{ width: 220 }}
                             />
@@ -1188,7 +1194,7 @@ export default function ServiceCatalogPage({
                           <Form.Item
                             {...rest}
                             name={[name, 'percent']}
-                            rules={[{ required: true, message: '请输入比例' }]}
+                            rules={[{ required: true, message: translate('请输入比例') }]}
                             style={{ marginBottom: 0 }}
                           >
                             <InputNumber
@@ -1204,7 +1210,7 @@ export default function ServiceCatalogPage({
                       <Alert
                         type={Math.round(paymentTotal * 100) === 10000 ? 'success' : 'error'}
                         showIcon
-                        message={`比例总和必须为 100%，当前：${Number(paymentTotal.toFixed(2))}%`}
+                        message={translate('比例总和必须为 100%，当前：{0}%', [Number(paymentTotal.toFixed(2))])}
                       />
                     </Space>
                   )}
@@ -1221,12 +1227,12 @@ export default function ServiceCatalogPage({
 
   return (
     <PageContainer
-      title={mode === 'pricing' ? '价格体系' : '服务项目'}
-      parents={['服务与配置管理']}
+      title={mode === 'pricing' ? translate('价格体系') : translate('服务项目')}
+      parents={[translate('服务与配置管理')]}
       description={
         mode === 'pricing'
-          ? '基础价、含 SST（8% 服务税）价格与会员价对照'
-          : '维护平台可售卖的服务项目、图片、价格与履约信息'
+          ? translate('基础价、含 SST（8% 服务税）价格与会员价对照')
+          : translate('维护平台可售卖的服务项目、图片、价格与履约信息')
       }
       extra={addButton}
     >

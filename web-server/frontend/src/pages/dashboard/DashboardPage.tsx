@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useMemo } from 'react';
 import { Alert, Button, Card, Col, List, Row, Space, Table, Tag, Typography } from 'antd';
 import {
@@ -53,7 +54,7 @@ export default function DashboardPage(): JSX.Element {
             ...rows.map((row) =>
               row.seriesName === '实收流水'
                 ? `${row.seriesName}：${formatCurrency(row.value, 2)}`
-                : `${row.seriesName}：${row.value} 条`,
+                : translate('{0}：{1} 条', [row.seriesName, row.value]),
             ),
           ].join('<br/>');
         },
@@ -70,7 +71,7 @@ export default function DashboardPage(): JSX.Element {
       yAxis: [
         {
           type: 'value',
-          name: '线索',
+          name: translate('线索'),
           nameTextStyle: { fontSize: 10 },
           minInterval: 1,
           splitLine: { lineStyle: { color: '#f0f0f0' } },
@@ -86,14 +87,14 @@ export default function DashboardPage(): JSX.Element {
       ],
       series: [
         {
-          name: '线索',
+          name: translate('线索'),
           type: 'bar',
           barMaxWidth: 18,
           itemStyle: { color: '#91caff', borderRadius: [4, 4, 0, 0] },
           data: (trendQuery.data ?? []).map((row) => row.leads),
         },
         {
-          name: '实收流水',
+          name: translate('实收流水'),
           type: 'line',
           yAxisIndex: 1,
           smooth: true,
@@ -108,10 +109,10 @@ export default function DashboardPage(): JSX.Element {
   );
 
   const todos = [
-    { label: '待派单订单', value: todo?.pendingOrders ?? 0, path: '/orders/dispatch', color: '#fa8c16' },
-    { label: '服务中订单', value: todo?.processingOrders ?? 0, path: '/orders/processing', color: '#1677ff' },
-    { label: '待审核师傅', value: todo?.pendingAudits ?? 0, path: '/staff/audit', color: '#722ed1' },
-    { label: '待确认收款', value: todo?.pendingPayments ?? 0, path: '/finance/receipts', color: '#52c41a' },
+    { label: translate('待派单订单'), value: todo?.pendingOrders ?? 0, path: '/orders/dispatch', color: '#fa8c16' },
+    { label: translate('服务中订单'), value: todo?.processingOrders ?? 0, path: '/orders/processing', color: '#1677ff' },
+    { label: translate('待审核师傅'), value: todo?.pendingAudits ?? 0, path: '/staff/audit', color: '#722ed1' },
+    { label: translate('待确认收款'), value: todo?.pendingPayments ?? 0, path: '/finance/receipts', color: '#52c41a' },
   ];
 
   return (
@@ -120,15 +121,15 @@ export default function DashboardPage(): JSX.Element {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <Title level={4} style={{ margin: 0 }}>
-            工作台
+            {translate('工作台')}
           </Title>
           <Space size={6} style={{ marginTop: 4 }}>
             <Text type="secondary">
-              {user ? `${user.username}，` : ''}欢迎回来，以下为今日经营概览
+              {user ? `${user.username}，` : ''}{translate('欢迎回来，以下为今日经营概览')}
             </Text>
             {stats && (
               <Text type="secondary" style={{ fontSize: 12 }}>
-                · 统计日期 {stats.statDate}
+                {translate('· 统计日期')} {stats.statDate}
               </Text>
             )}
           </Space>
@@ -143,7 +144,7 @@ export default function DashboardPage(): JSX.Element {
           }}
           loading={statsQuery.isFetching}
         >
-          刷新
+          {translate('刷新')}
         </Button>
       </div>
 
@@ -152,11 +153,11 @@ export default function DashboardPage(): JSX.Element {
         <Alert
           type="error"
           showIcon
-          message="工作台数据加载失败"
-          description={statsQuery.error instanceof Error ? statsQuery.error.message : '请稍后重试'}
+          message={translate('工作台数据加载失败')}
+          description={statsQuery.error instanceof Error ? statsQuery.error.message : translate('请稍后重试')}
           action={
             <Button size="small" onClick={() => void statsQuery.refetch()}>
-              重试
+              {translate('重试')}
             </Button>
           }
         />
@@ -166,39 +167,39 @@ export default function DashboardPage(): JSX.Element {
       <Row gutter={[20, 20]}>
         <Col xs={24} md={8}>
           <StatCard
-            title="总线索数"
-            tip="统计周期内累计登记的客户线索总量"
+            title={translate('总线索数')}
+            tip={translate('统计周期内累计登记的客户线索总量')}
             value={stats?.totalLeads ?? 0}
             growth={stats?.leadsGrowth}
             icon={<TeamOutlined />}
             accent="#1677ff"
-            footer={`今日新增 ${formatNumber(stats?.newLeads ?? 0)} 条`}
+            footer={translate('今日新增 {0} 条', [formatNumber(stats?.newLeads ?? 0)])}
             loading={loading}
           />
         </Col>
         <Col xs={24} md={8}>
           <StatCard
-            title="总合同金额"
-            tip="已签约合同金额累计，单位 RM"
+            title={translate('总合同金额')}
+            tip={translate('已签约合同金额累计，单位 RM')}
             value={stats?.totalContractAmount ?? 0}
             prefix="RM"
             growth={stats?.contractGrowth}
             icon={<RiseOutlined />}
             accent="#52c41a"
-            footer={`累计 ${formatNumber((stats?.totalContractAmount ?? 0) / 1000)}K RM`}
+            footer={translate('累计 {0}K RM', [formatNumber((stats?.totalContractAmount ?? 0) / 1000)])}
             loading={loading}
           />
         </Col>
         <Col xs={24} md={8}>
           <StatCard
-            title="今日实收流水"
-            tip="今日已核销到账的款项，单位 RM"
+            title={translate('今日实收流水')}
+            tip={translate('今日已核销到账的款项，单位 RM')}
             value={stats?.todayReceived ?? 0}
             prefix="RM"
             growth={stats?.receivedGrowth}
             icon={<AccountBookOutlined />}
             accent="#fa8c16"
-            footer={`更新于 ${dayjs(stats?.updatedAt).format('HH:mm')}`}
+            footer={translate('更新于 {0}', [dayjs(stats?.updatedAt).format('HH:mm')])}
             loading={loading}
           />
         </Col>
@@ -212,10 +213,10 @@ export default function DashboardPage(): JSX.Element {
         <Col xs={24} xl={8}>
           <Card
             variant="borderless"
-            title="待办事项"
+            title={translate('待办事项')}
             extra={
               <Text type="secondary" style={{ fontSize: 12 }}>
-                实时
+                {translate('实时')}
               </Text>
             }
             styles={{ body: { padding: '8px 20px 16px' } }}
@@ -260,16 +261,16 @@ export default function DashboardPage(): JSX.Element {
             />
             <div style={{ borderTop: '1px solid #f0f0f0', marginTop: 8, paddingTop: 12 }}>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                <ClockCircleOutlined /> 数据更新时间{' '}
+                <ClockCircleOutlined /> {translate('数据更新时间')}{' '}
                 {dayjs(stats?.updatedAt ?? new Date()).format('YYYY-MM-DD HH:mm:ss')}
                 <br />
-                （每分钟自动刷新）
+                {translate('（每分钟自动刷新）')}
               </Text>
             </div>
           </Card>
         </Col>
         <Col xs={24} xl={16}>
-          <Card variant="borderless" title="近 7 天线索与实收" loading={trendQuery.isLoading}>
+          <Card variant="borderless" title={translate('近 7 天线索与实收')} loading={trendQuery.isLoading}>
             <EChart option={trendOption} height={300} />
           </Card>
         </Col>
@@ -278,10 +279,10 @@ export default function DashboardPage(): JSX.Element {
       {/* 最新订单 */}
       <Card
         variant="borderless"
-        title="最新订单"
+        title={translate('最新订单')}
         extra={
           <Button type="link" size="small" onClick={() => navigate('/orders/list')}>
-            查看全部 <RightOutlined style={{ fontSize: 10 }} />
+            {translate('查看全部')} <RightOutlined style={{ fontSize: 10 }} />
           </Button>
         }
         styles={{ body: { paddingTop: 8 } }}
@@ -294,19 +295,19 @@ export default function DashboardPage(): JSX.Element {
           pagination={false}
           scroll={{ x: 760 }}
           columns={[
-            { title: '订单号', dataIndex: 'orderNo', width: 140 },
-            { title: '客户', dataIndex: 'customerName', width: 150 },
-            { title: '服务项目', dataIndex: 'serviceName', width: 160 },
-            { title: '城市', dataIndex: 'city', width: 130 },
+            { title: translate('订单号'), dataIndex: 'orderNo', width: 140 },
+            { title: translate('客户'), dataIndex: 'customerName', width: 150 },
+            { title: translate('服务项目'), dataIndex: 'serviceName', width: 160 },
+            { title: translate('城市'), dataIndex: 'city', width: 130 },
             {
-              title: '金额',
+              title: translate('金额'),
               dataIndex: 'amount',
               width: 110,
               align: 'right',
               render: (value: number) => <Text strong>{formatCurrency(value)}</Text>,
             },
             {
-              title: '状态',
+              title: translate('状态'),
               dataIndex: 'status',
               width: 100,
               render: (value: OrderStatus) => (
@@ -316,7 +317,7 @@ export default function DashboardPage(): JSX.Element {
               ),
             },
             {
-              title: '下单时间',
+              title: translate('下单时间'),
               dataIndex: 'createdAt',
               width: 140,
               render: (value: string) => dayjs(value).format('MM-DD HH:mm'),

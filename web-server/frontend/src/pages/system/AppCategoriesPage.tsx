@@ -1,3 +1,5 @@
+import { language, translate } from '@/i18n';
+import { categoryLabel } from '@/utils/category';
 import { useEffect, useState } from 'react';
 import {
   App,
@@ -208,7 +210,10 @@ export default function AppCategoriesPage({
       ({ item }) =>
         !items.some((child) => child.parentId && child.parentId === item.id),
     )
-    .map(({ item }) => ({ value: item.id as string, label: item.name.zh }));
+    .map(({ item }) => ({
+      value: item.id as string,
+      label: categoryLabel(item.name, item.id ?? ''),
+    }));
 
   useEffect(() => {
     if (categoriesQuery.data) setItems(categoriesQuery.data.items);
@@ -255,7 +260,7 @@ export default function AppCategoriesPage({
       message.success(okText);
     } catch (error) {
       message.error(
-        error instanceof Error ? error.message : '保存失败，请重试',
+        error instanceof Error ? error.message : translate('保存失败，请重试'),
       );
       void categoriesQuery.refetch();
     }
@@ -274,7 +279,7 @@ export default function AppCategoriesPage({
       (item, index) => index !== editing && item.primary === true,
     ).length;
     if (nextPrimary && otherPrimary >= 5) {
-      message.error('金刚区第一排最多 5 个分类，请先取消其他分类');
+      message.error(translate('金刚区第一排最多 5 个分类，请先取消其他分类'));
       return;
     }
     const scene = {
@@ -296,7 +301,7 @@ export default function AppCategoriesPage({
       setEditing(null);
       await persist(
         [...items, { ...scene, sort: scene.sort || items.length + 1 }],
-        '分类已新增',
+        translate('分类已新增'),
       );
       return;
     }
@@ -305,13 +310,13 @@ export default function AppCategoriesPage({
       // 保留旧分类的标识与兜底图标，只更新页面可维护的字段
       next[editing] = { ...items[editing], ...scene };
       setEditing(null);
-      await persist(next, '分类已更新');
+      await persist(next, translate('分类已更新'));
     }
   };
 
   const remove = async (index: number) => {
     const next = items.filter((_, itemIndex) => itemIndex !== index);
-    await persist(next, '分类已删除');
+    await persist(next, translate('分类已删除'));
   };
 
   const toggleEnabled = async (index: number) => {
@@ -319,77 +324,82 @@ export default function AppCategoriesPage({
     const target = next[index];
     if (!target) return;
     next[index] = { ...target, enabled: target.enabled === false };
-    await persist(next, target.enabled === false ? '分类已启用' : '分类已禁用');
+    await persist(next, target.enabled === false ? translate('分类已启用') : translate('分类已禁用'));
   };
 
   const pickIcon = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      message.error('请选择图片文件');
+      message.error(translate('请选择图片文件'));
       return Upload.LIST_IGNORE;
     }
     if (file.size > MAX_ICON_BYTES) {
-      message.error('图标不能超过 5MB');
+      message.error(translate('图标不能超过 5MB'));
       return Upload.LIST_IGNORE;
     }
     void toIconDataUrl(file)
       .then((dataUrl) => uploadIcon.mutateAsync(dataUrl))
       .then((result) => setImageUrl(result.url))
-      .catch(() => message.error('图片上传失败，请换一张试试'));
+      .catch(() => message.error(translate('图片上传失败，请换一张试试')));
     return Upload.LIST_IGNORE;
   };
 
   const pickBanner = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      message.error('请选择图片文件');
+      message.error(translate('请选择图片文件'));
       return Upload.LIST_IGNORE;
     }
     if (file.size > MAX_BANNER_BYTES) {
-      message.error('横幅图片不能超过 8MB');
+      message.error(translate('横幅图片不能超过 8MB'));
       return Upload.LIST_IGNORE;
     }
     void toBannerDataUrl(file)
       .then((dataUrl) => uploadIcon.mutateAsync(dataUrl))
       .then((result) => setBannerUrl(result.url))
-      .catch(() => message.error('横幅上传失败，请换一张试试'));
+      .catch(() => message.error(translate('横幅上传失败，请换一张试试')));
     return Upload.LIST_IGNORE;
   };
 
   const columns: TableColumnsType<AppCategoryInput> = [
     {
-      title: '编号',
+      title: translate('编号'),
       dataIndex: 'code',
       width: 100,
       render: (value: string | undefined) =>
         value ? <Text code>{value}</Text> : <Text type="secondary">—</Text>,
     },
     {
-      title: '分类名称',
+      title: translate('分类名称'),
       dataIndex: 'name',
       render: (_, record) => (
         <Space direction="vertical" size={0}>
-          <Text strong>{record.name.zh}</Text>
+          <Text strong>{categoryLabel(record.name, record.id ?? '')}</Text>
           <Text type="secondary" style={{ fontSize: 12 }}>
-            {record.name.en} · {record.name.ms}
+            {(['zh', 'en', 'ms'] as const)
+              .filter((key) => key !== language)
+              .map((key) => record.name[key])
+              .join(' · ')}
           </Text>
           {record.parentId ? (
             <Text type="secondary" style={{ fontSize: 12 }}>
-              上级：
-              {items.find((item) => item.id === record.parentId)?.name.zh ??
-                record.parentId}
+              {translate('上级：')}
+              {categoryLabel(
+                items.find((item) => item.id === record.parentId)?.name,
+                record.parentId,
+              )}
             </Text>
           ) : null}
         </Space>
       ),
     },
     {
-      title: '小图标',
+      title: translate('小图标'),
       key: 'emoji',
       width: 96,
       render: (_, record) =>
         record.imageUrl ? (
           <img
             src={record.imageUrl}
-            alt={record.name.zh}
+            alt={categoryLabel(record.name, record.id ?? '')}
             style={{ width: 34, height: 34, objectFit: 'contain' }}
           />
         ) : record.emoji ? (
@@ -399,7 +409,7 @@ export default function AppCategoriesPage({
         ),
     },
     {
-      title: '排序权重',
+      title: translate('排序权重'),
       dataIndex: 'sort',
       width: 100,
       align: 'center',
@@ -407,35 +417,35 @@ export default function AppCategoriesPage({
       sorter: (a, b) => (a.sort ?? 0) - (b.sort ?? 0),
     },
     {
-      title: '首页展示',
+      title: translate('首页展示'),
       dataIndex: 'visible',
       width: 110,
       align: 'center',
       render: (value: boolean | undefined) =>
         value !== false ? (
           <Tag color="success" bordered={false}>
-            展示
+            {translate('展示')}
           </Tag>
         ) : (
-          <Tag bordered={false}>不展示</Tag>
+          <Tag bordered={false}>{translate('不展示')}</Tag>
         ),
     },
     {
-      title: '金刚区',
+      title: translate('金刚区'),
       dataIndex: 'primary',
       width: 96,
       align: 'center',
       render: (value: boolean | undefined) =>
         value === true ? (
           <Tag color="blue" bordered={false}>
-            大图标
+            {translate('大图标')}
           </Tag>
         ) : (
-          <Text type="secondary">普通</Text>
+          <Text type="secondary">{translate('普通')}</Text>
         ),
     },
     {
-      title: '服务数量',
+      title: translate('服务数量'),
       key: 'itemCount',
       width: 100,
       align: 'right',
@@ -449,23 +459,23 @@ export default function AppCategoriesPage({
       },
     },
     {
-      title: '状态',
+      title: translate('状态'),
       dataIndex: 'enabled',
       width: 96,
       align: 'center',
       render: (value: boolean | undefined) =>
         value !== false ? (
           <Tag color="success" bordered={false}>
-            启用
+            {translate('启用')}
           </Tag>
         ) : (
           <Tag color="default" bordered={false}>
-            禁用
+            {translate('禁用')}
           </Tag>
         ),
     },
     {
-      title: '操作',
+      title: translate('操作'),
       key: 'actions',
       width: 170,
       render: (_, record, index) => (
@@ -476,20 +486,20 @@ export default function AppCategoriesPage({
             icon={<EditOutlined />}
             onClick={() => openEditor(index)}
           >
-            编辑
+            {translate('编辑')}
           </Button>
           <Button
             size="small"
             type="link"
             onClick={() => void toggleEnabled(index)}
           >
-            {record.enabled === false ? '启用' : '禁用'}
+            {record.enabled === false ? translate('启用') : translate('禁用')}
           </Button>
           <Popconfirm
-            title="删除这个分类？"
-            description="App 首页金刚区和分类页会同步移除；若分类下还有服务项目需先调整"
-            okText="删除"
-            cancelText="取消"
+            title={translate('删除这个分类？')}
+            description={translate('App 首页金刚区和分类页会同步移除；若分类下还有服务项目需先调整')}
+            okText={translate('删除')}
+            cancelText={translate('取消')}
             disabled={items.length <= 1}
             onConfirm={() => void remove(index)}
           >
@@ -500,7 +510,7 @@ export default function AppCategoriesPage({
               icon={<DeleteOutlined />}
               disabled={items.length <= 1}
             >
-              删除
+              {translate('删除')}
             </Button>
           </Popconfirm>
         </Space>
@@ -526,16 +536,16 @@ export default function AppCategoriesPage({
       icon={<PlusOutlined />}
       onClick={() => openEditor('new')}
     >
-      新增分类
+      {translate('新增分类')}
     </Button>
   );
 
   const modal = (
     <Modal
       open={editing !== null}
-      title={editing === 'new' ? '新增分类' : '编辑分类'}
-      okText="保存"
-      cancelText="取消"
+      title={editing === 'new' ? translate('新增分类') : translate('编辑分类')}
+      okText={translate('保存')}
+      cancelText={translate('取消')}
       confirmLoading={saveMutation.isPending}
       onOk={() => void submit()}
       onCancel={() => setEditing(null)}
@@ -550,10 +560,10 @@ export default function AppCategoriesPage({
       >
         <Form.Item
           name={['name', 'zh']}
-          label="分类名称"
-          rules={[{ required: true, message: '请填写分类名称' }]}
+          label={translate('分类名称')}
+          rules={[{ required: true, message: translate('请填写分类名称') }]}
         >
-          <Input placeholder="如：水电维修" maxLength={32} />
+          <Input placeholder={translate('如：水电维修')} maxLength={32} />
         </Form.Item>
         <Space size={12} style={{ display: 'flex' }} align="start">
           <Form.Item name={['name', 'en']} label="English" style={{ flex: 1 }}>
@@ -570,29 +580,29 @@ export default function AppCategoriesPage({
 
         <Form.Item
           name="parentId"
-          label="上级大分类"
-          extra="留空为一级分类；选择后显示在 App 分类页左侧该大分类下面（最多两级）"
+          label={translate('上级大分类')}
+          extra={translate('留空为一级分类；选择后显示在 App 分类页左侧该大分类下面（最多两级）')}
         >
           <Select
             allowClear
-            placeholder="无（作为一级分类）"
+            placeholder={translate('无（作为一级分类）')}
             options={parentOptions}
           />
         </Form.Item>
 
         <Form.Item
           name="emoji"
-          label="图标(emoji)"
-          extra="仅在没有上传「图标图片」时兜底显示；上传 PNG 后优先使用图片"
+          label={translate('图标(emoji)')}
+          extra={translate('仅在没有上传「图标图片」时兜底显示；上传 PNG 后优先使用图片')}
         >
-          <Input placeholder="如：🔧" maxLength={8} />
+          <Input placeholder={translate('如：🔧')} maxLength={8} />
         </Form.Item>
 
         <Space size={24} align="start" style={{ display: 'flex' }}>
           <Form.Item
             name="sort"
-            label="排序权重"
-            extra="数字越小越靠前"
+            label={translate('排序权重')}
+            extra={translate('数字越小越靠前')}
             style={{ width: 160 }}
           >
             <InputNumber
@@ -602,27 +612,27 @@ export default function AppCategoriesPage({
               style={{ width: '100%' }}
             />
           </Form.Item>
-          <Form.Item name="visible" label="首页展示" valuePropName="checked">
-            <Switch checkedChildren="展示" unCheckedChildren="不展示" />
+          <Form.Item name="visible" label={translate('首页展示')} valuePropName="checked">
+            <Switch checkedChildren={translate('展示')} unCheckedChildren={translate('不展示')} />
           </Form.Item>
           <Form.Item
             name="primary"
-            label="金刚区大图标"
+            label={translate('金刚区大图标')}
             valuePropName="checked"
             extra={
               watchedParentId
-                ? '二级分类不能设为金刚区大图标'
-                : '首页第一排最多 5 个'
+                ? translate('二级分类不能设为金刚区大图标')
+                : translate('首页第一排最多 5 个')
             }
           >
             <Switch
-              checkedChildren="大图标"
-              unCheckedChildren="普通"
+              checkedChildren={translate('大图标')}
+              unCheckedChildren={translate('普通')}
               disabled={Boolean(watchedParentId)}
             />
           </Form.Item>
-          <Form.Item name="enabled" label="状态" valuePropName="checked">
-            <Switch checkedChildren="启用" unCheckedChildren="禁用" />
+          <Form.Item name="enabled" label={translate('状态')} valuePropName="checked">
+            <Switch checkedChildren={translate('启用')} unCheckedChildren={translate('禁用')} />
           </Form.Item>
         </Space>
 
@@ -632,12 +642,12 @@ export default function AppCategoriesPage({
           items={[
             {
               key: 'advanced',
-              label: '高级设置（图标图片 / 分类页 Banner）',
+              label: translate('高级设置（图标图片 / 分类页 Banner）'),
               children: (
                 <>
                   <Form.Item
-                    label="图标图片"
-                    extra="上传后优先于 emoji 展示；建议正方形 PNG，自动压缩到 240px"
+                    label={translate('图标图片')}
+                    extra={translate('上传后优先于 emoji 展示；建议正方形 PNG，自动压缩到 240px')}
                     style={{ marginBottom: 12 }}
                   >
                     <Space size={12}>
@@ -648,14 +658,14 @@ export default function AppCategoriesPage({
                         beforeUpload={pickIcon}
                       >
                         <Button icon={<UploadOutlined />}>
-                          {imageUrl ? '重新上传' : '上传图片'}
+                          {imageUrl ? translate('重新上传') : translate('上传图片')}
                         </Button>
                       </Upload>
                       {imageUrl ? (
                         <Space size={6}>
                           <img
                             src={imageUrl}
-                            alt="图标"
+                            alt={translate('图标')}
                             style={{
                               width: 36,
                               height: 36,
@@ -668,15 +678,15 @@ export default function AppCategoriesPage({
                             danger
                             onClick={() => setImageUrl('')}
                           >
-                            移除
+                            {translate('移除')}
                           </Button>
                         </Space>
                       ) : null}
                     </Space>
                   </Form.Item>
                   <Form.Item
-                    label="顶部 Banner"
-                    extra="显示在 App 分类详情页顶部，建议 3:2 横图；不上传时使用默认渐变头图"
+                    label={translate('顶部 Banner')}
+                    extra={translate('显示在 App 分类详情页顶部，建议 3:2 横图；不上传时使用默认渐变头图')}
                     style={{ marginBottom: 0 }}
                   >
                     <Space size={12} align="start">
@@ -687,14 +697,14 @@ export default function AppCategoriesPage({
                         beforeUpload={pickBanner}
                       >
                         <Button icon={<UploadOutlined />}>
-                          {bannerUrl ? '重新上传' : '上传 Banner'}
+                          {bannerUrl ? translate('重新上传') : translate('上传 Banner')}
                         </Button>
                       </Upload>
                       {bannerUrl ? (
                         <Space size={6} align="start">
                           <img
                             src={bannerUrl}
-                            alt="顶部 Banner"
+                            alt={translate('顶部 Banner')}
                             style={{
                               width: 140,
                               height: 78,
@@ -708,7 +718,7 @@ export default function AppCategoriesPage({
                             danger
                             onClick={() => setBannerUrl('')}
                           >
-                            移除
+                            {translate('移除')}
                           </Button>
                         </Space>
                       ) : null}
@@ -728,7 +738,7 @@ export default function AppCategoriesPage({
       <>
         <Card
           variant="borderless"
-          title="分类管理"
+          title={translate('分类管理')}
           extra={addButton}
           styles={{ body: { paddingTop: 12 } }}
         >
@@ -741,9 +751,9 @@ export default function AppCategoriesPage({
 
   return (
     <PageContainer
-      title="分类管理"
-      parents={['服务与配置管理']}
-      description="服务项目、App 首页金刚区与分类页左侧导航统一使用的分类；勾选「金刚区大图标」的分类会出现在首页第一排（最多 5 个），其余分类进入分类页"
+      title={translate('分类管理')}
+      parents={[translate('服务与配置管理')]}
+      description={translate('服务项目、App 首页金刚区与分类页左侧导航统一使用的分类；勾选「金刚区大图标」的分类会出现在首页第一排（最多 5 个），其余分类进入分类页')}
       extra={addButton}
     >
       <Card variant="borderless">{table}</Card>

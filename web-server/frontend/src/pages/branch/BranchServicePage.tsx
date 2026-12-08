@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState } from 'react';
 import { Card, Select, Space, Table, Tag } from 'antd';
 import PageContainer from '@/components/PageContainer';
@@ -25,20 +26,20 @@ export default function BranchServicePage(): JSX.Element {
       );
     }
     const legacy = SERVICE_CATEGORY[record.category];
-    return <Tag bordered={false}>{legacy?.label ?? '未分类'}</Tag>;
+    return <Tag bordered={false}>{legacy?.label ?? translate('未分类')}</Tag>;
   };
 
   return (
     <PageContainer
-      title="服务管理"
-      description={`本中心（${city ?? '当前城市'}）已开通的服务项目与标准价`}
+      title={translate('服务管理')}
+      description={translate('本中心（{0}）已开通的服务项目与标准价', [city ?? '当前城市'])}
       extra={
         <Space>
           <Select
             allowClear
             showSearch
             optionFilterProp="label"
-            placeholder="全部分类"
+            placeholder={translate('全部分类')}
             style={{ width: 180 }}
             value={categoryId}
             onChange={(value?: string) => setCategoryId(value)}
@@ -57,28 +58,28 @@ export default function BranchServicePage(): JSX.Element {
           dataSource={data}
           pagination={false}
           columns={[
-            { title: '服务编码', dataIndex: 'code', width: 150 },
-            { title: '服务名称', dataIndex: 'name', width: 220 },
+            { title: translate('服务编码'), dataIndex: 'code', width: 150 },
+            { title: translate('服务名称'), dataIndex: 'name', width: 220 },
             {
-              title: '分类',
+              title: translate('分类'),
               dataIndex: 'categoryId',
               width: 130,
               render: (_: unknown, record) => renderCategory(record),
             },
             {
-              title: '标准价',
+              title: translate('标准价'),
               dataIndex: 'basePrice',
               width: 130,
               align: 'right',
               render: (value: number) => `RM ${value.toFixed(2)}`,
             },
-            { title: '预计工时', dataIndex: 'durationMin', width: 110, align: 'right', render: (value: number) => `${value} 分钟` },
+            { title: translate('预计工时'), dataIndex: 'durationMin', width: 110, align: 'right', render: (value: number) => translate('{0} 分钟', [value]) },
             {
-              title: '状态',
+              title: translate('状态'),
               dataIndex: 'enabled',
               width: 100,
               render: (value: boolean) =>
-                value ? <Tag color="success">已上架</Tag> : <Tag>已下架</Tag>,
+                value ? <Tag color="success">{translate('已上架')}</Tag> : <Tag>{translate('已下架')}</Tag>,
             },
           ]}
         />

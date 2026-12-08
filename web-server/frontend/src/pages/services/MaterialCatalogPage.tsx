@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { Input, Select, Space, Switch, Tag } from 'antd';
 import { useState } from 'react';
 
@@ -10,33 +11,33 @@ import { formatCurrency } from '@/utils/format';
 const IMAGE_LIMIT = 3;
 const ALL_SKILLS = '*';
 const types = [
-  { value: 'main', label: '主材' },
-  { value: 'aux', label: '辅材' },
+  { value: 'main', label: translate('主材') },
+  { value: 'aux', label: translate('辅材') },
 ];
 const statuses = [
-  { value: 'enabled', label: '启用' },
-  { value: 'disabled', label: '停用' },
+  { value: 'enabled', label: translate('启用') },
+  { value: 'disabled', label: translate('停用') },
 ];
 
 const fields: ManagementField[] = [
-  { key: 'name', label: '材料名称', required: true },
+  { key: 'name', label: translate('材料名称'), required: true },
   {
     key: 'kind',
-    label: '材料类型',
+    label: translate('材料类型'),
     type: 'select',
     required: true,
     initialValue: 'main',
     options: types,
   },
-  { key: 'brand', label: '品牌' },
-  { key: 'model', label: '型号 / 规格' },
-  { key: 'supplier', label: '供应商' },
-  { key: 'unit', label: '单位', required: true },
-  { key: 'purchasePrice', label: '采购价（RM）', type: 'number', precision: 2, required: true },
-  { key: 'salePrice', label: '对外售价（RM）', type: 'number', precision: 2, required: true },
+  { key: 'brand', label: translate('品牌') },
+  { key: 'model', label: translate('型号 / 规格') },
+  { key: 'supplier', label: translate('供应商') },
+  { key: 'unit', label: translate('单位'), required: true },
+  { key: 'purchasePrice', label: translate('采购价（RM）'), type: 'number', precision: 2, required: true },
+  { key: 'salePrice', label: translate('对外售价（RM）'), type: 'number', precision: 2, required: true },
   {
     key: 'status',
-    label: '状态',
+    label: translate('状态'),
     type: 'select',
     required: true,
     initialValue: 'enabled',
@@ -82,10 +83,10 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
   return (
     <ManagementTablePage
       module="materials"
-      title="材料管理"
+      title={translate('材料管理')}
       description=""
-      addLabel="新增材料"
-      recordLabel="材料"
+      addLabel={translate('新增材料')}
+      recordLabel={translate('材料')}
       wideForm
       readOnly={readOnly}
       embedded={embedded}
@@ -93,14 +94,14 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
         <Space wrap>
           <Input.Search
             allowClear
-            placeholder="搜索材料名称、品牌、型号或供应商"
+            placeholder={translate('搜索材料名称、品牌、型号或供应商')}
             style={{ width: 280 }}
             onChange={(event) => setKeyword(event.target.value)}
             value={keyword}
           />
           <Select
             allowClear
-            placeholder="全部分类"
+            placeholder={translate('全部分类')}
             value={categoryId}
             onChange={setCategoryId}
             options={categoryOptions}
@@ -119,7 +120,7 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
         fields[0],
         {
           key: 'categoryId',
-          label: '所属分类',
+          label: translate('所属分类'),
           type: 'select',
           required: true,
           options: categoryOptions,
@@ -127,7 +128,7 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
         ...fields.slice(1),
         {
           key: 'skills',
-          label: '关联技能',
+          label: translate('关联技能'),
           fullWidth: true,
           required: true,
           renderInput: () => (
@@ -136,7 +137,7 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
         },
         {
           key: 'images',
-          label: '材料图片（最多 3 张）',
+          label: translate('材料图片（最多 3 张）'),
           fullWidth: true,
           renderInput: () => <ImagePicker max={IMAGE_LIMIT} />,
         },
@@ -144,50 +145,50 @@ export default function MaterialCatalogPage({ readOnly = false, embedded = false
       columns={([
         {
           key: 'images',
-          title: '材料图片',
+          title: translate('材料图片'),
           width: 126,
           render: () => <MaterialThumbnail />,
         },
-        { key: 'name', title: '材料名称' },
+        { key: 'name', title: translate('材料名称') },
         {
           key: 'kind',
-          title: '类型',
+          title: translate('类型'),
           width: 80,
-          render: (value) => (value === 'main' ? '主材' : '辅材'),
+          render: (value) => (value === 'main' ? translate('主材') : translate('辅材')),
         },
-        { key: 'category', title: '分类' },
-        { key: 'brand', title: '品牌' },
-        { key: 'model', title: '型号 / 规格' },
-        { key: 'supplier', title: '供应商' },
-        { key: 'unit', title: '单位', width: 70 },
+        { key: 'category', title: translate('分类') },
+        { key: 'brand', title: translate('品牌') },
+        { key: 'model', title: translate('型号 / 规格') },
+        { key: 'supplier', title: translate('供应商') },
+        { key: 'unit', title: translate('单位'), width: 70 },
         {
           key: 'purchasePrice',
-          title: '采购价（RM）',
+          title: translate('采购价（RM）'),
           width: 128,
           render: (value) => formatCurrency(Number(value ?? 0), 2),
         },
         {
           key: 'salePrice',
-          title: '售价（RM）',
+          title: translate('售价（RM）'),
           width: 128,
           render: (value) => formatCurrency(Number(value ?? 0), 2),
         },
         {
           key: 'skills',
-          title: '关联技能',
+          title: translate('关联技能'),
           render: (value) => {
             const selected = Array.isArray(value) ? value : [];
-            if (selected.includes(ALL_SKILLS)) return <Tag>全部</Tag>;
+            if (selected.includes(ALL_SKILLS)) return <Tag>{translate('全部')}</Tag>;
             return selected.map((skill) => <Tag key={skill}>{skill}</Tag>);
           },
         },
         {
           key: 'status',
-          title: '状态',
+          title: translate('状态'),
           width: 80,
-          render: (value, record) => readOnly ? (value === 'enabled' ? '启用' : '停用') : (
+          render: (value, record) => readOnly ? (value === 'enabled' ? translate('启用') : translate('停用')) : (
             <Switch
-              aria-label={value === 'enabled' ? '停用材料' : '启用材料'}
+              aria-label={value === 'enabled' ? translate('停用材料') : translate('启用材料')}
               checked={value === 'enabled'}
               disabled={save.isPending}
               onChange={(enabled) =>
@@ -215,8 +216,8 @@ function MaterialSkillSelect({ options, value, onChange, id }: {
       id={id}
       mode="multiple"
       value={value}
-      placeholder="请选择关联技能"
-      options={[{ value: ALL_SKILLS, label: '全部' }, ...options]}
+      placeholder={translate('请选择关联技能')}
+      options={[{ value: ALL_SKILLS, label: translate('全部') }, ...options]}
       onChange={(selected) => {
         const latest = selected.at(-1);
         onChange?.(latest === ALL_SKILLS ? [ALL_SKILLS] : selected.filter((skill) => skill !== ALL_SKILLS));

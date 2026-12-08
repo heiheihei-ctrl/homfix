@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   App,
@@ -182,14 +183,14 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
 
   const downloadTemplate = (): void => {
     const rows = [
-      ['题目ID', '题干', '选项A', '选项B', '选项C', '选项D', '正确答案', '分值'],
+      [translate('题目ID'), translate('题干'), translate('选项A'), translate('选项B'), translate('选项C'), translate('选项D'), translate('正确答案'), translate('分值')],
       [
         'Q1',
-        '示例：进入客户家门前应先做什么？',
-        '核对订单与身份信息',
-        '直接开始施工',
-        '先收取现金',
-        '联系客服改期',
+        translate('示例：进入客户家门前应先做什么？'),
+        translate('核对订单与身份信息'),
+        translate('直接开始施工'),
+        translate('先收取现金'),
+        translate('联系客服改期'),
         'A',
         '10',
       ],
@@ -201,7 +202,7 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = '课程考试题库导入模板.csv';
+    anchor.download = translate('课程考试题库导入模板.csv');
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -210,7 +211,7 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
     const text = (await file.text()).replace(/^\uFEFF/, '');
     const rows = parseCsv(text);
     if (!rows.length) {
-      message.warning('导入文件为空');
+      message.warning(translate('导入文件为空'));
       return Upload.LIST_IGNORE;
     }
     const start = /题目\s*ID/i.test(rows[0][0] ?? '') ? 1 : 0;
@@ -241,22 +242,22 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
       });
     });
     if (!imported.length) {
-      message.warning('没有解析到有效题目，请检查模板列顺序');
+      message.warning(translate('没有解析到有效题目，请检查模板列顺序'));
       return Upload.LIST_IGNORE;
     }
     setQuestions((current) => [...current, ...imported]);
-    message.success(`已导入 ${imported.length} 道题目`);
+    message.success(translate('已导入 {0} 道题目', [imported.length]));
     return Upload.LIST_IGNORE;
   };
 
   const handleSave = async (): Promise<void> => {
     if (!course) return;
     if (!asArray(course.chapters).length) {
-      message.error('该课程还没有章节，请先编辑课程添加章节');
+      message.error(translate('该课程还没有章节，请先编辑课程添加章节'));
       return;
     }
     if (!questions.length) {
-      message.warning('请至少添加一道考试题目');
+      message.warning(translate('请至少添加一道考试题目'));
       return;
     }
     await saveMutation.mutateAsync({
@@ -267,20 +268,20 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
         exam: { passScore, questions },
       },
     });
-    message.success('考试配置已保存');
+    message.success(translate('考试配置已保存'));
     onClose();
   };
 
   const columns: TableColumnsType<CourseQuestion> = [
-    { title: '题目ID', dataIndex: 'id', width: 100 },
+    { title: translate('题目ID'), dataIndex: 'id', width: 100 },
     {
-      title: '题干',
+      title: translate('题干'),
       dataIndex: 'prompt',
       ellipsis: true,
-      render: (value: string) => value || <Tag color="warning">未填写</Tag>,
+      render: (value: string) => value || <Tag color="warning">{translate('未填写')}</Tag>,
     },
     {
-      title: '正确答案',
+      title: translate('正确答案'),
       key: 'answer',
       width: 220,
       render: (_, record) => {
@@ -293,9 +294,9 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
         );
       },
     },
-    { title: '分值', dataIndex: 'score', width: 80, align: 'right' },
+    { title: translate('分值'), dataIndex: 'score', width: 80, align: 'right' },
     {
-      title: '操作',
+      title: translate('操作'),
       key: 'action',
       width: 130,
       render: (_, record, index) => (
@@ -306,11 +307,11 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
             icon={<EditOutlined />}
             onClick={() => openEditQuestion(record, index)}
           >
-            编辑
+            {translate('编辑')}
           </Button>
-          <Popconfirm title="删除该题目？" onConfirm={() => removeQuestion(index)}>
+          <Popconfirm title={translate('删除该题目？')} onConfirm={() => removeQuestion(index)}>
             <Button type="link" size="small" danger>
-              删除
+              {translate('删除')}
             </Button>
           </Popconfirm>
         </Space>
@@ -321,12 +322,12 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
   return (
     <>
       <Modal
-        title={`考试配置 · ${String(course?.name ?? '')}`}
+        title={translate('考试配置 · {0}', [String(course?.name ?? '')])}
         width={960}
         open={open}
         onCancel={onClose}
         onOk={() => void handleSave()}
-        okText="保存考试配置"
+        okText={translate('保存考试配置')}
         confirmLoading={saveMutation.isPending}
         destroyOnHidden
       >
@@ -334,7 +335,7 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
           <Col span={8}>
             <Card size="small">
               <Statistic
-                title="及格分数线"
+                title={translate('及格分数线')}
                 value={passScore}
                 suffix="%"
                 valueStyle={{ color: '#1677ff' }}
@@ -343,18 +344,18 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
           </Col>
           <Col span={8}>
             <Card size="small">
-              <Statistic title="当前题目总分" value={questionTotal(questions)} suffix="分" />
+              <Statistic title={translate('当前题目总分')} value={questionTotal(questions)} suffix={translate('分')} />
             </Card>
           </Col>
           <Col span={8}>
             <Card size="small">
-              <Statistic title="题目数量" value={questions.length} suffix="题" />
+              <Statistic title={translate('题目数量')} value={questions.length} suffix={translate('题')} />
             </Card>
           </Col>
         </Row>
 
         <Space wrap style={{ marginBottom: 12 }}>
-          <TextLabel>及格线</TextLabel>
+          <TextLabel>{translate('及格线')}</TextLabel>
           <InputNumber
             min={0}
             max={100}
@@ -363,17 +364,17 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
             addonAfter="%"
           />
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreateQuestion}>
-            添加题目
+            {translate('添加题目')}
           </Button>
           <Button icon={<DownloadOutlined />} onClick={downloadTemplate}>
-            下载模板
+            {translate('下载模板')}
           </Button>
           <Upload
             accept=".csv,text/csv"
             showUploadList={false}
             beforeUpload={(file) => void importCsv(file as unknown as File)}
           >
-            <Button icon={<UploadOutlined />}>批量导入</Button>
+            <Button icon={<UploadOutlined />}>{translate('批量导入')}</Button>
           </Upload>
         </Space>
 
@@ -383,17 +384,17 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
           columns={columns}
           dataSource={questions}
           pagination={false}
-          locale={{ emptyText: '还没有题目，点击「添加题目」或「批量导入」' }}
+          locale={{ emptyText: translate('还没有题目，点击「添加题目」或「批量导入」') }}
         />
       </Modal>
 
       <Modal
-        title={editingIndex === null ? '添加题目' : '编辑题目'}
+        title={editingIndex === null ? translate('添加题目') : translate('编辑题目')}
         width={640}
         open={questionOpen}
         onCancel={() => setQuestionOpen(false)}
         onOk={() => void submitQuestion()}
-        okText="确认"
+        okText={translate('确认')}
         destroyOnHidden
       >
         <Form form={questionForm} layout="vertical" preserve={false}>
@@ -401,33 +402,33 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
             <Col span={8}>
               <Form.Item
                 name="id"
-                label="题目ID"
+                label={translate('题目ID')}
                 rules={[
-                  { required: true, message: '请输入题目ID' },
+                  { required: true, message: translate('请输入题目ID') },
                   {
                     validator: (_, value: string) => {
                       const duplicated = questions.some(
                         (question, index) => index !== editingIndex && question.id === value,
                       );
                       return duplicated
-                        ? Promise.reject(new Error('题目ID不能重复'))
+                        ? Promise.reject(new Error(translate('题目ID不能重复')))
                         : Promise.resolve();
                     },
                   },
                 ]}
               >
-                <Input placeholder="如 Q1" />
+                <Input placeholder={translate('如 Q1')} />
               </Form.Item>
             </Col>
             <Col span={8}>
               <Form.Item
                 name="answerIndex"
-                label="正确答案"
-                rules={[{ required: true, message: '请选择正确答案' }]}
+                label={translate('正确答案')}
+                rules={[{ required: true, message: translate('请选择正确答案') }]}
               >
                 <Select
                   options={ANSWER_LABELS.map((label, index) => ({
-                    label: `选项 ${label}`,
+                    label: translate('选项 {0}', [label]),
                     value: index,
                   }))}
                 />
@@ -436,8 +437,8 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
             <Col span={8}>
               <Form.Item
                 name="score"
-                label="分值"
-                rules={[{ required: true, message: '请输入分值' }]}
+                label={translate('分值')}
+                rules={[{ required: true, message: translate('请输入分值') }]}
               >
                 <InputNumber min={1} max={100} style={{ width: '100%' }} />
               </Form.Item>
@@ -445,20 +446,20 @@ export default function ExamConfigModal({ course, open, onClose }: Props): JSX.E
           </Row>
           <Form.Item
             name="prompt"
-            label="题干"
-            rules={[{ required: true, message: '请输入题干' }]}
+            label={translate('题干')}
+            rules={[{ required: true, message: translate('请输入题干') }]}
           >
-            <Input.TextArea rows={2} placeholder="考生看到的题目内容" />
+            <Input.TextArea rows={2} placeholder={translate('考生看到的题目内容')} />
           </Form.Item>
           <Row gutter={12}>
             {(['optionA', 'optionB', 'optionC', 'optionD'] as const).map((field, index) => (
               <Col span={12} key={field}>
                 <Form.Item
                   name={field}
-                  label={`选项 ${ANSWER_LABELS[index]}`}
-                  rules={[{ required: true, message: '请填写该选项' }]}
+                  label={translate('选项 {0}', [ANSWER_LABELS[index]])}
+                  rules={[{ required: true, message: translate('请填写该选项') }]}
                 >
-                  <Input placeholder={`选项 ${ANSWER_LABELS[index]}`} />
+                  <Input placeholder={translate('选项 {0}', [ANSWER_LABELS[index]])} />
                 </Form.Item>
               </Col>
             ))}

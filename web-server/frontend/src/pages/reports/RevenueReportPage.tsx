@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useMemo } from 'react';
 import { Card, Col, Row, Statistic, Table, Tag, Typography } from 'antd';
 import type { EChartsOption } from 'echarts';
@@ -20,7 +21,7 @@ export default function RevenueReportPage(): JSX.Element {
     yAxis: { type: 'value', axisLabel: { formatter: (value: number) => `${value / 1000}K` } },
     series: [
       {
-        name: '合同额',
+        name: translate('合同额'),
         type: 'line',
         smooth: true,
         areaStyle: { opacity: 0.15 },
@@ -28,7 +29,7 @@ export default function RevenueReportPage(): JSX.Element {
         itemStyle: { color: '#1677ff' },
       },
       {
-        name: '实收',
+        name: translate('实收'),
         type: 'line',
         smooth: true,
         data: (data?.monthly ?? []).map((row) => Math.round(row.received)),
@@ -60,22 +61,22 @@ export default function RevenueReportPage(): JSX.Element {
   const totalOrders = (data?.byCategory ?? []).reduce((sum, row) => sum + row.orders, 0);
 
   return (
-    <PageContainer title="营收分析" parents={['数据报表']} description="合同额、实收趋势与服务类目贡献（近 6 个月）">
+    <PageContainer title={translate('营收分析')} parents={[translate('数据报表')]} description={translate('合同额、实收趋势与服务类目贡献（近 6 个月）')}>
       <Row gutter={[16, 16]}>
         <Col xs={12} md={8}>
           <Card variant="borderless">
-            <Statistic title="累计合同额" value={totalContract} precision={0} prefix="RM" />
+            <Statistic title={translate('累计合同额')} value={totalContract} precision={0} prefix="RM" />
           </Card>
         </Col>
         <Col xs={12} md={8}>
           <Card variant="borderless">
-            <Statistic title="订单总数" value={totalOrders} suffix="单" />
+            <Statistic title={translate('订单总数')} value={totalOrders} suffix={translate('单')} />
           </Card>
         </Col>
         <Col xs={12} md={8}>
           <Card variant="borderless">
             <Statistic
-              title="平均客单价"
+              title={translate('平均客单价')}
               value={totalOrders === 0 ? 0 : Math.round(totalContract / totalOrders)}
               prefix="RM"
             />
@@ -83,18 +84,18 @@ export default function RevenueReportPage(): JSX.Element {
         </Col>
       </Row>
 
-      <Card variant="borderless" title="合同额 vs 实收" loading={isLoading}>
+      <Card variant="borderless" title={translate('合同额 vs 实收')} loading={isLoading}>
         <EChart option={monthlyOption} height={300} />
       </Card>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
-          <Card variant="borderless" title="服务类目营收" loading={isLoading}>
+          <Card variant="borderless" title={translate('服务类目营收')} loading={isLoading}>
             <EChart option={categoryOption} height={280} />
           </Card>
         </Col>
         <Col xs={24} xl={12}>
-          <Card variant="borderless" title="城市营收">
+          <Card variant="borderless" title={translate('城市营收')}>
             <Table
               rowKey="city"
               size="small"
@@ -102,15 +103,15 @@ export default function RevenueReportPage(): JSX.Element {
               pagination={false}
               dataSource={data?.byCity ?? []}
               columns={[
-                { title: '城市', dataIndex: 'city' },
+                { title: translate('城市'), dataIndex: 'city' },
                 {
-                  title: '合同额',
+                  title: translate('合同额'),
                   dataIndex: 'amount',
                   align: 'right',
                   render: (value: number) => <Text strong>{formatCurrency(value)}</Text>,
                 },
                 {
-                  title: '占全城',
+                  title: translate('占全城'),
                   key: 'ratio',
                   align: 'right',
                   render: (_: unknown, record: { amount: number }) => {
@@ -124,7 +125,7 @@ export default function RevenueReportPage(): JSX.Element {
         </Col>
       </Row>
 
-      <Card variant="borderless" title="类目明细">
+      <Card variant="borderless" title={translate('类目明细')}>
         <Table
           rowKey="category"
           size="small"
@@ -133,7 +134,7 @@ export default function RevenueReportPage(): JSX.Element {
           dataSource={data?.byCategory ?? []}
           columns={[
             {
-              title: '类目',
+              title: translate('类目'),
               dataIndex: 'category',
               render: (value: ServiceCategory) => (
                 <Tag bordered={false} color={SERVICE_CATEGORY[value]?.color}>
@@ -141,15 +142,15 @@ export default function RevenueReportPage(): JSX.Element {
                 </Tag>
               ),
             },
-            { title: '订单数', dataIndex: 'orders', align: 'right' },
+            { title: translate('订单数'), dataIndex: 'orders', align: 'right' },
             {
-              title: '合同额',
+              title: translate('合同额'),
               dataIndex: 'amount',
               align: 'right',
               render: (value: number) => formatCurrency(value),
             },
             {
-              title: '客单价',
+              title: translate('客单价'),
               key: 'avg',
               align: 'right',
               render: (_: unknown, record: { amount: number; orders: number }) =>

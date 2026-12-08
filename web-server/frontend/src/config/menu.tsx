@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import type { ReactNode } from 'react';
 import {
   BookOutlined,
@@ -27,87 +28,87 @@ export interface MenuNode {
 
 /** 管理后台身份的独立菜单，不与业务中心菜单共用角色节点。 */
 export const ADMIN_MENU_TREE: MenuNode[] = [
-  { key: '/admin/home', label: '首页', icon: <HomeOutlined /> },
-  { key: '/admin/orders', label: '订单管理', icon: <FileTextOutlined /> },
-  { key: '/admin/service-config', label: '服务与配置管理', icon: <ToolOutlined /> },
+  { key: '/admin/home', label: translate('首页'), icon: <HomeOutlined /> },
+  { key: '/admin/orders', label: translate('订单管理'), icon: <FileTextOutlined /> },
+  { key: '/admin/service-config', label: translate('服务与配置管理'), icon: <ToolOutlined /> },
   {
     key: 'materials',
-    label: '材料管理',
+    label: translate('材料管理'),
     icon: <ToolOutlined />,
     children: [
-      { key: '/admin/materials', label: '材料列表' },
-      { key: '/admin/material-categories', label: '材料分类' },
+      { key: '/admin/materials', label: translate('材料列表') },
+      { key: '/admin/material-categories', label: translate('材料分类') },
     ],
   },
-  { key: '/admin/home-banner', label: '首页运营', icon: <PictureOutlined /> },
-  { key: '/marketing/coupons', label: '优惠券', icon: <GiftOutlined /> },
-  { key: '/admin/business-centers', label: '业务中心管理', icon: <ShopOutlined /> },
-  { key: '/admin/personnel', label: '人员管理', icon: <TeamOutlined /> },
+  { key: '/admin/home-banner', label: translate('首页运营'), icon: <PictureOutlined /> },
+  { key: '/marketing/coupons', label: translate('优惠券'), icon: <GiftOutlined /> },
+  { key: '/admin/business-centers', label: translate('业务中心管理'), icon: <ShopOutlined /> },
+  { key: '/admin/personnel', label: translate('人员管理'), icon: <TeamOutlined /> },
   {
     key: 'after-sales',
-    label: '售后与质保',
+    label: translate('售后与质保'),
     icon: <SafetyCertificateOutlined />,
     children: [
-      { key: '/admin/after-sales', label: '售后工单' },
-      { key: '/admin/warranty-rules', label: '质保规则' },
+      { key: '/admin/after-sales', label: translate('售后工单') },
+      { key: '/admin/warranty-rules', label: translate('质保规则') },
     ],
   },
   {
     key: 'pricing-risk',
-    label: '计价与风控',
+    label: translate('计价与风控'),
     icon: <FundOutlined />,
     children: [
-      { key: '/admin/pricing-rules', label: '计价规则' },
-      { key: '/admin/settings', label: '交易设置' },
-      { key: '/admin/risk-control', label: '风控与质检' },
-      { key: '/admin/blacklist', label: '黑名单管理' },
+      { key: '/admin/pricing-rules', label: translate('计价规则') },
+      { key: '/admin/settings', label: translate('交易设置') },
+      { key: '/admin/risk-control', label: translate('风控与质检') },
+      { key: '/admin/blacklist', label: translate('黑名单管理') },
     ],
   },
   {
     key: 'training',
-    label: '就业辅导',
+    label: translate('就业辅导'),
     icon: <BookOutlined />,
     children: [
-      { key: '/admin/training-courses', label: '辅导课程' },
-      { key: '/admin/training-certificates', label: '认证记录' },
-      { key: '/admin/cert-applications', label: 'CIDB 实操报名' },
-      { key: '/admin/cert-sessions', label: '考核场次' },
-      { key: '/admin/worker-credentials', label: '实名与保险审核' },
-      { key: '/admin/worker-certs', label: '证书审核' },
+      { key: '/admin/training-courses', label: translate('辅导课程') },
+      { key: '/admin/training-certificates', label: translate('认证记录') },
+      { key: '/admin/cert-applications', label: translate('CIDB 实操报名') },
+      { key: '/admin/cert-sessions', label: translate('考核场次') },
+      { key: '/admin/worker-credentials', label: translate('实名与保险审核') },
+      { key: '/admin/worker-certs', label: translate('证书审核') },
     ],
   },
-  { key: '/admin/skills', label: '技能字典', icon: <BookOutlined /> },
+  { key: '/admin/skills', label: translate('技能字典'), icon: <BookOutlined /> },
   {
     key: 'users',
-    label: '用户管理',
+    label: translate('用户管理'),
     icon: <UserOutlined />,
     children: [
-      { key: '/admin/users', label: '后台账号' },
-      { key: '/admin/app-users', label: 'App 用户' },
+      { key: '/admin/users', label: translate('后台账号') },
+      { key: '/admin/app-users', label: translate('App 用户') },
     ],
   },
-  { key: '/admin/customer-service', label: '客服中心', icon: <CustomerServiceOutlined /> },
+  { key: '/admin/customer-service', label: translate('客服中心'), icon: <CustomerServiceOutlined /> },
   {
     key: 'finance',
-    label: '财务中心',
+    label: translate('财务中心'),
     icon: <DollarOutlined />,
     children: [
-      { key: '/admin/finance', label: '收款流水' },
-      { key: '/admin/withdrawals', label: '提现审核' },
+      { key: '/admin/finance', label: translate('收款流水') },
+      { key: '/admin/withdrawals', label: translate('提现审核') },
     ],
   },
-  { key: '/admin/system', label: '系统管理', icon: <SettingOutlined /> },
+  { key: '/admin/system', label: translate('系统管理'), icon: <SettingOutlined /> },
 ];
 
 const branchRoutes: Record<string, { key: string; label?: string }> = {
   '/admin/home': { key: '/branch/home' },
   '/admin/orders': { key: '/branch/orders' },
   '/admin/service-config': { key: '/branch/services' },
-  '/admin/business-centers': { key: '/branch/business-info', label: '业务中心信息' },
+  '/admin/business-centers': { key: '/branch/business-info', label: translate('业务中心信息') },
   '/admin/after-sales': { key: '/branch/after-sales' },
-  '/admin/materials': { key: '/branch/materials', label: '材料列表（只读）' },
-  '/admin/material-categories': { key: '/branch/material-categories', label: '材料分类（只读）' },
-  '/admin/skills': { key: '/branch/skills', label: '技能字典（只读）' },
+  '/admin/materials': { key: '/branch/materials', label: translate('材料列表（只读）') },
+  '/admin/material-categories': { key: '/branch/material-categories', label: translate('材料分类（只读）') },
+  '/admin/skills': { key: '/branch/skills', label: translate('技能字典（只读）') },
 };
 
 function branchPermissionNode(node: MenuNode): MenuNode {

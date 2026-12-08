@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { Tabs } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import PageContainer from '@/components/PageContainer';
@@ -23,8 +24,8 @@ export default function ServiceConfigPage({ defaultTab = 'categories' }: Props):
 
   return (
     <PageContainer
-      title="服务与配置管理"
-      parents={['Homfix 管理后台']}
+      title={translate('服务与配置管理')}
+      parents={[translate('Homfix 管理后台')]}
     >
       <Tabs
         activeKey={activeKey}
@@ -32,12 +33,12 @@ export default function ServiceConfigPage({ defaultTab = 'categories' }: Props):
         items={[
           {
             key: 'categories',
-            label: '分类管理',
+            label: translate('分类管理'),
             children: <AppCategoriesPage embedded />,
           },
           {
             key: 'services',
-            label: '服务管理',
+            label: translate('服务管理'),
             children: <ServiceCatalogPage mode="catalog" embedded />,
           },
         ]}

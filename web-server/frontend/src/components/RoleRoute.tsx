@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import type { ReactNode } from 'react';
 import { Button, Result } from 'antd';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -39,10 +40,10 @@ export default function RoleRoute({ roles, children }: Props): JSX.Element {
       <Result
         status="403"
         title="403"
-        subTitle="当前账号无权访问该页面，请使用有权限的账号登录。"
+        subTitle={translate('当前账号无权访问该页面，请使用有权限的账号登录。')}
         extra={
           <Button type="primary" onClick={() => navigate(-1)}>
-            返回上一页
+            {translate('返回上一页')}
           </Button>
         }
       />

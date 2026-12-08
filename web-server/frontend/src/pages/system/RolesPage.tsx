@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useMemo, useState } from 'react';
 import { App, Button, Card, Modal, Space, Table, Tag, Tree, Typography } from 'antd';
 import { CheckCircleOutlined, SafetyOutlined } from '@ant-design/icons';
@@ -72,7 +73,7 @@ export default function RolesPage(): JSX.Element {
         role: assignRole,
         menus: checkedKeys.filter((key) => validMenus.has(key)),
       });
-      message.success('权限已更新');
+      message.success(translate('权限已更新'));
       setAssignRole(null);
     } catch {
       // 接口错误已由 request 拦截器统一提示
@@ -81,9 +82,9 @@ export default function RolesPage(): JSX.Element {
 
   return (
     <PageContainer
-      title="角色权限"
-      parents={['系统设置']}
-      description="为每个角色分配可见菜单；修改后对应角色重新登录或刷新页面即可生效（接口仍由后端 @Roles() 守卫控制）"
+      title={translate('角色权限')}
+      parents={[translate('系统设置')]}
+      description={translate('为每个角色分配可见菜单；修改后对应角色重新登录或刷新页面即可生效（接口仍由后端 @Roles() 守卫控制）')}
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(240px, 1fr))', gap: 16, overflowX: 'auto', padding: '1px 1px 4px' }}>
         {data.map((role) => (
@@ -97,10 +98,10 @@ export default function RolesPage(): JSX.Element {
               }
               extra={
                 <Space size={8}>
-                  <Text type="secondary">{role.userCount} 人</Text>
+                  <Text type="secondary">{role.userCount} {translate('人')}</Text>
                   {role.role !== 'admin' && (
                     <Button size="small" icon={<SafetyOutlined />} onClick={() => openAssign(role.role)}>
-                      分配权限
+                      {translate('分配权限')}
                     </Button>
                   )}
                 </Space>
@@ -109,7 +110,7 @@ export default function RolesPage(): JSX.Element {
               <Text type="secondary">{role.description}</Text>
               <div style={{ marginTop: 6 }}>
                 <Text type="secondary">
-                  已分配 {menusByRole.get(role.role)?.length ?? role.permissions.length} 个菜单
+                  {translate('已分配')} {menusByRole.get(role.role)?.length ?? role.permissions.length} {translate('个菜单')}
                 </Text>
               </div>
               <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -124,7 +125,7 @@ export default function RolesPage(): JSX.Element {
         ))}
       </div>
 
-      <Card variant="borderless" title="权限矩阵">
+      <Card variant="borderless" title={translate('权限矩阵')}>
         <Table<RoleDefinition>
           rowKey="role"
           size="middle"
@@ -133,15 +134,15 @@ export default function RolesPage(): JSX.Element {
           pagination={false}
           columns={[
             {
-              title: '角色',
+              title: translate('角色'),
               dataIndex: 'role',
               width: 160,
               render: (_, record) => <Tag color={ROLE[record.role].color}>{record.name}</Tag>,
             },
-            { title: '说明', dataIndex: 'description' },
-            { title: '账号数', dataIndex: 'userCount', width: 100, align: 'right' },
+            { title: translate('说明'), dataIndex: 'description' },
+            { title: translate('账号数'), dataIndex: 'userCount', width: 100, align: 'right' },
             {
-              title: '可见菜单',
+              title: translate('可见菜单'),
               dataIndex: 'permissions',
               render: (_: string[], record) => (
                 <Space size={[4, 4]} wrap>
@@ -154,15 +155,15 @@ export default function RolesPage(): JSX.Element {
               ),
             },
             {
-              title: '操作',
+              title: translate('操作'),
               key: 'action',
               width: 130,
               render: (_, record) =>
                 record.role === 'admin' ? (
-                  <Text type="secondary">固定全部权限</Text>
+                  <Text type="secondary">{translate('固定全部权限')}</Text>
                 ) : (
                   <Button type="link" size="small" onClick={() => openAssign(record.role)}>
-                    分配权限
+                    {translate('分配权限')}
                   </Button>
                 ),
             },
@@ -173,16 +174,16 @@ export default function RolesPage(): JSX.Element {
       <AppReleasesCard />
 
       <Modal
-        title={`分配权限 · ${assignRole ? ROLE[assignRole].label : ''}`}
+        title={translate('分配权限 · {0}', [assignRole ? ROLE[assignRole].label : ''])}
         open={!!assignRole}
         onCancel={() => setAssignRole(null)}
         onOk={() => void submitAssign()}
-        okText="保存"
-        cancelText="取消"
+        okText={translate('保存')}
+        cancelText={translate('取消')}
         confirmLoading={saveMutation.isPending}
         width={560}
       >
-        <Text type="secondary">勾选该角色登录后台后可见的菜单。{assignRole === 'branch' ? '业务中心仅可分配所属中心支持的菜单，总部功能不在此列表中。' : ''}</Text>
+        <Text type="secondary">{translate('勾选该角色登录后台后可见的菜单。')}{assignRole === 'branch' ? translate('业务中心仅可分配所属中心支持的菜单，总部功能不在此列表中。') : ''}</Text>
         <Tree
           checkable
           defaultExpandAll

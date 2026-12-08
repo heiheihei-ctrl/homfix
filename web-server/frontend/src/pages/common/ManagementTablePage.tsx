@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useEffect, useState, type ReactNode } from "react";
 import {
   App,
@@ -234,7 +235,7 @@ export default function ManagementTablePage({
   fields,
   columns,
   stats,
-  addLabel = "新增记录",
+  addLabel = translate('新增记录'),
   allowCreate = true,
   review = false,
   toolbar,
@@ -291,7 +292,7 @@ export default function ManagementTablePage({
           rejectReason: status === "REJECTED" ? rejectReason.trim() : "",
         },
       });
-      message.success(status === "APPROVED" ? "审核通过" : "已驳回");
+      message.success(status === "APPROVED" ? translate('审核通过') : translate('已驳回'));
       setReviewId(undefined);
     } catch {
       // The API client displays the failure. Keep the dialog open for another attempt.
@@ -318,7 +319,7 @@ export default function ManagementTablePage({
       };
     }),
     {
-      title: "操作",
+      title: translate('操作'),
       key: "actions",
       width: 130,
       fixed: "right",
@@ -332,7 +333,7 @@ export default function ManagementTablePage({
               setReviewId(record.id);
             }}
           >
-            {!record.status || record.status === "PENDING" ? "审核" : "查看"}
+            {!record.status || record.status === "PENDING" ? translate('审核') : translate('查看')}
           </Button>
         ) : (
           <Space size={4}>
@@ -346,15 +347,15 @@ export default function ManagementTablePage({
                 setOpen(true);
               }}
             >
-              {editLabel?.(record) ?? "编辑"}
+              {editLabel?.(record) ?? translate('编辑')}
             </Button>
             {allowDelete && <Popconfirm
-              title="确认删除这条记录？"
-              okText="删除"
-              cancelText="取消"
+              title={translate('确认删除这条记录？')}
+              okText={translate('删除')}
+              cancelText={translate('取消')}
               onConfirm={() =>
                 remove.mutate(record.id, {
-                  onSuccess: () => message.success("已删除"),
+                  onSuccess: () => message.success(translate('已删除')),
                 })
               }
             >
@@ -422,8 +423,8 @@ export default function ManagementTablePage({
               columns.reduce((sum, item) => sum + (item.width ?? 140), 0) + 130,
             ),
           }}
-          pagination={{ pageSize: 10, showTotal: (total) => `共 ${total} 条` }}
-          locale={{ emptyText: "暂无数据，点击右上角新增" }}
+          pagination={{ pageSize: 10, showTotal: (total) => translate('共 {0} 条', [total]) }}
+          locale={{ emptyText: translate('暂无数据，点击右上角新增') }}
           columns={readOnly ? tableColumns.filter((column) => column.key !== "actions") : tableColumns}
         />
       </Card>
@@ -431,7 +432,7 @@ export default function ManagementTablePage({
       {review ? (
         <Modal
           open={Boolean(reviewRecord)}
-          title={canReview ? title : `查看${title}记录`}
+          title={canReview ? title : translate('查看{0}记录', [title])}
           onCancel={() => setReviewId(undefined)}
           maskClosable={!save.isPending}
           closable={!save.isPending}
@@ -443,7 +444,7 @@ export default function ManagementTablePage({
                   disabled={save.isPending}
                   onClick={() => setReviewId(undefined)}
                 >
-                  取消
+                  {translate('取消')}
                 </Button>,
                 <Button
                   key="reject"
@@ -451,7 +452,7 @@ export default function ManagementTablePage({
                   disabled={save.isPending}
                   onClick={() => void decideReview("REJECTED")}
                 >
-                  驳回
+                  {translate('驳回')}
                 </Button>,
                 <Button
                   key="approve"
@@ -459,11 +460,11 @@ export default function ManagementTablePage({
                   loading={save.isPending}
                   onClick={() => void decideReview("APPROVED")}
                 >
-                  审核通过
+                  {translate('审核通过')}
                 </Button>,
               ]
             ) : (
-              <Button onClick={() => setReviewId(undefined)}>关闭</Button>
+              <Button onClick={() => setReviewId(undefined)}>{translate('关闭')}</Button>
             )
           }
         >
@@ -495,7 +496,7 @@ export default function ManagementTablePage({
                       <Image
                         key={index}
                         src={photo}
-                        alt={`审核材料 ${index + 1}`}
+                        alt={translate('审核材料 {0}', [index + 1])}
                         width={96}
                         height={72}
                         style={{ objectFit: "cover" }}
@@ -506,8 +507,8 @@ export default function ManagementTablePage({
               ) : null}
               {canReview ? (
                 <Input.TextArea
-                  aria-label="驳回原因"
-                  placeholder="驳回原因（选填）"
+                  aria-label={translate('驳回原因')}
+                  placeholder={translate('驳回原因（选填）')}
                   maxLength={500}
                   value={rejectReason}
                   onChange={(event) => setRejectReason(event.target.value)}
@@ -520,10 +521,10 @@ export default function ManagementTablePage({
 
       <Modal
         open={open && !readOnly}
-        title={editing ? `${editLabel?.(editing) ?? "编辑"}${recordLabel}` : `新增${recordLabel}`}
+        title={editing ? `${editLabel?.(editing) ?? translate('编辑')}${recordLabel}` : translate('新增{0}', [recordLabel])}
         width={wideForm ? 760 : undefined}
-        okText="保存"
-        cancelText="取消"
+        okText={translate('保存')}
+        cancelText={translate('取消')}
         confirmLoading={save.isPending}
         okButtonProps={{ disabled: editingReadOnly }}
         onCancel={() => setOpen(false)}
@@ -558,7 +559,7 @@ export default function ManagementTablePage({
             save
               .mutateAsync({ id: editing?.id, data: { ...hidden, ...payload } })
               .then(() => {
-                message.success("已保存");
+                message.success(translate('已保存'));
                 setOpen(false);
               })
               .catch(() => undefined);
@@ -566,7 +567,7 @@ export default function ManagementTablePage({
         >
           {fields.map((field) => {
             const rules = field.required
-              ? [{ required: true, message: `请填写${field.label}` }]
+              ? [{ required: true, message: translate('请填写{0}', [field.label]) }]
               : [];
             return (
               <Form.Item
@@ -589,46 +590,46 @@ export default function ManagementTablePage({
                   <DatePicker
                     style={{ width: "100%" }}
                     format={DATE_FORMAT}
-                    placeholder={field.placeholder ?? "请选择日期"}
+                    placeholder={field.placeholder ?? translate('请选择日期')}
                   />
                 ) : field.type === "datetime" ? (
                   <DatePicker
                     style={{ width: "100%" }}
                     showTime={{ format: "HH:mm" }}
                     format={DATETIME_FORMAT}
-                    placeholder={field.placeholder ?? "请选择日期时间"}
+                    placeholder={field.placeholder ?? translate('请选择日期时间')}
                   />
                 ) : field.type === "time" ? (
                   <TimePicker
                     style={{ width: "100%" }}
                     format={TIME_FORMAT}
                     minuteStep={5}
-                    placeholder={field.placeholder ?? "请选择时间"}
+                    placeholder={field.placeholder ?? translate('请选择时间')}
                   />
                 ) : field.type === "dateRange" ? (
                   <DatePicker.RangePicker
                     style={{ width: "100%" }}
                     format={DATE_FORMAT}
-                    placeholder={["开始日期", "结束日期"]}
+                    placeholder={[translate('开始日期'), translate('结束日期')]}
                   />
                 ) : field.type === "timeRange" ? (
                   <TimePicker.RangePicker
                     style={{ width: "100%" }}
                     format={TIME_FORMAT}
                     minuteStep={5}
-                    placeholder={["开始时间", "结束时间"]}
+                    placeholder={[translate('开始时间'), translate('结束时间')]}
                   />
                 ) : field.type === "tags" ? (
                   <Select
                     mode={field.options ? "multiple" : "tags"}
                     options={field.options}
                     tokenSeparators={[","]}
-                    placeholder={field.placeholder ?? "输入后回车"}
+                    placeholder={field.placeholder ?? translate('输入后回车')}
                   />
                 ) : field.type === "select" ? (
                   <Select
                     options={field.options}
-                    placeholder={field.placeholder ?? `请选择${field.label}`}
+                    placeholder={field.placeholder ?? translate('请选择{0}', [field.label])}
                   />
                 ) : field.type === "textarea" ? (
                   <Input.TextArea rows={3} placeholder={field.placeholder} />

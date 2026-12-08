@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState, type ReactNode } from 'react';
 import {
   App,
@@ -49,25 +50,25 @@ import {
 const { Text } = Typography;
 
 const COURSE_TYPES = [
-  { label: '必修', value: 'required' },
-  { label: '选修', value: 'elective' },
+  { label: translate('必修'), value: 'required' },
+  { label: translate('选修'), value: 'elective' },
 ];
 
 const COURSE_STATUS = [
-  { label: '进行中', value: 'ONGOING' },
-  { label: '已结课', value: 'FINISHED' },
+  { label: translate('进行中'), value: 'ONGOING' },
+  { label: translate('已结课'), value: 'FINISHED' },
 ];
 
 // 与《Homfix Technician Training Course Enhancement Plan》中的课程分类保持一致
 const COURSE_CATEGORIES = [
-  '水电维修',
-  '防水补漏',
-  '管道疏通',
-  '家电维修',
-  '家电清洗',
-  '墙面局改',
-  '家电安装',
-  '门窗家具',
+  translate('水电维修'),
+  translate('防水补漏'),
+  translate('管道疏通'),
+  translate('家电维修'),
+  translate('家电清洗'),
+  translate('墙面局改'),
+  translate('家电安装'),
+  translate('门窗家具'),
 ].map((value) => ({ label: value, value }));
 
 interface ChapterFormValue extends CourseChapter {
@@ -113,14 +114,14 @@ function AssetUpload({ value, onChange, accept, hint, kind }: AssetUploadProps):
 
   const handleUpload = async (file: File): Promise<void> => {
     if (file.size > 12 * 1024 * 1024) {
-      message.error('单个文件不能超过 12MB');
+      message.error(translate('单个文件不能超过 12MB'));
       return;
     }
     try {
       const dataUrl = await readFileAsDataUrl(file);
       const result = await upload.mutateAsync({ dataUrl, fileName: file.name });
       onChange?.(result.url);
-      message.success(`${file.name} 上传成功`);
+      message.success(translate('{0} 上传成功', [file.name]));
     } catch {
       // 请求拦截器已统一提示错误
     }
@@ -138,12 +139,12 @@ function AssetUpload({ value, onChange, accept, hint, kind }: AssetUploadProps):
           }}
         >
           <Button icon={<UploadOutlined />} loading={upload.isPending}>
-            上传文件
+            {translate('上传文件')}
           </Button>
         </Upload>
         {value ? (
           <Button type="link" size="small" danger onClick={() => onChange?.('')}>
-            移除
+            {translate('移除')}
           </Button>
         ) : null}
       </Space>
@@ -240,18 +241,18 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
     };
     if (course?.exam) data.exam = course.exam;
     await saveMutation.mutateAsync({ id: course?.id, data });
-    message.success(course ? '课程已更新' : '课程已创建');
+    message.success(course ? translate('课程已更新') : translate('课程已创建'));
     onClose();
   };
 
   return (
     <Modal
-      title={course ? '编辑课程' : '新增课程'}
+      title={course ? translate('编辑课程') : translate('新增课程')}
       width={880}
       open={open}
       onCancel={onClose}
       onOk={() => void handleSave()}
-      okText={course ? '保存课程' : '创建课程'}
+      okText={course ? translate('保存课程') : translate('创建课程')}
       confirmLoading={saveMutation.isPending}
       destroyOnHidden
       afterOpenChange={(visible) => {
@@ -269,66 +270,66 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
           <Col span={12}>
             <Form.Item
               name="name"
-              label="课程名称"
-              rules={[{ required: true, message: '请输入课程名称' }]}
+              label={translate('课程名称')}
+              rules={[{ required: true, message: translate('请输入课程名称') }]}
             >
-              <Input placeholder="如 家庭电路故障排查与维修" />
+              <Input placeholder={translate('如 家庭电路故障排查与维修')} />
             </Form.Item>
           </Col>
           <Col span={6}>
-            <Form.Item name="type" label="课程类型" rules={[{ required: true }]}>
+            <Form.Item name="type" label={translate('课程类型')} rules={[{ required: true }]}>
               <Select options={COURSE_TYPES} />
             </Form.Item>
           </Col>
           <Col span={6}>
-            <Form.Item name="code" label="课程编号">
-              <Input placeholder="留空自动生成" />
+            <Form.Item name="code" label={translate('课程编号')}>
+              <Input placeholder={translate('留空自动生成')} />
             </Form.Item>
           </Col>
           <Col span={8}>
-            <Form.Item name="category" label="分类">
+            <Form.Item name="category" label={translate('分类')}>
               <Select
                 options={COURSE_CATEGORIES}
-                placeholder="请选择分类"
+                placeholder={translate('请选择分类')}
                 allowClear
               />
             </Form.Item>
           </Col>
           <Col span={8}>
-            <Form.Item name="lecturer" label="讲师">
-              <Input placeholder="讲师姓名" />
+            <Form.Item name="lecturer" label={translate('讲师')}>
+              <Input placeholder={translate('讲师姓名')} />
             </Form.Item>
           </Col>
           <Col span={8}>
-            <Form.Item name="status" label="状态">
+            <Form.Item name="status" label={translate('状态')}>
               <Select options={COURSE_STATUS} />
             </Form.Item>
           </Col>
         </Row>
-        <Form.Item name="skills" label="课程可获得技能">
+        <Form.Item name="skills" label={translate('课程可获得技能')}>
           <Select mode="multiple" options={skillOptions} loading={dictionary.isLoading}
-            placeholder="从技能字典选择，完成课程并通过已配置的考试后授予" />
+            placeholder={translate('从技能字典选择，完成课程并通过已配置的考试后授予')} />
         </Form.Item>
 
         <Form.Item
           name="intro"
-          label="课程简介"
-          rules={[{ required: true, message: '请输入课程简介' }]}
+          label={translate('课程简介')}
+          rules={[{ required: true, message: translate('请输入课程简介') }]}
         >
-          <Input.TextArea rows={3} placeholder="显示在技师端课程卡片与详情页" />
+          <Input.TextArea rows={3} placeholder={translate('显示在技师端课程卡片与详情页')} />
         </Form.Item>
 
         <Form.Item
           name="cover"
-          label="封面图"
-          rules={course ? [] : [{ required: true, message: '请上传课程封面' }]}
-          extra="建议尺寸 800×450，支持 JPG / PNG / WEBP"
+          label={translate('封面图')}
+          rules={course ? [] : [{ required: true, message: translate('请上传课程封面') }]}
+          extra={translate('建议尺寸 800×450，支持 JPG / PNG / WEBP')}
         >
-          <AssetUpload kind="image" accept="image/png,image/jpeg,image/webp" hint="点击上传封面图" />
+          <AssetUpload kind="image" accept="image/png,image/jpeg,image/webp" hint={translate('点击上传封面图')} />
         </Form.Item>
 
         <Typography.Title level={5} style={{ marginTop: 8 }}>
-          课程章节
+          {translate('课程章节')}
         </Typography.Title>
         <Form.List name="chapters">
           {(fields, { add, remove }) => (
@@ -339,7 +340,7 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
                   <Card
                     key={key}
                     size="small"
-                    title={`第 ${index + 1} 章`}
+                    title={translate('第 {0} 章', [index + 1])}
                     extra={
                       fields.length > 1 ? (
                         <Button
@@ -349,7 +350,7 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
                           icon={<DeleteOutlined />}
                           onClick={() => remove(name)}
                         >
-                          删除章节
+                          {translate('删除章节')}
                         </Button>
                       ) : null
                     }
@@ -357,29 +358,29 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
                     <Form.Item
                       {...restField}
                       name={[name, 'name']}
-                      label="章节名称"
-                      rules={[{ required: true, message: '请输入章节名称' }]}
+                      label={translate('章节名称')}
+                      rules={[{ required: true, message: translate('请输入章节名称') }]}
                     >
-                      <Input placeholder="如 家庭电路排障基础" />
+                      <Input placeholder={translate('如 家庭电路排障基础')} />
                     </Form.Item>
                     <Form.Item
                       {...restField}
                       name={[name, 'content']}
-                      label="章节内容"
-                      extra="填写学习要点、操作步骤、安全要求与验收标准"
+                      label={translate('章节内容')}
+                      extra={translate('填写学习要点、操作步骤、安全要求与验收标准')}
                     >
                       <Input.TextArea
                         rows={3}
-                        placeholder="如 施工前核对订单与图纸、佩戴 PPE、按 CIDB 标准完成验收"
+                        placeholder={translate('如 施工前核对订单与图纸、佩戴 PPE、按 CIDB 标准完成验收')}
                       />
                     </Form.Item>
                     <Row gutter={16}>
                       <Col span={12}>
-                        <Form.Item {...restField} name={[name, 'videoUrl']} label="章节视频">
+                        <Form.Item {...restField} name={[name, 'videoUrl']} label={translate('章节视频')}>
                           <AssetUpload
                             kind="video"
                             accept="video/mp4,video/webm,video/quicktime"
-                            hint="支持 MP4 / WEBM / MOV，单个不超过 12MB"
+                            hint={translate('支持 MP4 / WEBM / MOV，单个不超过 12MB')}
                           />
                         </Form.Item>
                       </Col>
@@ -387,12 +388,12 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
                         <Form.Item
                           {...restField}
                           name={[name, 'attachmentUrl']}
-                          label="配套附件"
+                          label={translate('配套附件')}
                         >
                           <AssetUpload
                             kind="attachment"
                             accept=".pdf,.ppt,.pptx"
-                            hint="支持 PDF / PPT / PPTX 课件"
+                            hint={translate('支持 PDF / PPT / PPTX 课件')}
                           />
                         </Form.Item>
                       </Col>
@@ -425,7 +426,7 @@ function CourseEditModal({ open, course, onClose }: CourseEditModalProps): JSX.E
                   })
                 }
               >
-                添加新章节
+                {translate('添加新章节')}
               </Button>
             </Space>
           )}
@@ -460,23 +461,23 @@ export default function CourseManagementPage(): JSX.Element {
 
   const handleDelete = async (course: CourseRecord): Promise<void> => {
     await deleteMutation.mutateAsync(course.id);
-    message.success('课程已删除');
+    message.success(translate('课程已删除'));
   };
 
   const columns: TableColumnsType<CourseRecord> = [
     {
-      title: '封面',
+      title: translate('封面'),
       dataIndex: 'cover',
       width: 110,
       render: (value: unknown) =>
         value ? (
           <Image src={String(value)} width={76} height={44} style={{ objectFit: 'cover', borderRadius: 4 }} />
         ) : (
-          <Tag bordered={false}>未上传</Tag>
+          <Tag bordered={false}>{translate('未上传')}</Tag>
         ),
     },
     {
-      title: '课程名称',
+      title: translate('课程名称'),
       dataIndex: 'name',
       width: 260,
       render: (value: unknown, record) => (
@@ -489,28 +490,28 @@ export default function CourseManagementPage(): JSX.Element {
       ),
     },
     {
-      title: '类型',
+      title: translate('类型'),
       dataIndex: 'type',
       width: 90,
       render: (value: unknown) =>
         String(value) === 'elective' ? (
-          <Tag bordered={false}>选修</Tag>
+          <Tag bordered={false}>{translate('选修')}</Tag>
         ) : (
           <Tag bordered={false} color="blue">
-            必修
+            {translate('必修')}
           </Tag>
         ),
     },
-    { title: '分类', dataIndex: 'category', width: 100 },
+    { title: translate('分类'), dataIndex: 'category', width: 100 },
     {
-      title: '章节',
+      title: translate('章节'),
       key: 'chapters',
       width: 80,
       align: 'right',
-      render: (_, record) => `${courseChapterCount(record)} 节`,
+      render: (_, record) => translate('{0} 节', [courseChapterCount(record)]),
     },
     {
-      title: '报名 / 完成',
+      title: translate('报名 / 完成'),
       key: 'progress',
       width: 120,
       align: 'right',
@@ -518,7 +519,7 @@ export default function CourseManagementPage(): JSX.Element {
         `${numberValue(record.enrolled)} / ${numberValue(record.completed)}`,
     },
     {
-      title: '考试',
+      title: translate('考试'),
       key: 'exam',
       width: 150,
       render: (_, record) => {
@@ -526,32 +527,32 @@ export default function CourseManagementPage(): JSX.Element {
         return exam.questions.length ? (
           <Space size={4} wrap>
             <Tag bordered={false} color="purple">
-              {exam.questions.length} 题
+              {exam.questions.length} {translate('题')}
             </Tag>
             <Text type="secondary" style={{ fontSize: 12 }}>
-              及格 {exam.passScore}%
+              {translate('及格')} {exam.passScore}%
             </Text>
           </Space>
         ) : (
           <Tag bordered={false} color="warning">
-            未配置
+            {translate('未配置')}
           </Tag>
         );
       },
     },
     {
-      title: '状态',
+      title: translate('状态'),
       dataIndex: 'status',
       width: 100,
       render: (value: unknown) =>
         String(value) === 'FINISHED' ? (
-          <Tag color="success">已结课</Tag>
+          <Tag color="success">{translate('已结课')}</Tag>
         ) : (
-          <Tag color="processing">进行中</Tag>
+          <Tag color="processing">{translate('进行中')}</Tag>
         ),
     },
     {
-      title: '操作',
+      title: translate('操作'),
       key: 'action',
       width: 220,
       fixed: 'right',
@@ -563,14 +564,14 @@ export default function CourseManagementPage(): JSX.Element {
             icon={<EditOutlined />}
             onClick={() => openEdit(record)}
           >
-            编辑
+            {translate('编辑')}
           </Button>
           <Button type="link" size="small" onClick={() => setExamCourse(record)}>
-            考试配置
+            {translate('考试配置')}
           </Button>
-          <Popconfirm title="删除该课程？" onConfirm={() => void handleDelete(record)}>
+          <Popconfirm title={translate('删除该课程？')} onConfirm={() => void handleDelete(record)}>
             <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-              删除
+              {translate('删除')}
             </Button>
           </Popconfirm>
         </Space>
@@ -580,34 +581,34 @@ export default function CourseManagementPage(): JSX.Element {
 
   return (
     <PageContainer
-      title="辅导课程"
-      parents={['就业辅导']}
-      description="技师端「就业辅导」展示的课程、章节、视频与配套附件（数据来自数据库）"
+      title={translate('辅导课程')}
+      parents={[translate('就业辅导')]}
+      description={translate('技师端「就业辅导」展示的课程、章节、视频与配套附件（数据来自数据库）')}
       extra={
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          新增课程
+          {translate('新增课程')}
         </Button>
       }
     >
       <Row gutter={16}>
           <Col span={6}>
             <Card variant="borderless">
-              <Statistic title="课程总数" value={courses.length} suffix="门" />
+              <Statistic title={translate('课程总数')} value={courses.length} suffix={translate('门')} />
             </Card>
           </Col>
           <Col span={6}>
             <Card variant="borderless">
-              <Statistic title="必修课程" value={requiredCount} suffix="门" />
+              <Statistic title={translate('必修课程')} value={requiredCount} suffix={translate('门')} />
             </Card>
           </Col>
           <Col span={6}>
             <Card variant="borderless">
-              <Statistic title="选修课程" value={electiveCount} suffix="门" />
+              <Statistic title={translate('选修课程')} value={electiveCount} suffix={translate('门')} />
             </Card>
           </Col>
           <Col span={6}>
             <Card variant="borderless">
-              <Statistic title="已配置考试" value={examCount} suffix="门" />
+              <Statistic title={translate('已配置考试')} value={examCount} suffix={translate('门')} />
             </Card>
           </Col>
         </Row>
@@ -620,7 +621,7 @@ export default function CourseManagementPage(): JSX.Element {
           dataSource={courses}
           loading={query.isFetching}
           scroll={{ x: 1100 }}
-          pagination={{ pageSize: 10, showTotal: (total) => `共 ${total} 门课程` }}
+          pagination={{ pageSize: 10, showTotal: (total) => translate('共 {0} 门课程', [total]) }}
         />
       </Card>
 
@@ -639,7 +640,7 @@ export default function CourseManagementPage(): JSX.Element {
 
 /** 保留给未来复用：统一渲染章节附件入口 */
 export function ChapterAttachment({ chapter }: { chapter: CourseChapter }): ReactNode {
-  if (!chapter.attachmentUrl) return <Text type="secondary">未上传</Text>;
+  if (!chapter.attachmentUrl) return <Text type="secondary">{translate('未上传')}</Text>;
   return (
     <Typography.Link href={chapter.attachmentUrl} target="_blank">
       {chapter.attachmentName || chapter.attachmentUrl.split('/').pop()}

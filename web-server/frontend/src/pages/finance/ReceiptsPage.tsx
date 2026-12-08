@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState } from 'react';
 import { Card, DatePicker, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
@@ -26,11 +27,11 @@ export default function ReceiptsPage(): JSX.Element {
   const patch = (value: Partial<PaymentQuery>): void => setQuery((prev) => ({ ...prev, ...value, page: 1 }));
 
   const columns: TableColumnsType<Payment> = [
-    { title: '流水号', dataIndex: 'receiptNo', width: 170, render: (value: string) => <Text copyable>{value}</Text> },
-    { title: '关联订单', dataIndex: 'orderNo', width: 150 },
-    { title: '付款人', dataIndex: 'customerName', width: 170 },
+    { title: translate('流水号'), dataIndex: 'receiptNo', width: 170, render: (value: string) => <Text copyable>{value}</Text> },
+    { title: translate('关联订单'), dataIndex: 'orderNo', width: 150 },
+    { title: translate('付款人'), dataIndex: 'customerName', width: 170 },
     {
-      title: '金额',
+      title: translate('金额'),
       dataIndex: 'amount',
       width: 130,
       align: 'right',
@@ -42,7 +43,7 @@ export default function ReceiptsPage(): JSX.Element {
       ),
     },
     {
-      title: '支付方式',
+      title: translate('支付方式'),
       dataIndex: 'method',
       width: 120,
       render: (value: PaymentMethod) => (
@@ -52,13 +53,13 @@ export default function ReceiptsPage(): JSX.Element {
       ),
     },
     {
-      title: '状态',
+      title: translate('状态'),
       dataIndex: 'status',
       width: 100,
       render: (value: PaymentStatus) => <Tag color={PAYMENT_STATUS[value].color}>{PAYMENT_STATUS[value].label}</Tag>,
     },
     {
-      title: '到账时间',
+      title: translate('到账时间'),
       dataIndex: 'paidAt',
       width: 170,
       render: (value: string, record) => (record.status === 'PENDING' ? '—' : dayjs(value).format('YYYY-MM-DD HH:mm')),
@@ -66,14 +67,14 @@ export default function ReceiptsPage(): JSX.Element {
   ];
 
   return (
-    <PageContainer title="收款流水" parents={['财务中心']} description="客户付款记录，支持按日期、支付方式与状态筛选">
+    <PageContainer title={translate('收款流水')} parents={[translate('财务中心')]} description={translate('客户付款记录，支持按日期、支付方式与状态筛选')}>
       <FinanceOverviewCards />
 
       <Card variant="borderless">
         <Space wrap style={{ marginBottom: 16 }}>
           <Input.Search
             allowClear
-            placeholder="流水号 / 订单号 / 付款人"
+            placeholder={translate('流水号 / 订单号 / 付款人')}
             prefix={<SearchOutlined />}
             style={{ width: 260 }}
             onSearch={(keyword) => patch({ keyword })}
@@ -86,21 +87,21 @@ export default function ReceiptsPage(): JSX.Element {
               })
             }
             presets={[
-              { label: '今天', value: [dayjs().startOf('day'), dayjs().endOf('day')] },
-              { label: '近 7 天', value: [dayjs().subtract(6, 'day'), dayjs()] },
-              { label: '本月', value: [dayjs().startOf('month'), dayjs()] },
+              { label: translate('今天'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+              { label: translate('近 7 天'), value: [dayjs().subtract(6, 'day'), dayjs()] },
+              { label: translate('本月'), value: [dayjs().startOf('month'), dayjs()] },
             ]}
           />
           <Select
             allowClear
-            placeholder="支付方式"
+            placeholder={translate('支付方式')}
             style={{ width: 140 }}
             options={PAYMENT_METHOD_OPTIONS}
             onChange={(method?: PaymentMethod) => patch({ method })}
           />
           <Select
             allowClear
-            placeholder="状态"
+            placeholder={translate('状态')}
             style={{ width: 120 }}
             options={PAYMENT_STATUS_OPTIONS}
             onChange={(status?: PaymentStatus) => patch({ status })}
@@ -121,7 +122,7 @@ export default function ReceiptsPage(): JSX.Element {
             showSizeChanger: true,
             showTotal: (total) => (
               <span>
-                共 {total} 笔，合计{' '}
+                {translate('共')} {total} {translate('笔，合计')}{' '}
                 <Text strong>{formatCurrency(paymentsQuery.data?.totalAmount ?? 0, 2)}</Text>
               </span>
             ),

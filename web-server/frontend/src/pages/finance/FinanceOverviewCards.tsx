@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { Card, Col, Row, Statistic, Skeleton } from 'antd';
 import {
   AccountBookOutlined,
@@ -13,11 +14,11 @@ export default function FinanceOverviewCards(): JSX.Element {
   const { data, isLoading } = useFinanceOverview();
 
   const items = [
-    { title: '今日实收', value: data?.todayReceived, icon: <DollarOutlined />, color: '#fa8c16' },
-    { title: '本月实收', value: data?.monthReceived, icon: <WalletOutlined />, color: '#1677ff' },
-    { title: '应收未收', value: data?.receivable, icon: <AccountBookOutlined />, color: '#722ed1' },
-    { title: '平台佣金(本月)', value: data?.platformIncome, icon: <BankOutlined />, color: '#52c41a' },
-    { title: '累计退款', value: data?.refunded, icon: <RollbackOutlined />, color: '#ff4d4f' },
+    { title: translate('今日实收'), value: data?.todayReceived, icon: <DollarOutlined />, color: '#fa8c16' },
+    { title: translate('本月实收'), value: data?.monthReceived, icon: <WalletOutlined />, color: '#1677ff' },
+    { title: translate('应收未收'), value: data?.receivable, icon: <AccountBookOutlined />, color: '#722ed1' },
+    { title: translate('平台佣金(本月)'), value: data?.platformIncome, icon: <BankOutlined />, color: '#52c41a' },
+    { title: translate('累计退款'), value: data?.refunded, icon: <RollbackOutlined />, color: '#ff4d4f' },
   ];
 
   return (

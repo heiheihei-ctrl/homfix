@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState } from 'react';
 import {
   App,
@@ -106,7 +107,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
     const isNew = editing === 'new';
     try {
       await saveMutation.mutateAsync({ id: isNew ? undefined : editing.id, data: values });
-      message.success(isNew ? '已新增人员' : '已保存');
+      message.success(isNew ? translate('已新增人员') : translate('已保存'));
       setEditing(null);
     } catch {
       // 接口错误已由 request 拦截器统一提示
@@ -116,7 +117,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
   const removeTechnician = async (record: Technician): Promise<void> => {
     try {
       await deleteMutation.mutateAsync(record.id);
-      message.success('已删除');
+      message.success(translate('已删除'));
     } catch {
       // 接口错误已由 request 拦截器统一提示（如已绑定 App 账号）
     }
@@ -124,7 +125,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
 
   const columns: TableColumnsType<Technician> = [
     {
-      title: '师傅',
+      title: translate('师傅'),
       dataIndex: 'name',
       width: 220,
       fixed: 'left',
@@ -140,9 +141,9 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
         </Space>
       ),
     },
-    { title: '城市', dataIndex: 'city', width: 130 },
+    { title: translate('城市'), dataIndex: 'city', width: 130 },
     {
-      title: '类型',
+      title: translate('类型'),
       dataIndex: 'role',
       width: 100,
       render: (value: WorkerRole) => {
@@ -155,7 +156,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
       },
     },
     {
-      title: '技能',
+      title: translate('技能'),
       dataIndex: 'skills',
       width: 200,
       render: (skills: string[]) => (
@@ -169,7 +170,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
       ),
     },
     {
-      title: '评分',
+      title: translate('评分'),
       dataIndex: 'rating',
       width: 190,
       sorter: (a, b) => a.rating - b.rating,
@@ -181,14 +182,14 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
       ),
     },
     {
-      title: '累计接单',
+      title: translate('累计接单'),
       dataIndex: 'orderCount',
       width: 100,
       align: 'right',
       sorter: (a, b) => a.orderCount - b.orderCount,
     },
     {
-      title: '状态',
+      title: translate('状态'),
       dataIndex: 'status',
       width: 100,
       render: (value: TechnicianStatus) => (
@@ -196,7 +197,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
       ),
     },
     {
-      title: mode === 'audit' ? '申请时间' : '入驻时间',
+      title: mode === 'audit' ? translate('申请时间') : translate('入驻时间'),
       dataIndex: 'joinedAt',
       width: 120,
       render: (value: string) => dayjs(value).format('YYYY-MM-DD'),
@@ -205,7 +206,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
 
   if (canManage) {
     columns.push({
-      title: '操作',
+      title: translate('操作'),
       key: 'action',
       width: 210,
       fixed: 'right',
@@ -214,32 +215,32 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
           return (
             <Space size={4}>
               <Popconfirm
-                title={`通过 ${record.name} 的入驻申请？`}
+                title={translate('通过 {0} 的入驻申请？', [record.name])}
                 onConfirm={async () => {
                   await auditMutation.mutateAsync({ id: record.id, action: 'approve' });
-                  message.success('已通过审核');
+                  message.success(translate('已通过审核'));
                 }}
               >
                 <Button type="link" size="small">
-                  通过
+                  {translate('通过')}
                 </Button>
               </Popconfirm>
               <Popconfirm
-                title={`驳回 ${record.name} 的入驻申请？`}
+                title={translate('驳回 {0} 的入驻申请？', [record.name])}
                 okButtonProps={{ danger: true }}
                 onConfirm={async () => {
                   await auditMutation.mutateAsync({ id: record.id, action: 'reject' });
-                  message.success('已驳回');
+                  message.success(translate('已驳回'));
                 }}
               >
                 <Button type="link" size="small" danger>
-                  驳回
+                  {translate('驳回')}
                 </Button>
               </Popconfirm>
               <Popconfirm
-                title={`删除 ${record.name}？删除后不可恢复`}
-                okText="删除"
-                cancelText="取消"
+                title={translate('删除 {0}？删除后不可恢复', [record.name])}
+                okText={translate('删除')}
+                cancelText={translate('取消')}
                 okButtonProps={{ danger: true }}
                 onConfirm={() => void removeTechnician(record)}
               >
@@ -257,26 +258,26 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
               icon={<EditOutlined />}
               onClick={() => openEdit(record)}
             >
-              编辑
+              {translate('编辑')}
             </Button>
             <Popconfirm
-              title={disabled ? `重新启用 ${record.name}？` : `停用 ${record.name}？停用后将无法接单`}
+              title={disabled ? translate('重新启用 {0}？', [record.name]) : translate('停用 {0}？停用后将无法接单', [record.name])}
               onConfirm={async () => {
                 await statusMutation.mutateAsync({
                   id: record.id,
                   status: disabled ? 'AVAILABLE' : 'DISABLED',
                 });
-                message.success(disabled ? '已启用' : '已停用');
+                message.success(disabled ? translate('已启用') : translate('已停用'));
               }}
             >
               <Button type="link" size="small" danger={!disabled}>
-                {disabled ? '启用' : '停用'}
+                {disabled ? translate('启用') : translate('停用')}
               </Button>
             </Popconfirm>
             <Popconfirm
-              title={`删除 ${record.name}？删除后不可恢复`}
-              okText="删除"
-              cancelText="取消"
+              title={translate('删除 {0}？删除后不可恢复', [record.name])}
+              okText={translate('删除')}
+              cancelText={translate('取消')}
               okButtonProps={{ danger: true }}
               onConfirm={() => void removeTechnician(record)}
             >
@@ -290,17 +291,17 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
 
   return (
     <PageContainer
-      title={mode === 'audit' ? '入驻审核' : '人员档案'}
-      parents={['人员资源池']}
+      title={mode === 'audit' ? translate('入驻审核') : translate('人员档案')}
+      parents={[translate('人员资源池')]}
       description={
         mode === 'audit'
-          ? '审核新申请入驻平台的设计师 / 技师资料'
-          : '平台签约的设计师与技师档案，含类型、技能、评分与接单情况'
+          ? translate('审核新申请入驻平台的设计师 / 技师资料')
+          : translate('平台签约的设计师与技师档案，含类型、技能、评分与接单情况')
       }
       extra={
         canManage && mode === 'list' ? (
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            新增人员
+            {translate('新增人员')}
           </Button>
         ) : undefined
       }
@@ -309,14 +310,14 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
         <Space wrap style={{ marginBottom: 16 }}>
           <Input.Search
             allowClear
-            placeholder="姓名 / 电话"
+            placeholder={translate('姓名 / 电话')}
             prefix={<SearchOutlined />}
             style={{ width: 240 }}
             onSearch={(keyword) => setQuery((prev) => ({ ...prev, keyword, page: 1 }))}
           />
           <AutoComplete
             allowClear
-            placeholder="城市"
+            placeholder={translate('城市')}
             style={{ width: 160 }}
             options={CITY_OPTIONS}
             value={query.city}
@@ -324,7 +325,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
           />
           <Select
             allowClear
-            placeholder="类型"
+            placeholder={translate('类型')}
             style={{ width: 120 }}
             options={WORKER_ROLE_OPTIONS}
             value={query.role}
@@ -333,7 +334,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
           {mode === 'list' && (
             <Select
               allowClear
-              placeholder="状态"
+              placeholder={translate('状态')}
               style={{ width: 140 }}
               options={TECHNICIAN_STATUS_OPTIONS}
               value={query.status}
@@ -349,25 +350,25 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
           dataSource={techniciansQuery.data?.list}
           loading={techniciansQuery.isFetching}
           scroll={{ x: 1200 }}
-          locale={{ emptyText: mode === 'audit' ? '暂无待审核的申请' : undefined }}
+          locale={{ emptyText: mode === 'audit' ? translate('暂无待审核的申请') : undefined }}
           pagination={{
             current: query.page,
             pageSize: query.pageSize,
             total: techniciansQuery.data?.total ?? 0,
             showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 人`,
+            showTotal: (total) => translate('共 {0} 人', [total]),
             onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
           }}
         />
       </Card>
 
       <Modal
-        title={editing === 'new' ? '新增人员' : editing ? `编辑人员 · ${editing.name}` : '编辑人员'}
+        title={editing === 'new' ? translate('新增人员') : editing ? translate('编辑人员 · {0}', [editing.name]) : translate('编辑人员')}
         open={!!editing}
         onCancel={() => setEditing(null)}
         onOk={() => void submitEdit()}
-        okText="保存"
-        cancelText="取消"
+        okText={translate('保存')}
+        cancelText={translate('取消')}
         confirmLoading={saveMutation.isPending}
         forceRender
         width={520}
@@ -375,49 +376,49 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
         <Form form={form} layout="vertical" preserve={false} style={{ marginTop: 12 }}>
           <Form.Item
             name="role"
-            label="类型"
-            rules={[{ required: true, message: '请选择人员类型' }]}
+            label={translate('类型')}
+            rules={[{ required: true, message: translate('请选择人员类型') }]}
           >
             <Select options={WORKER_ROLE_OPTIONS} />
           </Form.Item>
           <Form.Item
             name="name"
-            label="姓名"
-            rules={[{ required: true, message: '请输入姓名' }]}
+            label={translate('姓名')}
+            rules={[{ required: true, message: translate('请输入姓名') }]}
           >
-            <Input maxLength={64} placeholder="如 Daniel Chee Keong" />
+            <Input maxLength={64} placeholder={translate('如 Daniel Chee Keong')} />
           </Form.Item>
           <Form.Item
             name="phone"
-            label="电话"
-            rules={[{ required: true, message: '请输入电话' }]}
+            label={translate('电话')}
+            rules={[{ required: true, message: translate('请输入电话') }]}
           >
-            <Input maxLength={24} placeholder="如 +60 14-214 4268" />
+            <Input maxLength={24} placeholder={translate('如 +60 14-214 4268')} />
           </Form.Item>
           <Form.Item
             name="city"
-            label="城市"
-            rules={[{ required: true, message: '请选择或输入城市' }]}
+            label={translate('城市')}
+            rules={[{ required: true, message: translate('请选择或输入城市') }]}
           >
-            <AutoComplete options={CITY_OPTIONS} placeholder="选择或输入城市" />
+            <AutoComplete options={CITY_OPTIONS} placeholder={translate('选择或输入城市')} />
           </Form.Item>
           <Form.Item
             name="skills"
-            label="技能"
-            rules={[{ required: true, message: '请至少选择一个技能' }]}
+            label={translate('技能')}
+            rules={[{ required: true, message: translate('请至少选择一个技能') }]}
           >
             <Select
               mode="multiple"
               allowClear
               options={skillOptions}
               loading={dictionary.isLoading}
-              placeholder="选择技能，可多选"
+              placeholder={translate('选择技能，可多选')}
             />
           </Form.Item>
           <Form.Item
             name="status"
-            label="状态"
-            rules={[{ required: true, message: '请选择状态' }]}
+            label={translate('状态')}
+            rules={[{ required: true, message: translate('请选择状态') }]}
           >
             <Select options={TECHNICIAN_STATUS_OPTIONS} />
           </Form.Item>

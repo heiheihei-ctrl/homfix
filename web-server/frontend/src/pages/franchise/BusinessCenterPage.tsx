@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { useState } from 'react';
 import {
   App,
@@ -53,9 +54,9 @@ export default function BusinessCenterPage(): JSX.Element {
   const toggleStatus = async (record: BusinessCenter, open: boolean): Promise<void> => {
     try {
       await updateMutation.mutateAsync({ id: record.id, data: { status: open ? 'OPEN' : 'CLOSED' } });
-      message.success(`${record.name}已${open ? '恢复营业' : '设为闭店'}`);
+      message.success(translate('{0}已{1}', [record.name, open ? '恢复营业' : '设为闭店']));
     } catch {
-      message.error('操作失败，请稍后重试');
+      message.error(translate('操作失败，请稍后重试'));
     }
   };
 
@@ -87,12 +88,12 @@ export default function BusinessCenterPage(): JSX.Element {
         const username = created.account?.username ?? '';
         const password = created.initialPassword ?? `${username}123456`;
         message.success(
-          `${values.name} 已创建，登录账号 ${username}，初始密码 ${password}`,
+          translate('{0} 已创建，登录账号 {1}，初始密码 {2}', [values.name, username, password]),
           8,
         );
       } else if (formTarget) {
         await updateMutation.mutateAsync({ id: formTarget.id, data: values });
-        message.success(`${values.name} 已更新`);
+        message.success(translate('{0} 已更新', [values.name]));
       }
       setFormTarget(null);
     } catch {
@@ -104,17 +105,17 @@ export default function BusinessCenterPage(): JSX.Element {
     try {
       const result = await resetMutation.mutateAsync(record.id);
       Modal.success({
-        title: `${record.name} 的登录密码已重置`,
+        title: translate('{0} 的登录密码已重置', [record.name]),
         content: (
           <Space direction="vertical" size={2}>
             <Text>
-              登录账号：<Text code>{result.username}</Text>
+              {translate('登录账号：')}<Text code>{result.username}</Text>
             </Text>
             <Text>
-              初始密码：<Text code>{result.password}</Text>
+              {translate('初始密码：')}<Text code>{result.password}</Text>
             </Text>
             <Text type="secondary" style={{ fontSize: 12 }}>
-              请把账号密码告知该中心负责人；如需更换可再次点击「重置密码」。
+              {translate('请把账号密码告知该中心负责人；如需更换可再次点击「重置密码」。')}
             </Text>
           </Space>
         ),
@@ -126,12 +127,12 @@ export default function BusinessCenterPage(): JSX.Element {
 
   return (
     <PageContainer
-      title="业务中心管理"
-      parents={['加盟店管理']}
+      title={translate('业务中心管理')}
+      parents={[translate('加盟店管理')]}
       extra={
         canEdit ? (
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            新增业务中心
+            {translate('新增业务中心')}
           </Button>
         ) : undefined
       }
@@ -139,17 +140,17 @@ export default function BusinessCenterPage(): JSX.Element {
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={8}>
           <Card variant="borderless">
-            <Statistic title="业务中心" value={data.length} suffix="个" />
+            <Statistic title={translate('业务中心')} value={data.length} suffix={translate('个')} />
           </Card>
         </Col>
         <Col xs={24} sm={8}>
           <Card variant="borderless">
-            <Statistic title="正常营业" value={openCount} suffix="个" />
+            <Statistic title={translate('正常营业')} value={openCount} suffix={translate('个')} />
           </Card>
         </Col>
         <Col xs={24} sm={8}>
           <Card variant="borderless">
-            <Statistic title="累计合同额" value={totalContract} precision={0} prefix="RM" />
+            <Statistic title={translate('累计合同额')} value={totalContract} precision={0} prefix="RM" />
           </Card>
         </Col>
       </Row>
@@ -162,22 +163,22 @@ export default function BusinessCenterPage(): JSX.Element {
           pagination={false}
           scroll={{ x: 1500 }}
           columns={[
-            { title: '名称', dataIndex: 'name', width: 150 },
-            { title: '编码', dataIndex: 'code', width: 80, render: (value: string) => <Text code>{value}</Text> },
+            { title: translate('名称'), dataIndex: 'name', width: 150 },
+            { title: translate('编码'), dataIndex: 'code', width: 80, render: (value: string) => <Text code>{value}</Text> },
             {
-              title: '登录账号',
+              title: translate('登录账号'),
               key: 'account',
               width: 100,
               render: (_, record) =>
                 record.account ? (
                   <Text code>{record.account.username}</Text>
                 ) : (
-                  <Tag color="warning">未开通</Tag>
+                  <Tag color="warning">{translate('未开通')}</Tag>
                 ),
             },
-            { title: '负责人', dataIndex: 'manager', width: 90 },
+            { title: translate('负责人'), dataIndex: 'manager', width: 90 },
             {
-              title: '状态',
+              title: translate('状态'),
               dataIndex: 'status',
               width: 120,
               render: (value: BusinessCenter['status']) => (
@@ -186,9 +187,9 @@ export default function BusinessCenterPage(): JSX.Element {
                 </Tag>
               ),
             },
-            { title: '服务区域', dataIndex: 'serviceArea', width: 170, ellipsis: true },
+            { title: translate('服务区域'), dataIndex: 'serviceArea', width: 170, ellipsis: true },
             {
-              title: '经纬度',
+              title: translate('经纬度'),
               key: 'coordinate',
               width: 150,
               render: (_, record) =>
@@ -200,51 +201,51 @@ export default function BusinessCenterPage(): JSX.Element {
                   '-'
                 ),
             },
-            { title: '累计订单', dataIndex: 'orderCount', width: 100, align: 'right' },
+            { title: translate('累计订单'), dataIndex: 'orderCount', width: 100, align: 'right' },
             {
-              title: '合同额',
+              title: translate('合同额'),
               dataIndex: 'contractAmount',
               width: 130,
               align: 'right',
               render: (value: number) => `RM ${value.toLocaleString('en-MY')}`,
             },
-            { title: '师傅数', dataIndex: 'technicianCount', width: 90, align: 'right' },
+            { title: translate('师傅数'), dataIndex: 'technicianCount', width: 90, align: 'right' },
             ...(canEdit
               ? [
                   {
-                    title: '操作',
+                    title: translate('操作'),
                     key: 'edit',
                     width: 170,
                     fixed: 'right' as const,
                     render: (_: unknown, record: BusinessCenter) => (
                       <Space size={0}>
                         <Button type="link" size="small" onClick={() => openEdit(record)}>
-                          编辑
+                          {translate('编辑')}
                         </Button>
                         <Popconfirm
-                          title="重置登录密码？"
-                          description={`账号 ${record.account?.username ?? '-'} 的密码将重置为「账号 + 123456」`}
-                          okText="重置"
-                          cancelText="取消"
+                          title={translate('重置登录密码？')}
+                          description={translate('账号 {0} 的密码将重置为「账号 + 123456」', [record.account?.username ?? '-'])}
+                          okText={translate('重置')}
+                          cancelText={translate('取消')}
                           onConfirm={() => void resetPassword(record)}
                         >
                           <Button type="link" size="small">
-                            重置密码
+                            {translate('重置密码')}
                           </Button>
                         </Popconfirm>
                       </Space>
                     ),
                   },
                   {
-                    title: '营业开关',
+                    title: translate('营业开关'),
                     key: 'switch',
                     width: 90,
                     fixed: 'right' as const,
                     render: (_: unknown, record: BusinessCenter) => (
                       <Switch
                         checked={record.status === 'OPEN'}
-                        checkedChildren="营业"
-                        unCheckedChildren="闭店"
+                        checkedChildren={translate('营业')}
+                        unCheckedChildren={translate('闭店')}
                         loading={updateMutation.isPending}
                         onChange={(checked) => void toggleStatus(record, checked)}
                       />
@@ -259,8 +260,8 @@ export default function BusinessCenterPage(): JSX.Element {
       <Modal
         title={
           formTarget === 'create'
-            ? '新增业务中心'
-            : `编辑业务中心 · ${formTarget?.name ?? ''}`
+            ? translate('新增业务中心')
+            : translate('编辑业务中心 · {0}', [formTarget?.name ?? ''])
         }
         open={!!formTarget}
         onCancel={() => setFormTarget(null)}
@@ -278,26 +279,26 @@ export default function BusinessCenterPage(): JSX.Element {
         >
           {formTarget === 'create' && (
             <Text type="secondary" style={{ display: 'block', marginTop: -4, marginBottom: 12, fontSize: 12 }}>
-              保存后自动开通该中心的登录账号：账号取中心编码小写（如 BC-03 → bc03），初始密码为「账号 + 123456」；若账号已存在会自动追加序号。
+              {translate('保存后自动开通该中心的登录账号：账号取中心编码小写（如 BC-03 → bc03），初始密码为「账号 + 123456」；若账号已存在会自动追加序号。')}
             </Text>
           )}
           <Form.Item
             name="name"
-            label="中心名称"
-            rules={[{ required: true, message: '请输入中心名称' }]}
+            label={translate('中心名称')}
+            rules={[{ required: true, message: translate('请输入中心名称') }]}
           >
-            <Input placeholder="如 新山业务中心" maxLength={64} />
+            <Input placeholder={translate('如 新山业务中心')} maxLength={64} />
           </Form.Item>
           <Space style={{ display: 'flex' }} align="start">
             <Form.Item
               name="city"
-              label="覆盖城市"
-              rules={[{ required: true, message: '请选择或输入城市' }]}
+              label={translate('覆盖城市')}
+              rules={[{ required: true, message: translate('请选择或输入城市') }]}
               style={{ width: 250 }}
             >
               <AutoComplete
                 options={CITY_OPTIONS}
-                placeholder="选择或输入城市，如 Kota Kinabalu"
+                placeholder={translate('选择或输入城市，如 Kota Kinabalu')}
                 filterOption={(inputValue, option) =>
                   String(option?.value ?? '')
                     .toLowerCase()
@@ -308,32 +309,32 @@ export default function BusinessCenterPage(): JSX.Element {
           </Space>
           <Form.Item
             name="manager"
-            label="负责人"
-            rules={[{ required: true, message: '请输入负责人' }]}
+            label={translate('负责人')}
+            rules={[{ required: true, message: translate('请输入负责人') }]}
           >
-            <Input placeholder="如 陈伟强" maxLength={64} />
+            <Input placeholder={translate('如 陈伟强')} maxLength={64} />
           </Form.Item>
           <Form.Item
             name="serviceArea"
-            label="服务区域"
-            rules={[{ required: true, message: '请输入服务区域' }]}
+            label={translate('服务区域')}
+            rules={[{ required: true, message: translate('请输入服务区域') }]}
           >
-            <Input placeholder="如 新山市区及周边 10km" maxLength={120} />
+            <Input placeholder={translate('如 新山市区及周边 10km')} maxLength={120} />
           </Form.Item>
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item
                 name="latitude"
-                label="纬度（Latitude）"
+                label={translate('纬度（Latitude）')}
                 rules={[
-                  { required: true, message: '请输入纬度' },
-                  { type: 'number', min: -90, max: 90, message: '纬度范围 -90 ~ 90' },
+                  { required: true, message: translate('请输入纬度') },
+                  { type: 'number', min: -90, max: 90, message: translate('纬度范围 -90 ~ 90') },
                 ]}
               >
                 <InputNumber
                   precision={6}
                   step={0.000001}
-                  placeholder="如 22.508700"
+                  placeholder={translate('如 22.508700')}
                   style={{ width: '100%' }}
                 />
               </Form.Item>
@@ -341,22 +342,22 @@ export default function BusinessCenterPage(): JSX.Element {
             <Col span={12}>
               <Form.Item
                 name="longitude"
-                label="经度（Longitude）"
+                label={translate('经度（Longitude）')}
                 rules={[
-                  { required: true, message: '请输入经度' },
-                  { type: 'number', min: -180, max: 180, message: '经度范围 -180 ~ 180' },
+                  { required: true, message: translate('请输入经度') },
+                  { type: 'number', min: -180, max: 180, message: translate('经度范围 -180 ~ 180') },
                 ]}
               >
                 <InputNumber
                   precision={6}
                   step={0.000001}
-                  placeholder="如 114.052500"
+                  placeholder={translate('如 114.052500')}
                   style={{ width: '100%' }}
                 />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="status" label="状态"> 
+          <Form.Item name="status" label={translate('状态')}>
             <Select options={BUSINESS_CENTER_STATUS_OPTIONS} />
           </Form.Item>
         </Form>
