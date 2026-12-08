@@ -57,7 +57,7 @@ export default function RolesPage(): JSX.Element {
 
   const roleLabels = (role: RoleDefinition): string[] => {
     const assigned = menusByRole.get(role.role);
-    if (!assigned) return role.permissions;
+    if (!assigned) return role.permissions.map((permission) => translate(permission));
     return assigned.map((key) => labelByKey.get(key) ?? key);
   };
 
@@ -86,41 +86,45 @@ export default function RolesPage(): JSX.Element {
       parents={[translate('系统设置')]}
       description={translate('为每个角色分配可见菜单；修改后对应角色重新登录或刷新页面即可生效（接口仍由后端 @Roles() 守卫控制）')}
     >
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(240px, 1fr))', gap: 16, overflowX: 'auto', padding: '1px 1px 4px' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 248px), 1fr))',
+          gap: 16,
+        }}
+      >
         {data.map((role) => (
             <Card
               key={role.role}
               variant="borderless"
+              styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12, flex: 1 } }}
+              style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}
               title={
-                <Space>
-                  <Tag color={ROLE[role.role].color}>{role.name}</Tag>
-                </Space>
-              }
-              extra={
-                <Space size={8}>
-                  <Text type="secondary">{role.userCount} {translate('人')}</Text>
-                  {role.role !== 'admin' && (
-                    <Button size="small" icon={<SafetyOutlined />} onClick={() => openAssign(role.role)}>
-                      {translate('分配权限')}
-                    </Button>
-                  )}
-                </Space>
+                <Tag color={ROLE[role.role].color} style={{ whiteSpace: 'normal' }}>
+                  {ROLE[role.role].label}
+                </Tag>
               }
             >
-              <Text type="secondary">{role.description}</Text>
-              <div style={{ marginTop: 6 }}>
-                <Text type="secondary">
-                  {translate('已分配')} {menusByRole.get(role.role)?.length ?? role.permissions.length} {translate('个菜单')}
-                </Text>
-              </div>
-              <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <Text type="secondary">{translate(role.description)}</Text>
+              <Text type="secondary">
+                {translate('已分配 {0} 个菜单', [menusByRole.get(role.role)?.length ?? role.permissions.length])}
+              </Text>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {role.permissions.map((permission) => (
                   <Space key={permission} size={6}>
                     <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 12 }} />
-                    <span style={{ fontSize: 13 }}>{permission}</span>
+                    <span style={{ fontSize: 13 }}>{translate(permission)}</span>
                   </Space>
                 ))}
               </div>
+              <Space wrap size={[8, 8]} style={{ marginTop: 'auto' }}>
+                <Text type="secondary">{translate('{0} 个账号', [role.userCount])}</Text>
+                {role.role !== 'admin' && (
+                  <Button size="small" icon={<SafetyOutlined />} onClick={() => openAssign(role.role)}>
+                    {translate('分配权限')}
+                  </Button>
+                )}
+              </Space>
             </Card>
         ))}
       </div>
@@ -137,9 +141,13 @@ export default function RolesPage(): JSX.Element {
               title: translate('角色'),
               dataIndex: 'role',
               width: 160,
-              render: (_, record) => <Tag color={ROLE[record.role].color}>{record.name}</Tag>,
+              render: (_, record) => (
+                <Tag color={ROLE[record.role].color} style={{ whiteSpace: 'normal' }}>
+                  {ROLE[record.role].label}
+                </Tag>
+              ),
             },
-            { title: translate('说明'), dataIndex: 'description' },
+            { title: translate('说明'), dataIndex: 'description', render: (value: string) => translate(value) },
             { title: translate('账号数'), dataIndex: 'userCount', width: 100, align: 'right' },
             {
               title: translate('可见菜单'),

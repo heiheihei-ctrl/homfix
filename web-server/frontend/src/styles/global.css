@@ -17,6 +17,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.homfix-expanded-menu.ant-menu-inline :is(.ant-menu-item, .ant-menu-submenu-title) {
+  height: auto;
+  min-height: 40px;
+  padding-block: 8px;
+  line-height: 1.35;
+}
+
+.homfix-expanded-menu.ant-menu-inline .ant-menu-title-content {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.homfix-expanded-menu.ant-menu-inline .ant-menu-submenu-title {
+  padding-inline-end: 32px;
+}
+
 /* 地图城市标记的呼吸动效 */
 @keyframes homfix-map-pulse {
   0% {

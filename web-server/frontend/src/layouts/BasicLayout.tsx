@@ -147,6 +147,7 @@ export default function BasicLayout(): JSX.Element {
           {!collapsed && <span>HOMFIX</span>}
         </div>
         <Menu
+          className={collapsed ? undefined : 'homfix-expanded-menu'}
           theme="dark"
           mode="inline"
           items={menuItems}
