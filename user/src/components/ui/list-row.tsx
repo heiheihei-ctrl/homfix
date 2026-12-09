@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { authColors } from '@/components/auth/login-styles';
 import { colors } from '@/constants/theme';
 
 import { AppIcon } from './app-icon';
@@ -35,10 +36,16 @@ export function ListRow({
     >
       {icon ? (
         <View
-          className="h-9 w-9 items-center justify-center rounded-2xl bg-sand-200"
-          style={tone === 'danger' ? { backgroundColor: colors.destructiveSurface } : undefined}
+          className="h-9 w-9 items-center justify-center rounded-2xl"
+          style={{
+            backgroundColor: tone === 'danger' ? colors.destructiveSurface : authColors.icon,
+          }}
         >
-          <AppIcon name={icon} size={18} color={tone === 'danger' ? colors.destructiveText : colors.ink} />
+          <AppIcon
+            name={icon}
+            size={18}
+            color={tone === 'danger' ? colors.destructiveText : authColors.teal}
+          />
         </View>
       ) : null}
       <View className="flex-1">

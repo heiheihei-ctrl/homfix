@@ -1,6 +1,5 @@
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +15,6 @@ import {
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { BRAND_MARK } from '@/constants/brand';
 import { colors } from '@/constants/theme';
@@ -32,7 +30,6 @@ export default function HomeScreen() {
   const { tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const homeQuery = useHome();
   const servicesQuery = useServices();
@@ -87,19 +84,9 @@ export default function HomeScreen() {
             numberOfLines={1}
             style={{ color: authColors.ink }}
           >
-            Homfix 居巧
+            Homfix
           </AppText>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push(routes.center)}
-          className="max-w-[27%] flex-row items-center gap-1 py-2"
-        >
-          <AppIcon name="map-marker-outline" size={18} color={authColors.teal} />
-          <AppText variant="caption" className="shrink" numberOfLines={1}>
-            {home?.center?.city || t('home.locationUnknown')}
-          </AppText>
-        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('profile.notifications')}
@@ -145,7 +132,7 @@ export default function HomeScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setAssistantOpen(true)}
+              onPress={() => router.push(routes.assistant)}
               className="flex-row items-center gap-1.5 rounded-full px-3 py-3"
               style={{ backgroundColor: authColors.icon }}
             >
@@ -278,34 +265,6 @@ export default function HomeScreen() {
           </>
         )}
       </ScrollView>
-
-      <BottomSheet
-        visible={assistantOpen}
-        onDismiss={() => setAssistantOpen(false)}
-        title={t('diagnosis.title')}
-      >
-        <View className="gap-2 pb-2">
-          {['photo', 'voice'].map((mode) => (
-            <Pressable
-              key={mode}
-              accessibilityRole="button"
-              onPress={() => {
-                setAssistantOpen(false);
-                router.push(routes.diagnosis(mode === 'voice' ? 'voice' : 'photo'));
-              }}
-              className="flex-row items-center gap-2 rounded-2xl px-3 py-4"
-              style={{ backgroundColor: authColors.tint }}
-            >
-              <AppIcon
-                name={mode === 'photo' ? 'camera-outline' : 'microphone-outline'}
-                size={19}
-                color={authColors.teal}
-              />
-              <AppText variant="label">{t('diagnosis.' + mode)}</AppText>
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
     </View>
   );
 }

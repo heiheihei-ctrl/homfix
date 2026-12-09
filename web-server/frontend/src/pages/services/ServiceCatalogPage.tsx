@@ -364,7 +364,7 @@ const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
     'homeBadge',
     'features',
     'bookingSteps',
-    'description',
+    'description', 'acceptanceItems',
   ],
   ['storeIds', 'paymentNodes', ...commissionFields],
 ];
@@ -431,6 +431,7 @@ export default function ServiceCatalogPage({
             skills: [],
             summary: '',
             description: '',
+            acceptanceItems: [],
             coverImage: '',
             images: [],
             detailImages: [],
@@ -463,6 +464,7 @@ export default function ServiceCatalogPage({
             skills: item.skills,
             summary: item.summary,
             description: item.description,
+            acceptanceItems: item.acceptanceItems ?? [],
             coverImage: item.coverImage,
             images: item.images,
             detailImages: item.detailImages,
@@ -546,6 +548,7 @@ export default function ServiceCatalogPage({
           : editing && editing !== 'new'
             ? editing.cities
             : [],
+      acceptanceItems: (values.acceptanceItems ?? []).map((item) => item.trim()).filter(Boolean),
       paymentNodes: nodes,
     };
     await saveMutation.mutateAsync({
@@ -908,6 +911,22 @@ export default function ServiceCatalogPage({
               >
                 <Input maxLength={64} placeholder={translate('如：卫生间翻新服务')} />
               </Form.Item>
+              <Form.List name="acceptanceItems">
+                {(fields, { add, remove }) => (
+                  <div>
+                    <p>{translate('验收项（选填，用户需全部勾选才能确认验收）')}</p>
+                    {fields.map(({ key, name }) => (
+                      <Space key={key} align="baseline">
+                        <Form.Item name={name} rules={[{ required: true, whitespace: true }]}>
+                          <Input maxLength={200} placeholder={translate('输入验收项')} />
+                        </Form.Item>
+                        <Button onClick={() => remove(name)}>{translate('删除')}</Button>
+                      </Space>
+                    ))}
+                    <Button type="dashed" onClick={() => add('')}>{translate('添加验收项')}</Button>
+                  </div>
+                )}
+              </Form.List>
               <LocalizedFields label={translate('服务名称')} maxLength={64}
                 fields={{ ...translatedFields('name'), zh: undefined, en: ['nameEn'] }}
               />

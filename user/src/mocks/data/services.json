@@ -18,7 +18,7 @@
     "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
     "durationMinutes": 90,
     "icon": "pipe-wrench",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       { "en": "Leak source detection", "ms": "Pengesanan punca kebocoran", "zh": "漏水点精准定位" },
       {
@@ -155,7 +155,7 @@
     "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
     "durationMinutes": 75,
     "icon": "door",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       {
         "en": "Hinge and track adjustment",
@@ -309,7 +309,7 @@
     "unit": { "en": "per bathroom", "ms": "setiap bilik air", "zh": "每间" },
     "durationMinutes": 20160,
     "icon": "shower",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       {
         "en": "Demolition and disposal",
@@ -446,7 +446,7 @@
     "unit": { "en": "per room", "ms": "setiap bilik", "zh": "每间" },
     "durationMinutes": 1440,
     "icon": "floor-plan",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       { "en": "Old floor removal", "ms": "Penyingkiran lantai lama", "zh": "旧地板拆除" },
       { "en": "Base levelling", "ms": "Meratakan asas", "zh": "基层找平" },
@@ -475,7 +475,7 @@
     "unit": { "en": "per session", "ms": "setiap sesi", "zh": "每次" },
     "durationMinutes": 240,
     "icon": "spray-bottle",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       {
         "en": "Living and bedroom dusting",
@@ -663,7 +663,7 @@
     "unit": { "en": "per move", "ms": "setiap pemindahan", "zh": "每次" },
     "durationMinutes": 180,
     "icon": "package-variant",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       { "en": "One truck, two movers", "ms": "Satu lori, dua pekerja", "zh": "一车两人" },
       { "en": "Basic wrapping", "ms": "Pembungkusan asas", "zh": "基础包裹" },
@@ -743,7 +743,7 @@
     "unit": { "en": "per visit", "ms": "setiap lawatan", "zh": "每次上门" },
     "durationMinutes": 45,
     "icon": "magnify-scan",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       { "en": "On-site inspection", "ms": "Pemeriksaan di lokasi", "zh": "上门检测" },
       { "en": "Issue checklist", "ms": "Senarai semak masalah", "zh": "隐患排查清单" },
@@ -972,7 +972,7 @@
     "unit": { "en": "per kWp", "ms": "setiap kWp", "zh": "每千瓦" },
     "durationMinutes": 2880,
     "icon": "solar-power",
-    "color": "#EFF8F2",
+    "color": "#EAF4F5",
     "features": [
       { "en": "Roof assessment", "ms": "Penilaian bumbung", "zh": "屋顶评估" },
       { "en": "System sizing", "ms": "Saiz sistem", "zh": "系统容量设计" },

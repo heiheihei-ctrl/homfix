@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { authColors } from '@/components/auth/login-styles';
 import { OrderCard } from '@/components/order-card';
+import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
-import { colors } from '@/constants/theme';
 import { useOrders } from '@/hooks/queries/orders';
 import { ORDER_FILTERS } from '@/lib/orders';
 import { routes } from '@/lib/routes';
@@ -18,23 +19,36 @@ export default function OrdersScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ filter?: string }>();
-  const initial = (params.filter as OrderFilter | undefined) ?? 'all';
+  const initial = ORDER_FILTERS.find((item) => item.key === params.filter)?.key ?? 'all';
   const [filter, setFilter] = useState<OrderFilter>(initial);
 
   const ordersQuery = useOrders(filter);
   const orders = ordersQuery.data?.items ?? [];
 
   return (
-    <View className="flex-1 bg-sand-100" style={{ paddingTop: insets.top }}>
-      <View className="px-4 pb-3 pt-2">
-        <AppText variant="title">{t('orders.title')}</AppText>
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <View
+        className="flex-row items-center justify-between border-b bg-white px-5 pb-3"
+        style={{ paddingTop: insets.top + 14, borderColor: authColors.tint }}
+      >
+        <AppText variant="title" style={{ color: authColors.ink }}>
+          {t('orders.title')}
+        </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('orders.contactSupport')}
+          className="h-11 w-9 items-center justify-center"
+          onPress={() => router.push(routes.support)}
+        >
+          <AppIcon name="headphones" size={20} color={authColors.teal} />
+        </Pressable>
       </View>
 
       <View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}
+          contentContainerStyle={{ gap: 6, paddingHorizontal: 20, paddingVertical: 18 }}
         >
           {ORDER_FILTERS.map((item) => {
             const active = item.key === filter;
@@ -42,12 +56,14 @@ export default function OrdersScreen() {
               <Pressable
                 key={item.key}
                 onPress={() => setFilter(item.key)}
-                className={`rounded-full border px-4 py-2 ${
-                  active ? 'border-ink-900 bg-ink-900' : 'border-ink-100 bg-white'
-                }`}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                className="rounded-xl px-2.5 py-2.5"
+                style={{ backgroundColor: active ? authColors.teal : authColors.tint }}
               >
                 <AppText
-                  className={`text-[12px] font-semibold ${active ? 'text-white' : 'text-ink-700'}`}
+                  variant="label"
+                  style={{ color: active ? authColors.white : authColors.ink }}
                 >
                   {t(item.labelKey)}
                 </AppText>
@@ -59,17 +75,17 @@ export default function OrdersScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={ordersQuery.isRefetching}
             onRefresh={() => void ordersQuery.refetch()}
-            tintColor={colors.brand}
+            tintColor={authColors.teal}
           />
         }
       >
         {ordersQuery.isLoading ? (
-          <View className="gap-3">
+          <View className="gap-5">
             {[0, 1, 2].map((key) => (
               <LoadingBlock key={key} height={112} />
             ))}
@@ -89,7 +105,7 @@ export default function OrdersScreen() {
             onAction={() => router.push(routes.category())}
           />
         ) : (
-          <View className="gap-3">
+          <View className="gap-5">
             {orders.map((order) => (
               <OrderCard
                 key={order.id}

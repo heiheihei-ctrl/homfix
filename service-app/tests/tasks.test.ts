@@ -75,18 +75,16 @@ test('completion gaps differ for repair, construction and designer work', () => 
     role: 'tech',
     kind: 'repair',
     afterPhotos: 0,
-    oldPartPhotos: 0,
     designFiles: 0,
     surveyReport: false,
   });
-  assert.deepEqual(repair, ['after_photo', 'old_part_photo']);
+  assert.deepEqual(repair, ['after_photo']);
 
   assert.deepEqual(
     completionGaps({
       role: 'tech',
       kind: 'repair',
       afterPhotos: 2,
-      oldPartPhotos: 1,
       designFiles: 0,
       surveyReport: false,
     }),
@@ -98,11 +96,10 @@ test('completion gaps differ for repair, construction and designer work', () => 
       role: 'tech',
       kind: 'construction',
       afterPhotos: 1,
-      oldPartPhotos: 0,
       designFiles: 0,
       surveyReport: false,
     }),
-    ['old_part_photo'],
+    [],
   );
 
   assert.deepEqual(
@@ -110,7 +107,6 @@ test('completion gaps differ for repair, construction and designer work', () => 
       role: 'designer',
       kind: 'design',
       afterPhotos: 0,
-      oldPartPhotos: 0,
       designFiles: 0,
       surveyReport: true,
     }),
@@ -122,7 +118,6 @@ test('completion gaps differ for repair, construction and designer work', () => 
       role: 'designer',
       kind: 'survey',
       afterPhotos: 0,
-      oldPartPhotos: 0,
       designFiles: 0,
       surveyReport: false,
     }),

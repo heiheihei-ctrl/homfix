@@ -1,4 +1,4 @@
-# Homfix 居巧 · 用户端 App（React Native + Expo）
+# Homfix · 用户端 App（React Native + Expo）
 
 Homfix 用户端移动应用的前端工程。后端为已有的 NestJS 服务（`../web-server/backend`），本仓库只包含 App 端代码，默认运行在 **Mock 模式**，无需后端即可完整体验全部界面。
 
@@ -167,7 +167,7 @@ Token 只存在于 SecureStore；`status` 与 `user` 只放在内存（不持久
 
 ## 六、设计规范落地
 
-- 品牌色：`#2E8B57`（主）/ `#1E90FF`（信息）/ `#F5A623`（提醒），页面底色 `#F7F5F0`
+- 品牌色：`#007F8E`（主）/ `#1E90FF`（信息）/ `#F5A623`（提醒），页面底色 `#F3F8F9`
 - 圆角：卡片 24、输入 14、按钮全圆角；阴影极轻（iOS shadow / Android elevation）
 - 字体：系统字体，正文 14/20，标题 17–22，金额 16–24 加粗
 - 触控目标 ≥ 44pt；底部安全区统一用 `useSafeAreaInsets`

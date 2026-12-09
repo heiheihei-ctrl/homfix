@@ -23,7 +23,15 @@ export function useCatalogPrice() {
   };
 }
 
-export function CatalogHeader({ title, onSupport }: { title: string; onSupport?: () => void }) {
+export function CatalogHeader({
+  title,
+  onSupport,
+  onBack,
+}: {
+  title: string;
+  onSupport?: () => void;
+  onBack?: () => void;
+}) {
   const router = useRouter();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -36,7 +44,9 @@ export function CatalogHeader({ title, onSupport }: { title: string; onSupport?:
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.back')}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace(routes.home))}
+        onPress={
+          onBack ?? (() => (router.canGoBack() ? router.back() : router.replace(routes.home)))
+        }
         className="h-11 w-10 items-center justify-center"
       >
         <AppIcon name="arrow-left" size={20} color={authColors.teal} />

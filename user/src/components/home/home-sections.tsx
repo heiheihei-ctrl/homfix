@@ -330,7 +330,6 @@ export function ShortcutGrid({
                       service.code,
                       `${service.name.zh ?? ''} ${service.name.en ?? ''}`,
                     );
-                const badge = tl(service.homeShortcutBadgeText) || service.homeShortcutBadge;
                 const emoji = shortcutEmoji(service);
                 const remoteImage = resolveAssetUrl(service.coverImage || category?.imageUrl);
                 const hasIcon = Boolean(backendIcon || localIcon || remoteImage);
@@ -388,13 +387,6 @@ export function ShortcutGrid({
                           color={colors.brandDark}
                         />
                       )}
-                      {badge ? (
-                        <View className="absolute -top-1.5 right-0 rounded-full bg-danger-500 px-1.5 py-[1px]">
-                          <AppText className="text-[8.5px] font-bold text-white">
-                            {badge}
-                          </AppText>
-                        </View>
-                      ) : null}
                     </View>
                     <AppText
                       className={SHORTCUT_LABEL_CLASS}
@@ -449,7 +441,7 @@ export function ShortcutGrid({
                   width: index === page ? 16 : 6,
                   height: 6,
                   borderRadius: 3,
-                  backgroundColor: index === page ? colors.brand : colors.lineStrong,
+                  backgroundColor: index === page ? authColors.teal : authColors.line,
                 }}
               />
             </Pressable>

@@ -21,7 +21,7 @@ export function AuthHeader({ showLanguage = true }: { showLanguage?: boolean }) 
         contentFit="contain"
         contentPosition="center"
       />
-      <Text style={styles.brand} numberOfLines={1} adjustsFontSizeToFit>Homfix 居巧</Text>
+      <Text style={styles.brand} numberOfLines={1} adjustsFontSizeToFit>Homfix</Text>
       {showLanguage ? <LanguageSwitcher /> : null}
       <Pressable
         style={styles.support}
@@ -84,8 +84,9 @@ export function AuthCodeButton({ label, disabled, onPress }: {
   );
 }
 
-export function AuthPrimaryButton({ label, disabled, onPress }: {
+export function AuthPrimaryButton({ label, disabled, onPress, gradientColors = [authColors.cyan, authColors.teal] }: {
   label: string;
+  gradientColors?: readonly [string, string];
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -97,7 +98,7 @@ export function AuthPrimaryButton({ label, disabled, onPress }: {
       accessibilityRole="button"
     >
       <LinearGradient
-        colors={[authColors.cyan, authColors.teal]}
+        colors={gradientColors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.loginFill}

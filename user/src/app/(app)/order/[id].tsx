@@ -3,10 +3,14 @@ import { openAuthSessionAsync, openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
-import { ActivityIndicator } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authColors } from '@/components/auth/login-styles';
+import { CatalogHeader, catalogPriceColor } from '@/components/catalog-ui';
+import { AcceptanceCard } from '@/components/order/acceptance-card';
 import { ArrivalCard } from '@/components/order/arrival-card';
+import { DesignFilesCard } from '@/components/order/design-files-card';
 import { MaterialSelectionCard } from '@/components/order/material-selection-card';
 import { ContractRow, PaymentsCard } from '@/components/order/order-payments';
 import {
@@ -20,14 +24,12 @@ import {
   TechnicianCard,
   TimelineCard,
 } from '@/components/order/order-sections';
-import { AppBar, IconButton } from '@/components/ui/app-bar';
+import { OrderStatusPill } from '@/components/order/order-status-pill';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { ErrorState } from '@/components/ui/empty-state';
-import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
+import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { Stepper } from '@/components/ui/stepper';
 import { colors } from '@/constants/theme';
 import {
@@ -42,10 +44,9 @@ import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl } from '@/lib/navigation/maps';
 import {
-  ORDER_STATE_TONE,
+  confirmedRepairQuoteAmount,
   orderStageIndex,
   orderStageKeys,
-  orderStatusLabelKey,
   pendingPaymentAmount,
 } from '@/lib/orders';
 import { routes } from '@/lib/routes';
@@ -67,6 +68,7 @@ export default function OrderDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const openServiceDetail = useOpenServiceDetail();
 
+  const [acceptanceSelection, setAcceptanceSelection] = useState<string[]>([]);
   const [watchPayment, setWatchPayment] = useState(false);
   const orderQuery = useOrder(params.id, watchPayment);
   const checkout = useOrderCheckout(params.id);
@@ -81,15 +83,20 @@ export default function OrderDetailScreen() {
 
   if (orderQuery.isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-sand-100">
-        <ActivityIndicator color={colors.brand} />
+      <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+        <CatalogHeader title={t('orders.detailTitle')} />
+        <View className="gap-5 px-5 pt-5">
+          <LoadingBlock height={148} />
+          <LoadingBlock height={112} />
+        </View>
       </View>
     );
   }
 
   if (orderQuery.isError || !order) {
     return (
-      <View className="flex-1 bg-sand-100" style={{ paddingTop: insets.top }}>
+      <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+        <CatalogHeader title={t('orders.detailTitle')} />
         <ErrorState
           message={t('errors.server')}
           onRetry={() => void orderQuery.refetch()}
@@ -148,8 +155,20 @@ export default function OrderDetailScreen() {
     onPress: () => void pay(),
   };
 
+  const awaitingAcceptance =
+    (order.state === 'acceptance' || order.state === 'repair_acceptance') && !order.acceptedAt;
+  const acceptanceItems = order.acceptanceItems ?? [];
+  const acceptanceAwaitingPayment =
+    Boolean(order.acceptedAt) && ['acceptance', 'repair_acceptance'].includes(order.state);
   const primaryAction = (() => {
     if (order.cancellationFeePending) return null;
+    if (awaitingAcceptance) {
+      return {
+        label: t('acceptance.pass'),
+        disabled: !acceptanceItems.every((item) => acceptanceSelection.includes(item)),
+        onPress: () => run('accept_work', { checkedItems: acceptanceSelection }),
+      };
+    }
     if (order.state === 'design_confirm' && order.designFiles?.length) {
       return {
         label: t('orderDetail.confirmDesign'),
@@ -187,9 +206,6 @@ export default function OrderDetailScreen() {
     if (order.state === 'material_confirm' && !order.materialConfirmed) {
       return { label: t('orderDetail.confirmMaterial'), onPress: () => run('confirm_material') };
     }
-    if (order.state === 'acceptance' || order.state === 'repair_acceptance') {
-      return { label: t('orders.stage.handover'), onPress: () => run('accept_work') };
-    }
     if (order.state === 'completed') {
       return {
         label: t('orders.bookAgain'),
@@ -200,56 +216,146 @@ export default function OrderDetailScreen() {
   })();
 
   const cancellable = order.status === 'PENDING' || order.status === 'PROCESSING';
-  const hasActions = Boolean(primaryAction || cancellable);
+  const awaitingAssignment = order.state === 'repair_pending';
+  const quote = order.state === 'repair_quote' ? order.repairQuote : undefined;
+  const hasActions = Boolean(quote || primaryAction || cancellable);
   const cancelOrder = () => router.push(routes.cancelOrder(order.id));
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar
-        title={t('orders.detailTitle')}
-        subtitle={order.id}
-        right={
-          <IconButton
-            icon="headset"
-            label={t('orders.contactSupport')}
-            onPress={() => router.push(routes.support)}
-          />
-        }
-      />
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={t('orders.detailTitle')} />
 
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 24 + (hasActions ? 0 : insets.bottom), gap: 12 }}
+        contentContainerStyle={{
+          padding: 20,
+          paddingBottom: 24 + (hasActions ? 0 : insets.bottom),
+          gap: 20,
+        }}
       >
-        <HighlightBanner state={order.state} amount={pending} />
-
-        <Card>
-          <View className="mb-3 flex-row items-center gap-3">
-            <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-50">
-              <AppIcon name={order.cover} size={22} color={colors.brandDark} />
-            </View>
-            <View className="flex-1">
-              <AppText variant="subtitle" numberOfLines={1}>
-                {tl(order.serviceName)}
-              </AppText>
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
-                {tl(order.centerName)}
-              </AppText>
-            </View>
-            <Badge
-              label={t(orderStatusLabelKey(order))}
-              tone={ORDER_STATE_TONE[order.state]}
-              size="md"
+        <Card className="gap-3" style={{ borderColor: authColors.tint }}>
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <AppText
+              variant="caption"
+              className="max-w-full shrink"
+              style={{ color: authColors.muted }}
+            >
+              {awaitingAssignment
+                ? `${t(order.type === 'repair' ? 'orders.typeRepair' : 'orders.typeRenovation')} · ${order.id}`
+                : tl(order.centerName)}
+            </AppText>
+            <OrderStatusPill order={order} fullLabel />
+          </View>
+          <AppText variant="subtitle" style={{ color: authColors.ink }}>
+            {tl(order.serviceName)}
+          </AppText>
+          <View className="border-t pt-3" style={{ borderColor: authColors.tint }}>
+            <Stepper
+              stages={stages}
+              currentIndex={currentStage}
+              completed={order.state === 'completed' || order.state === 'after_sale'}
             />
           </View>
+        </Card>
 
-          <Stepper
-            stages={stages}
-            currentIndex={currentStage}
-            completed={order.state === 'completed' || order.state === 'after_sale'}
-          />
+        {awaitingAssignment ? (
+          <>
+            <View
+              className="gap-1 rounded-2xl border p-4"
+              style={{
+                backgroundColor: authColors.errorSurface,
+                borderColor: authColors.errorLine,
+              }}
+            >
+              <AppText variant="label" style={{ color: authColors.error }}>
+                {t('orderDetail.dispatchNotice')}
+              </AppText>
+              <AppText variant="caption" style={{ color: authColors.muted }}>
+                {t('orderDetail.dispatchNoticeHint')}
+              </AppText>
+            </View>
+            <Card className="gap-3" style={{ borderColor: authColors.tint }}>
+              <View className="gap-1">
+                <AppText variant="subtitle">{t('orderDetail.dispatchTitle')}</AppText>
+                <AppText variant="caption" style={{ color: authColors.muted }}>
+                  {t('orderDetail.dispatchHint')}
+                </AppText>
+              </View>
+              <View className="flex-row flex-wrap items-center justify-between gap-2">
+                <AppText variant="caption" style={{ color: authColors.muted }}>
+                  {t('booking.reviewTime')}
+                </AppText>
+                <AppText variant="label">{formatDateTime(order.scheduledAt)}</AppText>
+              </View>
+              {cancellable ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={cancelOrder}
+                  disabled={busy}
+                  className="min-h-[44px] justify-center self-start rounded-full border px-6"
+                  style={{ borderColor: authColors.line }}
+                >
+                  <AppText variant="label" style={{ color: authColors.teal }}>
+                    {t('orderDetail.cancelOrder')}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </Card>
+            {!order.technician ? (
+              <Card className="gap-2" style={{ borderColor: authColors.tint }}>
+                <AppText variant="subtitle">{t('orderDetail.technician')}</AppText>
+                <AppText variant="caption" style={{ color: authColors.muted }}>
+                  {t('orderDetail.dispatchTechnicianHint')}
+                </AppText>
+              </Card>
+            ) : (
+              <TechnicianCard order={order} onCall={handleCall} />
+            )}
+          </>
+        ) : quote ? (
+          <>
+            <View
+              className="gap-1 rounded-2xl border p-4"
+              style={{
+                backgroundColor: authColors.errorSurface,
+                borderColor: authColors.errorLine,
+              }}
+            >
+              <AppText variant="label" style={{ color: authColors.error }}>
+                {t('orderDetail.highlightQuote')}
+              </AppText>
+              <AppText style={{ color: authColors.muted }}>
+                {t('orderDetail.quoteConfirmedHint')}
+              </AppText>
+            </View>
+            <QuoteCard
+              order={order}
+              busy={busy}
+              onDecline={() =>
+                confirm(
+                  t('orderDetail.declinePayVisit'),
+                  t('orderDetail.declineConfirm'),
+                  t('common.confirm'),
+                  () => run('decline_repair'),
+                )
+              }
+            />
+          </>
+        ) : acceptanceAwaitingPayment ? (
+          <Card>
+            <AppText>{t('acceptance.accepted')}</AppText>
+          </Card>
+        ) : (
+          <HighlightBanner state={order.state} amount={pending} />
+        )}
 
-          <View className="mt-4 gap-2 border-t border-ink-100 pt-3">
+        <Card>
+          {awaitingAssignment ? (
+            <AppText variant="subtitle" className="mb-2">
+              {t('orderDetail.serviceInfo')}
+            </AppText>
+          ) : null}
+          <View className="gap-2">
             <View className="flex-row items-start gap-2">
               <AppIcon name="calendar-clock" size={15} color={colors.inkMuted} />
               <AppText variant="body" tone="muted" className="flex-1">
@@ -279,7 +385,31 @@ export default function OrderDetailScreen() {
           </View>
         </Card>
 
-        <TechnicianCard order={order} onCall={handleCall} />
+        {awaitingAcceptance ? (
+          <AcceptanceCard
+            items={acceptanceItems}
+            selected={acceptanceSelection}
+            onToggle={(item) =>
+              setAcceptanceSelection((selected) =>
+                selected.includes(item)
+                  ? selected.filter((entry) => entry !== item)
+                  : [...selected, item],
+              )
+            }
+            onReject={() => {
+              setAcceptanceSelection([]);
+              router.push(routes.rejectAcceptance(order.id));
+            }}
+            busy={busy}
+          />
+        ) : null}
+        {order.status === 'PENDING' && order.acceptanceRejections?.length ? (
+          <Card>
+            <AppText>{t('acceptance.redispatch')}</AppText>
+          </Card>
+        ) : null}
+
+        {!awaitingAssignment ? <TechnicianCard order={order} onCall={handleCall} /> : null}
         <MaterialSelectionCard
           order={order}
           busy={busy}
@@ -296,37 +426,7 @@ export default function OrderDetailScreen() {
           <ArrivalCard orderId={order.id} />
         ) : null}
 
-        {order.state === 'repair_quote' ? (
-          <QuoteCard
-            order={order}
-            busy={busy}
-            onApprove={() => run('approve_quote', { revision: order.repairQuote?.revision })}
-            onDecline={() =>
-              confirm(
-                t('orderDetail.declinePayVisit'),
-                t('orderDetail.declineConfirm'),
-                t('common.confirm'),
-                () => run('decline_repair'),
-              )
-            }
-          />
-        ) : null}
-
-        {order.designFiles?.length ? (
-          <Card>
-            <AppText variant="heading">{t('orderDetail.designTitle')}</AppText>
-            <View className="mt-2 gap-3">
-              {order.designFiles.map((uri, index) => (
-                <RemoteImage
-                  key={index}
-                  uri={resolveAssetUrl(uri) ?? uri}
-                  height={240}
-                  contentFit="contain"
-                />
-              ))}
-            </View>
-          </Card>
-        ) : null}
+        {order.designFiles?.length ? <DesignFilesCard files={order.designFiles} /> : null}
 
         {order.state === 'design_confirm' && order.designFiles?.length ? (
           <ApprovalCard
@@ -382,6 +482,14 @@ export default function OrderDetailScreen() {
           />
         ) : null}
         <TimelineCard order={order} />
+        {quote && cancellable ? (
+          <AppButton
+            label={t('orderDetail.cancelOrder')}
+            variant="danger"
+            disabled={busy}
+            onPress={cancelOrder}
+          />
+        ) : null}
 
         {order.state === 'completed' ? (
           <>
@@ -427,10 +535,52 @@ export default function OrderDetailScreen() {
           className="shrink-0 border-t border-ink-100 bg-white px-4 pt-3"
           style={{ paddingBottom: insets.bottom + 12 }}
         >
-          {primaryAction ? (
-            <AppButton label={primaryAction.label} onPress={primaryAction.onPress} loading={busy} />
+          {awaitingAssignment && cancellable ? (
+            <View className="flex-row items-center gap-3">
+              <View className="flex-1">
+                <AppText variant="caption" style={{ color: authColors.muted }}>
+                  {t('orders.orderAmount')}
+                </AppText>
+                <AppText variant="title" style={{ color: catalogPriceColor }}>
+                  {formatCurrency(order.amount, 2)}
+                </AppText>
+              </View>
+              <View className="flex-1">
+                <AuthPrimaryButton
+                  label={t('orderDetail.cancelOrder')}
+                  disabled={busy}
+                  onPress={cancelOrder}
+                />
+              </View>
+            </View>
+          ) : quote ? (
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-1">
+                <AppText variant="caption" style={{ color: authColors.muted }}>
+                  {t('orderDetail.repairTotal')}
+                </AppText>
+                <AppText variant="title" style={{ color: catalogPriceColor }}>
+                  {formatCurrency(confirmedRepairQuoteAmount(quote), 2)}
+                </AppText>
+              </View>
+              <View className="flex-1">
+                <AppButton
+                  label={t('orderDetail.confirmQuote')}
+                  buttonColor={catalogPriceColor}
+                  loading={busy}
+                  onPress={() => run('approve_quote', { revision: quote.revision })}
+                />
+              </View>
+            </View>
+          ) : primaryAction ? (
+            <AppButton
+              label={primaryAction.label}
+              onPress={primaryAction.onPress}
+              loading={busy}
+              disabled={primaryAction.disabled}
+            />
           ) : null}
-          {cancellable ? (
+          {cancellable && !quote && !awaitingAssignment ? (
             <Pressable
               onPress={cancelOrder}
               disabled={busy}

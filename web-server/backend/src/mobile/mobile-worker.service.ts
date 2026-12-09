@@ -1,6 +1,6 @@
 import { activeMaterialCatalog, MATERIAL_MODULE, materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
 import { pushOrderNotification } from './mobile-notification';
-import { orderPaymentNodes, releasePayment } from './mobile-payment-plan';
+import { orderPaymentNodes } from './mobile-payment-plan';
 import {
   BadRequestException,
   ConflictException,
@@ -59,6 +59,7 @@ export class MobileWorkerService {
       ...(task.assigneeId ? { additions: records(details.additions) } : {}),
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
       orderState,
+      acceptanceIssue: records(details.acceptanceRejections)[0],
       surveyReportSubmitted: surveySubmitted,
       completedAt: task.completedAt ?? (surveyComplete ? document(task.quote).submittedAt : undefined),
       constructionWork: isConstruction,
@@ -284,6 +285,9 @@ export class MobileWorkerService {
       }
       if (task.phase === 'design' && !['accept', 'reject', 'checkin', 'design'].includes(String(body.action))) {
         throw new ConflictException('设计任务仅用于上传设计图。');
+      }
+      if (body.action === 'addition' && records(details.acceptanceRejections).length) {
+        throw new ConflictException('Rework after a failed acceptance cannot add charges.');
       }
       const constructionActions = ['log', 'addition', 'complete'];
       if (constructionActions.includes(String(body.action)) && task.constructionWork !== true) {
@@ -1018,8 +1022,8 @@ function performWork(input: {
     }
     if (document(details.materialSelection).status === 'pending')
       throw new ConflictException('请等待客户确认材料清单');
-    if (!incoming.length || !strings(payload.oldPartPhotos).length)
-      throw new BadRequestException('After and old-part photos are required.');
+    if (!incoming.length)
+      throw new BadRequestException('After photos are required.');
     if ((task.kind === 'repair' || task.quote) && document(task.quote).status !== 'confirmed')
       throw new ConflictException('Customer must confirm the quote first.');
     photos.after = [...strings(photos.after), ...incoming];
@@ -1039,7 +1043,6 @@ function performWork(input: {
         ['scheduled', 'pending'].includes(String(payment.status)),
       );
       if (unpaid) throw new ConflictException('Complete the earlier payments before handover.');
-      releasePayment(details, 'final');
     }
     details.state = details.type === 'renovation' ? 'acceptance' : 'repair_acceptance';
   } else if (action === 'log') {

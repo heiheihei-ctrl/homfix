@@ -249,6 +249,9 @@ export interface AfterSaleRequest {
 
 export interface Order {
   designFiles?: string[];
+  acceptanceItems?: string[];
+  acceptedAt?: string;
+  acceptanceRejections?: { type: string; reason: string; submittedAt: string }[];
   materialSelection?: {
     id: string;
     bundledWithQuote?: boolean;
@@ -316,6 +319,7 @@ export interface Contract {
   pages: number;
   status: 'signed' | 'pending' | 'archived';
   summary: LocalizedText[];
+  summaryTitles?: LocalizedText[];
 }
 
 export interface House {

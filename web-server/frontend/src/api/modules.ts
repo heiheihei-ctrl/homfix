@@ -197,6 +197,7 @@ export interface ServiceItem extends ServiceCommission {
   features: string[];
   bookingSteps: string[];
   storeIds: number[];
+  acceptanceItems: string[];
   paymentNodes: ServicePaymentNode[];
   createdAt: string;
 }
@@ -231,6 +232,7 @@ export type ServiceInput = Partial<ServiceCommission> & {
   features?: string[];
   bookingSteps?: string[];
   storeIds?: number[];
+  acceptanceItems?: string[];
   paymentNodes?: ServicePaymentNode[];
 };
 

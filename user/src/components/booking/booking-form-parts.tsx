@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { authColors } from '@/components/auth/login-styles';
 import { AppText } from '@/components/ui/app-text';
-import { formatDayNumber } from '@/lib/format';
+import { formatDate, formatDayNumber, formatWeekday } from '@/lib/format';
 
 export function FormSection({
   title,
@@ -77,13 +77,11 @@ export function DateStrip({
   selectedIndex,
   onSelect,
   disabledIndices = [],
-  locale,
 }: {
   dates: Date[];
   selectedIndex: number;
   onSelect: (index: number) => void;
   disabledIndices?: number[];
-  locale?: string;
 }) {
   return (
     <ScrollView
@@ -101,21 +99,25 @@ export function DateStrip({
             disabled={disabled}
             accessibilityRole="radio"
             accessibilityState={{ selected: active, disabled }}
+            accessibilityLabel={formatDate(date)}
             className={`w-14 items-center rounded-2xl border py-2.5 ${
-              disabled
-                ? 'border-ink-100 bg-ink-100/60'
-                : 'bg-white'
+              disabled ? 'border-ink-100 bg-ink-100/60' : 'bg-white'
             }`}
-            style={active && !disabled ? {
-              backgroundColor: authColors.teal, borderColor: authColors.teal,
-            } : { borderColor: authColors.line }}
+            style={
+              active && !disabled
+                ? {
+                    backgroundColor: authColors.teal,
+                    borderColor: authColors.teal,
+                  }
+                : { borderColor: authColors.line }
+            }
           >
             <AppText
               className={`text-[10px] font-semibold uppercase ${
                 disabled ? 'text-ink-300' : active ? 'text-white/80' : 'text-ink-400'
               }`}
             >
-              {date.toLocaleDateString(locale, { weekday: 'short' })}
+              {formatWeekday(date)}
             </AppText>
             <AppText
               className={`mt-0.5 text-[17px] font-bold ${

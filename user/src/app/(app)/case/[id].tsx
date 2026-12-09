@@ -2,7 +2,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import { ActivityIndicator } from 'react-native-paper';
 
 import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
@@ -10,6 +9,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 import { colors } from '@/constants/theme';
 import { useCaseStudy } from '@/hooks/queries/catalog';
 import { useOpenServiceDetail } from '@/hooks/use-service-detail';
@@ -25,11 +25,7 @@ export default function CaseStudyScreen() {
   const item = caseQuery.data;
 
   if (caseQuery.isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-sand-100">
-        <ActivityIndicator color={colors.brand} />
-      </View>
-    );
+    return <LoadingScreen />;
   }
 
   if (caseQuery.isError || !item) {

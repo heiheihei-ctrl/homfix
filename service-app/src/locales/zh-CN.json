@@ -1,6 +1,6 @@
 {
   "repairWork": {"dayUnit":"天","days":"计划维修天数","invalidDays":"请输入有效的维修天数","before":"当天维修前照片","after":"当天维修后照片","photosRequired":"请上传维修前和维修后的照片","chooseKind":"请选择服务或材料","service":"服务","material":"材料","progress":"维修记录 {{count}} / {{days}} 天"},
-  "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接"},
+  "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接","downloading":"正在下载更新…","downloadedSize":"已下载 {{size}} MB","openingInstaller":"正在打开安装程序…","install":"安装更新","installHint":"下载完成，请在 Android 系统提示中确认安装。","downloadFailed":"下载更新失败，请检查网络后重试。","installFailed":"无法打开安装程序。请在 Android 设置中允许此应用安装更新，然后重试。"},
   "surveyQuote": {
     "materialsReady": "材料已保存，可提交勘测报告和报价。",
     "materialsNeedQuote": "材料已保存，请完成标准检测并保存报价草稿。",
@@ -214,6 +214,7 @@
     "renovation": "局改"
   },
   "taskDetail": {
+    "rework": "用户返工要求",
     "title": "任务详情",
     "orderNo": "订单 {{id}}",
     "customer": "客户",
@@ -395,13 +396,12 @@
     "title": "申请完工",
     "hint": "用户验收后业务中心才会释放款项。",
     "afterPhotos": "完工后现场照片（必填）",
-    "oldPartPhotos": "旧件回收照片（必填）",
+    "oldPartPhotos": "旧件回收照片（选填）",
     "note": "完工备注",
     "notePlaceholder": "有什么需要告知用户的？",
     "submit": "确认申请完工",
     "submitted": "完工申请已提交，等待用户验收。",
     "gapsAfter": "请至少上传一张完工照片。",
-    "gapsOldPart": "请至少上传一张旧件回收照片。",
     "gapsDesign": "请先上传至少一份设计图纸。",
     "gapsSurvey": "请先提交勘测报告。",
     "needVerification": "请先完成三重核验。",

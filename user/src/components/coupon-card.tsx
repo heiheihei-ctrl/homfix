@@ -1,70 +1,67 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { colors } from '@/constants/theme';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { AccountPill } from '@/components/account-cards';
+import { AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authColors } from '@/components/auth/login-styles';
+import { AppText } from '@/components/ui/app-text';
+import { formatAmount, formatDate } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import type { Coupon } from '@/types';
 
-import { AppIcon } from './ui/app-icon';
-import { AppText } from './ui/app-text';
+const couponAmountColor = '#805F00';
 
 interface CouponCardProps {
   coupon: Coupon;
   onPress?: () => void;
-  compact?: boolean;
 }
 
-export function CouponCard({ coupon, compact = false }: CouponCardProps) {
+export function CouponCard({ coupon, onPress }: CouponCardProps) {
   const { t } = useTranslation();
   const { tl } = useLocalized();
-  const isExpired = coupon.status === 'expired';
-  const isUsed = coupon.status === 'used';
-  const muted = isExpired || isUsed;
+  const available = coupon.status === 'unused';
+  const expiry =
+    coupon.validFrom && coupon.expiresAt
+      ? t('coupons.validity', {
+          start: formatDate(coupon.validFrom),
+          end: formatDate(coupon.expiresAt),
+        })
+      : coupon.expiresAt
+        ? t('coupons.expires', { date: formatDate(coupon.expiresAt) })
+        : t('coupons.noExpiry');
 
   return (
     <View
-      className={`flex-row overflow-hidden rounded-2xl border ${
-        muted ? 'border-ink-100 bg-ink-100/60' : 'border-sun-100 bg-sun-50'
-      } ${compact ? 'w-[168px]' : 'w-full'}`}
+      className="gap-3 rounded-2xl border bg-white p-4"
+      style={{ borderColor: authColors.tint }}
     >
-      <View
-        className={`items-center justify-center px-3 ${
-          muted ? 'bg-ink-200' : 'bg-sun-500'
-        } ${compact ? 'py-3' : 'py-4'}`}
-      >
-        <AppText className={`text-[10px] font-bold ${muted ? 'text-ink-500' : 'text-white'}`}>
+      <View className="flex-row flex-wrap items-center gap-2">
+        <AppText variant="caption" style={{ color: authColors.ink }}>
           {t('common.rm')}
         </AppText>
         <AppText
-          className={`text-[22px] font-bold leading-6 ${muted ? 'text-ink-500' : 'text-white'}`}
+          className="text-xl font-bold"
+          style={{ color: available ? couponAmountColor : authColors.muted }}
         >
-          {coupon.value}
+          {formatAmount(coupon.value)}
         </AppText>
+        <AccountPill label={t(`coupons.${coupon.status}`)} tone={available ? 'teal' : 'muted'} />
       </View>
-      <View className="flex-1 px-3 py-2.5">
-        <AppText
-          className={`text-[13px] font-semibold ${muted ? 'text-ink-500' : 'text-ink-900'}`}
-          numberOfLines={2}
-        >
-          {tl(coupon.title)}
+      <AppText variant="label" style={{ color: authColors.ink }}>
+        {tl(coupon.title)}
+      </AppText>
+      <AppText variant="caption" style={{ color: authColors.muted }}>
+        {t('coupons.minSpend', { amount: formatAmount(coupon.minSpend) })}
+        {' · '}
+        {expiry}
+      </AppText>
+      <View className="min-h-[44px] flex-row flex-wrap items-center justify-between gap-2">
+        <AppText variant="caption" weight="bold" style={{ color: authColors.teal }}>
+          {coupon.code}
         </AppText>
-        <AppText className="mt-1 text-[11px] text-ink-500">
-          {t('coupons.minSpend', { amount: formatCurrency(coupon.minSpend).replace('RM ', '') })}
-        </AppText>
-        <View className="mt-1 flex-row items-center gap-1">
-          <AppIcon name="clock-outline" size={11} color={colors.inkMuted} />
-          <AppText className="text-[10px] text-ink-400">
-            {coupon.validFrom && coupon.expiresAt
-              ? t('coupons.validity', {
-                  start: formatDate(coupon.validFrom),
-                  end: formatDate(coupon.expiresAt),
-                })
-              : coupon.expiresAt
-                ? t('coupons.expires', { date: formatDate(coupon.expiresAt) })
-                : t('coupons.noExpiry')}
-          </AppText>
-        </View>
+        {available && onPress ? (
+          <AuthPrimaryButton label={t('coupons.use')} onPress={onPress} />
+        ) : null}
       </View>
     </View>
   );

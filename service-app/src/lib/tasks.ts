@@ -9,7 +9,7 @@
  * - required training gates accepting/grab jobs
  * - check-in needs location + a before photo
  * - repair quote splits visit fee from repair fee, labour has a review band
- * - completion needs after + old-part photos (technicians) or design files (designers)
+ * - completion needs after photos (technicians) or design files (designers)
  * - rejecting a job costs credit
  */
 
@@ -49,14 +49,13 @@ export interface CompletionInput {
   role: WorkerRole;
   kind: TaskKind;
   afterPhotos: number;
-  oldPartPhotos: number;
   designFiles: number;
   surveyReport: boolean;
 }
 
 export type AcceptanceBlock = 'not_pending' | 'training' | null;
 export type CheckinGap = 'location' | 'before_photo';
-export type CompletionGap = 'after_photo' | 'old_part_photo' | 'design_file' | 'survey_report';
+export type CompletionGap = 'after_photo' | 'design_file' | 'survey_report';
 
 export const REJECT_CREDIT_PENALTY = 2;
 export const QUOTE_LABOR_RANGE = { min: 600, max: 1000 } as const;
@@ -114,7 +113,6 @@ export function completionGaps(input: CompletionInput): CompletionGap[] {
 
   const gaps: CompletionGap[] = [];
   if (input.afterPhotos < MIN_PHOTOS_TO_COMPLETE) gaps.push('after_photo');
-  if (input.oldPartPhotos < MIN_PHOTOS_TO_COMPLETE) gaps.push('old_part_photo');
   return gaps;
 }
 

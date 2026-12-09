@@ -8,13 +8,10 @@ import { CatalogHeader } from '@/components/catalog-ui';
 import { ServiceCard } from '@/components/service-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { useServices } from '@/hooks/queries/catalog';
 import { routes } from '@/lib/routes';
 import { usePreferencesStore } from '@/stores/preferences';
-
-const diagnosisModes = ['photo', 'voice'] as const;
 
 export default function SearchScreen() {
   const { t } = useTranslation();
@@ -23,7 +20,6 @@ export default function SearchScreen() {
   const addRecent = usePreferencesStore((state) => state.addRecentSearch);
   const clearRecent = usePreferencesStore((state) => state.clearRecentSearches);
   const [query, setQuery] = useState('');
-  const [assistantOpen, setAssistantOpen] = useState(false);
   const trimmed = query.trim();
   const servicesQuery = useServices(trimmed ? { q: trimmed } : undefined);
   const services = servicesQuery.data?.items ?? [];
@@ -62,7 +58,7 @@ export default function SearchScreen() {
           accessibilityRole="button"
           onPress={() => {
             Keyboard.dismiss();
-            setAssistantOpen(true);
+            router.push(routes.assistant);
           }}
           className="flex-row items-center gap-1 rounded-full px-3 py-2"
           style={{ backgroundColor: authColors.icon }}
@@ -138,34 +134,6 @@ export default function SearchScreen() {
           </View>
         )}
       </ScrollView>
-
-      <BottomSheet
-        visible={assistantOpen}
-        onDismiss={() => setAssistantOpen(false)}
-        title={t('diagnosis.title')}
-      >
-        <View className="gap-2 pb-2">
-          {diagnosisModes.map((mode) => (
-            <Pressable
-              key={mode}
-              accessibilityRole="button"
-              onPress={() => {
-                setAssistantOpen(false);
-                router.push(routes.diagnosis(mode));
-              }}
-              className="flex-row items-center gap-2 rounded-2xl px-3 py-4"
-              style={{ backgroundColor: authColors.tint }}
-            >
-              <AppIcon
-                name={mode === 'photo' ? 'camera-outline' : 'microphone-outline'}
-                size={19}
-                color={authColors.teal}
-              />
-              <AppText variant="label">{t('diagnosis.' + mode)}</AppText>
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
     </View>
   );
 }

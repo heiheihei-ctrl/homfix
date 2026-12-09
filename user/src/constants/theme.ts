@@ -8,10 +8,10 @@ export const colors = {
   destructiveSurface: '#FBEDEE',
   destructiveBorder: '#E8BEC4',
   destructiveText: '#9C3C4B',
-  brand: '#2E8B57',
-  brandDark: '#1C5838',
-  brandLight: '#D7EFDF',
-  brandTint: '#EFF8F2',
+  brand: '#007F8E',
+  brandDark: '#03414C',
+  brandLight: '#DDF2F4',
+  brandTint: '#EAF4F5',
   sky: '#1E90FF',
   skyTint: '#EFF7FF',
   sun: '#F5A623',
@@ -20,17 +20,17 @@ export const colors = {
   dangerTint: '#FFF1F1',
   purple: '#7C6CF0',
   purpleTint: '#F1EFFF',
-  background: '#F7F5F0',
+  background: '#F3F8F9',
   surface: '#FFFFFF',
-  surfaceMuted: '#F1EFE9',
-  ink: '#17251C',
-  inkSecondary: '#66756B',
-  inkMuted: '#8A978E',
-  line: '#E9E6DE',
-  lineStrong: '#D9DEDA',
+  surfaceMuted: '#EAF4F5',
+  ink: '#142F39',
+  inkSecondary: '#536976',
+  inkMuted: '#657B85',
+  line: '#DDECEF',
+  lineStrong: '#B8D9DF',
   white: '#FFFFFF',
   black: '#000000',
-  overlay: 'rgba(17, 28, 21, 0.45)',
+  overlay: 'rgba(20, 47, 57, 0.45)',
 } as const;
 
 export const spacing = {
@@ -55,14 +55,14 @@ export const radius = {
 
 export const shadow = {
   card: {
-    shadowColor: '#17251C',
+    shadowColor: '#142F39',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 12,
     elevation: 2,
   },
   floating: {
-    shadowColor: '#17251C',
+    shadowColor: '#142F39',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.16,
     shadowRadius: 20,
@@ -118,7 +118,7 @@ export const fontFamily = {
 } as const;
 
 export const categoryPalette = [
-  { background: '#EFF8F2', foreground: '#247046' },
+  { background: '#EAF4F5', foreground: '#006974' },
   { background: '#EFF7FF', foreground: '#1258A3' },
   { background: '#FFF8E8', foreground: '#9A6100' },
   { background: '#F1EFFF', foreground: '#4B3DB8' },

@@ -19,6 +19,7 @@ export type OrderAction =
   | 'approve_addition'
   | 'reject_addition'
   | 'accept_work'
+  | 'reject_work'
   | 'request_after_sale'
   | 'cancel_after_sale'
   | 'cancel'

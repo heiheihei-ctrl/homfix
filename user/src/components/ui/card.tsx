@@ -10,7 +10,7 @@ export function Card({ padded = true, className = '', children, ...rest }: CardP
     <View
       className={`rounded-3xl border border-ink-100 bg-white ${padded ? 'p-4' : ''} ${className}`}
       style={{
-        shadowColor: '#17251C',
+        shadowColor: '#142F39',
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.05,
         shadowRadius: 14,
@@ -39,7 +39,7 @@ export function PressableCard({
       className={`rounded-3xl border border-ink-100 bg-white ${padded ? 'p-4' : ''} ${className}`}
       style={({ pressed }) => [
         {
-          shadowColor: '#17251C',
+          shadowColor: '#142F39',
           shadowOffset: { width: 0, height: 6 },
           shadowOpacity: 0.05,
           shadowRadius: 14,

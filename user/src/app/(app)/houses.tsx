@@ -1,86 +1,37 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
-import { TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar, IconButton } from '@/components/ui/app-bar';
+import { AccountPill } from '@/components/account-cards';
+import { AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authColors } from '@/components/auth/login-styles';
+import { CatalogHeader } from '@/components/catalog-ui';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { EmptyState, LoadingBlock } from '@/components/ui/empty-state';
+import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { FormDialog } from '@/components/ui/form-dialog';
-import { colors } from '@/constants/theme';
-import {
-  useCreateHouse,
-  useDeleteHouse,
-  useHouses,
-  useSetDefaultHouse,
-} from '@/hooks/queries/user';
+import { shadow } from '@/constants/theme';
+import { useDeleteHouse, useHouses, useSetDefaultHouse } from '@/hooks/queries/user';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { MAP_NAVIGATION_ENABLED, openInMaps } from '@/lib/navigation/maps';
+import { routes } from '@/lib/routes';
 import { toast } from '@/stores/toast';
 import type { House } from '@/types';
-
-type HouseDraft = Omit<House, 'id' | 'isDefault' | 'latitude' | 'longitude'>;
-
-const EMPTY_DRAFT: HouseDraft = {
-  label: '',
-  contactName: '',
-  phone: '',
-  addressLine: '',
-  city: '',
-  state: '',
-  postcode: '',
-};
-
-const inputProps = {
-  mode: 'outlined' as const,
-  dense: true,
-  outlineStyle: { borderRadius: 14 },
-  outlineColor: colors.line,
-  activeOutlineColor: colors.brand,
-  style: { backgroundColor: colors.surface },
-};
 
 export default function HousesScreen() {
   const { t } = useTranslation();
   const { add } = useLocalSearchParams<{ add?: string }>();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const housesQuery = useHouses();
-  const createHouse = useCreateHouse();
   const deleteHouse = useDeleteHouse();
   const setDefault = useSetDefaultHouse();
 
   const [houseToDelete, setHouseToDelete] = useState<House | null>(null);
-  const [formVisible, setFormVisible] = useState(add === '1');
-  const [draft, setDraft] = useState<HouseDraft>(EMPTY_DRAFT);
   const houses = housesQuery.data?.items ?? [];
-
-  const update = (key: keyof HouseDraft) => (value: string) =>
-    setDraft((current) => ({ ...current, [key]: value }));
-
-  const save = () => {
-    const required: (keyof HouseDraft)[] = ['label', 'contactName', 'phone', 'addressLine', 'city'];
-    if (required.some((key) => !draft[key].trim())) {
-      toast(t('houses.required'));
-      return;
-    }
-    createHouse.mutate(
-      { ...draft, isDefault: houses.length === 0 },
-      {
-        onSuccess: () => {
-          toast(t('houses.added'));
-          setDraft(EMPTY_DRAFT);
-          setFormVisible(false);
-        },
-        onError: (error) => toast(getApiErrorMessage(error)),
-      },
-    );
-  };
 
   const confirmDelete = (house: House) => {
     setHouseToDelete(null);
@@ -92,66 +43,79 @@ export default function HousesScreen() {
     setHouseToDelete(house);
   };
 
+  if (add === '1') return <Redirect href={routes.addHouse()} />;
+
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar
-        title={t('houses.title')}
-        right={
-          <IconButton icon="plus" label={t('houses.add')} onPress={() => setFormVisible(true)} />
-        }
-      />
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={t('houses.title')} />
 
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 12 }}
       >
+        <View className="self-start">
+          <AuthPrimaryButton
+            label={t('houses.add')}
+            onPress={() => router.push(routes.addHouse())}
+          />
+        </View>
         {housesQuery.isLoading ? (
           <>
             <LoadingBlock height={110} />
             <LoadingBlock height={110} />
           </>
+        ) : housesQuery.isError && !housesQuery.data ? (
+          <ErrorState
+            message={t('errors.server')}
+            onRetry={() => void housesQuery.refetch()}
+            retryLabel={t('common.retry')}
+          />
         ) : houses.length === 0 ? (
           <EmptyState
             icon="home-plus-outline"
             title={t('houses.empty')}
             description={t('houses.emptyHint')}
-            actionLabel={t('houses.add')}
-            onAction={() => setFormVisible(true)}
           />
         ) : (
           houses.map((house) => (
-            <Card key={house.id}>
-              <View className="flex-row items-center gap-2">
-                <AppIcon name="home-outline" size={18} color={colors.brand} />
-                <AppText variant="subtitle" className="flex-1">
+            <View key={house.id} className="gap-3 rounded-3xl bg-white p-4" style={shadow.card}>
+              <View className="flex-row flex-wrap items-center gap-2">
+                <AppIcon name="home-outline" size={19} color={authColors.teal} />
+                <AppText variant="label" style={{ color: authColors.ink }}>
                   {house.label}
                 </AppText>
                 {house.isDefault ? (
-                  <Badge label={t('houses.default')} tone="brand" size="md" />
+                  <AccountPill label={t('houses.default')} tone="success" />
                 ) : null}
               </View>
-              <AppText variant="body" className="mt-2">
-                {`${house.addressLine}, ${house.postcode} ${house.city}, ${house.state}`}
+              <AppText variant="caption" style={{ color: authColors.muted }}>
+                {[house.contactName, house.phone].filter(Boolean).join(' · ')}
               </AppText>
-              <AppText variant="caption" tone="muted" className="mt-1">
-                {`${house.contactName} · ${house.phone}`}
+              <AppText variant="caption" style={{ color: authColors.muted }}>
+                {[house.addressLine, house.city, house.state, house.postcode]
+                  .filter(Boolean)
+                  .join(', ')}
               </AppText>
-              <View className="mt-3 flex-row items-center gap-2 border-t border-ink-100 pt-3">
+              <View className="flex-row flex-wrap items-center gap-2">
                 {!house.isDefault ? (
                   <Pressable
+                    accessibilityRole="button"
+                    disabled={setDefault.isPending}
                     onPress={() =>
                       setDefault.mutate(house.id, {
                         onSuccess: () => toast(t('houses.defaultSet')),
+                        onError: (error) => toast(getApiErrorMessage(error)),
                       })
                     }
-                    className="rounded-full border border-ink-100 px-3 py-1.5"
+                    className="min-h-[44px] justify-center px-3"
                   >
-                    <AppText className="text-[12px] font-semibold text-ink-700">
+                    <AppText variant="caption" weight="bold" style={{ color: authColors.teal }}>
                       {t('houses.setDefault')}
                     </AppText>
                   </Pressable>
                 ) : null}
-                {MAP_NAVIGATION_ENABLED && house.latitude && house.longitude ? (
+                {MAP_NAVIGATION_ENABLED && house.latitude != null && house.longitude != null ? (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() =>
                       void openInMaps({
                         latitude: house.latitude as number,
@@ -159,27 +123,27 @@ export default function HousesScreen() {
                         label: house.label,
                       })
                     }
-                    className="flex-row items-center gap-1 rounded-full border border-ink-100 px-3 py-1.5"
+                    className="min-h-[44px] justify-center rounded-full border px-5"
+                    style={{ borderColor: authColors.line }}
                   >
-                    <AppIcon name="navigation-variant-outline" size={13} color={colors.ink} />
-                    <AppText className="text-[12px] font-semibold text-ink-700">
+                    <AppText variant="caption" weight="bold" style={{ color: authColors.teal }}>
                       {t('houses.navigate')}
                     </AppText>
                   </Pressable>
                 ) : null}
-                <View className="flex-1" />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t('common.delete')}
-                  className="h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: colors.destructiveSurface }}
+                  disabled={deleteHouse.isPending}
                   onPress={() => remove(house)}
-                  hitSlop={8}
+                  className="min-h-[44px] justify-center rounded-full px-5"
+                  style={{ backgroundColor: authColors.invalidSurface }}
                 >
-                  <AppIcon name="trash-can-outline" size={18} color={colors.destructiveText} />
+                  <AppText variant="caption" weight="bold" style={{ color: authColors.error }}>
+                    {t('common.delete')}
+                  </AppText>
                 </Pressable>
               </View>
-            </Card>
+            </View>
           ))
         )}
       </ScrollView>
@@ -211,75 +175,6 @@ export default function HousesScreen() {
           <AppText>{houseToDelete.addressLine}</AppText>
         </FormDialog>
       ) : null}
-
-      <FormDialog
-        visible={formVisible}
-        onDismiss={() => setFormVisible(false)}
-        title={t('houses.add')}
-        footer={
-          <AppButton label={t('houses.save')} onPress={save} loading={createHouse.isPending} />
-        }
-      >
-        <View className="gap-2">
-          <TextInput
-            {...inputProps}
-            label={t('houses.label')}
-            placeholder={t('houses.labelPlaceholder')}
-            value={draft.label}
-            onChangeText={update('label')}
-          />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextInput
-                {...inputProps}
-                label={t('houses.contactName')}
-                value={draft.contactName}
-                onChangeText={update('contactName')}
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                {...inputProps}
-                label={t('houses.phone')}
-                value={draft.phone}
-                keyboardType="phone-pad"
-                onChangeText={update('phone')}
-              />
-            </View>
-          </View>
-          <TextInput
-            {...inputProps}
-            label={t('houses.addressLine')}
-            value={draft.addressLine}
-            onChangeText={update('addressLine')}
-          />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextInput
-                {...inputProps}
-                label={t('houses.city')}
-                value={draft.city}
-                onChangeText={update('city')}
-              />
-            </View>
-            <View className="w-28">
-              <TextInput
-                {...inputProps}
-                label={t('houses.postcode')}
-                value={draft.postcode}
-                keyboardType="number-pad"
-                onChangeText={update('postcode')}
-              />
-            </View>
-          </View>
-          <TextInput
-            {...inputProps}
-            label={t('houses.state')}
-            value={draft.state}
-            onChangeText={update('state')}
-          />
-        </View>
-      </FormDialog>
     </View>
   );
 }

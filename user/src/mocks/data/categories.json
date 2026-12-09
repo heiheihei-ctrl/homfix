@@ -3,7 +3,7 @@
     "id": "repair",
     "name": { "en": "Repairs", "ms": "Pembaikan", "zh": "维修" },
     "icon": "wrench",
-    "color": "#EFF8F2"
+    "color": "#EAF4F5"
   },
   {
     "id": "renovation",
@@ -27,7 +27,7 @@
     "id": "inspection",
     "name": { "en": "Free checks", "ms": "Semakan percuma", "zh": "免费检测" },
     "icon": "magnify-scan",
-    "color": "#EFF8F2"
+    "color": "#EAF4F5"
   },
   {
     "id": "center",

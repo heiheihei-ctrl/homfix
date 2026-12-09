@@ -206,8 +206,11 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
         if (task.quote && task.quote.status !== 'confirmed')
           return toast(t('complete.needQuote'));
         if (photos.length === 0) return toast(t('complete.gapsAfter'));
-        if (secondPhotos.length === 0) return toast(t('complete.gapsOldPart'));
-        payload = { photos, oldPartPhotos: secondPhotos, note: text.note ?? '' };
+        payload = {
+          photos,
+          oldPartPhotos: secondPhotos.length ? secondPhotos : undefined,
+          note: text.note ?? '',
+        };
         break;
       }
       default:

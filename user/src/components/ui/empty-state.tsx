@@ -70,8 +70,8 @@ export function ErrorState({ message, onRetry, retryLabel }: ErrorStateProps) {
 export function LoadingBlock({ height = 120 }: { height?: number }) {
   return (
     <View
-      className="animate-pulse rounded-3xl bg-ink-100"
-      style={{ height }}
+      className="animate-pulse rounded-3xl"
+      style={{ height, backgroundColor: colors.brandTint }}
       accessibilityLabel="loading"
     />
   );

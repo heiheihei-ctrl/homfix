@@ -214,6 +214,11 @@ export class CreateServiceDto {
   @ArrayMaxSize(10)
   paymentNodes?: Array<{ name: string; percent: number }>;
 
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  acceptanceItems?: string[];
+
   /** 服务手工费（RM），按比例且计算基数为服务手工费时使用 */
   @IsOptional()
   @Type(() => Number)
@@ -460,6 +465,11 @@ export class UpdateServiceDto {
   @IsArray()
   @ArrayMaxSize(10)
   paymentNodes?: Array<{ name: string; percent: number }>;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  acceptanceItems?: string[];
 
   /** 服务手工费（RM），按比例且计算基数为服务手工费时使用 */
   @IsOptional()

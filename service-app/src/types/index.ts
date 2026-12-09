@@ -175,6 +175,7 @@ export interface RepairLog {
 }
 
 export interface Task {
+  acceptanceIssue?: { reason: string; photos: string[] };
   orderState?: string;
   constructionWork?: boolean;
   repairDays?: number;
@@ -388,7 +389,7 @@ export interface AdditionInput {
 export interface CompletionInput {
   taskId: string;
   photos: string[];
-  oldPartPhotos: string[];
+  oldPartPhotos?: string[];
   note?: string;
 }
 

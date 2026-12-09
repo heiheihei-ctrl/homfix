@@ -30,7 +30,7 @@ export function AppBar({
 
   return (
     <View
-      className={`flex-row items-center gap-3 px-4 pb-4 ${transparent ? '' : 'border-b border-ink-100 bg-sand-100'}`}
+      className={`flex-row items-center gap-3 px-4 pb-4 ${transparent ? '' : 'border-b border-ink-100 bg-white'}`}
       style={{ paddingTop: insets.top + 8 }}
     >
       {showBack ? (
@@ -39,16 +39,9 @@ export function AppBar({
           accessibilityLabel="Go back"
           hitSlop={12}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          className="h-10 w-10 items-center justify-center rounded-full bg-white"
-          style={{
-            shadowColor: '#17251C',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.06,
-            shadowRadius: 6,
-            elevation: 1,
-          }}
+          className="h-10 w-10 items-center justify-center"
         >
-          <AppIcon name="chevron-left" size={24} color={colors.ink} />
+          <AppIcon name="arrow-left" size={21} color={colors.brand} />
         </Pressable>
       ) : null}
 
@@ -89,7 +82,7 @@ export function IconButton({ icon, onPress, label, badge, tone = 'light' }: Icon
         tone === 'light' ? 'bg-white' : ''
       }`}
     >
-      <AppIcon name={icon} size={22} color={colors.ink} />
+      <AppIcon name={icon} size={22} color={colors.brand} />
       {badge && badge > 0 ? (
         <View className="absolute right-1 top-1 h-4 min-w-[16px] items-center justify-center rounded-full bg-danger-500 px-1">
           <AppText className="text-[9px] font-bold text-white">{badge > 9 ? '9+' : badge}</AppText>

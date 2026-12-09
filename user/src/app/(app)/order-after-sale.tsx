@@ -4,22 +4,30 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
-import { ActivityIndicator, TextInput } from 'react-native-paper';
+import { TextInput } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/ui/app-bar';
-import { AppButton } from '@/components/ui/app-button';
+import { AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authColors } from '@/components/auth/login-styles';
+import { CatalogHeader } from '@/components/catalog-ui';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
 import { FloatingAlert } from '@/components/ui/floating-alert';
+import { LoadingScreen } from '@/components/ui/loading-screen';
 import { colors } from '@/constants/theme';
 import { useOrder, useOrderAction } from '@/hooks/queries/orders';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { toast } from '@/stores/toast';
 
-const MAX_PHOTOS = 3;
+const MAX_PHOTOS = 6;
+
+const ACCEPTANCE_TYPES = ['unresolved', 'material', 'cleanup', 'damage', 'other'].map((value) => ({
+  value,
+  labelKey: 'acceptance.issues.' + value,
+}));
 
 const ISSUE_TYPES = [
   { value: 'quality', labelKey: 'orderDetail.afterSaleTypeQuality' },
@@ -33,13 +41,16 @@ export default function AfterSaleScreen() {
   const { t } = useTranslation();
   const { tl } = useLocalized();
   const router = useRouter();
-  const params = useLocalSearchParams<{ orderId: string }>();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ orderId: string; mode?: string }>();
+  const isAcceptance = params.mode === 'acceptance';
+  const title = t(isAcceptance ? 'acceptance.fail' : 'orderDetail.afterSaleTitle');
 
   const orderQuery = useOrder(params.orderId);
   const action = useOrderAction(params.orderId);
   const order = orderQuery.data;
 
-  const [type, setType] = useState('quality');
+  const [type, setType] = useState(isAcceptance ? '' : 'quality');
   const [reason, setReason] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +74,10 @@ export default function AfterSaleScreen() {
   };
 
   const submit = () => {
+    if (!type) {
+      setError(t('acceptance.selectIssue'));
+      return;
+    }
     const description = reason.trim();
     if (!description) {
       setError(t('orderDetail.afterSaleReasonRequired'));
@@ -71,12 +86,12 @@ export default function AfterSaleScreen() {
     setError(null);
     action.mutate(
       {
-        action: 'request_after_sale',
+        action: isAcceptance ? 'reject_work' : 'request_after_sale',
         payload: { type, reason: description, photos },
       },
       {
         onSuccess: () => {
-          toast(t('orderDetail.afterSaleSubmitted'));
+          toast(t(isAcceptance ? 'acceptance.redispatch' : 'orderDetail.afterSaleSubmitted'));
           router.back();
         },
         onError: (cause) => setError(getApiErrorMessage(cause)),
@@ -85,17 +100,13 @@ export default function AfterSaleScreen() {
   };
 
   if (orderQuery.isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-sand-100">
-        <ActivityIndicator color={colors.brand} />
-      </View>
-    );
+    return <LoadingScreen />;
   }
 
   if (orderQuery.isError || !order) {
     return (
-      <View className="flex-1 bg-sand-100">
-        <AppBar title={t('orderDetail.afterSaleTitle')} />
+      <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+        <CatalogHeader title={title} />
         <ErrorState
           message={t('errors.server')}
           onRetry={() => void orderQuery.refetch()}
@@ -106,32 +117,53 @@ export default function AfterSaleScreen() {
   }
 
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar title={t('orderDetail.afterSaleTitle')} subtitle={order.id} />
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={title} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: 24, gap: 20 }}
       >
-        <Card className="flex-row items-center gap-3">
-          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-50">
-            <AppIcon name={order.cover} size={22} color={colors.brandDark} />
+        <AppText style={{ color: authColors.muted }}>
+          {t(isAcceptance ? 'acceptance.reportIntro' : 'orderDetail.afterSaleIntro')}
+        </AppText>
+        <Card className="gap-3">
+          <AppText variant="subtitle">{t('orderDetail.relatedService')}</AppText>
+          <View className="flex-row items-center gap-3">
+            <View
+              className="h-10 w-10 items-center justify-center rounded-xl"
+              style={{ backgroundColor: authColors.icon }}
+            >
+              <AppIcon name={order.cover} size={21} color={authColors.teal} />
+            </View>
+            <View className="flex-1">
+              <AppText variant="label">{tl(order.serviceName)}</AppText>
+              <AppText variant="caption" style={{ color: authColors.muted }}>
+                {order.id}
+              </AppText>
+            </View>
           </View>
-          <View className="flex-1">
-            <AppText variant="label" numberOfLines={1}>
-              {tl(order.serviceName)}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {t('orderDetail.afterSaleIntro')}
-            </AppText>
+          <View className="border-t pt-3" style={{ borderColor: authColors.tint }}>
+            <View
+              className="flex-row items-start gap-3 rounded-2xl border p-4"
+              style={{
+                borderColor: authColors.errorLine,
+                backgroundColor: authColors.errorSurface,
+              }}
+            >
+              <AppIcon name="information-outline" size={18} color={authColors.error} />
+              <AppText className="flex-1" style={{ color: authColors.error }}>
+                {t(isAcceptance ? 'acceptance.holdBalance' : 'orderDetail.afterSaleSla')}
+              </AppText>
+            </View>
           </View>
         </Card>
 
         <Card>
           <AppText variant="label">{t('orderDetail.afterSaleTypeLabel')}</AppText>
-          <View className="mt-3 flex-row flex-wrap gap-2">
-            {ISSUE_TYPES.map((item) => {
+          <View className="mt-3 flex-row flex-wrap gap-1">
+            {(isAcceptance ? ACCEPTANCE_TYPES : ISSUE_TYPES).map((item) => {
               const active = item.value === type;
               return (
                 <Pressable
@@ -139,16 +171,15 @@ export default function AfterSaleScreen() {
                   onPress={() => setType(item.value)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: active }}
-                  className={`rounded-full border px-3 py-2 ${
-                    active
-                      ? 'border-brand-500 bg-brand-50'
-                      : 'border-ink-100 bg-white active:opacity-80'
-                  }`}
+                  className="rounded-lg border px-1.5 py-2"
+                  style={{
+                    borderColor: active ? authColors.teal : authColors.tint,
+                    backgroundColor: active ? authColors.icon : authColors.white,
+                  }}
                 >
                   <AppText
-                    className={`text-[12px] font-semibold ${
-                      active ? 'text-brand-600' : 'text-ink-600'
-                    }`}
+                    variant="caption"
+                    style={{ color: active ? authColors.teal : authColors.muted }}
                   >
                     {t(item.labelKey)}
                   </AppText>
@@ -166,11 +197,14 @@ export default function AfterSaleScreen() {
               multiline
               numberOfLines={5}
               value={reason}
+              maxLength={isAcceptance ? 2000 : undefined}
               onChangeText={setReason}
               placeholder={t('orderDetail.afterSaleReasonPlaceholder')}
               outlineStyle={{ borderRadius: 14 }}
-              outlineColor={colors.line}
-              activeOutlineColor={colors.brand}
+              outlineColor={authColors.line}
+              activeOutlineColor={authColors.teal}
+              style={{ minHeight: 112, backgroundColor: authColors.white }}
+              accessibilityLabel={t('orderDetail.afterSaleReasonLabel')}
             />
           </View>
 
@@ -182,7 +216,11 @@ export default function AfterSaleScreen() {
               <View key={`${index}-${uri.slice(-8)}`} className="relative">
                 <Image source={{ uri }} style={{ width: 64, height: 64, borderRadius: 12 }} />
                 <Pressable
-                  onPress={() => setPhotos(photos.filter((_, itemIndex) => itemIndex !== index))}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.delete')}
+                  onPress={() =>
+                    setPhotos((current) => current.filter((_, itemIndex) => itemIndex !== index))
+                  }
                   className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full"
                   style={{ backgroundColor: colors.destructiveSurface }}
                 >
@@ -193,27 +231,36 @@ export default function AfterSaleScreen() {
             {photos.length < MAX_PHOTOS ? (
               <Pressable
                 onPress={() => void pickPhoto()}
-                className="h-16 w-16 items-center justify-center rounded-xl border border-dashed border-ink-200 bg-white"
+                accessibilityRole="button"
+                className="min-h-[44px] flex-row items-center gap-2 rounded-xl border px-3"
+                style={{ borderColor: authColors.line, backgroundColor: authColors.tint }}
               >
-                <AppIcon name="camera-plus-outline" size={20} color={colors.inkMuted} />
+                <AppIcon name="camera-outline" size={20} color={authColors.teal} />
+                <AppText variant="label" style={{ color: authColors.teal }}>
+                  {t('booking.addPhoto')}
+                </AppText>
               </Pressable>
             ) : null}
           </View>
-        </Card>
-
-        <View className="flex-row items-start gap-2 rounded-2xl border border-sun-100 bg-sun-50 p-3">
-          <AppIcon name="information-outline" size={16} color={colors.sun} />
-          <AppText className="flex-1 text-[12px] leading-5 text-sun-600">
-            {t('orderDetail.afterSaleSla')}
+          <AppText variant="caption" className="mt-2" style={{ color: authColors.muted }}>
+            {t('orderDetail.afterSalePhotoLimit', { count: MAX_PHOTOS })}
           </AppText>
-        </View>
-
-        <AppButton
-          label={t('orderDetail.submitAfterSale')}
-          onPress={submit}
-          loading={action.isPending}
-        />
+        </Card>
       </ScrollView>
+
+      <View
+        className="flex-row flex-wrap items-center justify-between gap-2 border-t bg-white px-5 pt-2"
+        style={{ borderColor: authColors.tint, paddingBottom: insets.bottom + 8 }}
+      >
+        <AppText variant="caption" className="flex-1" style={{ color: authColors.muted }}>
+          {isAcceptance ? null : t('orderDetail.afterSaleResponseTime')}
+        </AppText>
+        <AuthPrimaryButton
+          label={t(isAcceptance ? 'acceptance.submit' : 'orderDetail.submitAfterSale')}
+          onPress={submit}
+          disabled={action.isPending || (isAcceptance && (!type || !reason.trim()))}
+        />
+      </View>
 
       <FloatingAlert message={error} onDismiss={() => setError(null)} />
     </View>

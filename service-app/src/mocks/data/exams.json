@@ -46,7 +46,7 @@
       "options": [
         { "en": "Selfie with the customer", "ms": "Swafoto dengan pelanggan", "zh": "与客户合影" },
         { "en": "Receipt from the shop", "ms": "Resit kedai", "zh": "购物小票" },
-        { "en": "After photo and old part photo", "ms": "Foto selepas dan alat ganti lama", "zh": "完工照片与旧件回收照片" }
+        { "en": "Photo of the completed work", "ms": "Foto kerja yang telah siap", "zh": "完工后现场照片" }
       ],
       "answerIndex": 2
     }

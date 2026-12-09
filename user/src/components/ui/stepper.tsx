@@ -1,57 +1,107 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { colors } from '@/constants/theme';
+import { authColors } from '@/components/auth/login-styles';
 
+import { AppIcon } from './app-icon';
 import { AppText } from './app-text';
+
+const currentColor = '#934500';
+const currentRing = '#FFDEAD';
+const STAGES_PER_ROW = 5;
 
 interface StepperProps {
   stages: string[];
   currentIndex: number;
-  /** 订单已完成时整条进度填满，最后一个节点也算完成 */
   completed?: boolean;
 }
 
-/** Horizontal progress rail; stage labels stay readable on narrow screens. */
-export function Stepper({ stages, currentIndex, completed = false }: StepperProps) {
-  const activeIndex = completed ? stages.length : currentIndex;
+function StepperStage({
+  label,
+  index,
+  activeIndex,
+  hasNext,
+}: {
+  label: string;
+  index: number;
+  activeIndex: number;
+  hasNext: boolean;
+}) {
+  const done = index < activeIndex;
+  const current = index === activeIndex;
+  const color = current ? currentColor : done ? authColors.teal : authColors.muted;
+
   return (
-    <View>
-      <View className="flex-row items-center">
-        {stages.map((stage, index) => {
-          const isDone = index < activeIndex;
-          const isCurrent = index === activeIndex;
-          return (
-            <View key={stage} className="flex-row items-center">
-              <View
-                className={`h-3 w-3 rounded-full border-2 ${
-                  isDone
-                    ? 'border-brand-500 bg-brand-500'
-                    : isCurrent
-                      ? 'border-brand-500 bg-white'
-                      : 'border-ink-200 bg-white'
-                }`}
-              />
-              {index < stages.length - 1 ? (
-                <View className={`h-0.5 w-4 ${isDone ? 'bg-brand-500' : 'bg-ink-200'}`} />
-              ) : null}
-            </View>
-          );
-        })}
+    <View className="min-w-0 flex-1 items-center gap-1">
+      {hasNext ? (
+        <View
+          className="absolute left-1/2 top-3 h-0.5 w-full"
+          style={{ backgroundColor: done ? authColors.teal : authColors.icon }}
+        />
+      ) : null}
+      <View
+        className="h-6 w-6 items-center justify-center rounded-full"
+        style={{
+          backgroundColor: current ? currentColor : authColors.icon,
+          borderColor: currentRing,
+          borderWidth: current ? 2 : 0,
+        }}
+      >
+        {done ? (
+          <AppIcon name="check" size={14} color={authColors.teal} />
+        ) : (
+          <AppText variant="caption" style={{ color: current ? authColors.white : color }}>
+            {index + 1}
+          </AppText>
+        )}
       </View>
-      <View className="mt-2 flex-row justify-between">
-        <AppText className="text-[11px] font-semibold text-brand-600">{stages[0]}</AppText>
-        <AppText
-          className={`text-[11px] font-semibold ${completed ? 'text-brand-600' : ''}`}
-          style={completed ? undefined : { color: colors.inkMuted }}
-        >
-          {stages[stages.length - 1]}
+      <AppText
+        variant="caption"
+        className="w-full px-0.5 text-center"
+        style={{ color, fontSize: 11 }}
+      >
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+export function Stepper({ stages, currentIndex, completed = false }: StepperProps) {
+  const { t } = useTranslation();
+  const activeIndex = completed ? stages.length : currentIndex;
+  const stagesPerRow = Math.min(STAGES_PER_ROW, Math.max(1, stages.length));
+  const rowCount = Math.ceil(stages.length / stagesPerRow);
+
+  return (
+    <View className="gap-3">
+      <View className="flex-row justify-between gap-2">
+        <AppText variant="caption" className="shrink" style={{ color: authColors.muted }}>
+          {t('orders.progress')}
+        </AppText>
+        <AppText variant="caption" style={{ color: authColors.muted }}>
+          {Math.min(activeIndex + 1, stages.length)} / {stages.length}
         </AppText>
       </View>
-      <AppText variant="caption" className="mt-1">
-        {`${Math.min(activeIndex + (completed ? 0 : 1), stages.length)} / ${stages.length} · ${
-          stages[Math.min(activeIndex, stages.length - 1)] ?? ''
-        }`}
-      </AppText>
+      {Array.from({ length: rowCount }, (_, row) => {
+        const start = row * stagesPerRow;
+        const rowStages = stages.slice(start, start + stagesPerRow);
+        return (
+          <View key={start} className="flex-row">
+            {rowStages.map((label, offset) => (
+              <StepperStage
+                key={start + offset}
+                label={label}
+                index={start + offset}
+                activeIndex={activeIndex}
+                hasNext={offset < rowStages.length - 1}
+              />
+            ))}
+            {Array.from({ length: stagesPerRow - rowStages.length }, (_, index) => (
+              <View key={`empty-${index}`} className="flex-1" />
+            ))}
+          </View>
+        );
+      })}
     </View>
   );
 }

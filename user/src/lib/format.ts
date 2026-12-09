@@ -30,31 +30,69 @@ export function formatPriceRange(value: number, freeLabel: string): string {
   return value <= 0 ? freeLabel : formatCurrency(value);
 }
 
-const timeFormatter = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
+export const MALAYSIA_TIME_ZONE_LABEL = 'MYT (UTC+08:00)';
 
-const weekdayFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
-const dayFormatter = new Intl.DateTimeFormat('en-GB', { day: '2-digit' });
+const malaysiaTimeZone = 'Asia/Kuala_Lumpur';
+const malaysiaOffset = '+08:00';
+const hourMs = 60 * 60 * 1000;
+const dayMs = 24 * hourMs;
+const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+const localTimestamp = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
+
+const dateFormatter = new Intl.DateTimeFormat('en-MY', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: malaysiaTimeZone,
+});
+const timeFormatter = new Intl.DateTimeFormat('en-MY', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+  timeZone: malaysiaTimeZone,
+});
+const weekdayFormatter = new Intl.DateTimeFormat('en-MY', {
+  weekday: 'short',
+  timeZone: malaysiaTimeZone,
+});
+const dayFormatter = new Intl.DateTimeFormat('en-MY', {
+  day: '2-digit',
+  timeZone: malaysiaTimeZone,
+});
 
 function parseDisplayDate(value?: string | Date): Date | null {
   if (!value) return null;
-  const date = value instanceof Date
-    ? value
-    : new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00' : value);
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+
+  const input = value.trim();
+  if (!input) return null;
+  const timestamp = dateOnly.test(input)
+    ? `${input}T00:00:00${malaysiaOffset}`
+    : localTimestamp.test(input)
+      ? `${input.replace(' ', 'T')}${malaysiaOffset}`
+      : input;
+  const date = new Date(timestamp);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
 export function formatDate(value?: string | Date): string {
   const date = parseDisplayDate(value);
-  return date ? toIsoDate(date).replaceAll('-', '/') : '—';
+  return date ? dateFormatter.format(date) : '—';
+}
+
+export function formatTime(value?: string | Date): string {
+  const date = parseDisplayDate(value);
+  return date
+    ? timeFormatter
+        .format(date)
+        .replace(/[\u00a0\u202f]/g, ' ')
+        .toUpperCase()
+    : '—';
 }
 
 export function formatDateTime(value?: string | Date): string {
   const date = parseDisplayDate(value);
-  return date ? `${formatDate(date)} ${timeFormatter.format(date)}` : '—';
+  return date ? `${formatDate(date)}, ${formatTime(date)}` : '—';
 }
 
 export function formatWeekday(value: Date): string {
@@ -66,48 +104,37 @@ export function formatDayNumber(value: Date): string {
 }
 
 export function formatTimeRange(value?: string): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  const end = new Date(date.getTime() + 3 * 60 * 60 * 1000);
-  const formatter = new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  return `${formatter.format(date)} – ${formatter.format(end)}`;
+  const date = parseDisplayDate(value);
+  if (!date) return '—';
+  const end = new Date(date.getTime() + 3 * hourMs);
+  return `${formatTime(date)} – ${formatTime(end)}`;
 }
 
 export function formatRelativeDay(value: string, todayLabel: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const today = new Date();
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diffDays = Math.round((startOfToday.getTime() - startOfDate.getTime()) / 86_400_000);
+  const date = parseDisplayDate(value);
+  if (!date) return '';
+  const diffDays = (startOfMalaysiaDay(new Date()) - startOfMalaysiaDay(date)) / dayMs;
   if (diffDays <= 0) return todayLabel;
   if (diffDays === 1) return '1d';
   return `${diffDays}d`;
 }
 
+function startOfMalaysiaDay(value: Date): number {
+  return Date.parse(`${toIsoDate(value)}T00:00:00${malaysiaOffset}`);
+}
+
 export function nextDays(count: number, from = new Date()): Date[] {
-  return Array.from({ length: count }, (_, index) => {
-    const date = new Date(from);
-    date.setDate(from.getDate() + index);
-    return date;
-  });
+  const first = startOfMalaysiaDay(from);
+  return Array.from({ length: count }, (_, index) => new Date(first + index * dayMs));
 }
 
 export function startOfDayIso(date: Date, hour = 9): string {
-  const next = new Date(date);
-  next.setHours(hour, 0, 0, 0);
-  return next.toISOString();
+  return new Date(startOfMalaysiaDay(date) + hour * hourMs).toISOString();
 }
 
 export function toIsoDate(value: Date): string {
-  const offset = value.getTimezoneOffset();
-  const local = new Date(value.getTime() - offset * 60_000);
-  return local.toISOString().slice(0, 10);
+  // Malaysia uses UTC+08:00 year-round.
+  return new Date(value.getTime() + 8 * hourMs).toISOString().slice(0, 10);
 }
 
 export function pluralize(count: number, singular: string, plural: string): string {

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { userApi } from '@/lib/api/user';
 import { useAuthStore } from '@/stores/auth';
-import type { Coupon, House } from '@/types';
+import type { Coupon, House, PageResult } from '@/types';
 
 import { queryKeys } from './keys';
 
@@ -51,10 +51,21 @@ function useRefreshHouses() {
 }
 
 export function useCreateHouse() {
+  const queryClient = useQueryClient();
   const refresh = useRefreshHouses();
   return useMutation({
     mutationFn: (input: Omit<House, 'id'>) => userApi.createHouse(input),
-    onSuccess: refresh,
+    onSuccess: async (house) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.houses });
+      queryClient.setQueryData<PageResult<House>>(queryKeys.houses, (previous) => {
+        const entries = (previous?.items ?? []).filter((item) => item.id !== house.id);
+        const items = entries.map((item) =>
+          house.isDefault ? { ...item, isDefault: false } : item,
+        );
+        return { items: [...items, house], total: items.length + 1 };
+      });
+      refresh();
+    },
   });
 }
 

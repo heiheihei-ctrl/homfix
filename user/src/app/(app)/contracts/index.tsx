@@ -1,70 +1,113 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/ui/app-bar';
-import { AppIcon } from '@/components/ui/app-icon';
+import { authColors } from '@/components/auth/login-styles';
+import { CatalogHeader } from '@/components/catalog-ui';
+import { ContractStatusPill } from '@/components/contract-status-pill';
 import { AppText } from '@/components/ui/app-text';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { EmptyState, LoadingBlock } from '@/components/ui/empty-state';
-import { colors } from '@/constants/theme';
+import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
+import { shadow } from '@/constants/theme';
 import { useContracts } from '@/hooks/queries/user';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { formatCurrency } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
 import type { Contract } from '@/types';
 
-const STATUS_TONE: Record<Contract['status'], { tone: 'brand' | 'sun' | 'muted'; key: string }> = {
-  signed: { tone: 'brand', key: 'contracts.signed' },
-  pending: { tone: 'sun', key: 'contracts.pending' },
-  archived: { tone: 'muted', key: 'contracts.archived' },
-};
+const filters = ['all', 'signed', 'pending', 'archived'] as const;
+
+function ContractListCard({ contract, onPress }: { contract: Contract; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { tl } = useLocalized();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      className="gap-4 rounded-3xl bg-white p-4"
+      style={shadow.card}
+    >
+      <View className="flex-row flex-wrap items-center gap-3">
+        <AppText variant="subtitle" className="shrink" style={{ color: authColors.ink }}>
+          {tl(contract.title)}
+        </AppText>
+        <ContractStatusPill status={contract.status} />
+      </View>
+      <AppText style={{ color: authColors.muted }}>
+        {contract.id}
+        {' · '}
+        {t('contracts.pages', { count: contract.pages })}
+      </AppText>
+      <View className="min-h-[44px] flex-row flex-wrap items-center justify-between gap-2 pr-4">
+        <AppText weight="medium" style={{ color: authColors.ink }}>
+          {formatCurrency(contract.amount, 2)}
+        </AppText>
+        <AppText weight="bold" style={{ color: authColors.teal }}>
+          {t('contracts.view')}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
 
 export default function ContractsScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [filter, setFilter] = useState<(typeof filters)[number]>('all');
   const contractsQuery = useContracts();
-  const contracts = contractsQuery.data?.items ?? [];
+  const contracts = (contractsQuery.data?.items ?? []).filter(
+    (contract) => filter === 'all' || contract.status === filter,
+  );
 
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar title={t('contracts.title')} />
-
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}>
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={t('contracts.title')} />
+      <ScrollView
+        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, gap: 20 }}
+      >
+        <View className="flex-row flex-wrap gap-2">
+          {filters.map((status) => {
+            const active = status === filter;
+            return (
+              <Pressable
+                key={status}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => setFilter(status)}
+                className="rounded-full px-3.5 py-2.5"
+                style={{ backgroundColor: active ? authColors.teal : authColors.tint }}
+              >
+                <AppText
+                  variant="label"
+                  style={{ color: active ? authColors.white : authColors.muted }}
+                >
+                  {status === 'all' ? t('common.all') : t(`contracts.${status}`)}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
         {contractsQuery.isLoading ? (
-          <LoadingBlock height={96} />
+          <LoadingBlock height={148} />
+        ) : contractsQuery.isError && !contractsQuery.data ? (
+          <ErrorState
+            message={t('errors.server')}
+            onRetry={() => void contractsQuery.refetch()}
+            retryLabel={t('common.retry')}
+          />
         ) : contracts.length === 0 ? (
           <EmptyState icon="file-document-outline" title={t('contracts.empty')} />
         ) : (
-          contracts.map((contract) => {
-            const status = STATUS_TONE[contract.status];
-            return (
-              <Pressable
-                key={contract.id}
-                onPress={() => router.push(routes.contract(contract.id))}
-              >
-                <Card className="flex-row items-center gap-3">
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl bg-sky-50">
-                    <AppIcon name="file-document-outline" size={22} color={colors.sky} />
-                  </View>
-                  <View className="flex-1">
-                    <AppText variant="label" numberOfLines={2}>
-                      {tl(contract.title)}
-                    </AppText>
-                    <AppText variant="caption" tone="muted" className="mt-0.5">
-                      {`${contract.id} · ${formatDate(contract.signDate)} · ${t('contracts.pages', { count: contract.pages })}`}
-                    </AppText>
-                    <AppText variant="caption" tone="muted">
-                      {formatCurrency(contract.amount)}
-                    </AppText>
-                  </View>
-                  <Badge label={t(status.key)} tone={status.tone} size="md" />
-                </Card>
-              </Pressable>
-            );
-          })
+          contracts.map((contract) => (
+            <ContractListCard
+              key={contract.id}
+              contract={contract}
+              onPress={() => router.push(routes.contract(contract.id))}
+            />
+          ))
         )}
       </ScrollView>
     </View>

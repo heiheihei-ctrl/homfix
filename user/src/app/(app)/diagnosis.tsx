@@ -2,17 +2,21 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/ui/app-bar';
+import { AssistantHome } from '@/components/assistant-home';
+import { AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authColors } from '@/components/auth/login-styles';
+import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { colors } from '@/constants/theme';
 import { useLiveTranscription } from '@/hooks/use-live-transcription';
 import { diagnose, transcribe, type Diagnosis, type Photo } from '@/lib/api/diagnosis';
+import { routes } from '@/lib/routes';
 
 const maxAudioBytes = 3_000_000;
 const maxPhotoBase64Length = Math.ceil((8 * 1024 * 1024) / 3) * 4;
@@ -38,7 +42,13 @@ export default function DiagnosisScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const locale = i18n.language.split('-')[0];
-  const isVoice = mode === 'voice';
+  const router = useRouter();
+  const [activeMode, setActiveMode] = useState<'photo' | 'voice' | 'text' | null>(
+    mode === 'photo' || mode === 'voice' ? mode : null,
+  );
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<{ description: string; result: Diagnosis }[]>([]);
+  const isVoice = activeMode === 'voice';
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<(Photo & { uri: string }) | null>(null);
   const [result, setResult] = useState<Diagnosis | null>(null);
@@ -124,113 +134,220 @@ export default function DiagnosisScreen() {
     run(async () => {
       setResult(null);
       const images = photo ? [{ mimeType: photo.mimeType, base64: photo.base64 }] : [];
-      setResult(await diagnose({ locale, text: description.trim(), images }));
+      const text = description.trim();
+      const response = await diagnose({ locale, text, images });
+      setResult(response);
+      setHistory((previous) => [{ description: text, result: response }, ...previous].slice(0, 10));
     });
 
+  const goBack = () => {
+    if (recordingOpen) return;
+    if (historyOpen) setHistoryOpen(false);
+    else if (activeMode) setActiveMode(null);
+    else if (router.canGoBack()) router.back();
+    else router.replace(routes.home);
+  };
+  const browseServices = () => router.push(routes.category());
+
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar title={t('diagnosis.title')} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <View
+        className="flex-row items-center gap-2 border-b bg-white px-3 pb-2"
+        style={{ paddingTop: insets.top + 8, borderColor: authColors.tint }}
       >
-        <View className="gap-3 rounded-3xl bg-white p-4">
-          {photo ? (
-            <View className="gap-2">
-              <Image source={{ uri: photo.uri }} style={{ height: 164, borderRadius: 12 }} />
-              <Pressable
-                disabled={busy || recordingOpen}
-                onPress={() => {
-                  setPhoto(null);
-                  setResult(null);
-                }}
-              >
-                <AppText className="font-semibold" style={{ color: colors.destructiveText }}>
-                  {t('diagnosis.removePhoto')}
-                </AppText>
-              </Pressable>
-            </View>
-          ) : null}
-          {!isVoice ? (
-            <View className="flex-row gap-3">
-              <InputButton
-                title={t('diagnosis.camera')}
-                disabled={busy}
-                onPress={() => void pickPhoto(true)}
-              />
-              <InputButton
-                title={t('diagnosis.gallery')}
-                disabled={busy}
-                onPress={() => void pickPhoto(false)}
-              />
-            </View>
-          ) : (
-            <View className="gap-2">
-              <View className="flex-row gap-3">
-                <InputButton
-                  title={t(
-                    live.state === 'recording'
-                      ? 'diagnosis.stop'
-                      : recordingOpen
-                        ? 'common.loading'
-                        : 'diagnosis.record',
-                  )}
-                  disabled={busy || live.state === 'connecting' || live.state === 'finishing'}
-                  onPress={toggleRecording}
-                />
-                <InputButton
-                  title={t('diagnosis.uploadAudio')}
-                  disabled={busy || recordingOpen}
-                  onPress={() => void pickAudio()}
-                />
-              </View>
-            </View>
-          )}
-          <AppText className="font-bold text-ink-900">{t('diagnosis.description')}</AppText>
-          <TextInput
-            multiline
-            maxLength={2000}
-            editable={!busy && !recordingOpen}
-            value={description}
-            onChangeText={(text) => {
-              setDescription(text);
-              setResult(null);
-            }}
-            accessibilityLabel={t('diagnosis.description')}
-            placeholder={t('diagnosis.placeholder')}
-            placeholderTextColor={colors.inkMuted}
-            className="min-h-24 rounded-xl bg-sand-100 p-3 text-ink-900"
-            textAlignVertical="top"
-          />
-        </View>
-        {error ? (
-          <AppText accessibilityRole="alert" className="text-danger-500">
-            {t(error)}
-          </AppText>
-        ) : null}
         <Pressable
           accessibilityRole="button"
-          disabled={busy || recordingOpen || (!photo && !description.trim())}
-          onPress={() => void submit()}
-          className="flex-row items-center justify-center gap-2 rounded-2xl bg-brand-500 p-4 disabled:opacity-50"
+          accessibilityLabel={t('common.back')}
+          onPress={goBack}
+          className="h-11 w-9 items-center justify-center"
         >
-          {busy ? <ActivityIndicator color={colors.white} /> : null}
-          <AppText className="font-bold text-white">{t('diagnosis.submit')}</AppText>
+          <AppIcon name="arrow-left" size={20} color={authColors.teal} />
         </Pressable>
-        {result ? (
-          <View className="gap-2 rounded-3xl border border-brand-100 bg-white p-4">
-            <AppText className="text-lg font-bold text-ink-900">{t('diagnosis.result')}</AppText>
-            <AppText className="text-ink-900">{result.summary}</AppText>
-            <ResultList
-              title={t('diagnosis.causes')}
-              items={result.possibleCauses?.map((cause) => cause.name)}
+        <AppIcon name="message-processing-outline" size={22} color={authColors.teal} />
+        <View className="min-w-0 flex-1">
+          <AppText variant="label">
+            {t(historyOpen ? 'diagnosis.history' : 'diagnosis.title')}
+          </AppText>
+          <AppText variant="caption" style={{ color: authColors.muted }}>
+            {t('diagnosis.subtitle')}
+          </AppText>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('diagnosis.history')}
+          disabled={recordingOpen}
+          onPress={() => setHistoryOpen((open) => !open)}
+          className="h-11 w-8 items-center justify-center"
+        >
+          <AppIcon name="clock-outline" size={18} color={authColors.teal} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('support.title')}
+          onPress={() => router.push(routes.support)}
+          className="h-11 w-8 items-center justify-center"
+        >
+          <AppIcon name="headphones" size={19} color={authColors.teal} />
+        </Pressable>
+      </View>
+      {historyOpen ? (
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+          {history.length ? (
+            history.map((entry, index) => (
+              <Pressable
+                key={index}
+                accessibilityRole="button"
+                className="gap-2 rounded-2xl bg-white p-4"
+                onPress={() => {
+                  setDescription(entry.description);
+                  setPhoto(null);
+                  setResult(entry.result);
+                  setHistoryOpen(false);
+                  setActiveMode('text');
+                }}
+              >
+                <AppText variant="label">
+                  {entry.description || t('diagnosis.action.photo')}
+                </AppText>
+                <AppText variant="caption" numberOfLines={2}>
+                  {entry.result.summary}
+                </AppText>
+              </Pressable>
+            ))
+          ) : (
+            <AppText className="rounded-2xl bg-white p-4" style={{ color: authColors.muted }}>
+              {t('diagnosis.historyEmpty')}
+            </AppText>
+          )}
+        </ScrollView>
+      ) : !activeMode ? (
+        <AssistantHome
+          description={description}
+          onChange={setDescription}
+          bottomInset={insets.bottom}
+          onDescribe={() => setActiveMode('text')}
+          onPhoto={() => setActiveMode('photo')}
+          onBook={browseServices}
+          onSubmit={() => {
+            if (!description.trim() || busy) return;
+            Keyboard.dismiss();
+            setActiveMode('text');
+            void submit();
+          }}
+        />
+      ) : (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}
+        >
+          <View className="gap-3 rounded-3xl bg-white p-4">
+            {photo ? (
+              <View className="gap-2">
+                <Image source={{ uri: photo.uri }} style={{ height: 164, borderRadius: 12 }} />
+                <Pressable
+                  disabled={busy || recordingOpen}
+                  onPress={() => {
+                    setPhoto(null);
+                    setResult(null);
+                  }}
+                >
+                  <AppText className="font-semibold" style={{ color: colors.destructiveText }}>
+                    {t('diagnosis.removePhoto')}
+                  </AppText>
+                </Pressable>
+              </View>
+            ) : null}
+            {activeMode === 'photo' ? (
+              <View className="flex-row gap-3">
+                <InputButton
+                  title={t('diagnosis.camera')}
+                  disabled={busy}
+                  onPress={() => void pickPhoto(true)}
+                />
+                <InputButton
+                  title={t('diagnosis.gallery')}
+                  disabled={busy}
+                  onPress={() => void pickPhoto(false)}
+                />
+              </View>
+            ) : isVoice ? (
+              <View className="gap-2">
+                <View className="flex-row gap-3">
+                  <InputButton
+                    title={t(
+                      live.state === 'recording'
+                        ? 'diagnosis.stop'
+                        : recordingOpen
+                          ? 'common.loading'
+                          : 'diagnosis.record',
+                    )}
+                    disabled={busy || live.state === 'connecting' || live.state === 'finishing'}
+                    onPress={toggleRecording}
+                  />
+                  <InputButton
+                    title={t('diagnosis.uploadAudio')}
+                    disabled={busy || recordingOpen}
+                    onPress={() => void pickAudio()}
+                  />
+                </View>
+              </View>
+            ) : null}
+            <View className="flex-row items-center justify-between gap-2">
+              <AppText variant="label">{t('diagnosis.description')}</AppText>
+              {!isVoice ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setActiveMode('voice')}
+                  className="min-h-[36px] justify-center"
+                >
+                  <AppText variant="caption" style={{ color: authColors.teal }}>
+                    {t('diagnosis.voiceInput')}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </View>
+            <TextInput
+              multiline
+              maxLength={2000}
+              editable={!busy && !recordingOpen}
+              value={description}
+              onChangeText={(text) => {
+                setDescription(text);
+                setResult(null);
+              }}
+              accessibilityLabel={t('diagnosis.description')}
+              placeholder={t('diagnosis.placeholder')}
+              placeholderTextColor={colors.inkMuted}
+              className="min-h-24 rounded-xl p-3"
+              style={{ backgroundColor: authColors.tint, color: authColors.ink }}
+              textAlignVertical="top"
             />
-            <ResultList title={t('diagnosis.checks')} items={result.checks} />
-            <ResultList title={t('diagnosis.safety')} items={result.safetyWarnings} />
-            <ResultList title={t('diagnosis.moreInfo')} items={result.needMoreInfo} />
           </View>
-        ) : null}
-      </ScrollView>
+          {error ? (
+            <AppText accessibilityRole="alert" className="text-danger-500">
+              {t(error)}
+            </AppText>
+          ) : null}
+          <AuthPrimaryButton
+            label={t(busy ? 'common.loading' : 'diagnosis.submit')}
+            disabled={busy || recordingOpen || (!photo && !description.trim())}
+            onPress={() => void submit()}
+          />
+          {result ? (
+            <View className="gap-2 rounded-3xl border border-brand-100 bg-white p-4">
+              <AppText className="text-lg font-bold text-ink-900">{t('diagnosis.result')}</AppText>
+              <AppText className="text-ink-900">{result.summary}</AppText>
+              <ResultList
+                title={t('diagnosis.causes')}
+                items={result.possibleCauses?.map((cause) => cause.name)}
+              />
+              <ResultList title={t('diagnosis.checks')} items={result.checks} />
+              <ResultList title={t('diagnosis.safety')} items={result.safetyWarnings} />
+              <ResultList title={t('diagnosis.moreInfo')} items={result.needMoreInfo} />
+            </View>
+          ) : null}
+        </ScrollView>
+      )}
     </View>
   );
 }

@@ -1,7 +1,19 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Keyboard,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { authColors } from '@/components/auth/login-styles';
@@ -20,12 +32,35 @@ export function LanguageSwitcher({
   const [selected, setSelected] = useState(language);
   const [visible, setVisible] = useState(false);
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [position] = useState(() => new Animated.Value(0));
+
+  useEffect(() => () => position.stopAnimation(), [position]);
   const current =
     SUPPORTED_LOCALES.find((locale) => locale.code === language) ?? SUPPORTED_LOCALES[0];
 
-  const close = () => setVisible(false);
+  const showSheet = useCallback(() => {
+    Animated.timing(position, {
+      toValue: 1,
+      duration: 230,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [position]);
+
+  const close = () => {
+    Animated.timing(position, {
+      toValue: 0,
+      duration: 180,
+      easing: Easing.in(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start(({ finished }) => {
+      if (finished) setVisible(false);
+    });
+  };
   const open = () => {
     Keyboard.dismiss();
+    position.setValue(0);
     setSelected(language);
     setVisible(true);
   };
@@ -48,12 +83,34 @@ export function LanguageSwitcher({
         </Pressable>
       )}
 
-      <Modal transparent visible={visible} animationType="slide" onRequestClose={close}>
+      <Modal
+        transparent
+        visible={visible}
+        animationType="none"
+        presentationStyle="overFullScreen"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onShow={showSheet}
+        onRequestClose={close}
+      >
         <View style={styles.overlay}>
-          <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={close} />
-          <View
+          <Pressable style={styles.backdrop} accessible={false} onPress={close} />
+          <Animated.View
             accessibilityViewIsModal
-            style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 4 }]}
+            style={[
+              styles.sheet,
+              {
+                paddingBottom: Math.max(insets.bottom, 16) + 4,
+                transform: [
+                  {
+                    translateY: position.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [height, 0],
+                    }),
+                  },
+                ],
+              },
+            ]}
           >
             <View style={styles.handle} />
             <View style={styles.headingRow}>
@@ -128,7 +185,7 @@ export function LanguageSwitcher({
                 </LinearGradient>
               </Pressable>
             </View>
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </>
@@ -148,7 +205,8 @@ const styles = StyleSheet.create({
     borderColor: authColors.line,
   },
   triggerLabel: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: authColors.ink },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#10242BDD' },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#10242BDD' },
   sheet: {
     width: '100%',
     maxWidth: 460,

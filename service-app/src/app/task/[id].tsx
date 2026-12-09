@@ -122,7 +122,9 @@ export default function TaskDetailScreen() {
         constructionWork: task.constructionWork,
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
       }).filter((action) =>
-        (LOCATION_ENABLED || action !== 'checkin') && (!reviewBeforeCompletion || action !== 'complete'),
+        (LOCATION_ENABLED || action !== 'checkin') &&
+        (!reviewBeforeCompletion || action !== 'complete') &&
+        (!task.acceptanceIssue || action !== 'addition'),
       )
     : [];
 
@@ -248,6 +250,17 @@ export default function TaskDetailScreen() {
             ) : null}
           </View>
 
+          {task?.acceptanceIssue ? (
+            <Card>
+              <AppText variant="subtitle">{t('taskDetail.rework')}</AppText>
+              <AppText>{task.acceptanceIssue.reason}</AppText>
+              <View className="mt-2 flex-row flex-wrap gap-2">
+                {task.acceptanceIssue.photos.map((uri, index) => (
+                  <RemoteImage key={uri + index} uri={uri} style={{ width: 64, height: 64, borderRadius: 10 }} />
+                ))}
+              </View>
+            </Card>
+          ) : null}
           <Card>
             <AppText variant="micro">{t('taskDetail.customer')}</AppText>
             <View className="mt-2 flex-row items-center gap-3">

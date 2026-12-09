@@ -1,6 +1,11 @@
-import { Button, ActivityIndicator } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { authColors } from '@/components/auth/login-styles';
 import { colors } from '@/constants/theme';
+
+import { AppIcon } from './app-icon';
+import { AppText } from './app-text';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 
@@ -16,26 +21,21 @@ interface AppButtonProps {
   fullWidth?: boolean;
 }
 
-const variantStyles: Record<
-  ButtonVariant,
-  {
-    mode: 'contained' | 'outlined' | 'text';
-    buttonColor?: string;
-    textColor: string;
-    border?: string;
-  }
-> = {
-  primary: { mode: 'contained', buttonColor: colors.brand, textColor: colors.white },
-  secondary: { mode: 'contained', buttonColor: colors.brandTint, textColor: colors.brandDark },
-  outline: { mode: 'outlined', textColor: colors.brandDark, border: colors.brand },
-  ghost: { mode: 'text', textColor: colors.brandDark },
-  danger: {
-    mode: 'outlined',
-    buttonColor: colors.destructiveSurface,
-    textColor: colors.destructiveText,
-    border: colors.destructiveBorder,
+const variantStyles = {
+  primary: { backgroundColor: colors.brand, color: colors.white, borderColor: 'transparent' },
+  secondary: {
+    backgroundColor: colors.brandLight,
+    color: colors.brandDark,
+    borderColor: 'transparent',
   },
-};
+  outline: { backgroundColor: colors.white, color: colors.brand, borderColor: authColors.line },
+  ghost: { backgroundColor: 'transparent', color: colors.brand, borderColor: 'transparent' },
+  danger: {
+    backgroundColor: colors.destructiveSurface,
+    color: colors.destructiveText,
+    borderColor: colors.destructiveBorder,
+  },
+} as const;
 
 export function AppButton({
   label,
@@ -48,33 +48,69 @@ export function AppButton({
   compact = false,
   fullWidth = true,
 }: AppButtonProps) {
-  const style = variantStyles[variant];
+  const { backgroundColor, color, borderColor } = variantStyles[variant];
   const isDisabled = disabled || loading;
+  const useGradient = variant === 'primary' && !buttonColor;
 
   return (
-    <Button
-      mode={style.mode}
-      onPress={onPress}
-      disabled={isDisabled}
-      icon={icon}
-      uppercase={false}
+    <Pressable
       accessibilityRole="button"
-      style={{
-        width: fullWidth ? '100%' : undefined,
-        borderRadius: 999,
-        borderWidth: style.border ? 1.5 : 0,
-        borderColor: style.border,
-        ...(style.mode === 'outlined' && style.buttonColor
-          ? { backgroundColor: style.buttonColor }
-          : {}),
-        opacity: isDisabled ? 0.55 : 1,
-      }}
-      contentStyle={{ height: compact ? 40 : 50, paddingHorizontal: compact ? 8 : 12 }}
-      labelStyle={{ fontSize: compact ? 13 : 15, fontWeight: '700', letterSpacing: 0 }}
-      buttonColor={style.mode === 'contained' ? (buttonColor ?? style.buttonColor) : undefined}
-      textColor={style.textColor}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        {
+          width: fullWidth ? '100%' : undefined,
+          backgroundColor:
+            variant === 'primary' ? (buttonColor ?? backgroundColor) : backgroundColor,
+          borderColor,
+          borderWidth: variant === 'outline' || variant === 'danger' ? 1 : 0,
+          opacity: isDisabled ? 0.55 : pressed ? 0.85 : 1,
+        },
+      ]}
     >
-      {loading ? <ActivityIndicator size={18} color={style.textColor} /> : label}
-    </Button>
+      {useGradient ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[authColors.cyan, authColors.teal]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      <View
+        style={[
+          styles.content,
+          { minHeight: compact ? 40 : 46, paddingHorizontal: compact ? 9 : 14 },
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={color} />
+        ) : (
+          <>
+            {icon ? <AppIcon name={icon} size={compact ? 15 : 18} color={color} /> : null}
+            <AppText
+              className="shrink text-center font-bold"
+              style={{ color, fontSize: compact ? 13 : 14 }}
+            >
+              {label}
+            </AppText>
+          </>
+        )}
+      </View>
+    </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  button: { borderRadius: 999, overflow: 'hidden' },
+  content: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 4,
+  },
+});

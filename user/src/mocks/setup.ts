@@ -80,9 +80,13 @@ const filterOrders = (filter: OrderFilter): Order[] => {
   switch (filter) {
     case 'todo':
       return sorted.filter((order) =>
-        ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote', 'repair_pending'].includes(
-          order.state,
-        ),
+        [
+          'plan_confirm',
+          'design_confirm',
+          'material_confirm',
+          'repair_quote',
+          'repair_pending',
+        ].includes(order.state),
       );
     case 'pay':
       return sorted.filter((order) => order.state === 'pay_first');
@@ -419,7 +423,8 @@ export function setupMocks(api: AxiosInstance) {
 
     switch (body.action) {
       case 'cancel': {
-        const paid = order.payments.filter((entry) => entry.status === 'paid')
+        const paid = order.payments
+          .filter((entry) => entry.status === 'paid')
           .reduce((sum, entry) => sum + entry.amount, 0);
         const amount = body.payload?.refundAmount ?? 0;
         if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount > paid) {
@@ -442,10 +447,17 @@ export function setupMocks(api: AxiosInstance) {
         break;
       }
       case 'pay': {
+        const isAcceptance = ['acceptance', 'repair_acceptance'].includes(order.state);
+        if (isAcceptance && !order.acceptedAt)
+          return [400, { message: 'Confirm acceptance before paying the balance.' }];
         order.payments = order.payments.map((payment) =>
           payment.status === 'pending' ? { ...payment, status: 'paid' as const } : payment,
         );
-        order.state = order.type === 'renovation' ? 'construction' : 'repairing';
+        order.state = isAcceptance
+          ? 'completed'
+          : order.type === 'renovation'
+            ? 'construction'
+            : 'repairing';
         addLog(
           order,
           'Payment received. The team has been notified.',
@@ -475,7 +487,9 @@ export function setupMocks(api: AxiosInstance) {
         }
         order.state = order.payments.some(
           (payment) => payment.status === 'pending' && payment.amount > 0,
-        ) ? 'pay_first' : 'repairing';
+        )
+          ? 'pay_first'
+          : 'repairing';
         addLog(order, 'Quote approved.', 'Sebut harga diluluskan.', '报价已确认。');
         break;
       }
@@ -540,11 +554,44 @@ export function setupMocks(api: AxiosInstance) {
         }
         break;
       }
+      case 'reject_work': {
+        const type = String(body.payload?.type ?? '');
+        const reason = String(body.payload?.reason ?? '').trim();
+        if (
+          !['acceptance', 'repair_acceptance'].includes(order.state) ||
+          order.acceptedAt ||
+          !['unresolved', 'material', 'cleanup', 'damage', 'other'].includes(type) ||
+          !reason
+        ) {
+          return [400, { message: 'Choose an issue and describe it.' }];
+        }
+        order.acceptanceRejections = [
+          { type, reason, submittedAt: nowIso() },
+          ...(order.acceptanceRejections ?? []),
+        ];
+        order.state = order.type === 'renovation' ? 'construction' : 'repairing';
+        order.technician = undefined;
+        order.status = 'PENDING';
+        break;
+      }
       case 'accept_work': {
+        const checked = body.payload?.checkedItems;
+        if (
+          !['acceptance', 'repair_acceptance'].includes(order.state) ||
+          order.acceptedAt ||
+          !(order.acceptanceItems ?? []).every(
+            (item) => Array.isArray(checked) && checked.includes(item),
+          )
+        ) {
+          return [400, { message: 'Confirm all acceptance items first.' }];
+        }
+        order.acceptedAt = nowIso();
         order.payments = order.payments.map((payment) =>
-          payment.status === 'frozen' ? { ...payment, status: 'released' as const } : payment,
+          payment.status === 'frozen' ? { ...payment, status: 'pending' as const } : payment,
         );
-        order.state = 'completed';
+        if (!order.payments.some((payment) => payment.status === 'pending' && payment.amount > 0)) {
+          order.state = 'completed';
+        }
         const warranty = new Date();
         warranty.setFullYear(warranty.getFullYear() + 1);
         order.warrantyUntil = warranty.toISOString().slice(0, 10);

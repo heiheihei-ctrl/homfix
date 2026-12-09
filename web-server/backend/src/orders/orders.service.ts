@@ -135,8 +135,9 @@ export class OrdersService {
         throw new BadRequestException('订单状态已变更，请刷新后重试');
       }
       const details = document(current.mobileData);
-      if (dto.status === OrderStatus.COMPLETED && details.type === 'renovation' &&
-          document(current.taskData).phase === 'construction') {
+      if (dto.status === OrderStatus.COMPLETED &&
+          ((details.type === 'renovation' && document(current.taskData).phase === 'construction') ||
+            details.state === 'repair_acceptance' || records(details.acceptanceRejections).length > 0)) {
         throw new BadRequestException('局改施工完成后须由客户验收。');
       }
       if (details.cancellationFeePending === true) {

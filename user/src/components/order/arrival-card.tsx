@@ -10,6 +10,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { api } from '@/lib/api/client';
 import { distanceInKm, type Coordinates } from '@/lib/device/location';
+import { formatTime } from '@/lib/format';
 
 interface Arrival {
   active: boolean;
@@ -47,7 +48,7 @@ function canShowPreviousLocation(error: unknown) {
 }
 
 export function ArrivalCard({ orderId }: { orderId: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const focused = useIsFocused();
   const query = useQuery({
     queryKey: ['order-arrival', orderId],
@@ -84,7 +85,7 @@ export function ArrivalCard({ orderId }: { orderId: string }) {
           </AppText>
           <AppText variant="caption" tone="muted">
             {t('arrival.updated', {
-              time: new Date(updatedAt).toLocaleTimeString(i18n.language),
+              time: formatTime(updatedAt),
             })}
           </AppText>
           {reconnecting ? (

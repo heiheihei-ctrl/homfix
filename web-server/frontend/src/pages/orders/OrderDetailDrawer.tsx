@@ -250,6 +250,7 @@ export default function OrderDetailDrawer({
 
   const mobile = asDoc(order.mobileData);
   const task = asDoc(order.taskData);
+  const rejection = docArray(mobile.acceptanceRejections)[0];
   const materials = asDoc(mobile.materialSelection);
   const quote = asDoc(task.quote);
   const repairQuote = { ...asDoc(mobile.repairQuote), ...quote };
@@ -327,9 +328,7 @@ export default function OrderDetailDrawer({
   const workDone = stateRank >= (isRenovation ? 9 : 4);
   const acceptanceDone =
     order.status === "COMPLETED" ||
-    Boolean(mobile.acceptedAt) ||
-    (!isRenovation && task.status === "waiting_confirm" && task.phase !== "design") ||
-    stateRank >= (isRenovation ? 9 : 5);
+    Boolean(mobile.acceptedAt);
   const completed = order.status === "COMPLETED" || state === "completed";
 
   const renovationSteps = [
@@ -428,7 +427,7 @@ export default function OrderDetailDrawer({
         (!finalPayment ||
           ["paid", "skipped"].includes(String(finalPayment.status))),
       detail:
-        finalPayment?.status === "pending"
+        finalPayment?.status === "pending" && acceptanceDone
           ? translate('待付尾款 {0}', [formatCurrency(numberValue(finalPayment.amount), 2)])
           : mobile.acceptedAt
             ? translate('客户验收 {0}，尾款已结清', [dateText(mobile.acceptedAt)])
@@ -672,6 +671,21 @@ export default function OrderDetailDrawer({
       destroyOnHidden
     >
       <Space direction="vertical" size={16} style={{ width: "100%" }}>
+        {rejection ? (
+          <Card size="small" title={translate('验收不通过记录')}>
+            <p>{dateText(rejection.submittedAt as string)} · {translate({
+              unresolved: '故障未解决／仍漏水',
+              material: '配件品牌／型号不符',
+              cleanup: '现场未清理',
+              damage: '安装工艺差／有损坏',
+              other: '其他问题',
+            }[String(rejection.type)] ?? '其他问题')}</p>
+            <p style={{ whiteSpace: 'pre-wrap' }}>{String(rejection.reason ?? '')}</p>
+            <Image.PreviewGroup>
+              {stringArray(rejection.photos).map((url) => <Image key={url} src={url} width={80} />)}
+            </Image.PreviewGroup>
+          </Card>
+        ) : null}
         {docArray(materials.items).length ? (
           <Card
             size="small"

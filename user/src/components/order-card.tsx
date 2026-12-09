@@ -1,86 +1,87 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { colors } from '@/constants/theme';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { authColors } from '@/components/auth/login-styles';
+import { catalogPriceColor } from '@/components/catalog-ui';
+import { OrderStatusPill } from '@/components/order/order-status-pill';
+import { AppIcon } from '@/components/ui/app-icon';
+import { AppText } from '@/components/ui/app-text';
+import { shadow } from '@/constants/theme';
+import { formatCurrency, formatDate, formatDateTime, formatTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { ORDER_STATE_TONE, orderStatusLabelKey, pendingPaymentAmount } from '@/lib/orders';
+import { confirmedRepairQuoteAmount, pendingPaymentAmount } from '@/lib/orders';
 import type { Order } from '@/types';
 
-import { AppIcon } from './ui/app-icon';
-import { AppText } from './ui/app-text';
-import { Badge } from './ui/badge';
+const appointmentSlots: Partial<Record<string, string>> = {
+  '9:00 AM': 'booking.morningTime',
+  '1:00 PM': 'booking.afternoonTime',
+  '6:00 PM': 'booking.eveningTime',
+};
 
-interface OrderCardProps {
-  order: Order;
-  onPress: () => void;
-}
-
-export function OrderCard({ order, onPress }: OrderCardProps) {
+export function OrderCard({ order, onPress }: { order: Order; onPress: () => void }) {
   const { t } = useTranslation();
   const { tl } = useLocalized();
+  const quote = order.state === 'repair_quote' ? order.repairQuote : undefined;
+  const amount = quote ? confirmedRepairQuoteAmount(quote) : order.amount;
   const pending = pendingPaymentAmount(order);
+  const slot = appointmentSlots[formatTime(order.scheduledAt)];
+  const schedule = slot
+    ? `${formatDate(order.scheduledAt)}, ${t(slot)}`
+    : formatDateTime(order.scheduledAt);
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={tl(order.serviceName)}
-      className="rounded-3xl border border-ink-100 bg-white p-4"
-      style={({ pressed }) => ({
-        opacity: pressed ? 0.94 : 1,
-        shadowColor: '#17251C',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.05,
-        shadowRadius: 14,
-        elevation: 2,
-      })}
+      accessibilityLabel={`${t('orders.viewDetail')} · ${tl(order.serviceName)} · ${order.id}`}
+      className="gap-3 rounded-3xl bg-white p-4"
+      style={shadow.card}
     >
-      <View className="flex-row items-center gap-3">
-        <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-50">
-          <AppIcon name={order.cover} size={22} color={colors.brandDark} />
-        </View>
+      <View
+        className="flex-row items-center gap-2 rounded-xl px-3 py-2"
+        style={{ backgroundColor: authColors.tint }}
+      >
+        <AppIcon name={order.cover} size={22} color={authColors.teal} />
         <View className="flex-1">
-          <AppText variant="body" weight="semibold" numberOfLines={1}>
+          <AppText variant="subtitle" style={{ color: authColors.ink }}>
             {tl(order.serviceName)}
           </AppText>
-          <AppText variant="caption" tone="muted" className="mt-0.5" numberOfLines={1}>
-            {`${order.id} · ${formatDate(order.scheduledAt)}`}
+          <AppText variant="caption" style={{ color: authColors.muted }}>
+            {t(order.type === 'repair' ? 'orders.typeRepair' : 'orders.typeRenovation')}
+            {' · '}
+            {order.id}
           </AppText>
         </View>
-        <Badge
-          label={t(orderStatusLabelKey(order))}
-          tone={ORDER_STATE_TONE[order.state]}
-          size="md"
-        />
+        <OrderStatusPill order={order} />
       </View>
-
-      <View className="mt-3 flex-row items-end justify-between gap-2">
-        <View>
-          <View className="flex-row items-center gap-1.5">
-            <Badge
-              label={order.type === 'repair' ? t('orders.typeRepair') : t('orders.typeRenovation')}
-              tone={order.type === 'repair' ? 'sun' : 'brand'}
-            />
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {tl(order.centerName)}
-            </AppText>
-          </View>
-          <AppText className="mt-1.5 text-[17px] font-bold text-ink-900">
-            {formatCurrency(order.amount)}
+      <View className="flex-row items-center gap-2">
+        <AppIcon name="calendar-blank-outline" size={16} color={authColors.muted} />
+        <AppText style={{ color: authColors.muted }}>{schedule}</AppText>
+      </View>
+      <View
+        className="flex-row flex-wrap items-center justify-between gap-2 border-t pt-3"
+        style={{ borderColor: authColors.tint }}
+      >
+        <View className="gap-0.5">
+          <AppText variant="caption" style={{ color: authColors.muted }}>
+            {t(quote ? 'orders.quoteAmount' : 'orders.orderAmount')}
           </AppText>
-          {pending > 0 ? (
-            <AppText variant="caption" tone="danger">
-              {`${t('orderDetail.paymentPending')} ${formatCurrency(pending)}`}
+          <AppText variant="heading" style={{ color: catalogPriceColor }}>
+            {formatCurrency(amount, 2)}
+          </AppText>
+          {!quote && pending > 0 ? (
+            <AppText variant="caption" style={{ color: authColors.error }}>
+              {t('orderDetail.paymentPending')} {formatCurrency(pending, 2)}
             </AppText>
           ) : null}
         </View>
-
-        <View className="flex-row items-center gap-0.5">
-          <AppText className="text-[11px] font-semibold text-ink-400">
-            {t('orders.detailTitle')}
+        <View
+          className="min-h-[44px] justify-center rounded-full border px-5"
+          style={{ borderColor: authColors.line }}
+        >
+          <AppText variant="label" weight="bold" style={{ color: authColors.teal }}>
+            {t('orders.viewDetail')}
           </AppText>
-          <AppIcon name="chevron-right" size={14} color={colors.inkMuted} />
         </View>
       </View>
     </Pressable>

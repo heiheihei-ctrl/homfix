@@ -10,19 +10,35 @@ const pillColors = {
   teal: { backgroundColor: authColors.icon, borderColor: '#83C9D1', color: '#006974' },
   success: { backgroundColor: '#DDF3E7', borderColor: '#87CEAA', color: '#166344' },
   warning: { backgroundColor: '#FFF0D8', borderColor: '#EDBC86', color: '#904709' },
+  attention: { backgroundColor: '#FFE6DC', borderColor: '#FF9C79', color: '#A33719' },
+  purple: { backgroundColor: '#EDDEFF', borderColor: '#C5A2F4', color: '#662D9A' },
   info: { backgroundColor: '#E1ECFF', borderColor: '#A5C4F3', color: '#214F95' },
   muted: { backgroundColor: '#E8EDF2', borderColor: '#B8C6D3', color: '#455B6D' },
 } as const;
 
-export function AccountPill({ label, tone }: { label: string; tone: keyof typeof pillColors }) {
+export function AccountPill({
+  label,
+  tone,
+  limitWidth = true,
+  multiline = false,
+}: {
+  label: string;
+  tone: keyof typeof pillColors;
+  limitWidth?: boolean;
+  multiline?: boolean;
+}) {
   const { backgroundColor, borderColor, color } = pillColors[tone];
   return (
     <View
-      className="max-w-[42%] shrink flex-row items-center gap-1.5 rounded-full border px-2 py-1"
+      className={`shrink flex-row items-center gap-1.5 rounded-full border px-2 py-1 ${limitWidth ? 'max-w-[42%]' : 'max-w-full'}`}
       style={{ backgroundColor, borderColor }}
     >
-      <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
-      <AppText className="shrink text-[11px] font-medium" style={{ color }} numberOfLines={1}>
+      <View className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+      <AppText
+        className="shrink text-[11px] font-medium"
+        style={{ color }}
+        numberOfLines={multiline ? undefined : 1}
+      >
         {label}
       </AppText>
     </View>

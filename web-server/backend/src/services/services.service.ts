@@ -81,6 +81,7 @@ export type ServiceView = Omit<ServiceItem, 'basePrice'> & {
   /** 适用门店（业务中心 id） */
   storeIds: number[];
   /** 付款节点 */
+  acceptanceItems: string[];
   paymentNodes: Array<{ name: string; percent: number }>;
   /** 服务手工费（RM） */
   laborFee: number;
@@ -276,6 +277,7 @@ export class ServicesService {
       features: dto.features ?? [],
       bookingSteps: dto.bookingSteps ?? [],
       storeIds: dto.storeIds ?? [],
+      acceptanceItems: acceptanceItems(dto.acceptanceItems),
       paymentNodes: dto.paymentNodes === undefined ? [] :
         validatePaymentNodes(dto.paymentNodes, dto.businessType),
       popular: dto.popular === true,
@@ -421,6 +423,7 @@ export class ServicesService {
     if (dto.features !== undefined) details.features = dto.features;
     if (dto.bookingSteps !== undefined) details.bookingSteps = dto.bookingSteps;
     if (dto.storeIds !== undefined) details.storeIds = dto.storeIds;
+    if (dto.acceptanceItems !== undefined) details.acceptanceItems = acceptanceItems(dto.acceptanceItems);
     if (dto.paymentNodes !== undefined)
       details.paymentNodes = validatePaymentNodes(dto.paymentNodes, details.businessType);
     if (dto.laborFee !== undefined) details.laborFee = dto.laborFee;
@@ -621,6 +624,7 @@ function toView(item: ServiceItem): ServiceView {
     storeIds: Array.isArray(details.storeIds)
       ? details.storeIds.map(Number).filter((id) => Number.isInteger(id))
       : [],
+    acceptanceItems: acceptanceItems(details.acceptanceItems),
     paymentNodes: Array.isArray(details.paymentNodes)
       ? details.paymentNodes.map((raw) => {
           const node = document(raw);
@@ -629,4 +633,10 @@ function toView(item: ServiceItem): ServiceView {
       : [],
     ...readCommission(details),
   };
+}
+
+function acceptanceItems(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim()).filter(Boolean))];
 }

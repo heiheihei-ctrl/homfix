@@ -17,6 +17,23 @@
     "signDate": "2026-11-08",
     "pages": 8,
     "status": "signed",
+    "summaryTitles": [
+      {
+        "en": "Work and acceptance",
+        "ms": "Kerja dan penerimaan",
+        "zh": "工程与验收"
+      },
+      {
+        "en": "Escrow payments",
+        "ms": "Bayaran eskrow",
+        "zh": "托管款项"
+      },
+      {
+        "en": "Workmanship warranty",
+        "ms": "Jaminan mutu kerja",
+        "zh": "施工质保"
+      }
+    ],
     "summary": [
       {
         "en": "Work is completed in the agreed stages with a quality check at handover.",
@@ -53,6 +70,23 @@
     "signDate": "2026-10-30",
     "pages": 10,
     "status": "signed",
+    "summaryTitles": [
+      {
+        "en": "Materials and finishes",
+        "ms": "Bahan dan kemasan",
+        "zh": "材料与饰面"
+      },
+      {
+        "en": "Additional work",
+        "ms": "Kerja tambahan",
+        "zh": "增项审批"
+      },
+      {
+        "en": "Installation warranty",
+        "ms": "Jaminan pemasangan",
+        "zh": "安装质保"
+      }
+    ],
     "summary": [
       {
         "en": "Cabinet materials and finishes follow the approved material schedule.",
@@ -89,11 +123,28 @@
     "signDate": "2026-08-12",
     "pages": 8,
     "status": "archived",
+    "summaryTitles": [
+      {
+        "en": "Project acceptance",
+        "ms": "Penerimaan projek",
+        "zh": "工程验收"
+      },
+      {
+        "en": "Final payment",
+        "ms": "Bayaran akhir",
+        "zh": "尾款结算"
+      },
+      {
+        "en": "Workmanship warranty",
+        "ms": "Jaminan mutu kerja",
+        "zh": "施工质保"
+      }
+    ],
     "summary": [
       {
-        "en": "Project completed and accepted on 2026-09-02.",
-        "ms": "Projek selesai dan diterima pada 2026-09-02.",
-        "zh": "项目于 2026-09-02 完工验收。"
+        "en": "Project completed and accepted on 2 Sep 2026.",
+        "ms": "Projek selesai dan diterima pada 2 Sep 2026.",
+        "zh": "项目于 2 Sep 2026 完工验收。"
       },
       {
         "en": "The final payment was released after acceptance.",
@@ -101,9 +152,9 @@
         "zh": "尾款已于验收后释放。"
       },
       {
-        "en": "Workmanship warranty remains valid until 2027-09-02.",
-        "ms": "Jaminan kerja sah sehingga 2027-09-02.",
-        "zh": "施工质保有效至 2027-09-02。"
+        "en": "Workmanship warranty remains valid until 2 Sep 2027.",
+        "ms": "Jaminan kerja sah sehingga 2 Sep 2027.",
+        "zh": "施工质保有效至 2 Sep 2027。"
       }
     ]
   }

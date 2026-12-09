@@ -1,50 +1,75 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Share, View } from 'react-native';
-import { ActivityIndicator } from 'react-native-paper';
+import { Pressable, ScrollView, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/ui/app-bar';
-import { AppButton } from '@/components/ui/app-button';
-import { AppIcon } from '@/components/ui/app-icon';
+import { AuthPrimaryButton } from '@/components/auth/auth-controls';
+import { authColors } from '@/components/auth/login-styles';
+import { CatalogHeader, catalogPriceColor } from '@/components/catalog-ui';
+import { ContractStatusPill } from '@/components/contract-status-pill';
 import { AppText } from '@/components/ui/app-text';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { ErrorState } from '@/components/ui/empty-state';
-import { colors } from '@/constants/theme';
+import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
+import { shadow } from '@/constants/theme';
 import { useContract } from '@/hooks/queries/user';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/stores/toast';
+import type { Contract } from '@/types';
 
-export default function ContractDetailScreen() {
+function ContractTerms({ contract }: { contract: Contract }) {
   const { t } = useTranslation();
   const { tl } = useLocalized();
-  const params = useLocalSearchParams<{ id: string }>();
-  const contractQuery = useContract(params.id);
+  const metadata = [
+    contract.id,
+    contract.status !== 'pending' && contract.signDate
+      ? t('contracts.signDate', { date: formatDate(contract.signDate) })
+      : '',
+    t('contracts.pages', { count: contract.pages }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <View className="gap-3 rounded-3xl bg-white p-4" style={shadow.card}>
+      <View className="flex-row flex-wrap items-center gap-3">
+        <AppText variant="caption" style={{ color: authColors.teal }}>
+          {t('contracts.electronic')}
+        </AppText>
+        <ContractStatusPill status={contract.status} />
+      </View>
+      <AppText variant="heading" style={{ color: authColors.ink }}>
+        {tl(contract.title)}
+      </AppText>
+      <AppText style={{ color: authColors.muted }}>{metadata}</AppText>
+      {contract.summary.length > 0 ? (
+        <>
+          <AppText variant="subtitle" style={{ color: authColors.ink }}>
+            {t('contracts.summaryTitle')}
+          </AppText>
+          {contract.summary.map((line, index) => {
+            const title = contract.summaryTitles?.[index];
+            return (
+              <View key={index} className="gap-1 rounded-3xl bg-white p-3.5" style={shadow.card}>
+                {title ? (
+                  <AppText variant="label" style={{ color: authColors.ink }}>
+                    {tl(title)}
+                  </AppText>
+                ) : null}
+                <AppText style={{ color: authColors.muted }}>{tl(line)}</AppText>
+              </View>
+            );
+          })}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function ContractSummary({ contract }: { contract: Contract }) {
+  const { t } = useTranslation();
+  const { tl } = useLocalized();
   const userName = useAuthStore((state) => state.user?.name ?? '');
-  const contract = contractQuery.data;
-
-  if (contractQuery.isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-sand-100">
-        <ActivityIndicator color={colors.brand} />
-      </View>
-    );
-  }
-
-  if (contractQuery.isError || !contract) {
-    return (
-      <View className="flex-1 bg-sand-100">
-        <AppBar title={t('contracts.detailTitle')} />
-        <ErrorState
-          message={t('errors.notFound')}
-          onRetry={() => void contractQuery.refetch()}
-          retryLabel={t('common.retry')}
-        />
-      </View>
-    );
-  }
 
   const share = async () => {
     try {
@@ -56,94 +81,77 @@ export default function ContractDetailScreen() {
   };
 
   return (
-    <View className="flex-1 bg-sand-100">
-      <AppBar title={t('contracts.detailTitle')} subtitle={contract.id} />
-
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}>
-        <Card>
-          <View className="flex-row items-start gap-3">
-            <View className="h-11 w-11 items-center justify-center rounded-2xl bg-sky-50">
-              <AppIcon name="file-document-outline" size={22} color={colors.sky} />
-            </View>
-            <View className="flex-1">
-              <AppText variant="subtitle">{tl(contract.title)}</AppText>
-              <AppText variant="caption" tone="muted" className="mt-1">
-                {`${t('contracts.signDate', { date: formatDate(contract.signDate) })} · ${t('contracts.pages', { count: contract.pages })}`}
-              </AppText>
-            </View>
-            <Badge label={t('contracts.signed')} tone="brand" size="md" />
-          </View>
-
-          <View className="mt-4 gap-2 rounded-2xl bg-sand-100 p-3">
-            <View className="flex-row justify-between">
-              <AppText variant="caption" tone="muted">
-                {t('contracts.partyA')}
-              </AppText>
-              <AppText variant="label">{contract.partyA}</AppText>
-            </View>
-            <View className="flex-row justify-between">
-              <AppText variant="caption" tone="muted">
-                {t('contracts.partyB')}
-              </AppText>
-              <AppText variant="label">{tl(contract.partyB)}</AppText>
-            </View>
-            <View className="flex-row justify-between">
-              <AppText variant="caption" tone="muted">
-                {t('contracts.amount')}
-              </AppText>
-              <AppText className="text-[15px] font-bold text-brand-600">
-                {formatCurrency(contract.amount)}
-              </AppText>
-            </View>
-          </View>
-        </Card>
-
-        <Card>
-          <AppText variant="subtitle" className="mb-2">
-            {t('contracts.summaryTitle')}
-          </AppText>
-          <View className="gap-2">
-            {contract.summary.map((line) => (
-              <View key={tl(line)} className="flex-row gap-2">
-                <AppIcon name="check-circle-outline" size={15} color={colors.brand} />
-                <AppText variant="body" tone="muted" className="flex-1">
-                  {tl(line)}
-                </AppText>
-              </View>
-            ))}
-          </View>
-        </Card>
-
-        <Card>
-          <AppText variant="subtitle" className="mb-2">
-            {t('contracts.signature')}
-          </AppText>
-          <AppText variant="body" tone="muted">
-            {t('contracts.signatureValue', { name: userName || contract.partyA })}
-          </AppText>
-          <View className="mt-3 items-center rounded-2xl border border-dashed border-ink-200 py-6">
-            <AppText className="text-[18px] font-bold text-ink-300">{contract.partyA}</AppText>
-            <AppText variant="caption" tone="muted" className="mt-1">
-              {contract.id}
-            </AppText>
-          </View>
-          <AppText variant="caption" tone="muted" className="mt-2 text-center">
-            {t('contracts.previewHint')}
-          </AppText>
-        </Card>
-
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <AppButton label={t('contracts.share')} variant="outline" onPress={share} compact />
-          </View>
-          <View className="flex-1">
-            <AppButton
-              label={t('contracts.download')}
-              compact
-              onPress={() => toast(t('contracts.downloadUnavailable'))}
-            />
-          </View>
+    <View className="gap-3.5 rounded-3xl bg-white p-4" style={shadow.card}>
+      <AppText variant="subtitle" style={{ color: authColors.ink }}>
+        {t('contracts.overview')}
+      </AppText>
+      <AppText style={{ color: authColors.muted }}>
+        {t('contracts.partyA')}
+        {' · '}
+        {contract.partyA}
+      </AppText>
+      <AppText style={{ color: authColors.muted }}>
+        {t('contracts.partyB')}
+        {' · '}
+        {tl(contract.partyB)}
+      </AppText>
+      <AppText style={{ color: authColors.muted }}>{t('contracts.amount')}</AppText>
+      <AppText variant="title" style={{ color: catalogPriceColor }}>
+        {formatCurrency(contract.amount, 2)}
+      </AppText>
+      {contract.status !== 'pending' && contract.signDate ? (
+        <AppText style={{ color: authColors.muted }}>
+          {t('contracts.signature')}
+          {' · '}
+          {t('contracts.signatureValue', { name: userName || contract.partyA })}
+        </AppText>
+      ) : null}
+      <View className="flex-row flex-wrap items-center gap-3">
+        <View className="min-w-[100px]">
+          <AuthPrimaryButton label={t('contracts.share')} onPress={() => void share()} />
         </View>
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-[46px] justify-center rounded-full border px-6"
+          style={{ borderColor: authColors.line }}
+          onPress={() => toast(t('contracts.downloadUnavailable'))}
+        >
+          <AppText weight="bold" style={{ color: authColors.teal }}>
+            {t('contracts.download')}
+          </AppText>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export default function ContractDetailScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const contractQuery = useContract(id);
+  const contract = contractQuery.data;
+
+  return (
+    <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={t('contracts.detailTitle')} />
+      <ScrollView
+        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, gap: 16 }}
+      >
+        {contractQuery.isLoading ? (
+          <LoadingBlock height={240} />
+        ) : !contract ? (
+          <ErrorState
+            message={t('errors.notFound')}
+            onRetry={() => void contractQuery.refetch()}
+            retryLabel={t('common.retry')}
+          />
+        ) : (
+          <>
+            <ContractTerms contract={contract} />
+            <ContractSummary contract={contract} />
+          </>
+        )}
       </ScrollView>
     </View>
   );

@@ -1,6 +1,6 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, Get, Header,
-  Param, Post, Query,
+  BadRequestException, Body, ConflictException, Controller, Delete, Get, Header,
+  HttpCode, HttpStatus, Param, Post, Query,
 } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import { Public } from '../common/decorators/public.decorator';
@@ -86,6 +86,18 @@ export class AppReleasesController {
       throw error;
     }
     return value;
+  }
+
+  @Roles(Role.admin)
+  @Delete(':app/:platform/:version')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @Param('app') app: string,
+    @Param('platform') platform: string,
+    @Param('version') version: string,
+  ): Promise<void> {
+    const key = releasePrefix(app, platform) + versionKey(version);
+    await this.prisma.mobileContent.deleteMany({ where: { key } });
   }
 
   @Public()

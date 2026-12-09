@@ -38,6 +38,22 @@ export default function AppReleasesCard(): JSX.Element {
       return queryClient.invalidateQueries({ queryKey: releaseKey });
     },
   });
+  const remove = useMutation({
+    mutationFn: ({ app, platform, version }: Release) =>
+      request<void>({ method: 'DELETE', url: `/app-releases/${app}/${platform}/${version}` }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: releaseKey }),
+  });
+
+  function confirmDelete(release: Release): void {
+    const label = `${appLabels[release.app]} ${platformLabels[release.platform]} ${release.version}`;
+    modal.confirm({
+      title: translate('删除 {0}？删除后不可恢复', [label]),
+      okText: translate('删除'),
+      okType: 'danger',
+      cancelText: translate('取消'),
+      onOk: () => remove.mutateAsync(release),
+    });
+  }
 
   function confirmRelease(release: ReleaseForm): void {
     modal.confirm({
@@ -80,13 +96,23 @@ export default function AppReleasesCard(): JSX.Element {
         rowKey={({ app, platform, version }) => `${app}-${platform}-${version}`}
         dataSource={data}
         loading={isLoading}
-        scroll={{ x: 640 }}
+        scroll={{ x: 720 }}
         columns={[
           { title: translate('应用'), dataIndex: 'app', render: (_, row) => appLabels[row.app] },
           { title: translate('平台'), dataIndex: 'platform', render: (_, row) => platformLabels[row.platform] },
           { title: translate('版本'), dataIndex: 'version' },
           { title: translate('更新说明'), dataIndex: 'notes', ellipsis: true },
           { title: translate('发布时间'), dataIndex: 'publishedAt', render: (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm') },
+          {
+            title: translate('操作'),
+            key: 'actions',
+            width: 80,
+            render: (_, row) => (
+              <Button type="link" danger disabled={remove.isPending} onClick={() => confirmDelete(row)}>
+                {translate('删除')}
+              </Button>
+            ),
+          },
         ]}
       />
     </Card>

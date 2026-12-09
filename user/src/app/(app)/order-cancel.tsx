@@ -3,13 +3,14 @@ import { openAuthSessionAsync, openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import { ActivityIndicator, RadioButton, TextInput } from 'react-native-paper';
+import { RadioButton, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
+import { LoadingIndicator } from '@/components/ui/loading-screen';
 import { useOrder, useOrderAction, useOrderCheckout } from '@/hooks/queries/orders';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { formatCurrency } from '@/lib/format';
@@ -95,7 +96,7 @@ export default function OrderCancelScreen() {
       <AppBar title={title} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
         {query.isLoading ? (
-          <ActivityIndicator />
+          <LoadingIndicator />
         ) : !order ? (
           <AppText tone="danger">{t('errors.server')}</AppText>
         ) : (

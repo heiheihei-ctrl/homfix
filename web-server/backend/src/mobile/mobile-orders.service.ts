@@ -49,6 +49,27 @@ function prepareConstruction(details: Document, task: Document): Document | null
   };
 }
 
+const ACCEPTANCE_STATES = ['acceptance', 'repair_acceptance'];
+const ACCEPTANCE_ISSUES = ['unresolved', 'material', 'cleanup', 'damage', 'other'];
+
+function finalPaymentLocked(details: Document) {
+  return !details.acceptedAt && details.state !== 'completed';
+}
+
+async function orderAcceptanceItems(
+  database: Pick<PrismaService, 'serviceItem'>,
+  details: Document,
+): Promise<string[]> {
+  if (Array.isArray(details.acceptanceItems)) return strings(details.acceptanceItems);
+  const serviceId = Number(details.serviceId);
+  if (!Number.isSafeInteger(serviceId) || serviceId <= 0) return [];
+  const service = await database.serviceItem.findUnique({
+    where: { id: serviceId },
+    select: { mobileData: true },
+  });
+  return strings(document(service?.mobileData).acceptanceItems);
+}
+
 @Injectable()
 export class MobileOrdersService {
   constructor(
@@ -80,10 +101,14 @@ export class MobileOrdersService {
       logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      acceptanceItems: ACCEPTANCE_STATES.includes(String(state))
+        ? await orderAcceptanceItems(this.prisma, details)
+        : strings(details.acceptanceItems),
       designFiles: strings(details.designFiles ?? task.designFiles),
       payments: records(details.payments).map((line) =>
-        line.status === 'scheduled' || line.status === 'skipped'
-          ? { ...line, stageStatus: line.status, status: 'released' }
+        line.status === 'scheduled' || line.status === 'skipped' ||
+        (line.id === 'final' && line.status === 'pending' && finalPaymentLocked(details))
+          ? { ...line, stageStatus: line.status === 'pending' ? 'scheduled' : line.status, status: 'released' }
           : line,
       ),
       id: order.orderNo,
@@ -155,7 +180,10 @@ export class MobileOrdersService {
     };
     return page(
       items.filter(
-        (item) => !filter || !groups[filter] || groups[filter].includes(String(item.state)),
+        (item) => !filter || !groups[filter] || groups[filter].includes(String(item.state)) ||
+          (ACCEPTANCE_STATES.includes(String(item.state)) &&
+            ((filter === 'pay' && Boolean(item.acceptedAt) && hasPendingPayment(item)) ||
+             (filter === 'todo' && !item.acceptedAt))),
       ),
     );
   }
@@ -205,6 +233,7 @@ export class MobileOrdersService {
     const details = {
       serviceLocation: coordinates(house),
       paymentPlan,
+      acceptanceItems: strings(serviceData.acceptanceItems),
       centerId: center.id,
       serviceId: service.id,
       type: isRenovation ? 'renovation' : 'repair',
@@ -289,7 +318,15 @@ export class MobileOrdersService {
     const actionBody =
       body.action === 'request_after_sale'
         ? ((await storeImagesDeep(body, `orders/${preview.orderNo}/after-sale`)) as Document)
-        : body;
+        : body.action === 'reject_work'
+          ? { ...body, payload: {
+            ...document(body.payload),
+            photos: await storeImages(
+              strings(document(body.payload).photos).slice(0, 6),
+              'orders/' + preview.orderNo + '/acceptance',
+            ),
+          } }
+          : body;
     const [settings, warranty] = await Promise.all([
       this.catalog.settings(),
       this.catalog.warranty(preview.category),
@@ -307,6 +344,9 @@ export class MobileOrdersService {
       const task = document(order.taskData);
       if (details.cancellationFeePending === true) {
         throw new ConflictException('Cancellation is awaiting payment.');
+      }
+      if (actionBody.action === 'accept_work') {
+        details.acceptanceItems = await orderAcceptanceItems(transaction, details);
       }
       const change = customerAction({
         order,
@@ -367,7 +407,7 @@ export class MobileOrdersService {
         : null;
       const needsDesign = actionBody.action === 'sign_contract' && details.type === 'renovation' &&
         details.designConfirmed !== true && !strings(details.designFiles).length;
-      const needsDispatch = needsDesign || Boolean(nextTask && details.type === 'renovation');
+      const needsDispatch = actionBody.action === 'reject_work' || needsDesign || Boolean(nextTask && details.type === 'renovation');
       const designTask = needsDesign ? {
         phase: 'design',
         status: 'todo',
@@ -385,7 +425,14 @@ export class MobileOrdersService {
           taskData: json(nextTask ?? designTask ?? task),
         },
       });
-      if (needsDispatch && order.technicianId) {
+      if (actionBody.action === 'reject_work') {
+        await clearArrival(transaction, order);
+        const previousWorkers = Object.keys(constructionAssignments(order.taskData)).map(Number);
+        const workerIds = new Set([...previousWorkers, order.technicianId]);
+        for (const workerId of workerIds) {
+          if (workerId) await syncTechnicianStats(transaction, workerId);
+        }
+      } else if (needsDispatch && order.technicianId) {
         await syncTechnicianStats(transaction, order.technicianId);
       }
 
@@ -461,6 +508,9 @@ export class MobileOrdersService {
         'material_confirm', 'acceptance', 'repair_acceptance', 'completed'].includes(String(state)))) {
         throw new BadRequestException('This order is not ready for payment.');
       }
+      if (!cancellationDue && ACCEPTANCE_STATES.includes(String(state)) && finalPaymentLocked(details)) {
+        throw new BadRequestException('Confirm acceptance before paying the balance.');
+      }
       if (!cancellationDue && details.type === 'renovation' && details.designConfirmed !== true) {
         throw new BadRequestException('请确认设计图后再支付首付款。');
       }
@@ -469,6 +519,7 @@ export class MobileOrdersService {
       }
       const entries = records(details.payments)
         .filter((entry) => entry.status === 'pending' &&
+          (entry.id !== 'final' || !finalPaymentLocked(details)) &&
           (!cancellationDue || entry.id === CANCELLATION_FEE_ID))
         .map((entry) => ({ id: entry.id, amount: entry.amount }));
       const amount = money(entries.reduce((sum, entry) => sum + Number(entry.amount), 0));
@@ -584,7 +635,17 @@ export class MobileOrdersService {
       id: randomUUID(), time: paidAt.toISOString(),
       actor: 'Assure Pay', text: text(`Payment received (${receiptNo})`), type: 'success',
     }, ...records(details.logs)];
-    const nextTask = !cancellationPaid && details.state !== mobileOrderState(order)
+    const completingAcceptance = !cancellationPaid && Boolean(details.acceptedAt) &&
+      ACCEPTANCE_STATES.includes(String(mobileOrderState(order))) && !hasPendingPayment(details);
+    const task = document(order.taskData);
+    if (completingAcceptance) {
+      details.state = 'completed';
+      task.status = 'done';
+      details.serviceSplit = await snapshotOrderCommission(transaction, {
+        ...order, mobileData: json(details), taskData: json(task),
+      });
+    }
+    const nextTask = !completingAcceptance && !cancellationPaid && details.state !== mobileOrderState(order)
       ? prepareConstruction(details, document(order.taskData))
       : null;
     const needsDispatch = nextTask && details.type === 'renovation';
@@ -593,6 +654,7 @@ export class MobileOrdersService {
       data: {
         mobileData: json(details),
         ...(nextTask ? { taskData: json(nextTask) } : {}),
+        ...(completingAcceptance ? { status: OrderStatus.COMPLETED, taskData: json(task) } : {}),
         ...(needsDispatch ? { status: OrderStatus.PENDING, technicianId: null, technicianName: null } : {}),
         ...(cancellationPaid ? {
           status: OrderStatus.CANCELLED,
@@ -600,7 +662,7 @@ export class MobileOrdersService {
         } : {}),
       },
     });
-    if ((cancellationPaid || needsDispatch) && order.technicianId) {
+    if ((cancellationPaid || needsDispatch || completingAcceptance) && order.technicianId) {
       await syncTechnicianStats(transaction, order.technicianId);
     }
     if (order.customerId) await pushOrderNotification(order.customerId, {
@@ -821,30 +883,52 @@ function customerAction(input: {
           }
         : entry,
     );
-  } else if (body.action === 'accept_work') {
+  } else if (body.action === 'accept_work' || body.action === 'reject_work') {
     const team = constructionAssignments(task);
-    if (task.status !== 'waiting_confirm' ||
-        (details.type === 'renovation' && details.state !== 'acceptance') ||
+    if (order.status !== OrderStatus.PROCESSING || task.status !== 'waiting_confirm' ||
+        !finalPaymentLocked(details) || !ACCEPTANCE_STATES.includes(String(details.state)) ||
         (Object.keys(team).length && !constructionTeamComplete(team))) {
       throw new BadRequestException('Work is not awaiting acceptance.');
     }
-    const pendingAddition = records(details.payments).some((payment) =>
-      String(payment.id).startsWith('addition-') && payment.status === 'pending',
-    );
-    if (pendingAddition || (orderPaymentNodes(details).length && hasPendingPayment(details))) {
-      throw new BadRequestException('Complete the pending payments before accepting the work.');
+    if (body.action === 'reject_work') {
+      const type = required(payload.type, 'type');
+      const reason = required(payload.reason, 'reason').trim();
+      if (!ACCEPTANCE_ISSUES.includes(type) || !reason || reason.length > 2000) {
+        throw new BadRequestException('Choose an issue and describe it in up to 2000 characters.');
+      }
+      const report = {
+        type, reason, photos: strings(payload.photos).slice(0, 6), submittedAt: new Date().toISOString(),
+      };
+      details.acceptanceRejections = [report, ...records(details.acceptanceRejections)];
+      details.state = details.type === 'renovation' ? 'construction' : 'repairing';
+      const previousCycle = { ...task };
+      delete previousCycle.previousAcceptanceWork;
+      task.previousAcceptanceWork = [...records(task.previousAcceptanceWork), previousCycle];
+      task.phase = 'construction';
+      task.status = 'todo';
+      task.acceptanceIssue = report;
+      task.repairDays = 1;
+      for (const key of ['constructionAssignments', 'checkin', 'verification', 'completedAt', 'worksheet',
+        'repairLogs', 'pickedMaterials', 'repairPhotos', 'photos']) {
+        delete task[key];
+      }
+    } else {
+      const checked = new Set(strings(payload.checkedItems));
+      if (!strings(details.acceptanceItems).every((item) => checked.has(item))) {
+        throw new BadRequestException('Confirm all acceptance items first.');
+      }
+      const accepted = new Date();
+      details.acceptedAt = accepted.toISOString();
+      details.warrantyDays = warranty.days;
+      details.warrantyUntil = new Date(accepted.getTime() + warranty.days * 86400000).toISOString();
+      details.warrantyTerms = warranty.terms;
+      releasePayment(details, 'final');
+      if (!hasPendingPayment(details)) {
+        task.status = 'done';
+        details.state = 'completed';
+        change.status = OrderStatus.COMPLETED;
+      }
     }
-    const completedAt = new Date();
-    const warrantyUntil = new Date(
-      completedAt.getTime() + warranty.days * 24 * 60 * 60 * 1000,
-    ).toISOString();
-    task.status = 'done';
-    details.state = 'completed';
-    details.warrantyDays = warranty.days;
-    details.warrantyUntil = warrantyUntil;
-    details.warrantyTerms = warranty.terms;
-    details.acceptedAt = completedAt.toISOString();
-    change.status = OrderStatus.COMPLETED;
   } else if (body.action === 'confirm_design') {
     if (details.state !== 'design_confirm')
       throw new BadRequestException('No design awaiting confirmation.');

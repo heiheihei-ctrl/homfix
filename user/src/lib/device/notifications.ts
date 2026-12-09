@@ -72,7 +72,7 @@ export async function ensureAndroidChannel(): Promise<void> {
       name: 'Order updates',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#2E8B57',
+      lightColor: '#007F8E',
     });
   } catch (error) {
     warn('channel setup failed', error);

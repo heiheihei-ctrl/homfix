@@ -62,6 +62,7 @@ export function useToggleFavorite() {
     mutationFn: (serviceId: string) => userApi.toggleFavorite(serviceId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profile });
       void queryClient.invalidateQueries({ queryKey: queryKeys.home });
     },
   });

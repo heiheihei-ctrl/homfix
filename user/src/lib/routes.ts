@@ -16,13 +16,20 @@ export const routes = {
   orders: (filter?: string) => (filter ? `/orders?filter=${filter}` : '/orders') as Href,
   profile: asHref('/profile'),
   search: asHref('/search'),
+  assistant: asHref('/diagnosis'),
   diagnosis: (mode: 'photo' | 'voice') => asHref(`/diagnosis?mode=${mode}`),
-  booking: (serviceId: string) => asHref(`/booking/${serviceId}`),
+  booking: (serviceId: string, houseId?: string) =>
+    asHref(
+      `/booking/${encodeURIComponent(serviceId)}${houseId ? `?houseId=${encodeURIComponent(houseId)}` : ''}`,
+    ),
   order: (id: string) => asHref(`/order/${id}`),
   cancelOrder: (id: string) => asHref('/order-cancel?orderId=' + encodeURIComponent(id)),
+  rejectAcceptance: (orderId: string) =>
+    asHref('/order-after-sale?orderId=' + encodeURIComponent(orderId) + '&mode=acceptance'),
   afterSale: (orderId: string) => asHref(`/order-after-sale?orderId=${orderId}`),
   houses: asHref('/houses'),
-  addHouse: asHref('/houses?add=1'),
+  addHouse: (serviceId?: string) =>
+    asHref(serviceId ? `/house-add?serviceId=${encodeURIComponent(serviceId)}` : '/house-add'),
   favorites: asHref('/favorites'),
   footprints: asHref('/footprints'),
   coupons: asHref('/coupons'),
@@ -31,6 +38,5 @@ export const routes = {
   settings: asHref('/settings'),
   notifications: asHref('/notifications'),
   support: asHref('/support'),
-  center: asHref('/center'),
   caseStudy: (id: string) => asHref(`/case/${id}`),
 };

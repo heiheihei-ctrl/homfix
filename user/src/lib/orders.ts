@@ -99,3 +99,7 @@ export function pendingPaymentAmount(order: Order): number {
     .filter((payment) => payment.status === 'pending')
     .reduce((total, payment) => total + payment.amount, 0);
 }
+
+export function confirmedRepairQuoteAmount(quote: NonNullable<Order['repairQuote']>): number {
+  return quote.report ? quote.total : Math.max(0, quote.total - quote.visitFee);
+}

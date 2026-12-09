@@ -1,6 +1,6 @@
 {
   "repairWork": {"dayUnit":"天","days":"計劃維修天數","invalidDays":"請輸入有效的維修天數","before":"當天維修前照片","after":"當天維修後照片","photosRequired":"請上傳維修前和維修後的照片","chooseKind":"請選擇服務或材料","service":"服務","material":"材料","progress":"維修記錄 {{count}} / {{days}} 天"},
-  "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結"},
+  "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結","downloading":"正在下載更新…","downloadedSize":"已下載 {{size}} MB","openingInstaller":"正在開啟安裝程式…","install":"安裝更新","installHint":"下載完成，請在 Android 系統提示中確認安裝。","downloadFailed":"下載更新失敗，請檢查網路後重試。","installFailed":"無法開啟安裝程式。請在 Android 設定中允許此應用程式安裝更新，然後重試。"},
   "surveyQuote": {
     "materialsReady": "材料已儲存，可提交勘測報告和報價。",
     "materialsNeedQuote": "材料已儲存，請完成標準檢測並儲存報價草稿。",
@@ -214,6 +214,7 @@
     "renovation": "裝修"
   },
   "taskDetail": {
+    "rework": "用戶返工要求",
     "title": "任務詳情",
     "orderNo": "訂單 {{id}}",
     "customer": "客戶",
@@ -395,13 +396,12 @@
     "title": "申請完工",
     "hint": "客戶驗收後，營運團隊才會放款。",
     "afterPhotos": "完工後照片（必填）",
-    "oldPartPhotos": "舊品照片（必填）",
+    "oldPartPhotos": "舊品照片（選填）",
     "note": "完工備註",
     "notePlaceholder": "有什麼需要讓客戶知道的？",
     "submit": "申請完工",
     "submitted": "已申請完工，等待客戶驗收。",
     "gapsAfter": "請至少新增一張完工後照片。",
-    "gapsOldPart": "請至少新增一張舊品照片。",
     "gapsDesign": "請先上傳至少一份設計檔案。",
     "gapsSurvey": "請先送出勘測報告。",
     "needVerification": "請先完成三重核驗。",

@@ -428,7 +428,6 @@ export function setupMocks(api: AxiosInstance) {
           role: task.role,
           kind: task.kind,
           afterPhotos: (input.photos ?? []).length,
-          oldPartPhotos: (input.oldPartPhotos ?? []).length,
           designFiles: task.designFiles.length,
           surveyReport: task.surveyReportSubmitted,
         });
@@ -436,11 +435,9 @@ export function setupMocks(api: AxiosInstance) {
           const code =
             gaps[0] === 'after_photo'
               ? 'complete_after_photo'
-              : gaps[0] === 'old_part_photo'
-                ? 'complete_old_part'
-                : gaps[0] === 'design_file'
-                  ? 'complete_design'
-                  : 'complete_survey';
+              : gaps[0] === 'design_file'
+                ? 'complete_design'
+                : 'complete_survey';
           return fail(400, code, 'Completion requirements are not met.');
         }
         task.photos.after = [...task.photos.after, ...(input.photos ?? [])];

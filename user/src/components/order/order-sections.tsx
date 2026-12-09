@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 
+import { authColors } from '@/components/auth/login-styles';
+import { catalogPriceColor } from '@/components/catalog-ui';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -15,6 +17,7 @@ import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
 import { colors } from '@/constants/theme';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { confirmedRepairQuoteAmount } from '@/lib/orders';
 import type { Order, OrderAddition, OrderState } from '@/types';
 
 export function HighlightBanner({ state, amount }: { state: OrderState; amount?: number }) {
@@ -125,25 +128,23 @@ export function TechnicianCard({
           {technician.skills.map((skill) => tl(skill)).join(' · ')}
         </AppText>
       </View>
-      <Pressable
+      <AppButton
+        label={t('orderDetail.call')}
+        icon="phone"
         onPress={() => onCall(technician.phone)}
-        className="flex-row items-center gap-1 rounded-full bg-brand-500 px-3 py-2"
-      >
-        <AppIcon name="phone" size={14} color={colors.white} />
-        <AppText className="text-[12px] font-bold text-white">{t('orderDetail.call')}</AppText>
-      </Pressable>
+        compact
+        fullWidth={false}
+      />
     </Card>
   );
 }
 
 export function QuoteCard({
   order,
-  onApprove,
   onDecline,
   busy,
 }: {
   order: Order;
-  onApprove: () => void;
   onDecline: () => void;
   busy: boolean;
 }) {
@@ -151,20 +152,28 @@ export function QuoteCard({
   const quote = order.repairQuote;
   if (!quote) return null;
 
+  const total = confirmedRepairQuoteAmount(quote);
+  const discount =
+    Math.round((quote.laborFee + quote.auxFee + quote.urgentFee - total) * 100) / 100;
   const rows = [
     { label: t('orderDetail.visitFee'), value: quote.visitFee },
     { label: t('orderDetail.laborFee'), value: quote.laborFee },
     { label: t('orderDetail.auxFee'), value: quote.auxFee },
-    { label: t('orderDetail.urgentFee'), value: quote.urgentFee },
+    ...(quote.urgentFee ? [{ label: t('orderDetail.urgentFee'), value: quote.urgentFee }] : []),
+    ...(quote.visitFee ? [{ label: t('orderDetail.visitFeeWaiver'), value: -quote.visitFee }] : []),
+    ...(discount > 0 ? [{ label: t('orderDetail.quoteDiscount'), value: -discount }] : []),
   ];
 
   return (
-    <Card>
-      <AppText variant="subtitle" className="mb-2">
-        {t(quote.report ? 'orderDetail.surveyQuoteTitle' : 'orderDetail.quoteTitle')}
-      </AppText>
+    <Card className="gap-3">
+      <View className="gap-1">
+        <AppText variant="subtitle">
+          {t(quote.report ? 'orderDetail.surveyQuoteTitle' : 'orderDetail.quoteTitle')}
+        </AppText>
+        <AppText style={{ color: authColors.muted }}>{t('orderDetail.visitFeeWaiverNote')}</AppText>
+      </View>
       {quote.report ? (
-        <View className="mb-2 gap-2 rounded-xl bg-sand-100 p-3">
+        <View className="gap-2 rounded-xl p-3" style={{ backgroundColor: authColors.tint }}>
           <AppText variant="label">{t('orderDetail.surveyDiagnosis')}</AppText>
           <AppText>{quote.report.diagnosis}</AppText>
           <AppText variant="label">{t('orderDetail.surveySolution')}</AppText>
@@ -172,38 +181,34 @@ export function QuoteCard({
         </View>
       ) : null}
       {rows.map((row) => (
-        <View key={row.label} className="flex-row justify-between py-1">
-          <AppText variant="body" tone="muted">
-            {row.label}
-          </AppText>
-          <AppText variant="body" weight="semibold">
-            {formatCurrency(row.value)}
+        <View key={row.label} className="flex-row justify-between gap-3 py-1">
+          <AppText style={{ color: authColors.muted }}>{row.label}</AppText>
+          <AppText weight="medium" style={{ color: row.value < 0 ? '#166344' : authColors.ink }}>
+            {row.value < 0 ? '− ' : ''}
+            {formatCurrency(Math.abs(row.value), 2)}
           </AppText>
         </View>
       ))}
-      <View className="mt-2 flex-row justify-between border-t-2 border-brand-500 pt-2.5">
+      <View
+        className="flex-row items-center justify-between border-t pt-3"
+        style={{ borderColor: authColors.tint }}
+      >
         <AppText variant="label">{t('orderDetail.repairTotal')}</AppText>
-        <AppText className="text-[17px] font-bold text-brand-600">
-          {formatCurrency(quote.total)}
+        <AppText variant="title" style={{ color: catalogPriceColor }}>
+          {formatCurrency(total, 2)}
         </AppText>
       </View>
-      <AppText variant="caption" tone="muted" className="mt-2">
-        {t('orderDetail.quoteNote')}
-      </AppText>
-      <View className="mt-3 gap-2">
-        <AppButton
-          label={t('orderDetail.agreeAndPay')}
-          onPress={onApprove}
-          loading={busy}
-          compact
-        />
-        <AppButton
-          label={t('orderDetail.declinePayVisit')}
-          variant="outline"
-          onPress={onDecline}
-          compact
-        />
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={onDecline}
+        className="min-h-[44px] items-center justify-center rounded-full border px-3"
+        style={{ borderColor: catalogPriceColor, opacity: busy ? 0.5 : 1 }}
+      >
+        <AppText variant="label" weight="bold" style={{ color: catalogPriceColor }}>
+          {t('orderDetail.declinePayVisit')}
+        </AppText>
+      </Pressable>
     </Card>
   );
 }
@@ -323,6 +328,7 @@ export function AdditionsCard({
                 <AppButton
                   label={t('orderDetail.reject')}
                   variant="outline"
+                  disabled={busy}
                   onPress={() => onReject(addition.id)}
                   compact
                 />
@@ -339,14 +345,14 @@ export function PhotosCard({ order }: { order: Order }) {
   const { t } = useTranslation();
   const [viewer, setViewer] = useState<{ photos: string[]; index: number } | null>(null);
   const groups = [
-    { key: 'user', label: t('orderDetail.photosUser'), items: order.photoWall.user },
-    { key: 'before', label: t('orderDetail.photosBefore'), items: order.photoWall.before },
-    { key: 'during', label: t('orderDetail.photosDuring'), items: order.photoWall.during },
-    { key: 'after', label: t('orderDetail.photosAfter'), items: order.photoWall.after },
+    { key: 'user', label: t('orderDetail.photosUser'), items: order.photoWall?.user },
+    { key: 'before', label: t('orderDetail.photosBefore'), items: order.photoWall?.before },
+    { key: 'during', label: t('orderDetail.photosDuring'), items: order.photoWall?.during },
+    { key: 'after', label: t('orderDetail.photosAfter'), items: order.photoWall?.after },
   ]
     .map((group) => ({
       ...group,
-      items: group.items
+      items: (group.items ?? [])
         .map((item) => resolveAssetUrl(item))
         .filter((item): item is string => Boolean(item)),
     }))

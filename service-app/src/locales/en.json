@@ -1,6 +1,6 @@
 {
   "repairWork": {"dayUnit":"days","days":"Planned repair days","invalidDays":"Enter a valid number of repair days","before":"Before repair photos","after":"After repair photos","photosRequired":"Upload before and after repair photos","chooseKind":"Choose service or material","service":"Service","material":"Material","progress":"Repair records {{count}} / {{days}} days"},
-  "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link"},
+  "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link","downloading":"Downloading update…","downloadedSize":"{{size}} MB downloaded","openingInstaller":"Opening installer…","install":"Install update","installHint":"Download complete. Confirm the installation when Android prompts you.","downloadFailed":"Could not download the update. Check your connection and try again.","installFailed":"Could not open the installer. Allow this app to install updates in Android settings, then try again."},
   "surveyQuote": {
     "materialsReady": "Materials saved. You can now submit the survey report and quote.",
     "materialsNeedQuote": "Materials saved. Finish the inspection and save the quote draft.",
@@ -214,6 +214,7 @@
     "renovation": "Renovation"
   },
   "taskDetail": {
+    "rework": "Customer rework request",
     "title": "Task details",
     "orderNo": "Order {{id}}",
     "customer": "Customer",
@@ -395,13 +396,12 @@
     "title": "Request completion",
     "hint": "Operations releases payment after the customer accepts the work.",
     "afterPhotos": "After-completion photos (required)",
-    "oldPartPhotos": "Old part photos (required)",
+    "oldPartPhotos": "Old part photos (optional)",
     "note": "Completion note",
     "notePlaceholder": "Anything the customer should know?",
     "submit": "Request completion",
     "submitted": "Completion requested. Waiting for customer acceptance.",
     "gapsAfter": "Add at least one after-completion photo.",
-    "gapsOldPart": "Add at least one old-part photo.",
     "gapsDesign": "Upload at least one design file first.",
     "gapsSurvey": "Submit the inspection report first.",
     "needVerification": "Complete the three-step verification first.",

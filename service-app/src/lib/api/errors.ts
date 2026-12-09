@@ -12,7 +12,6 @@ const ERROR_KEY_BY_CODE: Record<string, string> = {
   arrival_required: 'arrival.required',
   checkin_photo: 'checkin.needPhoto',
   complete_after_photo: 'complete.gapsAfter',
-  complete_old_part: 'complete.gapsOldPart',
   complete_design: 'complete.gapsDesign',
   complete_survey: 'complete.gapsSurvey',
   invalid_quote: 'quote.invalid',
