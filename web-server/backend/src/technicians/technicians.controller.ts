@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   ParseIntPipe,
   Patch,
@@ -54,6 +55,19 @@ export class TechniciansController {
   @Roles(Role.admin, Role.manager)
   detail(@Param('id', ParseIntPipe) id: number) {
     return this.techniciansService.detail(id);
+  }
+
+  @Get(':id/credential-photo/:source/:key/:index')
+  @Roles(Role.admin, Role.manager)
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  credentialPhoto(
+    @Param('id', ParseIntPipe) technicianId: number,
+    @Param('source') source: string,
+    @Param('key') key: string,
+    @Param('index', ParseIntPipe) index: number,
+  ) {
+    return this.techniciansService.credentialPhoto({ technicianId, source, key, index });
   }
 
   /** 入驻审核 */

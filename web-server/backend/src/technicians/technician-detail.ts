@@ -4,6 +4,7 @@ import { constructionAssignments, workerOrderScope } from '../mobile/constructio
 import { loadCourses } from '../mobile/mobile-courses';
 import { reviewedPracticalApplications } from '../mobile/mobile-practical-applications';
 import { document, records, strings, type Document } from '../mobile/mobile.utils';
+import { loadCredentialAccount, loadCredentialRecords } from './technician-credential-photos';
 
 function credentialStatus(value: unknown): 'APPROVED' | 'REJECTED' | 'PENDING' {
   return value === 'APPROVED' || value === 'REJECTED' ? value : 'PENDING';
@@ -53,20 +54,8 @@ export async function loadTechnicianDetail(db: Prisma.TransactionClient, id: num
         scheduledAt: true, createdAt: true, mobileData: true, taskData: true,
       },
     }),
-    db.managementRecord.findMany({
-      where: {
-        module: { in: ['worker-credentials', 'worker-certs'] },
-        OR: [
-          { data: { path: ['technicianId'], equals: id } },
-          { data: { path: ['technicianId'], equals: String(id) } },
-        ],
-      },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-    }),
-    db.mobileAccount.findUnique({
-      where: { technicianId: id },
-      select: { state: true, profile: true, createdAt: true },
-    }),
+    loadCredentialRecords(db, id),
+    loadCredentialAccount(db, id),
   ]);
 
   const state = document(account?.state);

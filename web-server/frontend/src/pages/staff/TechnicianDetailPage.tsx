@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Alert, Avatar, Button, Card, Col, Descriptions, Empty, Image, List,
+  Alert, Avatar, Button, Card, Col, Descriptions, Empty, Image, List, Modal,
   Progress, Rate, Row, Space, Spin, Statistic, Table, Tabs, Tag, Typography,
 } from 'antd';
 import dayjs from 'dayjs';
@@ -16,6 +16,8 @@ import OrderDetailDrawer from '@/pages/orders/OrderDetailDrawer';
 import { readText } from '@/pages/training/course-utils';
 
 const { Text, Title } = Typography;
+const CREDENTIAL_PHOTO_ROUTE =
+  /^\/api\/technicians\/\d+\/credential-photo\/(?:record|realName|insurance|certs)\/[\w-]+\/\d+$/;
 const pagination = { pageSize: 8, hideOnSinglePage: true };
 const date = (value?: string | null) => value && dayjs(value).isValid()
   ? dayjs(value).format('D MMM YYYY, h:mm A') : '—';
@@ -85,17 +87,44 @@ function Overview({ detail }: { detail: TechnicianDetail }) {
 
 function safeImageSource(value: string): string | undefined {
   return /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(value) ||
-    /^\/uploads\//.test(value) || /^https:\/\//i.test(value) ? value : undefined;
+    /^\/uploads\//.test(value) || /^https:\/\//i.test(value) ||
+    CREDENTIAL_PHOTO_ROUTE.test(value) ? value : undefined;
 }
 
 function PhotoTile({ photo, label }: { photo?: string; label: string }) {
-  const source = photo ? safeImageSource(photo) : undefined;
+  const reference = photo && CREDENTIAL_PHOTO_ROUTE.test(photo) ? photo : undefined;
+  const image = useQuery({
+    queryKey: ['technician-credential-photo', reference],
+    enabled: Boolean(reference),
+    retry: false,
+    gcTime: 0,
+    queryFn: ({ signal }) =>
+      request<Blob>({
+        url: reference?.slice('/api'.length),
+        responseType: 'blob',
+        timeout: 60_000,
+        signal,
+      }),
+  });
+  const [objectUrl, setObjectUrl] = useState<{ blob: Blob; url: string }>();
+  useEffect(() => {
+    if (!image.data) return;
+    const url = URL.createObjectURL(image.data);
+    setObjectUrl({ blob: image.data, url });
+    return () => URL.revokeObjectURL(url);
+  }, [image.data]);
+
+  const source = reference
+    ? objectUrl?.blob === image.data ? objectUrl?.url : undefined
+    : photo && safeImageSource(photo);
   return (
     <div style={{
       minHeight: 115, padding: 8, border: '1px dashed #e2e6ed', borderRadius: 8,
       background: '#f6f8fa', display: 'grid', placeItems: 'center',
     }}>
       {source ? <Image src={source} alt={label} height={96} style={{ objectFit: 'contain' }} />
+        : image.isFetching ? <Spin size="small" />
+        : image.isError ? <Button onClick={() => void image.refetch()}>{translate('重试')}</Button>
         : <Text type="secondary">{label} · {translate('暂无照片')}</Text>}
     </div>
   );
@@ -189,7 +218,22 @@ function CertificatePhotos({ photos }: { photos: string[] }) {
   return (
     <>
       <Button type="link" size="small" onClick={() => setOpen(true)}>{translate('查看图片')}</Button>
-      <Image.PreviewGroup items={images} preview={{ visible: open, onVisibleChange: setOpen }} />
+      <Modal
+        title={translate('查看图片')}
+        open={open}
+        onCancel={() => setOpen(false)}
+        footer={null}
+      >
+        {open ? (
+          <Image.PreviewGroup>
+            <Space direction="vertical" style={{ width: '100%' }}>
+              {images.map((photo) => (
+                <PhotoTile key={photo} photo={photo} label={translate('附件')} />
+              ))}
+            </Space>
+          </Image.PreviewGroup>
+        ) : null}
+      </Modal>
     </>
   );
 }

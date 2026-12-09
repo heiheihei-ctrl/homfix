@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, TechnicianStatus, type Technician } from '@prisma/client';
 import { loadTechnicianDetail } from './technician-detail';
+import { loadCredentialPhoto } from './technician-credential-photos';
 import { PrismaService } from '../prisma/prisma.service';
 import { toPage, type PageResult } from '../common/dto/pagination.dto';
 import { loadTechnicianStats, type TechnicianStats } from './technician-stats';
@@ -56,6 +57,10 @@ export class TechniciansService {
       loadTechnicianDetail(this.prisma, id),
     ]);
     return { profile, ...detail };
+  }
+
+  credentialPhoto(input: { technicianId: number; source: string; key: string; index: number }) {
+    return loadCredentialPhoto(this.prisma, input);
   }
 
   /** 可派单的师傅（下拉选项）：按城市过滤，并校验服务技能；设计师不区分技能 */
