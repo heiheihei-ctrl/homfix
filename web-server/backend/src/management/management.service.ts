@@ -8,7 +8,7 @@ import {
   loadSkillDictionary, normalizeSkillList, SKILL_DICTIONARY_ID,
   SKILL_DICTIONARY_MODULE, validateSkillSelection,
 } from '../common/utils/skills';
-import { chineseDisplayText, Document, document, json, records } from '../mobile/mobile.utils';
+import { chineseDisplayText, Document, document, json, records, strings } from '../mobile/mobile.utils';
 
 function examText(value: unknown): string {
   if (typeof value === 'string') return value.trim();
@@ -170,7 +170,8 @@ const MODULES: Record<string, ModuleSpec> = {
     ],
   },
   'warranty-rules': {
-    fields: ['category', 'days', 'terms', 'status'],
+    fields: ['serviceIds', 'category', 'days', 'terms', 'status'],
+    arrays: ['serviceIds'],
     numbers: ['days'],
     strings: ['category', 'terms', 'status'],
   },
@@ -514,6 +515,24 @@ export class ManagementService {
       const text = value.trim();
       if (text.length > MAX_STRING) throw new BadRequestException(`${field} 内容过长`);
       cleaned[field] = text;
+    }
+
+    if (module === 'warranty-rules') {
+      if (cleaned.days !== undefined && !Number.isSafeInteger(cleaned.days)) {
+        throw new BadRequestException('质保天数必须为非负整数');
+      }
+      if (!id || cleaned.serviceIds !== undefined) {
+        const serviceIds = [...new Set(strings(cleaned.serviceIds))];
+        const ids = serviceIds.map(Number);
+        if (!ids.length || ids.some((serviceId, index) =>
+          !Number.isSafeInteger(serviceId) || serviceId < 1 || String(serviceId) !== serviceIds[index],
+        )) {
+          throw new BadRequestException('请选择至少一项有效服务');
+        }
+        const count = await this.prisma.serviceItem.count({ where: { id: { in: ids } } });
+        if (count !== ids.length) throw new BadRequestException('所选服务不存在，请刷新后重试');
+        cleaned.serviceIds = serviceIds;
+      }
     }
 
     if (module === 'courses') {

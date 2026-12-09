@@ -32,6 +32,7 @@ import TrainingPage from '@/pages/training/TrainingPage';
 import BranchHomePage from '@/pages/branch/BranchHomePage';
 import BranchServicePage from '@/pages/branch/BranchServicePage';
 import ManagementTablePage from '@/pages/common/ManagementTablePage';
+import WarrantyRulesPage from '@/pages/common/WarrantyRulesPage';
 import {
   afterSaleConfig,
   blacklistConfig,
@@ -42,7 +43,6 @@ import {
   riskConfig,
   settingsConfig,
   ticketConfig,
-  warrantyConfig,
   withdrawalConfig,
   workerCertConfig,
   workerCredentialConfig,
@@ -106,7 +106,7 @@ const protectedRoutes: RouteConfig[] = [
   },
   {
     path: 'admin/warranty-rules',
-    element: <ManagementTablePage {...warrantyConfig} />,
+    element: <WarrantyRulesPage />,
     roles: ['admin', 'manager'],
   },
   {

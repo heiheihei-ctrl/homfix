@@ -38,6 +38,7 @@ import {
   useOrderCheckout,
   useSubmitReview,
 } from '@/hooks/queries/orders';
+import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-availability';
 import { useOpenServiceDetail } from '@/hooks/use-service-detail';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { formatCurrency, formatDateTime } from '@/lib/format';
@@ -80,6 +81,7 @@ export default function OrderDetailScreen() {
   const [reviewPhotos, setReviewPhotos] = useState<string[]>([]);
 
   const order = orderQuery.data;
+  const afterSaleAvailable = useOrderAfterSaleAvailability(order);
 
   if (orderQuery.isLoading) {
     return (
@@ -518,14 +520,16 @@ export default function OrderDetailScreen() {
                 );
               }}
             />
-            <Pressable
-              onPress={() => router.push(routes.afterSale(order.id))}
-              className="items-center rounded-full border border-ink-100 bg-white py-3"
-            >
-              <AppText className="text-[13px] font-semibold text-ink-700">
-                {t('orderDetail.afterSale')}
-              </AppText>
-            </Pressable>
+            {afterSaleAvailable ? (
+              <Pressable
+                onPress={() => router.push(routes.afterSale(order.id))}
+                className="items-center rounded-full border border-ink-100 bg-white py-3"
+              >
+                <AppText className="text-[13px] font-semibold text-ink-700">
+                  {t('orderDetail.afterSale')}
+                </AppText>
+              </Pressable>
+            ) : null}
           </>
         ) : null}
       </ScrollView>

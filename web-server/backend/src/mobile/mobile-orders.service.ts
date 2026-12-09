@@ -11,6 +11,7 @@ import { MobileCatalogService } from './mobile-catalog.service';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
 import { constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
+import { isWithinWarranty } from './mobile-warranty';
 import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
 import { storeImages, storeImagesDeep } from './mobile-uploads';
@@ -314,6 +315,9 @@ export class MobileOrdersService {
     if (body.action === 'cancel') return this.cancel(account, id, body);
 
     const preview = await this.find(id, account.id);
+    if (body.action === 'request_after_sale') {
+      assertAfterSaleAvailable(preview, document(preview.mobileData));
+    }
     // 售后照片统一落盘，数据库只保存 /uploads/... 相对路径
     const actionBody =
       body.action === 'request_after_sale'
@@ -329,7 +333,9 @@ export class MobileOrdersService {
           : body;
     const [settings, warranty] = await Promise.all([
       this.catalog.settings(),
-      this.catalog.warranty(preview.category),
+      body.action === 'accept_work'
+        ? this.catalog.warranty(String(document(preview.mobileData).serviceId ?? ''), preview.category)
+        : { days: 0, terms: '' },
     ]);
     const threshold = Number(settings.contractThreshold ?? 10000);
     const accountState = document(account.state);
@@ -780,6 +786,19 @@ function recordStatus(details: Document): string {
   return records(details.payments).some((entry) => entry.status === 'paid') ? 'paid' : 'pending';
 }
 
+function assertAfterSaleAvailable(order: Order, details: Document): void {
+  if (order.status !== 'COMPLETED') throw new BadRequestException('Order is not completed.');
+  if (details.state === 'after_sale') {
+    throw new BadRequestException('An after-sales request is already in progress.');
+  }
+  if (!isWithinWarranty(details.warrantyUntil)) {
+    throw new BadRequestException({
+      code: 'warranty_expired',
+      message: 'The warranty period has ended.',
+    });
+  }
+}
+
 function customerAction(input: {
   order: Order;
   details: Document;
@@ -920,7 +939,12 @@ function customerAction(input: {
       const accepted = new Date();
       details.acceptedAt = accepted.toISOString();
       details.warrantyDays = warranty.days;
-      details.warrantyUntil = new Date(accepted.getTime() + warranty.days * 86400000).toISOString();
+      if (warranty.days > 0) {
+        const expiresAt = new Date(accepted.getTime() + warranty.days * 86400000);
+        details.warrantyUntil = expiresAt.toISOString();
+      } else {
+        delete details.warrantyUntil;
+      }
       details.warrantyTerms = warranty.terms;
       releasePayment(details, 'final');
       if (!hasPendingPayment(details)) {
@@ -985,9 +1009,7 @@ function customerAction(input: {
     details.additions = additions;
     task.additions = additions;
   } else if (body.action === 'request_after_sale') {
-    if (order.status !== 'COMPLETED') throw new BadRequestException('Order is not completed.');
-    if (details.state === 'after_sale')
-      throw new BadRequestException('An after-sales request is already in progress.');
+    assertAfterSaleAvailable(order, details);
     const reason = String(payload.reason ?? '').trim();
     if (!reason) throw new BadRequestException('Describe the issue.');
     details.state = 'after_sale';

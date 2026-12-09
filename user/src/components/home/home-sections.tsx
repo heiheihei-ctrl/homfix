@@ -16,8 +16,13 @@ import {
   resolveAssetUrl,
   serviceImageUrl,
 } from '@/components/ui/remote-image';
-import { ALL_SERVICES_ICON, categoryHomeIcon, serviceHomeIcon } from '@/constants/home-icons';
-import { colors } from '@/constants/theme';
+import {
+  ALL_SERVICES_ICON,
+  DEFAULT_HOME_ICON,
+  categoryHomeIcon,
+  configuredHomeIcon,
+  serviceHomeIcon,
+} from '@/constants/home-icons';
 import { useClaimCoupon, useCoupons } from '@/hooks/queries/user';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { formatAmount, formatCurrency } from '@/lib/format';
@@ -26,7 +31,7 @@ import { routes } from '@/lib/routes';
 import { toast } from '@/stores/toast';
 import type { CaseStudy, Category, HomeData, HomeSection, Service } from '@/types';
 
-const DEFAULT_BANNER_IMAGE = require('../../assets/images/auth-living-room.png');
+const DEFAULT_BANNER_IMAGE = require('../../assets/images/home-banner-background.jpg');
 
 interface HomeBannerProps {
   hero: HomeData['hero'];
@@ -35,23 +40,61 @@ interface HomeBannerProps {
 
 export function HomeBanner({ hero, onPress }: HomeBannerProps) {
   const { t } = useTranslation();
+  const [bannerWidth, setBannerWidth] = useState(0);
   const image = resolveAssetUrl(hero.imageUrl?.trim());
+  const title = t('home.bannerTitle');
+  const subtitle = t('home.bannerSubtitle');
+  const titleSize = bannerWidth ? bannerWidth * 0.062 : 22;
+  const subtitleSize = Math.max(10, bannerWidth * 0.027);
 
   return (
     <Pressable
       onPress={onPress}
+      onLayout={({ nativeEvent }) => setBannerWidth(nativeEvent.layout.width)}
       accessibilityRole="button"
-      accessibilityLabel={t('home.heroCta')}
+      accessibilityLabel={`${title.replace('\n', ' ')}. ${subtitle}`}
+      accessibilityHint={t('home.heroCta')}
       className="overflow-hidden rounded-[18px]"
-      style={{ height: 158, backgroundColor: authColors.tint }}
+      style={{ aspectRatio: 2, backgroundColor: authColors.tint }}
     >
       <ExpoImage
         source={image ? { uri: image } : DEFAULT_BANNER_IMAGE}
+        placeholder={DEFAULT_BANNER_IMAGE}
+        placeholderContentFit="cover"
         contentFit="cover"
-        contentPosition="right"
         transition={200}
         style={{ width: '100%', height: '100%' }}
       />
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', left: '6.4%', top: '16%', width: '52%' }}
+      >
+        <AppText
+          variant="title"
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          style={{ fontSize: titleSize, lineHeight: titleSize * 1.22, includeFontPadding: false }}
+        >
+          {title}
+        </AppText>
+      </View>
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', left: '6.4%', top: '49%', width: '52%' }}
+      >
+        <AppText
+          variant="caption"
+          tone="default"
+          numberOfLines={2}
+          style={{
+            fontSize: subtitleSize,
+            lineHeight: subtitleSize * 1.35,
+            includeFontPadding: false,
+          }}
+        >
+          {subtitle}
+        </AppText>
+      </View>
     </Pressable>
   );
 }
@@ -68,12 +111,10 @@ export function CategoryGrid({
   return (
     <View className="flex-row flex-wrap">
       {categories.map((category) => {
-        const image = resolveAssetUrl(category.imageUrl);
-        // 后台上传的图标优先，未配置时使用内置扁平图标
-        const localIcon = image
-          ? undefined
-          : categoryHomeIcon(category.id, `${category.name.zh} ${category.name.en}`);
-        const hasIcon = Boolean(localIcon || image);
+        const image = resolveAssetUrl(configuredHomeIcon(category.imageUrl));
+        const localIcon =
+          categoryHomeIcon(category.id, `${category.name.zh} ${category.name.en}`) ??
+          DEFAULT_HOME_ICON;
         return (
           <Pressable
             key={category.id}
@@ -88,27 +129,15 @@ export function CategoryGrid({
               style={{
                 width: 54,
                 height: 54,
-                backgroundColor: hasIcon ? 'transparent' : category.color || colors.brandTint,
+                backgroundColor: 'transparent',
               }}
             >
-              {localIcon ? (
-                <ExpoImage
-                  source={localIcon}
-                  contentFit="contain"
-                  style={{ width: 52, height: 52 }}
-                />
-              ) : image ? (
-                <ExpoImage
-                  source={{ uri: image }}
-                  contentFit="contain"
-                  cachePolicy="memory-disk"
-                  style={{ width: 46, height: 46 }}
-                />
-              ) : category.emoji ? (
-                <AppText style={{ fontSize: 26, lineHeight: 32 }}>{category.emoji}</AppText>
-              ) : (
-                <AppIcon name={category.icon || 'wrench'} size={26} color={colors.brandDark} />
-              )}
+              <ExpoImage
+                source={image ? { uri: image } : localIcon}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+                style={{ width: 52, height: 52 }}
+              />
             </View>
             <AppText
               className="px-0.5 text-center text-[11px] font-semibold leading-[16px] text-ink-700"
@@ -143,12 +172,10 @@ function PrimaryCategories({
   return (
     <View className="flex-row">
       {categories.map((category) => {
-        const image = resolveAssetUrl(category.imageUrl);
-        // 后台上传的图标优先，未配置时使用内置扁平图标
-        const localIcon = image
-          ? undefined
-          : categoryHomeIcon(category.id, `${category.name.zh} ${category.name.en}`);
-        const hasIcon = Boolean(localIcon || image);
+        const image = resolveAssetUrl(configuredHomeIcon(category.imageUrl));
+        const localIcon =
+          categoryHomeIcon(category.id, `${category.name.zh} ${category.name.en}`) ??
+          DEFAULT_HOME_ICON;
         return (
           <Pressable
             key={category.id}
@@ -163,38 +190,14 @@ function PrimaryCategories({
               style={{
                 width: iconSize,
                 height: iconSize,
-                backgroundColor: hasIcon ? 'transparent' : category.color || colors.brandTint,
               }}
             >
-              {localIcon ? (
-                <ExpoImage
-                  source={localIcon}
-                  contentFit="contain"
-                  style={{ width: iconSize, height: iconSize }}
-                />
-              ) : image ? (
-                <ExpoImage
-                  source={{ uri: image }}
-                  contentFit="contain"
-                  cachePolicy="memory-disk"
-                  style={{ width: iconSize, height: iconSize }}
-                />
-              ) : category.emoji ? (
-                <AppText
-                  style={{
-                    fontSize: Math.round(iconSize * 0.54),
-                    lineHeight: Math.round(iconSize * 0.64),
-                  }}
-                >
-                  {category.emoji}
-                </AppText>
-              ) : (
-                <AppIcon
-                  name={category.icon || 'wrench'}
-                  size={Math.round(iconSize * 0.52)}
-                  color={colors.brandDark}
-                />
-              )}
+              <ExpoImage
+                source={image ? { uri: image } : localIcon}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+                style={{ width: iconSize, height: iconSize }}
+              />
             </View>
             <AppText
               className={SHORTCUT_LABEL_CLASS}
@@ -211,45 +214,7 @@ function PrimaryCategories({
   );
 }
 
-/** 金刚区下方快捷入口：按服务名称匹配 emoji，避免同类服务共用同一个分类图标 */
-const SHORTCUT_EMOJI: [RegExp, string][] = [
-  [/冰箱|fridge|refrigerator/i, '🧊'],
-  [/电视|\btv\b|television/i, '📺'],
-  [/电脑|computer|laptop/i, '💻'],
-  [/灯具|灯|light/i, '💡'],
-  [/取暖|heater/i, '♨️'],
-  [/地暖|floor heat/i, '🔥'],
-  [/燃气|灶|stove|gas/i, '🔥'],
-  [/空调|冷气|air ?con/i, '❄️'],
-  [/洗衣|washing/i, '🧺'],
-  [/热水器|water heater/i, '🚿'],
-  [/油烟|hood/i, '🍳'],
-  [/马桶|toilet/i, '🚽'],
-  [/地漏|洗菜盆|疏通|unclog|drain/i, '🕳️'],
-  [/龙头|阀门|faucet|tap/i, '🚰'],
-  [/水管|漏水|pipe|leak/i, '🔧'],
-  [/开锁|锁|lock/i, '🔑'],
-  [/门|窗|door|window/i, '🪟'],
-  [/开关|插座|socket|switch/i, '🔌'],
-  [/瓷砖|地板|tile|floor/i, '🧱'],
-  [/防水|补漏|waterproof/i, '🛡️'],
-  [/电路|电|electric|wiring/i, '⚡'],
-  [/墙|翻新|wall|renov/i, '🎨'],
-  [/桌椅|床柜|家具|furniture/i, '🪑'],
-  [/五金|挂件|安装|install/i, '🪝'],
-  [/保洁|清洗|沙发|clean|sofa/i, '🧴'],
-  [/搬家|moving/i, '🚚'],
-];
-
-function shortcutEmoji(service: Service): string | undefined {
-  const name = `${service.name.zh ?? ''} ${service.name.en ?? ''}`.toLowerCase();
-  return SHORTCUT_EMOJI.find(([pattern]) => pattern.test(name))?.[1];
-}
-
-/**
- * 金刚区：第一页顶部为 5 个大分类，下方 14 个服务 + 「全部服务」；
- * 后续页均为 5×4 的服务宫格，最后一格固定「全部服务」。
- */
+/** Home shortcut carousel, with an All services tile on each page. */
 export function ShortcutGrid({
   primaryCategories,
   shortcuts,
@@ -276,9 +241,9 @@ export function ShortcutGrid({
   // 使用实际宽度计算四列，避免百分比取整挤到下一行。
   const cellWidth = Math.max(1, Math.floor(pageWidth / 4));
   const iconSize = Math.max(1, Math.min(60, cellWidth - 8));
-  const fallbackIconSize = Math.round(iconSize * 0.52);
   const categoryById = new Map(categories.map((item) => [item.id, item]));
 
+  const allServicesIcon = resolveAssetUrl('/uploads/categories/6dfdbe403ee28c5b.png');
   const firstPageCategories = primaryCategories.slice(0, 4);
   const pages: Service[][] = [];
   let cursor = 0;
@@ -323,16 +288,14 @@ export function ShortcutGrid({
             <View className="flex-row flex-wrap">
               {items.map((service) => {
                 const category = categoryById.get(service.categoryId);
-                const backendIcon = resolveAssetUrl(service.homeShortcutIcon);
-                const localIcon = backendIcon
-                  ? undefined
-                  : serviceHomeIcon(
-                      service.code,
-                      `${service.name.zh ?? ''} ${service.name.en ?? ''}`,
-                    );
-                const emoji = shortcutEmoji(service);
-                const remoteImage = resolveAssetUrl(service.coverImage || category?.imageUrl);
-                const hasIcon = Boolean(backendIcon || localIcon || remoteImage);
+                const backendIcon = resolveAssetUrl(configuredHomeIcon(service.homeShortcutIcon));
+                const localIcon =
+                  serviceHomeIcon(
+                    service.code,
+                    `${service.name.zh ?? ''} ${service.name.en ?? ''}`,
+                  ) ??
+                  categoryHomeIcon(service.categoryId, category?.name.en) ??
+                  DEFAULT_HOME_ICON;
                 return (
                   <Pressable
                     key={service.id}
@@ -347,46 +310,14 @@ export function ShortcutGrid({
                       style={{
                         width: iconSize,
                         height: iconSize,
-                        backgroundColor: hasIcon
-                          ? 'transparent'
-                          : category?.color || colors.brandTint,
                       }}
                     >
-                      {backendIcon ? (
-                        <ExpoImage
-                          source={{ uri: backendIcon }}
-                          contentFit="contain"
-                          cachePolicy="memory-disk"
-                          style={{ width: iconSize, height: iconSize }}
-                        />
-                      ) : localIcon ? (
-                        <ExpoImage
-                          source={localIcon}
-                          contentFit="contain"
-                          style={{ width: iconSize, height: iconSize }}
-                        />
-                      ) : remoteImage ? (
-                        <ExpoImage
-                          source={{ uri: remoteImage }}
-                          contentFit="contain"
-                          cachePolicy="memory-disk"
-                          style={{ width: iconSize, height: iconSize }}
-                        />
-                      ) : emoji ? (
-                        <AppText style={{ fontSize: fallbackIconSize, lineHeight: iconSize }}>
-                          {emoji}
-                        </AppText>
-                      ) : category?.emoji ? (
-                        <AppText style={{ fontSize: fallbackIconSize, lineHeight: iconSize }}>
-                          {category.emoji}
-                        </AppText>
-                      ) : (
-                        <AppIcon
-                          name={category?.icon || 'wrench'}
-                          size={fallbackIconSize}
-                          color={colors.brandDark}
-                        />
-                      )}
+                      <ExpoImage
+                        source={backendIcon ? { uri: backendIcon } : localIcon}
+                        contentFit="contain"
+                        cachePolicy="memory-disk"
+                        style={{ width: iconSize, height: iconSize }}
+                      />
                     </View>
                     <AppText
                       className={SHORTCUT_LABEL_CLASS}
@@ -407,7 +338,7 @@ export function ShortcutGrid({
                 style={{ width: cellWidth }}
               >
                 <ExpoImage
-                  source={ALL_SERVICES_ICON}
+                  source={allServicesIcon ? { uri: allServicesIcon } : ALL_SERVICES_ICON}
                   contentFit="contain"
                   style={{ width: iconSize, height: iconSize }}
                 />

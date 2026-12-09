@@ -18,8 +18,10 @@ import { FloatingAlert } from '@/components/ui/floating-alert';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { colors } from '@/constants/theme';
 import { useOrder, useOrderAction } from '@/hooks/queries/orders';
+import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-availability';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { canRequestOrderAfterSale } from '@/lib/orders';
 import { toast } from '@/stores/toast';
 
 const MAX_PHOTOS = 6;
@@ -49,6 +51,7 @@ export default function AfterSaleScreen() {
   const orderQuery = useOrder(params.orderId);
   const action = useOrderAction(params.orderId);
   const order = orderQuery.data;
+  const afterSaleAvailable = useOrderAfterSaleAvailability(order);
 
   const [type, setType] = useState(isAcceptance ? '' : 'quality');
   const [reason, setReason] = useState('');
@@ -74,6 +77,10 @@ export default function AfterSaleScreen() {
   };
 
   const submit = () => {
+    if (!isAcceptance && !canRequestOrderAfterSale(order)) {
+      setError(t('orderDetail.warrantyExpired'));
+      return;
+    }
     if (!type) {
       setError(t('acceptance.selectIssue'));
       return;
@@ -112,6 +119,15 @@ export default function AfterSaleScreen() {
           onRetry={() => void orderQuery.refetch()}
           retryLabel={t('common.retry')}
         />
+      </View>
+    );
+  }
+
+  if (!isAcceptance && !afterSaleAvailable) {
+    return (
+      <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+        <CatalogHeader title={title} />
+        <ErrorState message={t('orderDetail.warrantyExpired')} retryLabel={t('common.retry')} />
       </View>
     );
   }

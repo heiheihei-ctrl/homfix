@@ -1,13 +1,5 @@
-/**
- * 首页金刚区 / 快捷入口使用的扁平彩色图标。
- * 图标文件位于 assets/images/home-icons：
- * - 根目录是第 1 页快捷入口（14 个）与 5 大分类；
- * - v2 目录是第 2 页快捷入口（19 个）与「全部服务」。
- * 优先使用后台配置的图片（homeShortcutIcon / imageUrl），未配置时按服务 code / 分类 id 匹配本地图标。
- */
+/** Bundled app assets used for the home shortcuts and as catalog icon fallbacks. */
 export type HomeIconSource = number;
-
-/* ---------------- 第 1 页 & 分类大图标 ---------------- */
 
 const applianceRepair =
   require('../assets/images/home-icons/01-appliance-repair.png') as HomeIconSource;
@@ -38,8 +30,6 @@ const installation = require('../assets/images/home-icons/17-installation.png') 
 const acCleaning = require('../assets/images/home-icons/18-ac-cleaning.png') as HomeIconSource;
 const computerRepair =
   require('../assets/images/home-icons/19-computer-repair.png') as HomeIconSource;
-
-/* ---------------- 第 2 页 ---------------- */
 
 const gasStoveRepair =
   require('../assets/images/home-icons/v2/01-gas-stove-repair.png') as HomeIconSource;
@@ -78,6 +68,21 @@ const sinkUnclog = require('../assets/images/home-icons/v2/19-sink-unclog.png') 
 export const ALL_SERVICES_ICON =
   require('../assets/images/home-icons/v2/20-all-services.png') as HomeIconSource;
 
+const homeCleaning =
+  require('../assets/images/home-icons/03-appliance-cleaning.png') as HomeIconSource;
+const inspection = require('../assets/images/home-icons/01-appliance-repair.png') as HomeIconSource;
+const moving = require('../assets/images/home-icons/14-furniture.png') as HomeIconSource;
+const bathroomRenovation =
+  require('../assets/images/home-icons/05-house-repair.png') as HomeIconSource;
+const gardenHouse = require('../assets/images/home-icons/05-house-repair.png') as HomeIconSource;
+const paymentCard = require('../assets/images/home-icons/v2/20-all-services.png') as HomeIconSource;
+const homeInspection =
+  require('../assets/images/home-icons/01-appliance-repair.png') as HomeIconSource;
+const electricalInspection =
+  require('../assets/images/home-icons/02-plumbing-electrical.png') as HomeIconSource;
+const lampInstallation =
+  require('../assets/images/home-icons/12-lighting-circuit.png') as HomeIconSource;
+
 /** 分类标识 → 金刚区大图标 */
 const CATEGORY_ICONS: Record<string, HomeIconSource> = {
   repair: applianceRepair,
@@ -86,30 +91,30 @@ const CATEGORY_ICONS: Record<string, HomeIconSource> = {
   drain: drainUnclog,
   renovation: houseRepair,
   doors: doorWindowRepair,
-  cleaning: applianceCleaning,
-  locksmith: doorWindowRepair,
-  socket: lightingCircuit,
-  moving: furniture,
-  inspection: applianceRepair,
+  cleaning: homeCleaning,
+  locksmith: lockService,
+  socket: switchSocket,
+  moving,
+  inspection,
 };
 
 /** 分类名称兜底（后台新增分类或旧 mock 数据没有稳定 id 时） */
 const CATEGORY_ICON_PATTERNS: [RegExp, HomeIconSource][] = [
   [/疏通|排水|drain/i, drainUnclog],
   [/门窗|door|window/i, doorWindowRepair],
-  [/开锁|锁|locksmith|lock/i, doorWindowRepair],
+  [/开锁|锁|locksmith|lock/i, lockService],
   [/水电|plumbing|electrical/i, plumbingElectrical],
-  [/插座|电源|socket/i, lightingCircuit],
-  [/家电清洗|保洁|清洗|cleaning/i, applianceCleaning],
+  [/插座|电源|socket/i, switchSocket],
+  [/家电清洗|appliance cleaning/i, applianceCleaning],
+  [/保洁|清洁|清洗|cleaning/i, homeCleaning],
   [/家电维修|电器|appliance|repair/i, applianceRepair],
   [/房屋|翻新|装修|renovation|renov/i, houseRepair],
-  [/搬家|moving/i, furniture],
-  [/检修|inspection/i, applianceRepair],
+  [/搬家|moving/i, moving],
+  [/检修|inspection/i, inspection],
 ];
 
 /** 服务 code → 快捷入口图标（按后台排序：1-14 第 1 页，15-33 第 2 页） */
 const SERVICE_ICONS: Record<string, HomeIconSource> = {
-  // 第 1 页
   'AP-WASH': washerRepair,
   'svc-door-window': doorWindowRepair,
   'SV-WASH-CLN': washerCleaning,
@@ -124,7 +129,6 @@ const SERVICE_ICONS: Record<string, HomeIconSource> = {
   'INS-HOME': installation,
   'svc-ac-cleaning': acCleaning,
   'PC-REPAIR': computerRepair,
-  // 第 2 页
   'svc-gas-stove': gasStoveRepair,
   FAUCET: faucetValve,
   'WH-CLEAN': waterHeaterCleaning,
@@ -148,17 +152,28 @@ const SERVICE_ICONS: Record<string, HomeIconSource> = {
 
 /** 服务名称兜底：后台新增服务没有图标时按名称归类（先匹配第 2 页的具体项目） */
 const SERVICE_ICON_PATTERNS: [RegExp, HomeIconSource][] = [
+  [/卫生间翻新|浴室翻新|bathroom renovation/i, bathroomRenovation],
+  [/庭院|园艺|garden/i, gardenHouse],
+  [/分期|payment|instalment/i, paymentCard],
+  [/免费漏水|free leak/i, waterproofing],
+  [/免费电路|免费电检|free electrical/i, electricalInspection],
+  [/免费空调|free (?:ac|aircon)/i, acCleaning],
+  [/免费检修|上门检测|free home inspection/i, homeInspection],
+  [/灯具安装|lighting installation|lamp install/i, lampInstallation],
+  [/全屋|深度保洁|home cleaning|house cleaning/i, homeCleaning],
+  [/搬家|搬运|moving/i, moving],
   [/燃气|灶|stove|gas/i, gasStoveRepair],
   [/龙头|阀门|faucet|valve/i, faucetValve],
   [/热水器清洗|water heater clean/i, waterHeaterCleaning],
   [/马桶疏通|toilet unclog/i, toiletUnclog],
+  [/家具.*组装|furniture.*assembly/i, furniture],
   [/五金|挂件|hardware|hook/i, hardwareHooks],
   [/电视|\btv\b|television/i, tvRepair],
   [/水管|pipe/i, pipeInstallation],
   [/冰箱清洗|fridge clean/i, fridgeCleaning],
   [/地漏|floor drain/i, floorDrainUnclog],
   [/旧房|翻新|renov/i, oldHouseRenovation],
-  [/空调维修|air ?con.*(repair|维修)/i, acRepair],
+  [/空调维修|air[ -]?con.*(repair|维修)/i, acRepair],
   [/马桶(修装|安装)|toilet install/i, toiletInstallation],
   [/擦窗|window clean/i, windowCleaning],
   [/开锁|换锁|lock/i, lockService],
@@ -200,3 +215,11 @@ export function serviceHomeIcon(code?: string, name?: string): HomeIconSource | 
   if (!text) return undefined;
   return SERVICE_ICON_PATTERNS.find(([pattern]) => pattern.test(text))?.[1];
 }
+
+/** Old seed URLs refer to the previous artwork. Custom uploads still take priority. */
+export function configuredHomeIcon(url?: string): string | undefined {
+  const trimmed = url?.trim();
+  return trimmed && !/\/uploads\/home-icons\/(?:v1|v2)\//i.test(trimmed) ? trimmed : undefined;
+}
+
+export const DEFAULT_HOME_ICON = applianceRepair;

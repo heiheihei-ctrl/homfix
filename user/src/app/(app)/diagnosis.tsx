@@ -2,10 +2,10 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssistantHome } from '@/components/assistant-home';
@@ -38,17 +38,13 @@ async function readAudio(uri: string): Promise<string> {
 }
 
 export default function DiagnosisScreen() {
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const locale = i18n.language.split('-')[0];
   const router = useRouter();
-  const [activeMode, setActiveMode] = useState<'photo' | 'voice' | 'text' | null>(
-    mode === 'photo' || mode === 'voice' ? mode : null,
-  );
+  const [activeMode, setActiveMode] = useState<'photo' | 'voice' | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<{ description: string; result: Diagnosis }[]>([]);
-  const isVoice = activeMode === 'voice';
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<(Photo & { uri: string }) | null>(null);
   const [result, setResult] = useState<Diagnosis | null>(null);
@@ -147,7 +143,6 @@ export default function DiagnosisScreen() {
     else if (router.canGoBack()) router.back();
     else router.replace(routes.home);
   };
-  const browseServices = () => router.push(routes.category());
 
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
@@ -203,7 +198,7 @@ export default function DiagnosisScreen() {
                   setPhoto(null);
                   setResult(entry.result);
                   setHistoryOpen(false);
-                  setActiveMode('text');
+                  setActiveMode(activeMode ?? 'voice');
                 }}
               >
                 <AppText variant="label">
@@ -222,18 +217,8 @@ export default function DiagnosisScreen() {
         </ScrollView>
       ) : !activeMode ? (
         <AssistantHome
-          description={description}
-          onChange={setDescription}
-          bottomInset={insets.bottom}
-          onDescribe={() => setActiveMode('text')}
+          onDescribe={() => setActiveMode('voice')}
           onPhoto={() => setActiveMode('photo')}
-          onBook={browseServices}
-          onSubmit={() => {
-            if (!description.trim() || busy) return;
-            Keyboard.dismiss();
-            setActiveMode('text');
-            void submit();
-          }}
         />
       ) : (
         <ScrollView
@@ -270,7 +255,7 @@ export default function DiagnosisScreen() {
                   onPress={() => void pickPhoto(false)}
                 />
               </View>
-            ) : isVoice ? (
+            ) : (
               <View className="gap-2">
                 <View className="flex-row gap-3">
                   <InputButton
@@ -291,21 +276,8 @@ export default function DiagnosisScreen() {
                   />
                 </View>
               </View>
-            ) : null}
-            <View className="flex-row items-center justify-between gap-2">
-              <AppText variant="label">{t('diagnosis.description')}</AppText>
-              {!isVoice ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setActiveMode('voice')}
-                  className="min-h-[36px] justify-center"
-                >
-                  <AppText variant="caption" style={{ color: authColors.teal }}>
-                    {t('diagnosis.voiceInput')}
-                  </AppText>
-                </Pressable>
-              ) : null}
-            </View>
+            )}
+            <AppText variant="label">{t('diagnosis.description')}</AppText>
             <TextInput
               multiline
               maxLength={2000}

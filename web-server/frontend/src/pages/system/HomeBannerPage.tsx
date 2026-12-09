@@ -128,7 +128,7 @@ export default function HomeBannerPage(): JSX.Element {
                   {translate('点击或拖拽图片到此处上传（不超过 8MB，自动压缩）')}
                 </p>
                 <p className="ant-upload-hint">
-                  {translate('建议比例 2:1（如 1200×600），文案已画在图上时直接上传整图即可')}
+                  {translate('建议上传 2:1 的无字直角图片（如 1200×600），左侧留出文案区域。')}
                 </p>
               </Upload.Dragger>
               <Input
@@ -146,7 +146,6 @@ export default function HomeBannerPage(): JSX.Element {
             <div
               style={{
                 aspectRatio: '2 / 1',
-                borderRadius: 18,
                 overflow: 'hidden',
                 background: 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)',
                 display: 'flex',
@@ -171,7 +170,7 @@ export default function HomeBannerPage(): JSX.Element {
               style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}
             >
               <Text strong>{translate('提示：')}</Text>
-              {translate('横幅是一整张图，请把文案一起设计在图中；保存后客户端下拉刷新即可看到。')}
+              {translate('App 会按当前语言显示横幅文案。保存后在 App 首页下拉刷新即可查看。')}
             </Paragraph>
             <Paragraph
               type="secondary"

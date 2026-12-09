@@ -616,15 +616,17 @@ export const warrantyConfig: ManagementPageProps = {
   title: translate('质保规则'),
   parents: [translate('售后与质保')],
   description:
-    translate('按服务品类配置质保天数，验收通过时写入用户订单；未匹配规则时使用「交易设置」的默认质保天数'),
+    translate('为所选服务设置质保天数。订单验收后开始计时，质保到期后无法发起售后。'),
   addLabel: translate('新增质保规则'),
   fields: [
     {
-      key: 'category',
-      label: translate('服务品类'),
-      placeholder: translate('如 REPAIR / CLEANING / RENOVATION，留空为默认'),
+      key: 'serviceIds',
+      label: translate('服务项目'),
+      type: 'tags',
+      required: true,
+      placeholder: translate('请选择服务'),
     },
-    { key: 'days', label: translate('质保天数'), type: 'number', min: 0, initialValue: 30 },
+    { key: 'days', label: translate('质保天数'), type: 'number', min: 0, precision: 0, required: true, initialValue: 30 },
     { key: 'terms', label: translate('质保条款'), type: 'textarea' },
     {
       key: 'status',
@@ -638,7 +640,7 @@ export const warrantyConfig: ManagementPageProps = {
     },
   ],
   columns: [
-    { key: 'category', title: translate('服务品类'), width: 180 },
+    { key: 'serviceIds', title: translate('服务项目'), width: 300 },
     { key: 'days', title: translate('质保天数'), width: 120, align: 'right' },
     { key: 'terms', title: translate('质保条款'), width: 360 },
     {

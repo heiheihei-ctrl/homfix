@@ -17,7 +17,6 @@ export const routes = {
   profile: asHref('/profile'),
   search: asHref('/search'),
   assistant: asHref('/diagnosis'),
-  diagnosis: (mode: 'photo' | 'voice') => asHref(`/diagnosis?mode=${mode}`),
   booking: (serviceId: string, houseId?: string) =>
     asHref(
       `/booking/${encodeURIComponent(serviceId)}${houseId ? `?houseId=${encodeURIComponent(houseId)}` : ''}`,

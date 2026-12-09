@@ -633,6 +633,7 @@ export default function ManagementTablePage({
                   <Select
                     mode={field.options ? "multiple" : "tags"}
                     options={field.options}
+                    optionFilterProp={field.options ? "label" : undefined}
                     tokenSeparators={[","]}
                     placeholder={field.placeholder ?? translate('输入后回车')}
                   />

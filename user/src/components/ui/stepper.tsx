@@ -8,7 +8,8 @@ import { AppText } from './app-text';
 
 const currentColor = '#934500';
 const currentRing = '#FFDEAD';
-const STAGES_PER_ROW = 5;
+const COMPACT_STAGE_LIMIT = 6;
+const LONG_FLOW_STAGES_PER_ROW = 5;
 
 interface StepperProps {
   stages: string[];
@@ -69,7 +70,8 @@ function StepperStage({
 export function Stepper({ stages, currentIndex, completed = false }: StepperProps) {
   const { t } = useTranslation();
   const activeIndex = completed ? stages.length : currentIndex;
-  const stagesPerRow = Math.min(STAGES_PER_ROW, Math.max(1, stages.length));
+  const stagesPerRow =
+    stages.length <= COMPACT_STAGE_LIMIT ? Math.max(1, stages.length) : LONG_FLOW_STAGES_PER_ROW;
   const rowCount = Math.ceil(stages.length / stagesPerRow);
 
   return (

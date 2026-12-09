@@ -85,6 +85,9 @@ api.interceptors.response.use(
 
 export function getApiErrorMessage(error: unknown): string {
   if (isAxiosError<ApiErrorBody>(error)) {
+    if (error.response?.data?.code === 'warranty_expired') {
+      return i18n.t('orderDetail.warrantyExpired');
+    }
     if (error.response?.data?.code === 'payment_amount_below_minimum') {
       return i18n.t('errors.paymentAmountBelowMinimum');
     }

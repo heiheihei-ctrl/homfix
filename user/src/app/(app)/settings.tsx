@@ -128,7 +128,7 @@ export default function SettingsScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={confirmSignOut}
-          className="self-start rounded-full px-6 py-3"
+          className="w-full items-center justify-center rounded-full px-6 py-3"
           style={{ backgroundColor: authColors.invalidSurface }}
         >
           <AppText variant="label" style={{ color: authColors.error }}>

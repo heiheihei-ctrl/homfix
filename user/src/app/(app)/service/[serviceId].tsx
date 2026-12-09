@@ -13,6 +13,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { resolveAssetUrl } from '@/components/ui/remote-image';
+import { serviceHomeIcon } from '@/constants/home-icons';
 import { colors } from '@/constants/theme';
 import {
   useCategories,
@@ -46,6 +47,7 @@ export default function ServiceDetailScreen() {
   const couponsQuery = useCoupons('unused');
   const reviewsQuery = useServiceReviews(serviceId);
   const [tab, setTab] = useState<TabKey>('content');
+  const [failedIconUrl, setFailedIconUrl] = useState<string>();
 
   const service = serviceQuery.data;
   const category = categoriesQuery.data?.find((item) => item.id === service?.categoryId);
@@ -54,7 +56,9 @@ export default function ServiceDetailScreen() {
   const related = (servicesQuery.data?.items ?? [])
     .filter((item) => item.id !== service?.id)
     .slice(0, 8);
-  const bookingSteps = (service?.bookingStepTexts ?? service?.bookingSteps ?? []).map(tl).filter(Boolean);
+  const bookingSteps = (service?.bookingStepTexts ?? service?.bookingSteps ?? [])
+    .map(tl)
+    .filter(Boolean);
   const bannerUri = resolveAssetUrl(service?.images?.[0] || service?.coverImage);
   const callSupport = () => {
     const phone = homeQuery.data?.center?.phone;
@@ -100,6 +104,12 @@ export default function ServiceDetailScreen() {
     );
   }
 
+  const iconUrl = resolveAssetUrl(service.homeShortcutIcon?.trim());
+  const remoteIcon = iconUrl && iconUrl !== failedIconUrl ? iconUrl : undefined;
+  const titleIcon = remoteIcon
+    ? { uri: remoteIcon }
+    : serviceHomeIcon(service.code, [service.name.zh, service.name.en].filter(Boolean).join(' '));
+
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
       <CatalogHeader title={t('service.detailTitle')} />
@@ -139,7 +149,17 @@ export default function ServiceDetailScreen() {
             </View>
           )}
           <View className="mt-4 flex-row items-center gap-3">
-            <AppIcon name={service.icon || 'wrench'} size={23} color={authColors.teal} />
+            {titleIcon ? (
+              <ExpoImage
+                source={titleIcon}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+                onError={remoteIcon ? () => setFailedIconUrl(remoteIcon) : undefined}
+                style={{ width: 32, height: 32 }}
+              />
+            ) : (
+              <AppIcon name={service.icon || 'wrench'} size={23} color={authColors.teal} />
+            )}
             <View className="flex-1">
               <AppText variant="label" style={{ color: authColors.ink }}>
                 {tl(service.name)}
@@ -259,7 +279,9 @@ export default function ServiceDetailScreen() {
                 <View className="gap-2">
                   <AppText variant="label">{t('product.bookingSteps')}</AppText>
                   {bookingSteps.map((step, index) => (
-                    <AppText key={index} variant="body" tone="muted">{index + 1}. {step}</AppText>
+                    <AppText key={index} variant="body" tone="muted">
+                      {index + 1}. {step}
+                    </AppText>
                   ))}
                 </View>
               ) : null}
@@ -353,7 +375,8 @@ export default function ServiceDetailScreen() {
                   {t('product.warranty')}
                 </AppText>
                 <AppText variant="label">
-                  {tl(service.warrantyText) || t('product.warrantyDays', { count: service.warrantyDays ?? 30 })}
+                  {tl(service.warrantyText) ||
+                    t('product.warrantyDays', { count: service.warrantyDays ?? 30 })}
                 </AppText>
               </View>
               {service.freeInspection ? (

@@ -1,6 +1,13 @@
 import type { BadgeTone } from '@/components/ui/badge';
 import type { Order, OrderFilter, OrderState } from '@/types';
 
+export function canRequestOrderAfterSale(
+  order: Pick<Order, 'state' | 'warrantyUntil'> | undefined,
+  now = Date.now(),
+): boolean {
+  return order?.state === 'completed' && Date.parse(order.warrantyUntil ?? '') > now;
+}
+
 export const ORDER_FILTERS: { key: OrderFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'orders.tabs.all' },
   { key: 'todo', labelKey: 'orders.tabs.todo' },

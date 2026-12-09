@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ServiceItem } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { mobileOrderState } from './mobile-order-state';
+import { resolveWarranty } from './mobile-warranty';
 import {
   Document,
   couponTitle,
@@ -173,27 +174,23 @@ export class MobileCatalogService {
     return rows.map((row) => ({ id: row.id, ...document(row.data) }));
   }
 
-  /** 按服务品类匹配后台质保规则，没有配置时使用全局默认值 */
-  async warranty(category?: string): Promise<{ days: number; terms: string }> {
-    const [rules, settings] = await Promise.all([
+  async warranty(serviceId: string, legacyCategory: string) {
+    const id = Number(serviceId);
+    const [rules, settings, service] = await Promise.all([
       this.rules('warranty-rules'),
       this.settings(),
+      Number.isSafeInteger(id) && id > 0
+        ? this.prisma.serviceItem.findUnique({
+            where: { id },
+            select: { categoryId: true },
+          })
+        : null,
     ]);
-    const active = rules.filter(
-      (rule) => String(rule.status ?? 'ACTIVE') !== 'PAUSED',
-    );
-    const match =
-      active.find(
-        (rule) =>
-          rule.category &&
-          category &&
-          String(rule.category) === String(category),
-      ) ?? active.find((rule) => !rule.category);
-    const days = Number(match?.days ?? settings.defaultWarrantyDays ?? 30);
-    return {
-      days: Number.isFinite(days) && days > 0 ? days : 30,
-      terms: String(match?.terms ?? ''),
-    };
+    return resolveWarranty(rules, settings.defaultWarrantyDays, {
+      id: serviceId,
+      category: service?.categoryId ?? undefined,
+      legacyCategory,
+    });
   }
 
   /** 各服务已完成订单的真实评分汇总 */
@@ -228,17 +225,6 @@ export class MobileCatalogService {
         this.settings(),
         this.ratingStats(),
       ]);
-    const warrantyFor = (category: string) => {
-      const active = warrantyRules.filter(
-        (rule) => String(rule.status ?? 'ACTIVE') !== 'PAUSED',
-      );
-      const match =
-        active.find(
-          (rule) => rule.category && String(rule.category) === category,
-        ) ?? active.find((rule) => !rule.category);
-      const days = Number(match?.days ?? settings.defaultWarrantyDays ?? 30);
-      return Number.isFinite(days) && days > 0 ? days : 30;
-    };
     const results = items
       .filter((item) =>
         centers.some((center) => item.cities.includes(center.city)),
@@ -256,7 +242,11 @@ export class MobileCatalogService {
               ? Math.round((stats.total / stats.count) * 10) / 10
               : 0,
             reviewsCount: stats?.count ?? 0,
-            warrantyDays: warrantyFor(item.categoryId ?? item.category),
+            warrantyDays: resolveWarranty(warrantyRules, settings.defaultWarrantyDays, {
+              id: String(item.id),
+              category: item.categoryId ?? undefined,
+              legacyCategory: item.category,
+            }).days,
           },
         );
       })

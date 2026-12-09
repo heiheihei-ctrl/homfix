@@ -2,6 +2,7 @@ import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 
 import { MOCK_OTP_CODE } from '@/constants/auth';
+import { canRequestOrderAfterSale } from '@/lib/orders';
 import type {
   AppNotification,
   AuthSession,
@@ -604,6 +605,9 @@ export function setupMocks(api: AxiosInstance) {
         break;
       }
       case 'request_after_sale': {
+        if (!canRequestOrderAfterSale(order)) {
+          return [400, { code: 'warranty_expired', message: 'The warranty period has ended.' }];
+        }
         const payload = (body.payload ?? {}) as Record<string, unknown>;
         const reason = String(payload.reason ?? '').trim();
         if (!reason) return [400, { message: 'Describe the issue.' }];
