@@ -568,7 +568,6 @@ export function ReviewCard({
   onPhotosChange,
   onSubmit,
   busy,
-  submittedLabel,
 }: {
   order: Order;
   rating: number;
@@ -579,9 +578,10 @@ export function ReviewCard({
   onPhotosChange: (value: string[]) => void;
   onSubmit: () => void;
   busy: boolean;
-  submittedLabel: string;
 }) {
   const { t } = useTranslation();
+  const submitted = (order.rating ?? 0) > 0;
+  const displayedPhotos = submitted ? (order.reviewPhotos ?? []) : photos;
 
   const pickReviewPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -608,13 +608,14 @@ export function ReviewCard({
         {[1, 2, 3, 4, 5].map((value) => (
           <Pressable
             key={value}
+            disabled={submitted || busy}
             onPress={() => onRatingChange(value)}
             accessibilityRole="button"
             accessibilityLabel={`${value}`}
             hitSlop={4}
           >
             <AppIcon
-              name={value <= (order.rating ?? rating) ? 'star' : 'star-outline'}
+              name={value <= (submitted ? (order.rating ?? 0) : rating) ? 'star' : 'star-outline'}
               size={30}
               color={colors.sun}
             />
@@ -626,7 +627,8 @@ export function ReviewCard({
           mode="outlined"
           multiline
           numberOfLines={3}
-          value={review || order.review || ''}
+          value={submitted ? (order.review ?? '') : review}
+          editable={!submitted && !busy}
           onChangeText={onReviewChange}
           placeholder={t('orderDetail.reviewPlaceholder')}
           outlineStyle={{ borderRadius: 14 }}
@@ -635,20 +637,27 @@ export function ReviewCard({
         />
       </View>
       <View className="mt-3 flex-row flex-wrap gap-2">
-        {photos.map((uri, index) => (
+        {displayedPhotos.map((uri, index) => (
           <View key={`${index}-${uri.slice(-8)}`} className="relative">
-            <Image source={{ uri }} style={{ width: 64, height: 64, borderRadius: 12 }} />
-            <Pressable
-              onPress={() => onPhotosChange(photos.filter((_, itemIndex) => itemIndex !== index))}
-              className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full"
-              style={{ backgroundColor: colors.destructiveSurface }}
-            >
-              <AppIcon name="close" size={12} color={colors.destructiveText} />
-            </Pressable>
+            <Image
+              source={{ uri: resolveAssetUrl(uri) }}
+              style={{ width: 64, height: 64, borderRadius: 12 }}
+            />
+            {!submitted ? (
+              <Pressable
+                disabled={busy}
+                onPress={() => onPhotosChange(photos.filter((_, itemIndex) => itemIndex !== index))}
+                className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full"
+                style={{ backgroundColor: colors.destructiveSurface }}
+              >
+                <AppIcon name="close" size={12} color={colors.destructiveText} />
+              </Pressable>
+            ) : null}
           </View>
         ))}
-        {photos.length < 3 ? (
+        {!submitted && photos.length < 3 ? (
           <Pressable
+            disabled={busy}
             onPress={() => void pickReviewPhoto()}
             className="h-16 w-16 items-center justify-center rounded-xl border border-dashed border-ink-200 bg-white"
           >
@@ -656,14 +665,16 @@ export function ReviewCard({
           </Pressable>
         ) : null}
       </View>
-      <View className="mt-3">
-        <AppButton
-          label={order.rating ? submittedLabel : t('orderDetail.submitReview')}
-          onPress={onSubmit}
-          loading={busy}
-          compact
-        />
-      </View>
+      {!submitted ? (
+        <View className="mt-3">
+          <AppButton
+            label={t('orderDetail.submitReview')}
+            onPress={onSubmit}
+            loading={busy}
+            compact
+          />
+        </View>
+      ) : null}
       <AppText variant="caption" tone="muted" className="mt-2 text-center">
         {order.warrantyUntil
           ? t('orderDetail.warranty', { date: formatDate(order.warrantyUntil) })

@@ -44,6 +44,8 @@ let redirecting = false;
 http.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorBody>) => {
+    if (axios.isCancel(error)) return Promise.reject(error);
+
     const status = error.response?.status ?? 0;
     const body = error.response?.data;
     const raw = body?.message;

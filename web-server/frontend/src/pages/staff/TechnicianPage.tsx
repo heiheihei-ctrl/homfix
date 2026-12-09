@@ -1,5 +1,6 @@
 import { translate } from '@/i18n';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   App,
   AutoComplete,
@@ -56,6 +57,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
   const { message } = App.useApp();
   const role = useAuthStore((state) => state.user?.role);
   const canManage = role === 'admin' || role === 'manager';
+  const navigate = useNavigate();
 
   const [query, setQuery] = useState<{
     page: number;
@@ -208,12 +210,17 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
     columns.push({
       title: translate('操作'),
       key: 'action',
-      width: 210,
+      width: 260,
       fixed: 'right',
       render: (_, record) => {
         if (record.status === 'PENDING_AUDIT') {
           return (
             <Space size={4}>
+              {mode === 'list' ? (
+                <Button type="link" size="small" onClick={() => navigate('/admin/personnel/' + record.id)}>
+                  {translate('查看')}
+                </Button>
+              ) : null}
               <Popconfirm
                 title={translate('通过 {0} 的入驻申请？', [record.name])}
                 onConfirm={async () => {
@@ -252,6 +259,9 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
         const disabled = record.status === 'DISABLED';
         return (
           <Space size={4}>
+            <Button type="link" size="small" onClick={() => navigate('/admin/personnel/' + record.id)}>
+              {translate('查看')}
+            </Button>
             <Button
               type="link"
               size="small"

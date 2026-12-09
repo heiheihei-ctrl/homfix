@@ -51,8 +51,8 @@ export function watchedChapterIndices(
  * 学习进度与考试结果仍保存在账号 state.courses 中，按课程 code 关联。
  */
 export async function loadCourses(
-  prisma: PrismaClient,
-  account: MobileAccount,
+  prisma: Pick<PrismaClient, 'managementRecord'>,
+  account: Pick<MobileAccount, 'state'>,
 ): Promise<Document[]> {
   const rows = await prisma.managementRecord.findMany({
     where: { module: 'courses' },
@@ -113,6 +113,7 @@ export function saveCourseState(
     completed?: boolean;
     examPassed?: boolean;
     watchedChapters?: number[];
+    examAttempts?: Document[];
   },
 ): Document {
   const entries = records(state.courses);

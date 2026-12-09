@@ -504,7 +504,6 @@ export default function OrderDetailScreen() {
               onReviewChange={setReviewText}
               onPhotosChange={setReviewPhotos}
               busy={review.isPending}
-              submittedLabel={t('orderDetail.submitReview')}
               onSubmit={() => {
                 const value = rating || order.rating || 5;
                 review.mutate(

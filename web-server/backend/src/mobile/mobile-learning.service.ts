@@ -1,13 +1,13 @@
 import { practicalSession, resolvePracticalSession } from '../management/practical-sessions';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { MobileAccount, Prisma } from '@prisma/client';
+import type { MobileAccount } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeSkillList } from '../common/utils/skills';
-import { practicalStage } from '../management/practical-review';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { loadCourses, saveCourseState } from './mobile-courses';
+import { reviewedPracticalApplications } from './mobile-practical-applications';
 import { chineseDisplayText, Document, document, json, page, records, required, text } from './mobile.utils';
 
 @Injectable()
@@ -98,15 +98,18 @@ export class MobileLearningService {
           passed,
         };
         if (course) {
-          if (passed && skills.length && account.technicianId !== null) {
-            await this.recordSkillExamPass(account.id, account.technicianId, String(course.id), skills);
-            return result;
-          }
-          saveCourseState(state, String(course.id), { examPassed: Boolean(course.examPassed) || passed });
+          await this.recordCourseExam({
+            accountId: account.id,
+            technicianId: account.technicianId,
+            courseId: String(course.id),
+            skills,
+            attempt: { score: Math.round(ratio * 100), passed, takenAt: new Date().toISOString() },
+          });
+          return result;
         }
       }
     } else if (resource === 'learning-exams') {
-      const applications = await this.reviewedApplications(account);
+      const applications = await reviewedPracticalApplications(this.prisma, account);
       result = (await loadCourses(this.prisma, account)).map((course) => {
         const application = applications.find(
           (entry) => String(entry.courseId) === String(course.id),
@@ -186,7 +189,7 @@ export class MobileLearningService {
     } else if (resource === 'cert-applications') {
       return method === 'POST'
         ? this.submitPracticalApplication(account, body)
-        : page(await this.reviewedApplications(account));
+        : page(await reviewedPracticalApplications(this.prisma, account));
     } else if (resource === 'certs') {
       const certs = records(state.certs);
       if (method === 'POST') {
@@ -242,7 +245,7 @@ export class MobileLearningService {
         (entry) => String(entry.id) === String(body.courseId),
       );
       if (!course) throw new NotFoundException('Course not found.');
-      const currentApplication = (await this.reviewedApplications(current, transaction))
+      const currentApplication = (await reviewedPracticalApplications(transaction, current))
         .find((entry) => String(entry.courseId) === String(course.id));
       if (currentApplication &&
           !['FAILED', 'REJECTED'].includes(String(currentApplication.status))) {
@@ -301,48 +304,14 @@ export class MobileLearningService {
     });
   }
 
-  private async reviewedApplications(
-    account: MobileAccount,
-    database: Pick<Prisma.TransactionClient, 'managementRecord'> = this.prisma,
-  ): Promise<Document[]> {
-    const applications = records(document(account.state).certApplications);
-    if (!applications.length) return applications;
-
-    const rows = await database.managementRecord.findMany({
-      where: {
-        module: 'cert-applications',
-        OR: [
-          { id: { in: applications.map((item) => String(item.id ?? '')) } },
-          ...[...new Set(applications.map((item) => chineseDisplayText(item.phone)).filter(Boolean))]
-            .map((phone) => ({ data: { path: ['phone'], equals: phone } })),
-        ],
-      },
-    });
-    const byId = new Map(rows.map((row) => [row.id, document(row.data)]));
-    const byLegacyKey = new Map([...byId.values()].map((data) =>
-      [JSON.stringify([data.courseId, data.phone, data.createdAt]), data] as const,
-    ));
-    const needsSessionLookup = applications.some((item) => Boolean(item.sessionId));
-    const sessions = needsSessionLookup
-      ? (await database.managementRecord.findMany({ where: { module: 'cert-sessions' } })).map(practicalSession)
-      : [];
-    return applications.map((item) => {
-      const review = byId.get(String(item.id))
-        ?? byLegacyKey.get(JSON.stringify([item.courseId, item.phone, item.createdAt]));
-      const examAt = resolvePracticalSession(
-        sessions, String(item.sessionId ?? ''), String(item.centerId ?? ''),
-      )?.examAt || undefined;
-      return {
-        ...item,
-        status: review?.status ?? item.status,
-        examAt,
-        certNumber: review?.certNumber,
-        practicalStage: practicalStage({ ...item, ...review, examAt }),
-      };
-    });
-  }
-
-  private async recordSkillExamPass(accountId: string, technicianId: number, courseId: string, skills: string[]) {
+  private async recordCourseExam(input: {
+    accountId: string;
+    technicianId: number | null;
+    courseId: string;
+    skills: string[];
+    attempt: { score: number; passed: boolean; takenAt: string };
+  }) {
+    const { accountId, technicianId, courseId, skills, attempt } = input;
     await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${accountId} FOR UPDATE`;
       const account = await transaction.mobileAccount.findUniqueOrThrow({ where: { id: accountId } });
@@ -350,9 +319,14 @@ export class MobileLearningService {
         throw new BadRequestException('Worker account changed. Please sign in again.');
       }
       const state = document(account.state);
-      saveCourseState(state, courseId, { examPassed: true });
+      const previous = records(state.courses).find((item) => item.id === courseId);
+      saveCourseState(state, courseId, {
+        examPassed: previous?.examPassed === true || attempt.passed,
+        examAttempts: [attempt, ...records(previous?.examAttempts)].slice(0, 20),
+      });
       await transaction.mobileAccount.update({ where: { id: accountId }, data: { state: json(state) } });
 
+      if (!attempt.passed || !skills.length || technicianId === null) return;
       await transaction.$queryRaw`SELECT id FROM technicians WHERE id = ${technicianId} FOR UPDATE`;
       const technician = await transaction.technician.findUniqueOrThrow({ where: { id: technicianId } });
       const owned = new Set(technician.skills.map((skill) => skill.trim().toLowerCase()));

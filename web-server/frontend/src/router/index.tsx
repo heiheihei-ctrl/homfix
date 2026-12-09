@@ -15,6 +15,7 @@ import MaterialManagementPage from '@/pages/services/MaterialManagementPage';
 import SkillDictionaryPage from '@/pages/staff/SkillDictionaryPage';
 import HomeBannerPage from '@/pages/system/HomeBannerPage';
 import TechnicianPage from '@/pages/staff/TechnicianPage';
+import TechnicianDetailPage from '@/pages/staff/TechnicianDetailPage';
 import PartnerPage from '@/pages/staff/PartnerPage';
 import ReceiptsPage from '@/pages/finance/ReceiptsPage';
 import SettlementsPage from '@/pages/finance/SettlementsPage';
@@ -76,6 +77,11 @@ const protectedRoutes: RouteConfig[] = [
     path: 'admin/personnel',
     element: <TechnicianPage mode="list" />,
     roles: ['admin', 'manager', 'staff'],
+  },
+  {
+    path: 'admin/personnel/:id',
+    element: <TechnicianDetailPage />,
+    roles: ['admin', 'manager'],
   },
   {
     path: 'admin/material-categories',

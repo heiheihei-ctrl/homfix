@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, TechnicianStatus, type Technician } from '@prisma/client';
+import { loadTechnicianDetail } from './technician-detail';
 import { PrismaService } from '../prisma/prisma.service';
 import { toPage, type PageResult } from '../common/dto/pagination.dto';
 import { loadTechnicianStats, type TechnicianStats } from './technician-stats';
@@ -45,6 +46,16 @@ export class TechniciansService {
       .sort((a, b) => b.rating - a.rating || b.orderCount - a.orderCount || a.id - b.id);
     const start = (query.page - 1) * query.pageSize;
     return toPage(list.slice(start, start + query.pageSize), list.length, query);
+  }
+
+  async detail(id: number) {
+    const technician = await this.prisma.technician.findUnique({ where: { id } });
+    if (!technician) throw new NotFoundException('服务者不存在');
+    const [profile, detail] = await Promise.all([
+      this.withStats(technician),
+      loadTechnicianDetail(this.prisma, id),
+    ]);
+    return { profile, ...detail };
   }
 
   /** 可派单的师傅（下拉选项）：按城市过滤，并校验服务技能；设计师不区分技能 */

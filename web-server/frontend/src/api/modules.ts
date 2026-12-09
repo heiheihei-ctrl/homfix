@@ -337,6 +337,47 @@ export interface Technician {
   joinedAt: string;
 }
 
+export interface TechnicianDetail {
+  profile: Technician;
+  accountLinked: boolean;
+  overview: {
+    centerName: string; registeredAt: string | null; emergencyContact: string;
+    creditScore: number | null; creditGrade: string; completionRate: number | null;
+  };
+  insurance: { status: string; provider: string; validUntil: string; photos: string[] } | null;
+  exams: { courseId: string; name: unknown; score: number; passed: boolean; takenAt: string }[];
+  orders: {
+    id: number; orderNo: string; serviceName: string; status: OrderStatus; taskStatus: string;
+    serviceType: 'renovation' | 'repair'; customerName: string; centerName: string; progressNote: string;
+    createdAt: string; scheduledAt: string | null;
+  }[];
+  reviews: {
+    orderNo: string; serviceName: string; rating: number; comment: string; reviewedAt: string;
+  }[];
+  identity: {
+    name: string; idType: string; maskedId: string; status: string;
+    submittedAt: string; verifiedAt: string; rejectReason: string; photos: string[];
+  } | null;
+  certificates: {
+    id: string; name: unknown; kind: string; number: string; status: string;
+    validUntil: string; submittedAt: string; rejectReason: string; photos: string[];
+  }[];
+  courses: {
+    id: string; name: unknown; type: 'required' | 'elective'; progress: number;
+    chapterCount: number; watchedCount: number; completed: boolean; examPassed: boolean;
+    practicalStatus: string; practicalAt: string; certificateNumber: string;
+  }[];
+}
+
+export function useTechnicianDetail(id?: number) {
+  return useQuery({
+    queryKey: ['technicians', 'detail', id],
+    enabled: id !== undefined,
+    refetchInterval: false,
+    queryFn: ({ signal }) => request<TechnicianDetail>({ url: '/technicians/' + id, signal }),
+  });
+}
+
 export function useTechnicians(
   query: PageQuery & {
     status?: TechnicianStatus;

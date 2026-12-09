@@ -50,6 +50,12 @@ export class TechniciansController {
     return this.techniciansService.available(scopeCity(user) ?? city, skills);
   }
 
+  @Get(':id')
+  @Roles(Role.admin, Role.manager)
+  detail(@Param('id', ParseIntPipe) id: number) {
+    return this.techniciansService.detail(id);
+  }
+
   /** 入驻审核 */
   @Patch(':id/audit')
   @Roles(Role.admin, Role.manager)
