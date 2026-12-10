@@ -819,13 +819,6 @@ function customerAction(input: {
     }
     const { gross, discount, payable: total, coupon } =
       quotePricing(quote, details, accountState, selection);
-    if (
-      (typeof selection === 'string' && selection !== coupon?.id) ||
-      ((selection !== undefined || coupon || payload.quoteAmount !== undefined) &&
-        (payload.quoteAmount !== total || payload.couponId !== coupon?.id))
-    ) {
-      throw new ConflictException('The quote price or coupon has changed. Review it and confirm again.');
-    }
     details.discount = discount;
     if (coupon) {
       details.couponId = coupon.id;
