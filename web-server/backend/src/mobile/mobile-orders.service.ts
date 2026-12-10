@@ -834,9 +834,9 @@ function customerAction(input: {
     change.amount = total;
     const confirmedAt = new Date().toISOString();
     task.quote = { ...quote, status: 'confirmed', confirmedAt };
-    const selection = document(details.materialSelection);
-    if (selection.bundledWithQuote === true && selection.status === 'pending') {
-      const confirmed = { ...selection, status: 'confirmed', confirmedAt };
+    const materialSelection = document(details.materialSelection);
+    if (materialSelection.bundledWithQuote === true && materialSelection.status === 'pending') {
+      const confirmed = { ...materialSelection, status: 'confirmed', confirmedAt };
       details.materialSelection = confirmed;
       task.materialSelection = confirmed;
     }
