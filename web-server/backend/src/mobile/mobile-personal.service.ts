@@ -89,20 +89,14 @@ export class MobilePersonalService {
       // 已领取的券可能来自旧版本（没有有效期字段），按后台券配置补全起止时间
       const rows = await this.prisma.managementRecord.findMany({ where: { module: 'coupons' } });
       const validityById = new Map(rows.map((row) => [row.id, document(row.data).validity]));
-      let synced = false;
       const items = records(state.coupons).map((item) => {
         const validity = validityById.get(String(item.id));
         if (validity === undefined) return item;
         const validFrom = validityStart(validity);
         const expiresAt = validityEnd(validity);
         if (item.validFrom === validFrom && item.expiresAt === expiresAt) return item;
-        synced = true;
         return { ...item, validFrom, expiresAt };
       });
-      if (synced) {
-        state.coupons = items;
-        await this.save(account.id, state);
-      }
       result = page(items.filter((item) => !query.status || item.status === query.status));
     }
     else if (resource === 'contracts') {
@@ -129,42 +123,47 @@ export class MobilePersonalService {
 
   /** 领取后台「营销中心 → 优惠券」中发放中且在有效期内的优惠券（每位用户每种券仅可领取一次） */
   async claimCoupon(account: MobileAccount, couponId: string) {
-    const record = await this.prisma.managementRecord.findFirst({
-      where: { id: couponId, module: 'coupons' },
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+      await transaction.$queryRaw`SELECT id FROM management_records WHERE id = ${couponId} FOR UPDATE`;
+      const current = await transaction.mobileAccount.findUniqueOrThrow({
+        where: { id: account.id },
+      });
+      const record = await transaction.managementRecord.findFirst({
+        where: { id: couponId, module: 'coupons' },
+      });
+      if (!record) throw new NotFoundException('Coupon not found.');
+      const data = document(record.data);
+      if (String(data.status ?? '') !== 'ACTIVE')
+        throw new BadRequestException('This coupon is not available.');
+      const status = validityStatus(data.validity);
+      if (status === 'pending') throw new BadRequestException('This coupon is not available yet.');
+      if (status === 'expired') throw new BadRequestException('This coupon has expired.');
+      const state = document(current.state);
+      const coupons = records(state.coupons);
+      if (coupons.some((entry) => entry.id === couponId))
+        throw new BadRequestException('You have already claimed this coupon.');
+      const value = Number(data.value ?? 0);
+      const minSpend = Number(data.minSpend ?? 0);
+      const coupon = {
+        id: couponId,
+        code: couponId,
+        title: couponTitle(minSpend, value, data),
+        value,
+        minSpend,
+        validFrom: validityStart(data.validity),
+        expiresAt: validityEnd(data.validity),
+        status: 'unused',
+        claimedAt: new Date().toISOString(),
+      };
+      state.coupons = [coupon, ...coupons];
+      await transaction.mobileAccount.update({ where: { id: account.id }, data: { state: json(state) } });
+      await transaction.managementRecord.update({
+        where: { id: record.id },
+        data: { data: json({ ...data, claimed: Number(data.claimed ?? 0) + 1 }) },
+      });
+      return coupon;
     });
-    if (!record) throw new NotFoundException('Coupon not found.');
-    const data = document(record.data);
-    if (String(data.status ?? '') !== 'ACTIVE')
-      throw new BadRequestException('This coupon is not available.');
-    const status = validityStatus(data.validity);
-    if (status === 'pending') throw new BadRequestException('This coupon is not available yet.');
-    if (status === 'expired') throw new BadRequestException('This coupon has expired.');
-    const state = document(account.state);
-    const coupons = records(state.coupons);
-    const existing = coupons.find((entry) => entry.id === couponId);
-    if (existing) throw new BadRequestException('You have already claimed this coupon.');
-    const value = Number(data.value ?? 0);
-    const minSpend = Number(data.minSpend ?? 0);
-    const coupon = {
-      id: couponId,
-      code: couponId,
-      title: couponTitle(minSpend, value, data),
-      value,
-      minSpend,
-      validFrom: validityStart(data.validity),
-      expiresAt: validityEnd(data.validity),
-      status: 'unused',
-      claimedAt: new Date().toISOString(),
-    };
-    state.coupons = [coupon, ...coupons];
-    await this.save(account.id, state);
-    await this.prisma.managementRecord.update({
-      where: { id: record.id },
-      data: {
-        data: json({ ...data, claimed: Number(data.claimed ?? 0) + 1 }),
-      },
-    });
-    return coupon;
   }
 
   async save(id: string, state: Document) {

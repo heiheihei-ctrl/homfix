@@ -31,6 +31,7 @@ import {
   useAssignOrder,
   useAvailableTechnicians,
   useOrders,
+  useOrderDetail,
   useOrderSummary,
   useUpdateOrderStatus,
   type Order,
@@ -105,6 +106,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   const [selectedTeam, setSelectedTeam] = useState<number[]>([]);
 
   const ordersQuery = useOrders(query);
+  const detailQuery = useOrderDetail(detail?.id);
   const summaryQuery = useOrderSummary();
   const assignMutation = useAssignOrder();
   const statusMutation = useUpdateOrderStatus();
@@ -378,9 +380,13 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
 
       {/* 订单详情 */}
       <OrderDetailDrawer
-        order={detail}
+        order={detailQuery.data ?? detail}
+        loading={detailQuery.isLoading}
         onClose={() => setDetail(null)}
-        onReviewed={setDetail}
+        onReviewed={(updated) => {
+          setDetail(updated);
+          void detailQuery.refetch();
+        }}
         canUploadDesign={canAssign}
         onDispatchConstruction={canAssign ? setAssignTarget : undefined}
       />

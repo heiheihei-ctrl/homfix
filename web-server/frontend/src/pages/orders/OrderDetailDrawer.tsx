@@ -79,6 +79,7 @@ type Doc = Record<string, unknown>;
 
 interface Props {
   order: Order | null;
+  loading?: boolean;
   onClose: () => void;
   onReviewed?: (updated: Order) => void;
   canUploadDesign?: boolean;
@@ -239,6 +240,7 @@ function PhotoGroup({
 
 export default function OrderDetailDrawer({
   order,
+  loading,
   onClose,
   onReviewed,
   canUploadDesign,
@@ -255,6 +257,7 @@ export default function OrderDetailDrawer({
   const quote = asDoc(task.quote);
   const repairQuote = { ...asDoc(mobile.repairQuote), ...quote };
   const payments = docArray(mobile.payments);
+  const quotePreview = order.quotePreview;
   const paidPayments = payments.filter(
     (payment) => String(payment.status) === "paid",
   );
@@ -512,7 +515,9 @@ export default function OrderDetailDrawer({
   );
   const urgentFee = numberValue(repairQuote.urgentFee);
   const quoteGross = visitFee + laborFee + auxFee + mainMaterialFee + urgentFee;
-  const discount = numberValue(mobile.discount);
+  const discount = quotePreview?.discount ?? numberValue(mobile.discount);
+  const displayedPayments = quotePreview?.payments ?? payments;
+  const visitFeeWaived = Boolean(quotePreview) || quote.status === "confirmed";
   const approvedAdditionTotal = additions
     .filter((addition) => String(addition.status) === "approved")
     .reduce((sum, addition) => sum + numberValue(addition.amount), 0);
@@ -667,6 +672,7 @@ export default function OrderDetailDrawer({
       extra={dispatchAction}
       width="min(1400px, 100vw)"
       open
+      loading={loading}
       onClose={onClose}
       destroyOnHidden
     >
@@ -891,31 +897,36 @@ export default function OrderDetailDrawer({
                   </Descriptions.Item>
                   <Descriptions.Item label={translate('报价合计')}>
                     <Text strong>
-                      {formatCurrency(quoteGross || order.amount, 2)}
+                      {formatCurrency(quotePreview || quoteGross ? quoteGross : order.amount, 2)}
                     </Text>
                   </Descriptions.Item>
+                  {visitFeeWaived && visitFee > 0 ? (
+                    <Descriptions.Item label={translate('确认维修减免')}>
+                      <Text type="success">- {formatCurrency(visitFee, 2)}</Text>
+                    </Descriptions.Item>
+                  ) : null}
                   <Descriptions.Item label={translate('优惠金额')}>
                     <Text type="danger">- {formatCurrency(discount, 2)}</Text>
                   </Descriptions.Item>
                   <Descriptions.Item label={translate('增项合计')}>
                     {formatCurrency(approvedAdditionTotal, 2)}
                   </Descriptions.Item>
-                  <Descriptions.Item label={translate('应收合计')}>
+                  <Descriptions.Item label={translate(quotePreview ? '待确认应收' : '应收合计')}>
                     <Text strong style={{ color: "#cf1322" }}>
-                      {formatCurrency(order.amount, 2)}
+                      {formatCurrency(quotePreview?.payable ?? order.amount, 2)}
                     </Text>
                   </Descriptions.Item>
                 </Descriptions>
               </Card>
 
-              <Card size="small" title={translate('付款记录')}>
-                {payments.length ? (
+              <Card size="small" title={translate(quotePreview ? '分期预览' : '付款记录')}>
+                {displayedPayments.length ? (
                   <Space
                     direction="vertical"
                     size={8}
                     style={{ width: "100%" }}
                   >
-                    {payments.map((payment, index) => (
+                    {displayedPayments.map((payment, index) => (
                       <div
                         key={`${String(payment.id ?? index)}-${index}`}
                         style={{

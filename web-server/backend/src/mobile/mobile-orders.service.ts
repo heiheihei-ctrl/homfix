@@ -1,5 +1,5 @@
 import { readPaymentNodes, scheduledPayments } from '../services/service-payment-nodes';
-import { hasPendingPayment, orderPaymentNodes, releasePayment } from './mobile-payment-plan';
+import { hasPendingPayment, releasePayment } from './mobile-payment-plan';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
@@ -14,6 +14,9 @@ import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './
 import { isWithinWarranty } from './mobile-warranty';
 import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
+import {
+  quotePaymentSchedule, quotePricing, redeemQuoteCoupon, refreshCouponValidity,
+} from './mobile-quote-pricing';
 import { storeImages, storeImagesDeep } from './mobile-uploads';
 import {
   Document,
@@ -79,7 +82,7 @@ export class MobileOrdersService {
     private readonly payments: AssurePayClient,
   ) {}
 
-  async view(order: Order): Promise<Document> {
+  async view(order: Order, accountState?: Document): Promise<Document> {
     const center = await this.prisma.businessCenter.findFirst({ where: { city: order.city } });
     const technician = order.technicianId
       ? await this.prisma.technician.findUnique({ where: { id: order.technicianId } })
@@ -91,6 +94,17 @@ export class MobileOrdersService {
     const { serviceSplit: _serviceSplit, ...details } = document(order.mobileData);
     const task = document(order.taskData);
     const state = mobileOrderState(order);
+    let pricing: ReturnType<typeof quotePricing> | undefined;
+    if (state === 'repair_quote' && task.quote) {
+      if (!accountState && order.customerId) {
+        const customer = await this.prisma.mobileAccount.findUnique({
+          where: { id: order.customerId },
+          select: { state: true },
+        });
+        accountState = await refreshCouponValidity(this.prisma, document(customer?.state));
+      }
+      pricing = quotePricing(document(task.quote), details, accountState ?? {});
+    }
     return {
       type: 'repair',
       serviceId: '',
@@ -102,6 +116,16 @@ export class MobileOrdersService {
       logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      ...(pricing ? {
+        repairQuote: {
+          ...document(details.repairQuote),
+          payable: pricing.payable,
+          discount: pricing.discount,
+          couponId: pricing.coupon?.id,
+          couponOptions: pricing.options,
+          beforeCoupon: pricing.gross,
+        },
+      } : {}),
       acceptanceItems: ACCEPTANCE_STATES.includes(String(state))
         ? await orderAcceptanceItems(this.prisma, details)
         : strings(details.acceptanceItems),
@@ -165,7 +189,10 @@ export class MobileOrdersService {
       where: { customerId: account.id },
       orderBy: { createdAt: 'desc' },
     });
-    const items = await Promise.all(rows.map((row) => this.view(row)));
+    const accountState = rows.some((row) => mobileOrderState(row) === 'repair_quote')
+      ? await refreshCouponValidity(this.prisma, document(account.state))
+      : document(account.state);
+    const items = await Promise.all(rows.map((row) => this.view(row, accountState)));
     const groups: Record<string, string[]> = {
       todo: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote', 'repair_pending'],
       pay: ['pay_first'],
@@ -204,23 +231,7 @@ export class MobileOrdersService {
     const item = await this.prisma.serviceItem.findUniqueOrThrow({
       where: { id: Number(service.id) },
     });
-    const subtotal = money(Number(item.basePrice) + (input.urgent === true ? 50 : 0));
-
-    // 优惠券：只接受账户内未使用、未过期且达到门槛的券，下单即核销
-    let coupon: Document | undefined;
-    let discount = 0;
-    if (input.couponId) {
-      const coupons = records(accountState.coupons);
-      coupon = coupons.find((entry) => entry.id === input.couponId);
-      if (!coupon) throw new BadRequestException('Coupon not found.');
-      if (coupon.status !== 'unused') throw new BadRequestException('Coupon already used.');
-      if (coupon.expiresAt && new Date(String(coupon.expiresAt)).getTime() < Date.now())
-        throw new BadRequestException('Coupon has expired.');
-      if (subtotal < Number(coupon.minSpend ?? 0))
-        throw new BadRequestException('Order amount does not reach the coupon threshold.');
-      discount = Math.min(subtotal, money(Number(coupon.value ?? 0)));
-    }
-    const amount = money(subtotal - discount);
+    const amount = money(Number(item.basePrice) + (input.urgent === true ? 50 : 0));
     const orderNo = `HMF-${Date.now()}-${randomUUID().slice(0, 6)}`;
     // 预约照片先落盘，数据库里只保留 /uploads/... 相对路径
     const photoPaths = await storeImages(strings(input.photos), `orders/${orderNo}`);
@@ -242,10 +253,7 @@ export class MobileOrdersService {
       cover: service.icon,
       notes: typeof input.notes === 'string' ? input.notes : '',
       photos: photoPaths,
-      subtotal,
-      discount,
-      couponId: coupon?.id ?? '',
-      couponName: coupon ? String(coupon.code ?? '') : '',
+      subtotal: amount,
       payments: paymentPlan.length
         ? scheduledPayments(paymentPlan, amount)
         : [{ id: 'service', name: text('Service fee'), amount, status: 'pending' }],
@@ -268,36 +276,6 @@ export class MobileOrdersService {
         mobileData: json(details),
       },
     });
-
-    if (coupon) {
-      const coupons = records(accountState.coupons).map((entry) =>
-        entry.id === coupon.id
-          ? { ...entry, status: 'used', usedAt: new Date().toISOString(), orderNo: order.orderNo }
-          : entry,
-      );
-      accountState.coupons = coupons;
-      await this.prisma.mobileAccount.update({
-        where: { id: account.id },
-        data: { state: json(accountState) },
-      });
-      // 后台优惠券统计（用户自己的券可能不是后台券，失败时忽略）
-      const record = await this.prisma.managementRecord
-        .findUnique({ where: { id: String(coupon.id) } })
-        .catch(() => null);
-      if (record && record.module === 'coupons') {
-        const data = document(record.data);
-        await this.prisma.managementRecord.update({
-          where: { id: record.id },
-          data: {
-            data: json({
-              ...data,
-              used: Number(data.used ?? 0) + 1,
-              claimed: Math.max(Number(data.claimed ?? 0), 1),
-            }),
-          },
-        });
-      }
-    }
 
     await pushOrderNotification(account.id, {
       code: 'order_submitted',
@@ -338,8 +316,6 @@ export class MobileOrdersService {
         : { days: 0, terms: '' },
     ]);
     const threshold = Number(settings.contractThreshold ?? 10000);
-    const accountState = document(account.state);
-
     const result = await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE order_no = ${id} FOR UPDATE`;
       const order = await transaction.order.findFirst({
@@ -348,6 +324,18 @@ export class MobileOrdersService {
       if (!order) throw new NotFoundException('Order not found.');
       const details = document(order.mobileData);
       const task = document(order.taskData);
+      const previousCouponId = details.couponId;
+      const confirmsQuote = actionBody.action === 'approve_quote';
+      const updatesAccount = confirmsQuote || actionBody.action === 'sign_contract';
+      if (updatesAccount) {
+        await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+      }
+      const storedAccountState = document(updatesAccount
+        ? (await transaction.mobileAccount.findUniqueOrThrow({ where: { id: account.id } })).state
+        : account.state);
+      const accountState = confirmsQuote
+        ? await refreshCouponValidity(transaction, storedAccountState)
+        : storedAccountState;
       if (details.cancellationFeePending === true) {
         throw new ConflictException('Cancellation is awaiting payment.');
       }
@@ -363,6 +351,9 @@ export class MobileOrdersService {
         warranty,
         accountState,
       });
+      if (confirmsQuote && details.couponId && !previousCouponId) {
+        await redeemQuoteCoupon(transaction, accountState, String(details.couponId), order.orderNo);
+      }
 
       // 售后申请同步生成后台客服工单（8 节点骨架），并把工单号写回订单
       if (actionBody.action === 'request_after_sale') {
@@ -443,10 +434,7 @@ export class MobileOrdersService {
       }
 
       // 大额订单确认报价时生成电子合同，签署后写入客户账户的合同列表
-      if (
-        (actionBody.action === 'approve_quote' && details.contractNo) ||
-        actionBody.action === 'sign_contract'
-      ) {
+      if (updatesAccount) {
         await transaction.mobileAccount.update({
           where: { id: account.id },
           data: { state: json(accountState) },
@@ -819,17 +807,30 @@ function customerAction(input: {
       throw new BadRequestException('Choose a future appointment.');
     change.scheduledAt = date;
   } else if (body.action === 'approve_quote') {
-    if (details.state !== 'repair_quote')
+    if (details.state !== 'repair_quote' || order.status === 'CANCELLED')
       throw new BadRequestException('No quote awaiting approval.');
     const quote = document(task.quote);
     if (quote.revision && payload.revision !== quote.revision) {
       throw new ConflictException('The quote has changed. Refresh the order and confirm again.');
     }
-    const gross = money(
-      Number(quote.laborFee) + Number(quote.auxFee) + Number(quote.urgentFee),
-    );
-    const discount = Math.min(gross, money(Number(details.discount ?? 0)));
-    const total = money(gross - discount);
+    const selection = payload.couponSelection;
+    if (selection !== undefined && selection !== null && typeof selection !== 'string') {
+      throw new BadRequestException('Invalid coupon selection.');
+    }
+    const { gross, discount, payable: total, coupon } =
+      quotePricing(quote, details, accountState, selection);
+    if (
+      (typeof selection === 'string' && selection !== coupon?.id) ||
+      ((selection !== undefined || coupon || payload.quoteAmount !== undefined) &&
+        (payload.quoteAmount !== total || payload.couponId !== coupon?.id))
+    ) {
+      throw new ConflictException('The quote price or coupon has changed. Review it and confirm again.');
+    }
+    details.discount = discount;
+    if (coupon) {
+      details.couponId = coupon.id;
+      details.couponName = String(coupon.code ?? '');
+    }
     change.amount = total;
     const confirmedAt = new Date().toISOString();
     task.quote = { ...quote, status: 'confirmed', confirmedAt };
@@ -840,13 +841,12 @@ function customerAction(input: {
       task.materialSelection = confirmed;
     }
     details.quoteAmount = gross;
-    details.payments = [
-      { id: 'repair', name: text('Repair fee'), amount: total, status: total > 0 ? 'pending' : 'paid' },
-    ];
-
-    const plan = orderPaymentNodes(details);
-    if (plan.length) details.payments = scheduledPayments(plan, total);
-    const firstDue = details.type !== 'renovation' && (plan.length ? releasePayment(details, 'first') : total > 0);
+    const payments = quotePaymentSchedule(details, total);
+    const repairPayment = payments.find((payment) => payment.id === 'repair');
+    if (repairPayment) repairPayment.status = total > 0 ? 'pending' : 'paid';
+    details.payments = payments;
+    const firstDue = details.type !== 'renovation' &&
+      (repairPayment ? total > 0 : releasePayment(details, 'first'));
 
     // 金额超过后台阈值时生成电子合同，签署后才允许进入支付/施工
     if (details.type === 'renovation' || total > threshold) {

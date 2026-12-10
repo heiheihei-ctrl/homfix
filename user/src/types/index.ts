@@ -195,6 +195,11 @@ export interface Payment {
 
 export interface RepairQuote {
   revision?: string;
+  payable?: number;
+  discount?: number;
+  couponId?: string;
+  beforeCoupon?: number;
+  couponOptions?: { id: string; title: LocalizedText; discount: number; payable: number }[];
   report?: { diagnosis: string; solution: string };
   visitFee: number;
   laborFee: number;

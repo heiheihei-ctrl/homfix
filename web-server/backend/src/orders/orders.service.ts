@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { document, json, records, strings, text, type Document } from '../mobile/mobile.utils';
 import { pushOrderNotification } from '../mobile/mobile-notification';
 import { mobileOrderState } from '../mobile/mobile-order-state';
+import { quotePaymentSchedule, quotePricing, refreshCouponValidity } from '../mobile/mobile-quote-pricing';
 import { constructionAssignments } from '../mobile/construction-team';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
 import { snapshotOrderCommission } from '../services/order-commission';
@@ -19,6 +20,11 @@ export type OrderView = Omit<Order, 'amount'> & {
   /** 该服务项目要求的技能（派单时须匹配全部技能） */
   requiredSkills: string[];
   canDispatchConstruction: boolean;
+  quotePreview?: {
+    discount: number;
+    payable: number;
+    payments: ReturnType<typeof quotePaymentSchedule>;
+  };
 };
 
 function recordCenterAction(details: Document, actor: string, label: string) {
@@ -112,7 +118,19 @@ export class OrdersService {
     if (!order || (scopedCity && order.city !== scopedCity)) {
       throw new NotFoundException('订单不存在');
     }
-    return toView(order, await this.requiredSkillsOf(order));
+    const view = toView(order, await this.requiredSkillsOf(order));
+    const quote = document(order.taskData).quote;
+    const details = document(order.mobileData);
+    if (mobileOrderState(order) === 'repair_quote' && quote && details.cancellationFeePending !== true) {
+      const customer = order.customerId ? await this.prisma.mobileAccount.findUnique({
+        where: { id: order.customerId },
+        select: { state: true },
+      }) : null;
+      const accountState = await refreshCouponValidity(this.prisma, document(customer?.state));
+      const { discount, payable } = quotePricing(document(quote), details, accountState);
+      view.quotePreview = { discount, payable, payments: quotePaymentSchedule(details, payable) };
+    }
+    return view;
   }
 
   async updateStatus(

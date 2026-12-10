@@ -3,7 +3,15 @@ import { Platform } from 'react-native';
 import { api } from '@/lib/api/client';
 import type { CreateOrderInput, Order, OrderFilter, PageResult } from '@/types';
 
-function normalizePendingOrder(order: Order): Order {
+function normalizeOrder(order: Order): Order {
+  if (order.status === 'CANCELLED') {
+    const refund = order.refundRequest;
+    const refundInProgress =
+      refund?.status === 'pending' || (refund?.status === 'approved' && refund.amount > 0);
+    const state = order.state !== 'cancelled' && refundInProgress ? 'refund_pending' : 'cancelled';
+    return order.state === state ? order : { ...order, state };
+  }
+
   return order.status === 'PENDING' && order.state === 'repair_dispatched'
     ? { ...order, state: 'repair_pending' }
     : order;
@@ -28,22 +36,22 @@ export type OrderAction =
 export const orderApi = {
   async list(filter: OrderFilter = 'all') {
     const { data } = await api.get<PageResult<Order>>('/orders', { params: { filter } });
-    return { ...data, items: data.items.map(normalizePendingOrder) };
+    return { ...data, items: data.items.map(normalizeOrder) };
   },
 
   async detail(id: string) {
     const { data } = await api.get<Order>(`/orders/${id}`);
-    return normalizePendingOrder(data);
+    return normalizeOrder(data);
   },
 
   async create(input: CreateOrderInput) {
     const { data } = await api.post<Order>('/orders', input);
-    return normalizePendingOrder(data);
+    return normalizeOrder(data);
   },
 
   async action(id: string, action: OrderAction, payload?: Record<string, unknown>) {
     const { data } = await api.post<Order>(`/orders/${id}/actions`, { action, payload });
-    return normalizePendingOrder(data);
+    return normalizeOrder(data);
   },
 
   async checkout(id: string) {
@@ -51,7 +59,7 @@ export const orderApi = {
       `/orders/${id}/actions`,
       { action: 'pay', payload: { returnToApp: Platform.OS === 'ios' || Platform.OS === 'android' } },
     );
-    return 'checkoutUrl' in data ? data : { order: normalizePendingOrder(data) };
+    return 'checkoutUrl' in data ? data : { order: normalizeOrder(data) };
   },
 
   async review(id: string, rating: number, review?: string, photos?: string[]) {

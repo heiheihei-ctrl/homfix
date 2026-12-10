@@ -48,10 +48,14 @@ export function useCreateOrder() {
 
 export function useOrderAction(id: string) {
   const invalidate = useInvalidateOrders();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { action: OrderAction; payload?: Record<string, unknown> }) =>
       orderApi.action(id, input.action, input.payload),
-    onSuccess: (order) => invalidate(order),
+    onSuccess: (order, { action }) => {
+      invalidate(order);
+      if (action === 'approve_quote') void queryClient.invalidateQueries({ queryKey: ['coupons'] });
+    },
   });
 }
 

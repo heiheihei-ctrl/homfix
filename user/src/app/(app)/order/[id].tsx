@@ -121,7 +121,10 @@ export default function OrderDetailScreen() {
       { action: actionName, payload },
       {
         onSuccess: () => toast(t('orderDetail.actionSuccess')),
-        onError: (error) => toast(getApiErrorMessage(error)),
+        onError: (error) => {
+          toast(getApiErrorMessage(error));
+          if (actionName === 'approve_quote') void orderQuery.refetch();
+        },
       },
     );
   };
@@ -251,13 +254,15 @@ export default function OrderDetailScreen() {
           <AppText variant="subtitle" style={{ color: authColors.ink }}>
             {tl(order.serviceName)}
           </AppText>
-          <View className="border-t pt-3" style={{ borderColor: authColors.tint }}>
-            <Stepper
-              stages={stages}
-              currentIndex={currentStage}
-              completed={order.state === 'completed' || order.state === 'after_sale'}
-            />
-          </View>
+          {order.status !== 'CANCELLED' ? (
+            <View className="border-t pt-3" style={{ borderColor: authColors.tint }}>
+              <Stepper
+                stages={stages}
+                currentIndex={currentStage}
+                completed={order.state === 'completed' || order.state === 'after_sale'}
+              />
+            </View>
+          ) : null}
         </Card>
 
         {awaitingAssignment ? (
@@ -571,7 +576,11 @@ export default function OrderDetailScreen() {
                   label={t('orderDetail.confirmQuote')}
                   buttonColor={catalogPriceColor}
                   loading={busy}
-                  onPress={() => run('approve_quote', { revision: quote.revision })}
+                  onPress={() => run('approve_quote', {
+                    revision: quote.revision,
+                    quoteAmount: quote.payable,
+                    couponId: quote.couponId,
+                  })}
                 />
               </View>
             </View>

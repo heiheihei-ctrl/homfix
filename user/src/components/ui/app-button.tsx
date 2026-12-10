@@ -21,6 +21,8 @@ interface AppButtonProps {
   fullWidth?: boolean;
 }
 
+const BUTTON_RADIUS = 999;
+
 const variantStyles = {
   primary: { backgroundColor: colors.brand, color: colors.white, borderColor: 'transparent' },
   secondary: {
@@ -77,7 +79,7 @@ export function AppButton({
           colors={[authColors.cyan, authColors.teal]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
-          style={StyleSheet.absoluteFill}
+          style={styles.gradient}
         />
       ) : null}
       <View
@@ -105,7 +107,8 @@ export function AppButton({
 }
 
 const styles = StyleSheet.create({
-  button: { borderRadius: 999, overflow: 'hidden' },
+  button: { borderRadius: BUTTON_RADIUS, overflow: 'hidden' },
+  gradient: { ...StyleSheet.absoluteFill, borderRadius: BUTTON_RADIUS },
   content: {
     alignItems: 'center',
     justifyContent: 'center',

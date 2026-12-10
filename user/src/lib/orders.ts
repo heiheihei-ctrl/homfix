@@ -108,5 +108,5 @@ export function pendingPaymentAmount(order: Order): number {
 }
 
 export function confirmedRepairQuoteAmount(quote: NonNullable<Order['repairQuote']>): number {
-  return quote.report ? quote.total : Math.max(0, quote.total - quote.visitFee);
+  return quote.payable ?? (quote.report ? quote.total : Math.max(0, quote.total - quote.visitFee));
 }

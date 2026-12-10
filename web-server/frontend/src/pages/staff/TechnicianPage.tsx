@@ -107,8 +107,13 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
     if (!editing) return;
     const values = await form.validateFields();
     const isNew = editing === 'new';
+    const localPhone = values.phone.replace(/[\s()-]/g, '');
+    const phone = /^0[1-9]\d{7,9}$/.test(localPhone) ? '+60' + localPhone.slice(1) : values.phone;
     try {
-      await saveMutation.mutateAsync({ id: isNew ? undefined : editing.id, data: values });
+      await saveMutation.mutateAsync({
+        id: isNew ? undefined : editing.id,
+        data: { ...values, phone },
+      });
       message.success(isNew ? translate('已新增人员') : translate('已保存'));
       setEditing(null);
     } catch {
@@ -403,7 +408,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
             label={translate('电话')}
             rules={[{ required: true, message: translate('请输入电话') }]}
           >
-            <Input maxLength={24} placeholder={translate('如 +60 14-214 4268')} />
+            <Input type="tel" maxLength={24} placeholder={translate('如 014-214 4268')} />
           </Form.Item>
           <Form.Item
             name="city"

@@ -14,7 +14,6 @@ import {
   type BookingIssueDraft,
 } from '@/components/booking/booking-issue-details';
 import {
-  BookingCoupons,
   BookingReviewCard,
   BookingSuccess,
 } from '@/components/booking/booking-review';
@@ -29,7 +28,7 @@ import { LoadingScreen } from '@/components/ui/loading-screen';
 import { colors } from '@/constants/theme';
 import { useService } from '@/hooks/queries/catalog';
 import { useCreateOrder } from '@/hooks/queries/orders';
-import { useCoupons, useHouses } from '@/hooks/queries/user';
+import { useHouses } from '@/hooks/queries/user';
 import { getApiErrorMessage } from '@/lib/api/client';
 import {
   formatCurrency,
@@ -89,12 +88,10 @@ export default function BookingScreen() {
 
   const serviceQuery = useService(params.serviceId);
   const housesQuery = useHouses();
-  const couponsQuery = useCoupons('unused');
   const createOrder = useCreateOrder();
 
   const service = serviceQuery.data;
   const houses = housesQuery.data?.items ?? [];
-  const coupons = couponsQuery.data?.items ?? [];
   const dates = useMemo(() => nextDays(14), []);
 
   const [now, setNow] = useState(() => Date.now());
@@ -118,9 +115,7 @@ export default function BookingScreen() {
   const [editingReview, setEditingReview] = useState(false);
 
   const [urgent, setUrgent] = useState(false);
-  const [couponId, setCouponId] = useState<string | null>(null);
   const [houseSheet, setHouseSheet] = useState(false);
-  const [couponPicker, setCouponPicker] = useState<{ selectedId: string | null } | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<{
@@ -131,16 +126,14 @@ export default function BookingScreen() {
   } | null>(null);
 
   const dismissError = useCallback(() => setError(null), []);
-  const pickingCoupon = couponPicker !== null;
   useFocusEffect(
     useCallback(() => {
-      if (!pickingCoupon && !createOrder.isPending) return;
+      if (!createOrder.isPending) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (pickingCoupon) setCouponPicker(null);
         return true;
       });
       return () => subscription.remove();
-    }, [pickingCoupon, createOrder.isPending]),
+    }, [createOrder.isPending]),
   );
 
   // 每分钟刷新当前时间，时段过期后自动切到下一个可预约时段/日期
@@ -176,15 +169,10 @@ export default function BookingScreen() {
     houses.find((house) => house.id === params.houseId) ??
     houses.find((h) => h.isDefault) ??
     houses[0];
-  const selectedCoupon = coupons.find((coupon) => coupon.id === couponId);
 
   const servicePrice = service?.price ?? 0;
   const urgentFee = urgent ? URGENT_FEE : 0;
-  const subtotal = servicePrice + urgentFee;
-  const eligibleCoupon =
-    selectedCoupon && subtotal >= selectedCoupon.minSpend ? selectedCoupon : undefined;
-  const discount = Math.min(subtotal, eligibleCoupon?.value ?? 0);
-  const total = Math.max(0, subtotal - discount);
+  const total = servicePrice + urgentFee;
 
   const effectiveContact = {
     name: contactName || selectedHouse?.contactName || '',
@@ -256,7 +244,6 @@ export default function BookingScreen() {
         undefined,
       photos: issue.photos,
       urgent,
-      couponId: eligibleCoupon?.id,
     };
 
     try {
@@ -325,8 +312,6 @@ export default function BookingScreen() {
           onPress={() => {
             if (submitted) {
               router.replace(routes.home);
-            } else if (couponPicker) {
-              setCouponPicker(null);
             } else if (editingReview) {
               setError(null);
               setEditingReview(false);
@@ -361,18 +346,6 @@ export default function BookingScreen() {
           booking={submitted}
           onViewOrder={() => router.replace(routes.order(submitted.id))}
           onBackHome={() => router.replace(routes.home)}
-        />
-      ) : couponPicker ? (
-        <BookingCoupons
-          coupons={coupons}
-          subtotal={subtotal}
-          selectedId={couponPicker.selectedId}
-          bottomInset={insets.bottom}
-          onSelect={(selectedId) => setCouponPicker({ selectedId })}
-          onApply={(id) => {
-            setCouponId(id);
-            setCouponPicker(null);
-          }}
         />
       ) : (
         <>
@@ -651,14 +624,6 @@ export default function BookingScreen() {
                     </AppText>
                   ) : null}
                 </BookingReviewCard>
-                <BookingReviewCard
-                  title={t('booking.coupon')}
-                  onEdit={() => setCouponPicker({ selectedId: eligibleCoupon?.id ?? null })}
-                >
-                  <AppText style={{ color: authColors.muted }}>
-                    {eligibleCoupon ? tl(eligibleCoupon.title) : t('booking.noCoupon')}
-                  </AppText>
-                </BookingReviewCard>
                 <BookingReviewCard title={t('booking.priceDetail')}>
                   <SummaryRow
                     label={t('booking.serviceFee')}
@@ -668,12 +633,6 @@ export default function BookingScreen() {
                     <SummaryRow
                       label={t('booking.urgentFee')}
                       value={formatCurrency(urgentFee, 2)}
-                    />
-                  ) : null}
-                  {discount > 0 ? (
-                    <SummaryRow
-                      label={t('booking.discount')}
-                      value={`− ${formatCurrency(discount, 2)}`}
                     />
                   ) : null}
                   <SummaryRow label={t('booking.total')} value={formatCurrency(total, 2)} strong />

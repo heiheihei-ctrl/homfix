@@ -153,7 +153,7 @@ export function QuoteCard({
   if (!quote) return null;
 
   const total = confirmedRepairQuoteAmount(quote);
-  const discount =
+  const discount = quote.discount ??
     Math.round((quote.laborFee + quote.auxFee + quote.urgentFee - total) * 100) / 100;
   const rows = [
     { label: t('orderDetail.visitFee'), value: quote.visitFee },

@@ -7,7 +7,10 @@ export function mobileOrderState(order: Pick<Order, 'status' | 'mobileData' | 't
   const details = document(order.mobileData);
   const { state } = details;
   if (order.status === 'CANCELLED') {
-    return state === 'cancelled' ? 'cancelled' : 'refund_pending';
+    const refund = document(details.refundRequest);
+    const refundInProgress =
+      refund.status === 'pending' || (refund.status === 'approved' && Number(refund.amount) > 0);
+    return state !== 'cancelled' && refundInProgress ? 'refund_pending' : 'cancelled';
   }
   if (
     state === 'repairing' &&

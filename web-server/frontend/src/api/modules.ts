@@ -64,6 +64,11 @@ export interface Order {
   mobileData?: Record<string, unknown>;
   taskData?: Record<string, unknown>;
   canDispatchConstruction?: boolean;
+  quotePreview?: {
+    discount: number;
+    payable: number;
+    payments: Record<string, unknown>[];
+  };
   /** 服务项目要求的技能（派单时须匹配全部技能） */
   requiredSkills: string[];
 }
@@ -89,6 +94,14 @@ export function useOrderSummary() {
   return useQuery({
     queryKey: ['orders', 'summary'],
     queryFn: () => request<OrderSummary>({ url: '/orders/summary' }),
+  });
+}
+
+export function useOrderDetail(id?: number) {
+  return useQuery({
+    queryKey: ['orders', 'detail', id],
+    queryFn: () => request<Order>({ url: `/orders/${id}` }),
+    enabled: id !== undefined,
   });
 }
 
