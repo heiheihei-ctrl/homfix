@@ -720,6 +720,8 @@
     "expired": "已过期",
     "empty": "这里还没有优惠券。",
     "minSpend": "满 RM {{amount}} 可用",
+    "upcoming": "未到使用时间",
+    "unavailable": "本单不可用",
     "expires": "有效期至 {{date}}",
     "validity": "有效期 {{start}} ~ {{end}}",
     "noExpiry": "长期有效",

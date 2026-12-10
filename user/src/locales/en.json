@@ -730,6 +730,8 @@
     "expired": "Expired",
     "empty": "No coupons here.",
     "minSpend": "Min. spend RM {{amount}}",
+    "upcoming": "Not yet valid",
+    "unavailable": "Unavailable for this order",
     "expires": "Valid until {{date}}",
     "validity": "Valid {{start}} ~ {{end}}",
     "noExpiry": "No expiry date",

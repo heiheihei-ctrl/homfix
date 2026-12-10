@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -18,7 +19,7 @@ import { colors } from '@/constants/theme';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { confirmedRepairQuoteAmount } from '@/lib/orders';
-import type { Order, OrderAddition, OrderState } from '@/types';
+import type { Order, OrderAddition, OrderState, RepairQuote } from '@/types';
 
 export function HighlightBanner({ state, amount }: { state: OrderState; amount?: number }) {
   const { t } = useTranslation();
@@ -140,17 +141,17 @@ export function TechnicianCard({
 }
 
 export function QuoteCard({
-  order,
+  quote,
   onDecline,
   busy,
+  couponPicker,
 }: {
-  order: Order;
+  quote: RepairQuote;
   onDecline: () => void;
   busy: boolean;
+  couponPicker: ReactNode;
 }) {
   const { t } = useTranslation();
-  const quote = order.repairQuote;
-  if (!quote) return null;
 
   const total = confirmedRepairQuoteAmount(quote);
   const discount = quote.discount ??
@@ -189,6 +190,7 @@ export function QuoteCard({
           </AppText>
         </View>
       ))}
+      {couponPicker}
       <View
         className="flex-row items-center justify-between border-t pt-3"
         style={{ borderColor: authColors.tint }}

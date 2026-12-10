@@ -124,6 +124,7 @@ export class MobileOrdersService {
           couponId: pricing.coupon?.id,
           couponOptions: pricing.options,
           beforeCoupon: pricing.gross,
+          couponLocked: pricing.locked,
         },
       } : {}),
       acceptanceItems: ACCEPTANCE_STATES.includes(String(state))

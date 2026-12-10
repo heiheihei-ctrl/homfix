@@ -25,6 +25,7 @@ import {
   TimelineCard,
 } from '@/components/order/order-sections';
 import { OrderStatusPill } from '@/components/order/order-status-pill';
+import { QuoteCouponPicker } from '@/components/order/quote-coupon-picker';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -79,6 +80,7 @@ export default function OrderDetailScreen() {
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [reviewPhotos, setReviewPhotos] = useState<string[]>([]);
+  const [couponChoice, setCouponChoice] = useState<{ quoteKey: string; id: string | null }>();
 
   const order = orderQuery.data;
   const afterSaleAvailable = useOrderAfterSaleAvailability(order);
@@ -222,7 +224,23 @@ export default function OrderDetailScreen() {
 
   const cancellable = order.status === 'PENDING' || order.status === 'PROCESSING';
   const awaitingAssignment = order.state === 'repair_pending';
-  const quote = order.state === 'repair_quote' ? order.repairQuote : undefined;
+  const baseQuote = order.state === 'repair_quote' ? order.repairQuote : undefined;
+  const quoteKey = JSON.stringify([order.id, baseQuote?.revision, baseQuote?.beforeCoupon]);
+  const requestedCoupon = couponChoice?.quoteKey === quoteKey ? couponChoice.id : undefined;
+  const chosenCoupon = baseQuote?.couponOptions?.find(
+    (option) => option.id === requestedCoupon && !option.unavailable,
+  );
+  const couponSelection = baseQuote?.couponLocked ? undefined :
+    requestedCoupon === null ? null : chosenCoupon?.id;
+  let quote = baseQuote;
+  if (baseQuote && baseQuote.beforeCoupon !== undefined && couponSelection !== undefined) {
+    quote = {
+      ...baseQuote,
+      couponId: chosenCoupon?.id,
+      discount: chosenCoupon?.discount ?? 0,
+      payable: chosenCoupon?.payable ?? baseQuote.beforeCoupon,
+    };
+  }
   const hasActions = Boolean(quote || primaryAction || cancellable);
   const cancelOrder = () => router.push(routes.cancelOrder(order.id));
   return (
@@ -335,9 +353,16 @@ export default function OrderDetailScreen() {
                 {t('orderDetail.quoteConfirmedHint')}
               </AppText>
             </View>
-            <QuoteCard
-              order={order}
+            {quote ? <QuoteCard
+              quote={quote}
               busy={busy}
+              couponPicker={(
+                <QuoteCouponPicker
+                  quote={quote}
+                  disabled={busy}
+                  onSelect={(id) => setCouponChoice({ quoteKey, id })}
+                />
+              )}
               onDecline={() =>
                 confirm(
                   t('orderDetail.declinePayVisit'),
@@ -346,7 +371,7 @@ export default function OrderDetailScreen() {
                   () => run('decline_repair'),
                 )
               }
-            />
+            /> : null}
           </>
         ) : acceptanceAwaitingPayment ? (
           <Card>
@@ -562,8 +587,8 @@ export default function OrderDetailScreen() {
               </View>
             </View>
           ) : quote ? (
-            <View className="flex-row items-center justify-between gap-3">
-              <View className="flex-1">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <AppText variant="caption" style={{ color: authColors.muted }}>
                   {t('orderDetail.repairTotal')}
                 </AppText>
@@ -571,7 +596,7 @@ export default function OrderDetailScreen() {
                   {formatCurrency(confirmedRepairQuoteAmount(quote), 2)}
                 </AppText>
               </View>
-              <View className="flex-1">
+              <View style={{ width: '48%', minWidth: 120, flexShrink: 0 }}>
                 <AppButton
                   label={t('orderDetail.confirmQuote')}
                   buttonColor={catalogPriceColor}
@@ -580,6 +605,7 @@ export default function OrderDetailScreen() {
                     revision: quote.revision,
                     quoteAmount: quote.payable,
                     couponId: quote.couponId,
+                    couponSelection,
                   })}
                 />
               </View>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -22,6 +23,7 @@ interface BottomSheetProps {
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
+  slideIn?: boolean;
 }
 
 /** 表单区以外的固定高度：把手 + 标题 + 底部按钮 + 安全区 */
@@ -34,10 +36,24 @@ export function BottomSheet({
   subtitle,
   children,
   footer,
+  slideIn = false,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [slide] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!slideIn || !visible) return;
+    slide.setValue(height);
+    const animation = Animated.timing(slide, {
+      toValue: 0,
+      duration: 250,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [height, slide, slideIn, visible]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -66,17 +82,22 @@ export function BottomSheet({
         dismissable
         dismissableBackButton
         contentContainerStyle={{
-          backgroundColor: colors.surface,
           marginTop: 'auto',
           marginBottom: 0,
           marginHorizontal: 0,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          paddingTop: 12,
           paddingHorizontal: 0,
           paddingBottom: 0,
         }}
       >
+        <Animated.View
+          style={{
+            backgroundColor: colors.surface,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            paddingTop: 12,
+            transform: slideIn ? [{ translateY: slide }] : undefined,
+          }}
+        >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={0}
@@ -106,6 +127,7 @@ export function BottomSheet({
             {footer ? <View className="px-5 pt-4">{footer}</View> : null}
           </View>
         </KeyboardAvoidingView>
+        </Animated.View>
       </Modal>
     </Portal>
   );

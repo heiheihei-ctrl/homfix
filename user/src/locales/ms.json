@@ -730,6 +730,8 @@
     "expired": "Tamat tempoh",
     "empty": "Tiada kupon di sini.",
     "minSpend": "Belanja min. RM {{amount}}",
+    "upcoming": "Belum sah",
+    "unavailable": "Tidak tersedia untuk pesanan ini",
     "expires": "Sah sehingga {{date}}",
     "validity": "Sah {{start}} ~ {{end}}",
     "noExpiry": "Tiada tarikh luput",

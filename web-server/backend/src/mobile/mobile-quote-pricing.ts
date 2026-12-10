@@ -5,6 +5,17 @@ import {
   type Document, document, json, money, records, text, validityEnd, validityStart,
 } from './mobile.utils';
 
+type QuoteCoupon = {
+  id: string;
+  code: string;
+  title: unknown;
+  value: number;
+  minSpend: number;
+  discount: number;
+  payable: number;
+  unavailable?: 'used' | 'expired' | 'upcoming' | 'threshold' | 'unavailable';
+};
+
 export async function refreshCouponValidity(
   database: Pick<Prisma.TransactionClient, 'managementRecord'>,
   accountState: Document,
@@ -36,31 +47,47 @@ export function quotePricing(
   selection?: string | null,
 ) {
   const gross = money(Number(quote.laborFee) + Number(quote.auxFee) + Number(quote.urgentFee));
-  const options: { id: string; code: string; title: unknown; discount: number; payable: number }[] = [];
-  if (details.couponId || Number(details.discount) > 0) {
-    const discount = Math.min(gross, money(Number(details.discount ?? 0)));
-    return { gross, discount, payable: money(gross - discount), coupon: undefined, options };
-  }
-
+  const locked = Boolean(details.couponId) || Number(details.discount) > 0;
+  const options: QuoteCoupon[] = [];
   const now = Date.now();
   for (const entry of records(accountState.coupons)) {
-    if (typeof entry.id !== 'string' || entry.status !== 'unused') continue;
-    if (entry.validFrom && !(Date.parse(String(entry.validFrom)) <= now)) continue;
-    if (entry.expiresAt && !(Date.parse(String(entry.expiresAt)) > now)) continue;
-    const minSpend = Number(entry.minSpend ?? 0);
-    if (!Number.isFinite(minSpend) || gross < minSpend) continue;
-    const value = Number(entry.value);
-    if (!Number.isFinite(value) || value <= 0) continue;
-    const discount = Math.min(gross, money(value));
-    if (!discount) continue;
+    if (typeof entry.id !== 'string') continue;
+    const threshold = Number(entry.minSpend ?? 0);
+    const faceValue = Number(entry.value);
+    const value = Number.isFinite(faceValue) && faceValue > 0 ? money(faceValue) : 0;
+    const minSpend = Number.isFinite(threshold) && threshold >= 0 ? threshold : 0;
+    const discount = Math.min(gross, value);
+    const unavailable = couponUnavailable(entry, { locked, now, gross, minSpend, discount });
     const code = String(entry.code ?? entry.id);
     options.push({
-      id: entry.id, code, title: entry.title ?? code, discount, payable: money(gross - discount),
+      id: entry.id, code, title: entry.title ?? code, value, minSpend,
+      discount, payable: money(gross - discount), unavailable,
     });
   }
-  options.sort((left, right) => right.discount - left.discount);
-  const coupon = selection === undefined ? options[0] : options.find((entry) => entry.id === selection);
-  return { gross, discount: coupon?.discount ?? 0, payable: coupon?.payable ?? gross, coupon, options };
+  const eligible = options.filter((entry) => !entry.unavailable);
+  eligible.sort((left, right) => right.discount - left.discount || right.value - left.value);
+  const ordered = [...eligible, ...options.filter((entry) => entry.unavailable)];
+  if (locked) {
+    const discount = Math.min(gross, money(Number(details.discount ?? 0)));
+    return { gross, discount, payable: money(gross - discount), coupon: undefined, options: ordered, locked };
+  }
+  const coupon = selection === undefined ? eligible[0] : eligible.find((entry) => entry.id === selection);
+  return {
+    gross, discount: coupon?.discount ?? 0, payable: coupon?.payable ?? gross,
+    coupon, options: ordered, locked,
+  };
+}
+
+function couponUnavailable(
+  entry: Document,
+  quote: { locked: boolean; now: number; gross: number; minSpend: number; discount: number },
+): QuoteCoupon['unavailable'] {
+  if (entry.status === 'used') return 'used';
+  if (entry.status === 'expired' ||
+      (entry.expiresAt && !(Date.parse(String(entry.expiresAt)) > quote.now))) return 'expired';
+  if (entry.validFrom && !(Date.parse(String(entry.validFrom)) <= quote.now)) return 'upcoming';
+  if (quote.locked || entry.status !== 'unused' || !quote.discount) return 'unavailable';
+  if (quote.gross < quote.minSpend) return 'threshold';
 }
 
 export function quotePaymentSchedule(details: Document, payable: number) {

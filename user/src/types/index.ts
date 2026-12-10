@@ -199,13 +199,24 @@ export interface RepairQuote {
   discount?: number;
   couponId?: string;
   beforeCoupon?: number;
-  couponOptions?: { id: string; title: LocalizedText; discount: number; payable: number }[];
+  couponLocked?: boolean;
+  couponOptions?: QuoteCoupon[];
   report?: { diagnosis: string; solution: string };
   visitFee: number;
   laborFee: number;
   auxFee: number;
   urgentFee: number;
   total: number;
+}
+
+export interface QuoteCoupon {
+  id: string;
+  title: LocalizedText | string;
+  discount: number;
+  payable: number;
+  value: number;
+  minSpend: number;
+  unavailable?: 'used' | 'expired' | 'upcoming' | 'threshold' | 'unavailable';
 }
 
 export interface OrderAddition {
