@@ -51,8 +51,8 @@ export interface WorkerProfile {
 
 export interface CheckinRecord {
   at: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   address?: string;
   photoCount: number;
 }
@@ -349,9 +349,6 @@ export interface WorkerSession {
 
 export interface CheckinInput {
   taskId: string;
-  latitude: number;
-  longitude: number;
-  address?: string;
   photos: string[];
 }
 

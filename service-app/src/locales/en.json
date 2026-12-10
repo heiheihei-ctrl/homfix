@@ -296,7 +296,7 @@
     "needPhoto": "Upload at least one before photo.",
     "locationFailed": "Could not read your location. Try again outside or check GPS.",
     "confirm": "Confirm check-in",
-    "success": "Checked in. Location and photo recorded.",
+    "success": "Checked in. Before photo saved.",
     "enableLocation": "Enable location"
   },
   "verify": {

@@ -11,14 +11,15 @@ const fallbackBaseUrl = Platform.select({
   android: 'http://10.0.2.2:3000/api',
   default: 'http://localhost:3000/api',
 });
+const productionBaseUrl = 'https://101.96.217.132:18443/api';
+const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+const developmentBaseUrl = Platform.OS === 'web' && configuredBaseUrl
+  ? '/api'
+  : configuredBaseUrl || fallbackBaseUrl || productionBaseUrl;
 
-export const API_BASE_URL = (
-  __DEV__ && Platform.OS === 'web' && process.env.EXPO_PUBLIC_API_URL?.trim()
-    ? '/api'
-    : process.env.EXPO_PUBLIC_API_URL?.trim() || fallbackBaseUrl || 'http://localhost:3000/api'
-).replace(/\/$/, '');
+export const API_BASE_URL = (__DEV__ ? developmentBaseUrl : productionBaseUrl).replace(/\/$/, '');
 
-export const USE_MOCK = process.env.EXPO_PUBLIC_USE_MOCK === 'true';
+export const USE_MOCK = __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK === 'true';
 
 /** Server origin without the `/api` prefix, used to resolve uploaded files. */
 const API_ORIGIN = (() => {

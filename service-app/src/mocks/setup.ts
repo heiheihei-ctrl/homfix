@@ -274,24 +274,18 @@ export function setupMocks(api: AxiosInstance) {
       }
 
       case 'checkin': {
-        const arrival = arrivalUpdates.get(id);
-        if (!arrival || Date.now() - arrival.at >= 45_000) {
-          return fail(409, 'arrival_required', 'Share your live location before checking in.');
-        }
         const photos = (payload.photos as string[] | undefined) ?? [];
-        const gaps = checkinGaps({ hasLocation: true, beforePhotos: photos.length });
+        const gaps = checkinGaps({ beforePhotos: photos.length });
         if (gaps.includes('before_photo')) return fail(400, 'checkin_photo', 'Before photo required.');
         if (task.status !== 'doing') return fail(409, 'not_pending', 'Task is not in progress.');
 
         task.checkin = {
           at: nowIso(),
-          latitude: arrival.latitude,
-          longitude: arrival.longitude,
           photoCount: photos.length,
         };
         arrivalUpdates.delete(id);
         task.photos.before = [...task.photos.before, ...photos];
-        pushLog(task, 'Checked in on site with location and before photos.', 'Daftar masuk di lokasi dengan lokasi dan foto sebelum.', '已上门打卡，定位与上门前照片已记录。', 'success');
+        pushLog(task, 'Checked in with before photos.', 'Daftar masuk dengan foto sebelum.', '已上门打卡，上门前照片已记录。', 'success');
         return [200, task];
       }
 

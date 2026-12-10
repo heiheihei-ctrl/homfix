@@ -46,14 +46,9 @@ test('accept is blocked when the task is not pending or training is unfinished',
   );
 });
 
-test('check-in requires location and at least one before photo', () => {
-  assert.deepEqual(checkinGaps({ hasLocation: true, beforePhotos: 1 }), []);
-  assert.deepEqual(checkinGaps({ hasLocation: false, beforePhotos: 0 }), [
-    'location',
-    'before_photo',
-  ]);
-  assert.deepEqual(checkinGaps({ hasLocation: true, beforePhotos: 0 }), ['before_photo']);
-  assert.deepEqual(checkinGaps({ hasLocation: false, beforePhotos: 2 }), ['location']);
+test('check-in requires only a before photo', () => {
+  assert.deepEqual(checkinGaps({ beforePhotos: 1 }), []);
+  assert.deepEqual(checkinGaps({ beforePhotos: 0 }), ['before_photo']);
 });
 
 test('repair fee excludes the call-out fee, total includes it', () => {

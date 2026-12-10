@@ -6,7 +6,6 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Dialog, Portal } from 'react-native-paper';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArrivalSharing, useArrivalSharing } from '@/components/arrival-sharing';
 import { MaterialSelectionSheet } from '@/components/material-selection-sheet';
 import { SurveyQuoteSheet } from '@/components/survey-quote-sheet';
 import { TaskActionSheet } from '@/components/task-action-sheet';
@@ -20,7 +19,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
-import { LOCATION_ENABLED } from '@/lib/device/location';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
@@ -122,7 +120,6 @@ export default function TaskDetailScreen() {
         constructionWork: task.constructionWork,
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
       }).filter((action) =>
-        (LOCATION_ENABLED || action !== 'checkin') &&
         (!reviewBeforeCompletion || action !== 'complete') &&
         (!task.acceptanceIssue || action !== 'addition'),
       )
@@ -135,7 +132,6 @@ export default function TaskDetailScreen() {
     !task.constructionWork && task.status === 'doing' &&
     Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
     task.quote?.status !== 'confirmed';
-  const arrival = useArrivalSharing(actions.includes('checkin') ? id : null);
 
   // Accept/decline is a binary decision: put decline on the left and accept on the right.
   const binaryDecision =
@@ -144,10 +140,6 @@ export default function TaskDetailScreen() {
 
   const handleAction = (action: TaskAction) => {
     if (decide.isPending) return;
-    if (action === 'checkin' && !arrival.requested) {
-      toast(t('arrival.required'));
-      return;
-    }
     if (action === 'reject') setDeclineTaskId(id);
     else if (action === 'accept') decide.mutate(action);
     else setSheetAction(action);
@@ -313,10 +305,6 @@ export default function TaskDetailScreen() {
               </AppText>
             ) : null}
           </Card>
-
-          {actions.includes('checkin') ? (
-            <ArrivalSharing {...arrival} />
-          ) : null}
 
           <Card>
             <AppText variant="micro">{t('taskDetail.requirements')}</AppText>
@@ -700,7 +688,6 @@ export default function TaskDetailScreen() {
           key={`${task.id}-${sheetAction}`}
           task={task}
           action={sheetAction}
-          arrival={arrival}
           onDismiss={() => setSheetAction(null)}
           onCompleted={(updatedTask) => {
             queryClient.setQueryData(['task', id], updatedTask);

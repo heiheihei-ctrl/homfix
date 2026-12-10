@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 
-import type { useArrivalSharing } from '@/components/arrival-sharing';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -59,7 +57,6 @@ const DETECT_ITEMS = [
 interface TaskActionSheetProps {
   task: Task;
   action: TaskAction;
-  arrival: ReturnType<typeof useArrivalSharing>;
   onDismiss: () => void;
   onCompleted: (task: Task) => void;
 }
@@ -71,7 +68,7 @@ interface TaskActionSheetProps {
  *
  * Mount with `key={`${task.id}-${action}`}` so switching actions starts clean.
  */
-export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted }: TaskActionSheetProps) {
+export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskActionSheetProps) {
   const { t } = useLocalized();
   const [text, setText] = useState<Record<string, string>>((): Record<string, string> => {
     const quote = action === 'quote' ? task.quoteDraft ?? task.quote : undefined;
@@ -112,7 +109,6 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
     let payload: Record<string, unknown>;
     switch (action) {
       case 'checkin': {
-        if (!arrival.requested) return toast(t('arrival.required'));
         if (photos.length === 0) return toast(t('checkin.needPhoto'));
         payload = { photos };
         break;
@@ -218,17 +214,8 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
     }
 
     setSaving(true);
-    const startedAt = Date.now();
-    const send = () => workerApi.taskAction({ taskId: task.id, action, ...payload });
     try {
-      const updatedTask = await send().catch(async (error: unknown) => {
-        if (action !== 'checkin' || !isAxiosError<{ code?: string }>(error) ||
-            error.response?.data?.code !== 'arrival_required') throw error;
-        if (!(await arrival.waitForLocationUpdate(startedAt))) {
-          throw new Error(t('arrival.reconnecting'));
-        }
-        return send();
-      });
+      const updatedTask = await workerApi.taskAction({ taskId: task.id, action, ...payload });
       if (action === 'quote' && task.kind === 'repair' && !updatedTask.quoteDraft) {
         toast(t('surveyQuote.draftNotSaved'));
         return;
@@ -239,9 +226,7 @@ export function TaskActionSheet({ task, action, arrival, onDismiss, onCompleted 
       if (successKey) toast(t(successKey));
       onCompleted(updatedTask);
     } catch (submitError) {
-      toast(submitError instanceof Error && submitError.message === t('arrival.reconnecting')
-        ? submitError.message
-        : getApiErrorMessage(submitError));
+      toast(getApiErrorMessage(submitError));
     } finally {
       setSaving(false);
     }

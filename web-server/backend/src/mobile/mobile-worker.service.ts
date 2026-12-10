@@ -15,7 +15,7 @@ import { loadWorkerEarnings } from '../common/utils/worker-earnings';
 import { orderServiceSkills, orderServiceSkillsForList } from '../common/utils/order-skills';
 import { serviceSkills, skillMatched } from '../common/utils/skills';
 import { loadCourses, requiredTrainingPassed } from './mobile-courses';
-import { clearArrival, readArrival, updateArrival } from './mobile-arrival';
+import { clearArrival, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
 import { constructionAssignments, constructionTeamComplete, orderForWorker, workerOrderScope } from './construction-team';
@@ -299,16 +299,9 @@ export class MobileWorkerService {
       }
       let actionBody = body;
       if (body.action === 'checkin') {
-        const arrival = await readArrival(transaction, order);
-        if (!arrival.position) {
-          throw new ConflictException({
-            code: 'arrival_required',
-            message: 'Share your live location before checking in.',
-          });
-        }
         const photos = strings(document(body.payload).photos);
         if (!photos.length) throw new BadRequestException('A before photo is required.');
-        actionBody = { ...body, payload: { photos, ...arrival.position } };
+        actionBody = { ...body, payload: { photos } };
       }
       if (details.cancellationFeePending === true) {
         throw new ConflictException('Cancellation is awaiting payment.');
@@ -930,17 +923,9 @@ function performWork(input: {
   const incoming = strings(payload.photos);
   const action = payload.action;
   if (action === 'checkin') {
-    if (
-      typeof payload.latitude !== 'number' ||
-      typeof payload.longitude !== 'number' ||
-      !incoming.length
-    ) {
-      throw new BadRequestException('Location and a before photo are required.');
-    }
+    if (!incoming.length) throw new BadRequestException('A before photo is required.');
     task.checkin = {
       at: new Date().toISOString(),
-      latitude: payload.latitude,
-      longitude: payload.longitude,
       photoCount: incoming.length,
     };
     photos.before = [...strings(photos.before), ...incoming];

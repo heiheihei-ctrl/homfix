@@ -54,7 +54,7 @@ export interface CompletionInput {
 }
 
 export type AcceptanceBlock = 'not_pending' | 'training' | null;
-export type CheckinGap = 'location' | 'before_photo';
+export type CheckinGap = 'before_photo';
 export type CompletionGap = 'after_photo' | 'design_file' | 'survey_report';
 
 export const REJECT_CREDIT_PENALTY = 2;
@@ -81,11 +81,9 @@ export function acceptBlockReason(input: {
 }
 
 export function checkinGaps(input: {
-  hasLocation: boolean;
   beforePhotos: number;
 }): CheckinGap[] {
   const gaps: CheckinGap[] = [];
-  if (!input.hasLocation) gaps.push('location');
   if (input.beforePhotos < MIN_PHOTOS_TO_COMPLETE) gaps.push('before_photo');
   return gaps;
 }

@@ -296,7 +296,7 @@
     "needPhoto": "請至少上傳一張到場前照片。",
     "locationFailed": "無法讀取你的位置，請到空曠處重試或檢查 GPS。",
     "confirm": "確認打卡",
-    "success": "已完成打卡，位置與照片已記錄。",
+    "success": "已完成打卡，到場前照片已儲存。",
     "enableLocation": "開啟定位"
   },
   "verify": {

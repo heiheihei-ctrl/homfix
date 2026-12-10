@@ -296,7 +296,7 @@
     "needPhoto": "请至少上传一张上门前照片。",
     "locationFailed": "无法读取定位，请到室外重试或检查 GPS。",
     "confirm": "确认打卡",
-    "success": "打卡成功，已记录定位和照片。",
+    "success": "打卡成功，已保存上门前照片。",
     "enableLocation": "开启定位"
   },
   "verify": {

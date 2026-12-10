@@ -296,7 +296,7 @@
     "needPhoto": "Muat naik sekurang-kurangnya satu foto sebelum kerja.",
     "locationFailed": "Tidak dapat membaca lokasi anda. Cuba di luar atau semak GPS.",
     "confirm": "Sahkan daftar masuk",
-    "success": "Daftar masuk berjaya. Lokasi dan foto direkodkan.",
+    "success": "Daftar masuk berjaya. Foto sebelum kerja disimpan.",
     "enableLocation": "Benarkan lokasi"
   },
   "verify": {
