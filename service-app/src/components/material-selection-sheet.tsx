@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { IconButton } from 'react-native-paper';
 
 import { MaterialPickerForm } from '@/components/material-picker-form';
 import { AppButton } from '@/components/ui/app-button';
@@ -24,7 +25,7 @@ export function MaterialSelectionSheet({
   onCompleted: (task: Task) => void;
 }) {
   const { t, tl, locale } = useLocalized();
-  const [adding, setAdding] = useState(false);
+  const [editor, setEditor] = useState<{ original?: MaterialLine } | null>(null);
   const draftMode = task.kind === 'repair';
   const [items, setItems] = useState<MaterialLine[]>(
     () => task.materialDraft?.items ?? task.materialSelection?.items ?? [],
@@ -59,7 +60,7 @@ export function MaterialSelectionSheet({
   });
   const dismiss = () => {
     if (submit.isPending) return;
-    if (adding) setAdding(false);
+    if (editor) setEditor(null);
     else onDismiss();
   };
 
@@ -67,10 +68,10 @@ export function MaterialSelectionSheet({
     <BottomSheet
       visible
       onDismiss={dismiss}
-      title={t(adding ? 'materialSelection.add' : 'materialSelection.title')}
-      subtitle={adding ? undefined : t(draftMode ? 'surveyQuote.materialDraftHint' : 'materialSelection.hint')}
+      title={t(editor?.original ? 'materialSelection.edit' : editor ? 'materialSelection.add' : 'materialSelection.title')}
+      subtitle={editor ? undefined : t(draftMode ? 'surveyQuote.materialDraftHint' : 'materialSelection.hint')}
       footer={
-        !adding ? (
+        !editor ? (
           <View className="gap-3">
             {items.length > 0 ? (
               <View className="flex-row items-center justify-between gap-3">
@@ -90,12 +91,17 @@ export function MaterialSelectionSheet({
         ) : undefined
       }
     >
-      {adding ? (
+      {editor ? (
         <MaterialPickerForm
-          catalog={catalog.data ?? []}
+          initial={editor.original}
+          catalog={(catalog.data ?? []).filter((material) =>
+            material.id === editor.original?.id || !items.some((item) => item.id === material.id),
+          )}
           onPick={(item) => {
-            setItems((current) => [...current.filter((entry) => entry.id !== item.id), item]);
-            setAdding(false);
+            setItems((current) => editor.original
+              ? current.map((entry) => entry.id === editor.original?.id ? item : entry)
+              : [...current, item]);
+            setEditor(null);
           }}
         />
       ) : (
@@ -115,8 +121,8 @@ export function MaterialSelectionSheet({
               icon="plus"
               variant="outline"
               loading={catalog.isLoading}
-              disabled={!catalog.data?.length || submit.isPending}
-              onPress={() => setAdding(true)}
+              disabled={!catalog.data?.some((material) => !items.some((item) => item.id === material.id)) || submit.isPending}
+              onPress={() => setEditor({})}
             />
           )}
           {!catalog.isLoading && !catalog.isError && !catalog.data?.length ? (
@@ -137,11 +143,17 @@ export function MaterialSelectionSheet({
                   </AppText>
                 ) : null}
               </View>
-              <AppButton
-                label={t('materialSelection.remove')}
-                variant="danger"
-                compact
-                fullWidth={false}
+              <IconButton
+                icon="pencil-outline"
+                accessibilityLabel={t('materialSelection.edit')}
+                style={{ margin: 0 }}
+                disabled={submit.isPending || !catalog.data?.length}
+                onPress={() => setEditor({ original: item })}
+              />
+              <IconButton
+                icon="delete-outline"
+                accessibilityLabel={t('materialSelection.remove')}
+                style={{ margin: 0 }}
                 disabled={submit.isPending}
                 onPress={() =>
                   setItems((current) => current.filter((entry) => entry.id !== item.id))

@@ -1,3 +1,4 @@
+import { parseMyKad } from './mykad';
 import { activeMaterialCatalog, MATERIAL_MODULE, materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
 import { pushOrderNotification } from './mobile-notification';
 import { orderPaymentNodes } from './mobile-payment-plan';
@@ -7,10 +8,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { MobileAccount, Order } from '@prisma/client';
+import { MobileAccount, Order, type Prisma } from '@prisma/client';
+import { readOrderWorkflow } from '../services/service-workflow';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { syncTechnicianStats } from '../technicians/technician-stats';
+import { applyTechnicianCredit, creditBalance, readCreditSettings, readTechnicianCredit } from '../technicians/technician-credit';
 import { loadWorkerEarnings } from '../common/utils/worker-earnings';
 import { orderServiceSkills, orderServiceSkillsForList } from '../common/utils/order-skills';
 import { serviceSkills, skillMatched } from '../common/utils/skills';
@@ -18,6 +21,7 @@ import { loadCourses, requiredTrainingPassed } from './mobile-courses';
 import { clearArrival, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
+import { reviewDeadline } from './mobile-order-deadlines';
 import { constructionAssignments, constructionTeamComplete, orderForWorker, workerOrderScope } from './construction-team';
 import {
   Document,
@@ -43,7 +47,7 @@ export class MobileWorkerService {
     const surveySubmitted = task.surveyReportSubmitted === true ||
       Boolean(document(document(details.repairQuote).report).solution);
     const surveyComplete = !isConstruction && task.phase !== 'design' && surveySubmitted;
-    const awaitingSurveyConfirmation = surveyComplete && details.type !== 'renovation' &&
+    const awaitingSurveyConfirmation = !isConstruction && orderState === 'repair_quote' &&
       document(task.quote).status === 'waiting_confirm';
     return {
 
@@ -59,12 +63,16 @@ export class MobileWorkerService {
       ...(task.assigneeId ? { additions: records(details.additions) } : {}),
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
       orderState,
+      payments: records(details.payments).filter((line) => line.status === 'paid'),
+      quoteConfirmBy: details.quoteConfirmBy,
+      unableReview: details.unableReview,
       acceptanceIssue: records(details.acceptanceRejections)[0],
       surveyReportSubmitted: surveySubmitted,
       completedAt: task.completedAt ?? (surveyComplete ? document(task.quote).submittedAt : undefined),
       constructionWork: isConstruction,
       taskCategory: isConstruction ? 'construction' : 'survey',
       requiredSkills: requiredSkills.map(text),
+      ...readOrderWorkflow(details, task),
       id: String(order.id),
       orderId: order.orderNo,
       title: text(order.serviceName),
@@ -74,28 +82,79 @@ export class MobileWorkerService {
       phone: order.phone,
       scheduledAt: order.scheduledAt?.toISOString() ?? '',
       status: awaitingSurveyConfirmation ? 'waiting_confirm' :
-        order.status === 'COMPLETED' || surveyComplete ? 'done' : (task.status ?? 'todo'),
+        !isConstruction && orderState === 'pay_first' && task.status !== 'unable' ? 'waiting_payment' :
+        order.status === 'COMPLETED' ? 'done' : surveyComplete && task.status !== 'unable' ? 'done' : (task.status ?? 'todo'),
     };
   }
 
   async list(account: MobileAccount, status?: string) {
     const technicianId = account.technicianId ?? -1;
     const rows = await this.prisma.order.findMany({
-      where: { ...workerOrderScope(technicianId), status: { not: 'CANCELLED' } },
+      where: {
+        OR: [
+          { ...workerOrderScope(technicianId), status: { not: 'CANCELLED' } },
+          { mobileData: { path: ['rejectedTechnicians', String(technicianId), 'status'], equals: 'rejected' } },
+          { mobileData: { path: ['lastWorkerRejection', 'technicianId'], equals: technicianId } },
+        ],
+      },
       orderBy: { scheduledAt: 'desc' },
     });
-    const assigned = rows.flatMap((row) => orderForWorker(row, technicianId) ?? []);
+    const assigned = rows.flatMap((row) =>
+      row.status === 'CANCELLED' ? [] : orderForWorker(row, technicianId) ?? [],
+    );
     const requiredSkills = await orderServiceSkillsForList(this.prisma, assigned);
     return page(
       assigned
         .map((row, index) => this.view(row, requiredSkills[index]))
+        .concat(rows.flatMap((row) => {
+          const rejected = this.rejectedTask(row, technicianId);
+          return rejected ? [rejected] : [];
+        }))
         .filter((task) => !status || task.status === status),
     );
   }
 
   async taskDetail(account: MobileAccount, id: string) {
+    if (/^rejected-\d+$/.test(id)) {
+      const order = await this.prisma.order.findUnique({ where: { id: Number(id.slice(9)) } });
+      const task = order && this.rejectedTask(order, account.technicianId ?? -1);
+      if (!task) throw new NotFoundException('Task not found.');
+      return task;
+    }
     const order = await this.task(account, id);
     return this.view(order, await orderServiceSkills(this.prisma, order));
+  }
+
+  private rejectedTask(order: Order, technicianId: number): Document | null {
+    const details = document(order.mobileData);
+    const history = document(document(details.rejectedTechnicians)[technicianId]);
+    const legacy = document(details.lastWorkerRejection).technicianId === technicianId ||
+      constructionAssignments(order.taskData)[technicianId]?.status === 'rejected';
+    if (history.status !== 'rejected' && !legacy) return null;
+    return {
+      id: `rejected-${order.id}`, orderId: order.orderNo, title: text(order.serviceName),
+      orderType: details.type ?? 'repair', kind: history.kind ?? 'repair',
+      status: 'rejected', taskCategory: history.taskCategory ?? 'survey',
+      scheduledAt: order.scheduledAt?.toISOString() ?? '', requiredSkills: [],
+      customerName: '', address: '', phone: '', logs: records(history.logs),
+      photos: { before: [], during: [], after: [], oldPart: [] }, additions: [],
+    };
+  }
+
+  async credit(account: MobileAccount) {
+    return readTechnicianCredit(this.prisma, account.technicianId ?? -1);
+  }
+
+  private async assertCredit(account: MobileAccount, transaction: Prisma.TransactionClient) {
+    await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+    const current = await transaction.mobileAccount.findUnique({ where: { id: account.id } });
+    const settings = await readCreditSettings(transaction);
+    if (creditBalance(current?.profile ?? account.profile, settings) < settings.threshold) {
+      throw new ConflictException({
+        code: 'credit_below_threshold',
+        message: 'Your credit score is below the threshold for accepting jobs.',
+      });
+    }
   }
 
   async task(account: MobileAccount, id: string) {
@@ -134,6 +193,7 @@ export class MobileWorkerService {
       return skillsByName.get(order.serviceName) ?? [];
     };
     return rows
+      .filter((row) => !this.rejectedTask(row, technician.id))
       .filter((row) => !['construction', 'design'].includes(String(document(row.taskData).phase)))
       .map((row) => ({ row, requiredSkills: requiredSkillsOf(row) }))
       .filter(({ row, requiredSkills }) =>
@@ -168,7 +228,10 @@ export class MobileWorkerService {
     const task = this.view(order);
     workerAction({ task, details: document(order.mobileData), body: { action: 'accept' } });
     const { status, worksheet, logs } = task;
-    const result = await this.prisma.order.updateMany({
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
+      await this.assertCredit(account, transaction);
+      const result = await transaction.order.updateMany({
       where: { id: Number(id), status: 'PENDING', technicianName: null },
       data: {
         technicianId: technician.id,
@@ -176,10 +239,37 @@ export class MobileWorkerService {
         status: 'PROCESSING',
         taskData: json({ status, worksheet, logs }),
       },
+      });
+      if (!result.count) throw new ConflictException('Job already assigned.');
+      await syncTechnicianStats(transaction, technician.id);
     });
-    if (!result.count) throw new ConflictException('Job already assigned.');
-    await syncTechnicianStats(this.prisma, technician.id);
     return { task: await this.taskDetail(account, id), grabCount: 1 };
+  }
+
+  async declineGrab(account: MobileAccount, id: string) {
+    const technicianId = account.technicianId ?? -1;
+    const available = (await this.grab(account)).some((job) => job.id === id);
+    return this.prisma.$transaction(async (transaction) => {
+      const orderId = Number(id) || -1;
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      const order = await transaction.order.findUnique({ where: { id: orderId } });
+      if (order && this.rejectedTask(order, technicianId)) {
+        const current = await transaction.mobileAccount.findUnique({ where: { id: account.id } });
+        return { creditScore: creditBalance(current?.profile, await readCreditSettings(transaction)) };
+      }
+      if (!available || !order || order.status !== 'PENDING' || order.technicianId) {
+        throw new ConflictException('Job is no longer available.');
+      }
+      const details = document(order.mobileData);
+      details.rejectedTechnicians = {
+        ...document(details.rejectedTechnicians), [technicianId]: { status: 'rejected' },
+      };
+      await transaction.order.update({ where: { id: order.id }, data: { mobileData: json(details) } });
+      const creditScore = await applyTechnicianCredit(transaction, {
+        technicianId, event: 'TECH_REJECT_TASK', source: `grab-${order.id}`, orderNo: order.orderNo,
+      });
+      return { creditScore };
+    });
   }
 
   async requireTraining(account: MobileAccount) {
@@ -268,12 +358,36 @@ export class MobileWorkerService {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
       const original = await transaction.order.findUnique({ where: { id: orderId } });
       const technicianId = account.technicianId ?? -1;
+      const lastRejection = document(document(original?.mobileData).lastWorkerRejection);
       const order = original && orderForWorker(original, technicianId);
+      const assignment = constructionAssignments(original?.taskData)[technicianId];
+      const withdrawing = body.action === 'cancel_after_accept';
+      if ((body.action === 'reject' || withdrawing) && original && !order && technicianId > 0 &&
+          (lastRejection.technicianId === technicianId || assignment?.status === 'rejected' ||
+            this.rejectedTask(original, technicianId))) {
+        return { id: String(original.id), status: 'rejected' };
+      }
       if (!order || order.status !== 'PROCESSING')
         throw new ConflictException('Task is not active.');
       const requiredSkills = await orderServiceSkills(transaction, order);
       const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
+      if (withdrawing && (task.status !== 'doing' || task.checkin || task.kind !== 'repair' ||
+          task.constructionWork === true || task.surveyReportSubmitted === true)) {
+        throw new ConflictException('Only an accepted survey task before check-in can be cancelled.');
+      }
+      if (body.action === 'accept' && task.kind !== 'design') {
+        await this.assertCredit(account, transaction);
+      }
+      if (document(details.unableReview).status === 'pending') {
+        throw new ConflictException('The repair cancellation is awaiting review.');
+      }
+      if (body.action === 'unable' && (task.constructionWork === true ||
+          task.status !== 'doing' || !task.checkin ||
+          records(details.payments).some((line) => line.status === 'paid' && Number(line.amount) > 0) ||
+          !strings(document(body.payload).photos).length)) {
+        throw new BadRequestException('Report the problem with photos during the survey.');
+      }
       if (body.action === 'design') {
         const assignee = await transaction.technician.findUnique({
           where: { id: order.technicianId ?? -1 },
@@ -447,7 +561,17 @@ export class MobileWorkerService {
       const previousWall = document(details.photoWall);
       workerAction({ task, details, body: storedBody, pricedMaterials, canHandover });
       const rejected = task.status === 'rejected';
-      if (rejected) details.logs = [records(task.logs)[0], ...records(details.logs)];
+      if (rejected) {
+        details.logs = [records(task.logs)[0], ...records(details.logs)];
+        details.lastWorkerRejection = { technicianId };
+        details.rejectedTechnicians = {
+          ...document(details.rejectedTechnicians),
+          [technicianId]: {
+            status: 'rejected', kind: task.kind, taskCategory: task.taskCategory,
+            logs: records(task.logs).slice(0, 1),
+          },
+        };
+      }
       if (teamTask) {
         assignments[technicianId] = task;
         aggregate.constructionAssignments = assignments;
@@ -495,7 +619,7 @@ export class MobileWorkerService {
           orderNo: order.orderNo,
         }, transaction);
       }
-      if (teamTask && body.action === 'complete' && details.state === 'acceptance' && order.customerId) {
+      if (body.action === 'complete' && ['acceptance', 'repair_acceptance'].includes(String(details.state)) && order.customerId) {
         await pushOrderNotification(order.customerId, {
           code: 'construction_completed',
           title: '施工已完成，待验收',
@@ -504,12 +628,16 @@ export class MobileWorkerService {
         }, transaction);
       }
       if (rejected || task.checkin) await clearArrival(transaction, order);
+      if (rejected && technicianId > 0) {
+        await applyTechnicianCredit(transaction, {
+          technicianId, event: withdrawing ? 'TECH_CANCEL_AFTER_ACCEPT' : 'TECH_REJECT_TASK',
+          source: String(records(task.logs)[0].id),
+          orderNo: order.orderNo,
+        });
+        await syncTechnicianStats(transaction, technicianId);
+      }
       return rejected ? task : this.view(orderForWorker(updated, technicianId) ?? updated, requiredSkills);
     });
-    // 师傅拒单会把订单退回待接单池，接单数需要同步减少
-    if (result.status === 'rejected' && account.technicianId) {
-      await syncTechnicianStats(this.prisma, account.technicianId);
-    }
     return result;
   }
 
@@ -546,7 +674,8 @@ export class MobileWorkerService {
       ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })
       : null;
     const role = technician?.role === 'DESIGNER' ? 'designer' : 'tech';
-    return { ...document(account.profile), id: account.id, role, roles: [role] };
+    const settings = await readCreditSettings(this.prisma);
+    return { ...document(account.profile), id: account.id, role, roles: [role], creditScore: creditBalance(account.profile, settings) };
   }
 
   async earnings(account: MobileAccount) {
@@ -641,10 +770,21 @@ export class MobileWorkerService {
       where: { id: account.technicianId ?? -1 },
     });
     const name = required(body.name, 'name');
-    const idNumber = required(body.idNumber, 'idNumber');
+    let idNumber = required(body.idNumber, 'idNumber');
     const idType = String(body.idType ?? 'mykad');
     if (!['mykad', 'passport'].includes(idType)) {
       throw new BadRequestException('Choose MyKad or passport.');
+    }
+    if (idType === 'mykad') {
+      const parsed = parseMyKad(idNumber);
+      if (!parsed) {
+        throw new BadRequestException('Enter a valid 12-digit MyKad number.');
+      }
+      const { gender } = document(account.profile);
+      if ((gender === 'female' || gender === 'male') && parsed.gender !== gender) {
+        throw new BadRequestException('The MyKad number does not match the profile gender.');
+      }
+      idNumber = parsed.number;
     }
     const photos = strings(body.photos);
     if (!photos.length) throw new BadRequestException('Upload the ID document photo.');
@@ -832,6 +972,7 @@ export class MobileWorkerService {
 }
 
 function saveRepairQuote(task: Document, details: Document, fees: Document, items: Document[]) {
+  details.quoteConfirmBy = reviewDeadline();
   const auxFee = items.reduce((cents, item) =>
     cents + Math.round(money(item.unitPrice) * 100) * Number(item.quantity), 0) / 100;
   const quote = {
@@ -859,8 +1000,10 @@ function workerAction(input: {
   const payload = document(body.payload);
   const photos = document(task.photos);
   const action = required(body.action, 'action');
-  if (action === 'accept' || action === 'reject') {
-    if (task.status !== 'todo') throw new ConflictException('Task is not pending.');
+  if (action === 'accept' || action === 'reject' || action === 'cancel_after_accept') {
+    if (task.status !== (action === 'cancel_after_accept' ? 'doing' : 'todo')) {
+      throw new ConflictException('Task is not in the expected state.');
+    }
     task.status = action === 'accept' ? 'doing' : 'rejected';
     if (action === 'accept') {
       task.worksheet = {
@@ -953,7 +1096,13 @@ function performWork(input: {
   }
   if (action === 'detect') {
     const items = strings(payload.items);
-    if (!items.length) throw new BadRequestException('Select the standard test items.');
+    const configured = readOrderWorkflow(details, task).inspectionItems;
+    if ((!configured || configured.length) && !items.length) {
+      throw new BadRequestException('Select the standard test items.');
+    }
+    if (configured && items.some((item) => !configured.includes(item))) {
+      throw new BadRequestException('Select the standard test items.');
+    }
     task.detection = {
       items,
       result: String(required(payload.result, 'result')),
@@ -975,7 +1124,7 @@ function performWork(input: {
     const fees = {
       visitFee: money(payload.visitFee),
       laborFee,
-      urgentFee: money(payload.urgentFee ?? 0),
+      urgentFee: readOrderWorkflow(details, task).urgentCalloutFee,
       laborMin: 600,
       laborMax: 1000,
       materials: [],
@@ -1062,10 +1211,17 @@ function performWork(input: {
     task.additions = [...records(task.additions), addition];
     details.additions = task.additions;
   } else if (action === 'unable') {
+    const reason = required(payload.reason, 'reason');
+    if (!incoming.length) throw new BadRequestException('Attach photos of the problem.');
+    const reportedAt = new Date().toISOString();
     task.unableReport = {
-      reason: text(required(payload.reason, 'reason')),
+      reason: text(reason),
+      photos: incoming,
       photoCount: incoming.length,
-      reportedAt: new Date().toISOString(),
+      reportedAt,
+    };
+    details.unableReview = {
+      status: 'pending', reason, photos: incoming, reportedAt, dueAt: reviewDeadline(),
     };
     task.status = 'unable';
   } else if (action === 'design') {
@@ -1073,8 +1229,12 @@ function performWork(input: {
       throw new ConflictException('请在签约后的设计任务上传设计图。');
     }
     const files = strings(payload.files);
+    const existing = strings(details.designFiles ?? task.designFiles);
     if (!files.length) throw new BadRequestException('Attach a design file.');
-    task.designFiles = [...strings(task.designFiles), ...files];
+    if (existing.length + files.length > 8) {
+      throw new BadRequestException('最多上传 8 张设计图。');
+    }
+    task.designFiles = [...existing, ...files];
     details.designFiles = task.designFiles;
     task.status = 'waiting_confirm';
     task.completedAt = new Date().toISOString();

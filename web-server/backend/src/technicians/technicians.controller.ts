@@ -51,6 +51,34 @@ export class TechniciansController {
     return this.techniciansService.available(scopeCity(user) ?? city, skills);
   }
 
+  @Get('credit-rules')
+  @Roles(Role.admin, Role.manager)
+  creditRules() {
+    return this.techniciansService.creditSettings();
+  }
+
+  @Patch('credit-rules')
+  @Roles(Role.admin, Role.manager)
+  saveCreditRules(@Body() input: unknown) {
+    return this.techniciansService.saveCreditSettings(input);
+  }
+
+  @Get(':id/credit')
+  @Roles(Role.admin, Role.manager)
+  credit(@Param('id', ParseIntPipe) id: number) {
+    return this.techniciansService.credit(id);
+  }
+
+  @Post(':id/credit')
+  @Roles(Role.admin, Role.manager)
+  adjustCredit(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() input: Record<string, unknown>,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.techniciansService.adjustCredit(id, input, user.username);
+  }
+
   @Get(':id')
   @Roles(Role.admin, Role.manager)
   detail(@Param('id', ParseIntPipe) id: number) {

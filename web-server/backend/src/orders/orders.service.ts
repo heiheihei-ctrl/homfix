@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { document, json, records, strings, text, type Document } from '../mobile/mobile.utils';
 import { pushOrderNotification } from '../mobile/mobile-notification';
 import { mobileOrderState } from '../mobile/mobile-order-state';
+import { reviewUnableOrder } from '../mobile/mobile-order-deadlines';
 import { quotePaymentSchedule, quotePricing, refreshCouponValidity } from '../mobile/mobile-quote-pricing';
 import { constructionAssignments } from '../mobile/construction-team';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
@@ -337,17 +338,18 @@ export class OrdersService {
       if (user.centerId != null && String(details.centerId) !== String(user.centerId)) {
         throw new NotFoundException('订单不存在');
       }
-      if (order.status !== OrderStatus.PENDING || order.technicianId || task.phase !== 'design' ||
+      const designOpen = order.status === OrderStatus.PENDING || order.status === OrderStatus.PROCESSING;
+      if (!designOpen || task.phase !== 'design' ||
           details.state !== 'design_confirm' || details.contractSigned !== true ||
           details.designConfirmed === true) {
-        throw new BadRequestException('仅可为已签约且未派设计师的订单上传设计图。');
+        throw new BadRequestException('仅可为已签约且未确认设计的订单上传设计图。');
       }
       const files = strings(details.designFiles);
       if (files.length >= 8) throw new BadRequestException('最多上传 8 张设计图。');
       const file = await storeImageDataUrl(dataUrl, `orders/${order.orderNo}`);
       details.designFiles = [...files, file];
       task.designFiles = details.designFiles;
-      task.status = 'waiting_confirm';
+      if (!order.technicianId) task.status = 'waiting_confirm';
       recordCenterAction(details, user.name ?? '业务中心', '上传设计图');
       const updated = await transaction.order.update({
         where: { id },
@@ -401,6 +403,23 @@ export class OrdersService {
         data: { mobileData: json(details) },
       });
       return toView(updated);
+    });
+  }
+
+  async reviewUnable(id: number, input: {
+    decision: 'approved' | 'rejected';
+    actor: string;
+    city?: string;
+    centerId?: number | null;
+  }) {
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await transaction.order.findFirst({ where: { id, city: input.city } });
+      if (!order || (input.city && document(order.mobileData).centerId != null &&
+          String(document(order.mobileData).centerId) !== String(input.centerId))) {
+        throw new NotFoundException('订单不存在');
+      }
+      return toView(await reviewUnableOrder(transaction, order, input));
     });
   }
 

@@ -1,14 +1,12 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountPill } from '@/components/account-cards';
 import { authColors } from '@/components/auth/login-styles';
-import { ProfileEditDialog } from '@/components/profile-edit-dialog';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -207,7 +205,6 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const sessionUser = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
-  const [editingProfile, setEditingProfile] = useState(false);
   const profileQuery = useProfile();
   const user = profileQuery.data ?? sessionUser;
 
@@ -252,7 +249,7 @@ export default function ProfileScreen() {
         contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 20 }}
         showsVerticalScrollIndicator={false}
       >
-        <ProfileHero user={user} onPress={() => setEditingProfile(true)} />
+        <ProfileHero user={user} onPress={() => router.push(routes.personalProfile)} />
         <ProfileShortcuts user={user} />
         <ProfileOrders />
         {user?.referralCode ? (
@@ -299,9 +296,6 @@ export default function ProfileScreen() {
         </Card>
         <AppButton label={t('profile.logout')} variant="danger" onPress={confirmSignOut} />
       </ScrollView>
-      {editingProfile && user ? (
-        <ProfileEditDialog user={user} onDismiss={() => setEditingProfile(false)} />
-      ) : null}
     </View>
   );
 }

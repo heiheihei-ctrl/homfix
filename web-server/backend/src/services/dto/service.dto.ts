@@ -11,11 +11,13 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
 import { ServiceCategory } from '@prisma/client';
+import { SERVICE_OPTION_COUNT, SERVICE_OPTION_LENGTH } from '../service-workflow';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 export class QueryServiceDto extends PaginationQueryDto {
@@ -31,7 +33,40 @@ export class QueryServiceDto extends PaginationQueryDto {
   category?: ServiceCategory;
 }
 
-export class CreateServiceDto {
+class ServiceWorkflowDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  urgentCalloutFee?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(SERVICE_OPTION_COUNT)
+  @IsString({ each: true })
+  @Matches(/\S/u, { each: true })
+  @MaxLength(SERVICE_OPTION_LENGTH, { each: true })
+  inspectionItems?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(SERVICE_OPTION_COUNT)
+  @IsString({ each: true })
+  @Matches(/\S/u, { each: true })
+  @MaxLength(SERVICE_OPTION_LENGTH, { each: true })
+  possibleProblems?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(SERVICE_OPTION_COUNT)
+  @IsString({ each: true })
+  @Matches(/\S/u, { each: true })
+  @MaxLength(SERVICE_OPTION_LENGTH, { each: true })
+  quoteRecommendations?: string[];
+}
+
+export class CreateServiceDto extends ServiceWorkflowDto {
   @IsOptional()
   @IsObject()
   localizedContent?: Record<string, unknown>;
@@ -138,6 +173,7 @@ export class CreateServiceDto {
   @Max(999999)
   defaultVisitFee?: number;
 
+
   /** 质保期文案，如「10 个月」 */
   @IsOptional()
   @IsString()
@@ -219,6 +255,11 @@ export class CreateServiceDto {
   @IsString({ each: true })
   acceptanceItems?: string[];
 
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  acceptanceIssueOptions?: string[];
+
   /** 服务手工费（RM），按比例且计算基数为服务手工费时使用 */
   @IsOptional()
   @Type(() => Number)
@@ -292,7 +333,7 @@ export class CreateServiceDto {
   enabled?: boolean;
 }
 
-export class UpdateServiceDto {
+export class UpdateServiceDto extends ServiceWorkflowDto {
   @IsOptional()
   @IsObject()
   localizedContent?: Record<string, unknown>;
@@ -396,6 +437,7 @@ export class UpdateServiceDto {
   @Max(999999)
   defaultVisitFee?: number;
 
+
   @IsOptional()
   @IsString()
   @MaxLength(64)
@@ -470,6 +512,11 @@ export class UpdateServiceDto {
   @IsArray()
   @IsString({ each: true })
   acceptanceItems?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  acceptanceIssueOptions?: string[];
 
   /** 服务手工费（RM），按比例且计算基数为服务手工费时使用 */
   @IsOptional()

@@ -1,7 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { readServiceWorkflow } from '../services/service-workflow';
 import { ServiceItem } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { mobileOrderState } from './mobile-order-state';
+import { serviceCenterConfigured } from './mobile-service-coverage';
 import { resolveWarranty } from './mobile-warranty';
 import {
   Document,
@@ -127,8 +129,13 @@ export class MobileCatalogService {
           lines[index] ? [[locale, lines[index]]] : [])),
       }));
     };
+    const { inspectionItems: _inspectionItems, quoteRecommendations: _quoteRecommendations,
+      ...publicDetails } = details;
+    const { possibleProblems, urgentCalloutFee } = readServiceWorkflow(details);
     return {
-      ...details,
+      ...publicDetails,
+      possibleProblems,
+      urgentCalloutFee,
       summary: { ...document(localizedOr(details.summary, summaryText)), ...translationsFor('summary') },
       description: { ...document(localizedOr(details.description, descriptionText)), ...translationsFor('description') },
       homeBadgeText: { ...text(String(details.homeBadge ?? '')), ...translationsFor('homeBadge') },
@@ -227,14 +234,14 @@ export class MobileCatalogService {
       ]);
     const results = items
       .filter((item) =>
-        centers.some((center) => item.cities.includes(center.city)),
+        centers.some((center) => serviceCenterConfigured(item.cities, center.city)),
       )
       .map((item) => {
         const stats = ratingStats.get(String(item.id));
         return this.serviceView(
           item,
           String(
-            centers.find((center) => item.cities.includes(center.city))?.id ??
+            centers.find((center) => serviceCenterConfigured(item.cities, center.city))?.id ??
               '',
           ),
           {
@@ -327,7 +334,7 @@ export class MobileCatalogService {
     if (urgent)
       items.push({
         label: text('Urgent service'),
-        amount: amountOf('URGENT', 50),
+        amount: readServiceWorkflow(service).urgentCalloutFee,
       });
 
     const city = String(input.city ?? '')

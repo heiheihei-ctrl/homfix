@@ -55,6 +55,13 @@
           "locationAlwaysPermission": false
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Homfix Staff uses your photos for profile pictures and work records.",
+          "cameraPermission": "Homfix Staff uses your camera for profile pictures and work records."
+        }
+      ],
       "expo-secure-store",
       "expo-localization"
     ],

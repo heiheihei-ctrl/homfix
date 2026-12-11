@@ -37,6 +37,8 @@ import ordersData from './data/orders.json';
 import reviewsData from './data/reviews.json';
 import servicesData from './data/services.json';
 import userData from './data/user.json';
+import { mockEmailChange } from './email-change';
+import { mockPhoneChange } from './phone-change';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -184,6 +186,12 @@ export function setupMocks(api: AxiosInstance) {
     delayResponse: 320,
     onNoMatch: 'throwException',
   });
+  mockPhoneChange(mock, (phone) => { user = { ...user, phone }; });
+  mockEmailChange(mock, () => user.email, (email) => { user = { ...user, email }; });
+  mock.onPost('/auth/account-recovery').reply(({ data }) => {
+    const { email } = parseBody<{ email: string }>(data);
+    return [201, { email: email.trim().toLowerCase() }];
+  });
 
   // --- Auth --------------------------------------------------------------
   mock.onPost('/auth/otp/send').reply((config) => {
@@ -318,7 +326,7 @@ export function setupMocks(api: AxiosInstance) {
 
     const center = centers.find((item) => item.id === service.centerId) ?? centers[0];
     const coupon = coupons.find((item) => item.id === input.couponId && item.status === 'unused');
-    const urgentFee = input.urgent ? 50 : 0;
+    const urgentFee = input.urgent ? (service.urgentCalloutFee ?? 50) : 0;
     const subtotal = service.price + urgentFee;
     const discount = coupon && subtotal >= coupon.minSpend ? coupon.value : 0;
     const amount = Math.max(0, subtotal - discount);

@@ -1,10 +1,11 @@
-import * as ImagePicker from 'expo-image-picker';
+import { useTranslation } from 'react-i18next';
 import { Image, Pressable, View } from 'react-native';
 
 import { colors } from '@/constants/theme';
 
 import { AppIcon } from './app-icon';
 import { AppText } from './app-text';
+import { usePhotoPicker } from './photo-picker';
 
 interface PhotoFieldProps {
   photos: string[];
@@ -12,7 +13,6 @@ interface PhotoFieldProps {
   label: string;
   hint?: string;
   max?: number;
-  onPermissionDenied?: () => void;
 }
 
 const DEFAULT_MAX = 6;
@@ -21,42 +21,16 @@ const THUMB_SIZE = 'h-[76px] w-[76px]';
 /**
  * Inline image data keeps field evidence readable across devices during local development.
  */
-export function PhotoField({
-  photos,
-  onChange,
-  label,
-  hint,
-  max = DEFAULT_MAX,
-  onPermissionDenied,
-}: PhotoFieldProps) {
-  const pick = async (source: 'camera' | 'library') => {
-    const permission =
-      source === 'camera'
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    if (!permission.granted) {
-      onPermissionDenied?.();
-      return;
-    }
-
-    const result =
-      source === 'camera'
-        ? await ImagePicker.launchCameraAsync({ quality: 0.6, base64: true })
-        : await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
-            quality: 0.6,
-            base64: true,
-          });
-
-    if (result.canceled || !result.assets[0]?.uri) return;
-    const asset = result.assets[0];
-    if (!asset.base64) return;
-    onChange([...photos, `data:image/jpeg;base64,${asset.base64}`].slice(0, max));
-  };
+export function PhotoField({ photos, onChange, label, hint, max = DEFAULT_MAX }: PhotoFieldProps) {
+  const { t } = useTranslation();
+  const photoPicker = usePhotoPicker(({ uri, base64 }) => {
+    if (!uri || !base64) return;
+    onChange([...photos, `data:image/jpeg;base64,${base64}`].slice(0, max));
+  });
 
   return (
     <View>
+      {photoPicker.sheet}
       <AppText variant="label">{label}</AppText>
       {hint ? (
         <AppText variant="caption" tone="muted" className="mt-0.5">
@@ -82,24 +56,14 @@ export function PhotoField({
         ))}
 
         {photos.length < max ? (
-          <View className="flex-row gap-2">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Take photo"
-              onPress={() => void pick('camera')}
-              className={`${THUMB_SIZE} items-center justify-center rounded-xl border border-dashed border-brand-300 bg-brand-50`}
-            >
-              <AppIcon name="camera-plus-outline" size={22} color={colors.brand} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Choose from library"
-              onPress={() => void pick('library')}
-              className={`${THUMB_SIZE} items-center justify-center rounded-xl border border-dashed border-ink-300 bg-steel-50`}
-            >
-              <AppIcon name="image-multiple-outline" size={22} color={colors.inkSecondary} />
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('photoPicker.title')}
+            onPress={photoPicker.open}
+            className={`${THUMB_SIZE} items-center justify-center rounded-xl border border-dashed border-brand-300 bg-brand-50`}
+          >
+            <AppIcon name="camera-plus-outline" size={22} color={colors.brand} />
+          </Pressable>
         ) : null}
       </View>
     </View>

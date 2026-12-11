@@ -14,11 +14,20 @@ import { paperTheme } from '@/constants/theme';
 import { configureNotificationHandler, ensureAndroidChannel } from '@/lib/device/notifications';
 import { queryClient } from '@/lib/query/client';
 import { useAuthStore } from '@/stores/auth';
+import { usePreferencesStore } from '@/stores/preferences';
 
 export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
   const hydrate = useAuthStore((state) => state.hydrate);
+  const worker = useAuthStore((state) => state.worker);
+  const activeRole = usePreferencesStore((state) => state.activeRole);
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (worker && !worker.roles.includes(activeRole)) {
+      usePreferencesStore.getState().setActiveRole(worker.role);
+    }
+  }, [worker, activeRole]);
 
   useEffect(() => {
     void hydrate();
@@ -29,7 +38,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (status === 'loading' || status === 'idle') return;
     const isLogin = pathname === '/login';
-    if (status === 'unauthenticated' && !isLogin) router.replace('/login');
+    if (status === 'unauthenticated' && !isLogin && pathname !== '/account-recovery')
+      router.replace('/login');
     if (status === 'authenticated' && isLogin) router.replace('/');
   }, [pathname, status]);
 
@@ -49,6 +59,7 @@ export default function RootLayout() {
             <Stack.Screen name="exam/[courseId]" />
             <Stack.Screen name="cert-apply/[courseId]" />
             <Stack.Screen name="earnings" />
+            <Stack.Screen name="credit" />
             <Stack.Screen name="credentials" />
             <Stack.Screen name="ratings" />
             <Stack.Screen name="settings" />

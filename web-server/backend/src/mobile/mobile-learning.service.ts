@@ -7,6 +7,7 @@ import { normalizeSkillList } from '../common/utils/skills';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { loadCourses, saveCourseState } from './mobile-courses';
+import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { reviewedPracticalApplications } from './mobile-practical-applications';
 import { chineseDisplayText, Document, document, json, page, records, required, text } from './mobile.utils';
 
@@ -102,6 +103,7 @@ export class MobileLearningService {
             accountId: account.id,
             technicianId: account.technicianId,
             courseId: String(course.id),
+            required: course.type === 'required',
             skills,
             attempt: { score: Math.round(ratio * 100), passed, takenAt: new Date().toISOString() },
           });
@@ -308,10 +310,11 @@ export class MobileLearningService {
     accountId: string;
     technicianId: number | null;
     courseId: string;
+    required: boolean;
     skills: string[];
     attempt: { score: number; passed: boolean; takenAt: string };
   }) {
-    const { accountId, technicianId, courseId, skills, attempt } = input;
+    const { accountId, technicianId, courseId, required, skills, attempt } = input;
     await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${accountId} FOR UPDATE`;
       const account = await transaction.mobileAccount.findUniqueOrThrow({ where: { id: accountId } });
@@ -325,6 +328,13 @@ export class MobileLearningService {
         examAttempts: [attempt, ...records(previous?.examAttempts)].slice(0, 20),
       });
       await transaction.mobileAccount.update({ where: { id: accountId }, data: { state: json(state) } });
+
+      if (required && previous?.completed === true && previous.examPassed !== true &&
+          attempt.passed && technicianId !== null) {
+        await applyTechnicianCredit(transaction, {
+          technicianId, source: courseId, event: 'TECH_REQUIRED_COURSE_COMPLETED',
+        });
+      }
 
       if (!attempt.passed || !skills.length || technicianId === null) return;
       await transaction.$queryRaw`SELECT id FROM technicians WHERE id = ${technicianId} FOR UPDATE`;

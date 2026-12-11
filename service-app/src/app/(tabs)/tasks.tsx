@@ -28,12 +28,15 @@ type FilterKey = 'all' | 'todo' | 'visit' | 'doing' | 'done';
 const FILTER_TO_STATUS: Record<Exclude<FilterKey, 'all'>, TaskStage[]> = {
   todo: ['todo'],
   visit: ['visit'],
-  doing: ['doing', 'survey'],
+  doing: ['doing', 'survey', 'waiting_confirm', 'waiting_payment', 'waiting_acceptance', 'unable_review'],
   done: ['done'],
 };
 
 /** Display order: what needs action first, closed work last. */
-const SECTION_ORDER: TaskStage[] = ['todo', 'visit', 'doing', 'survey', 'waiting_confirm', 'done', 'rejected', 'unable'];
+const SECTION_ORDER: TaskStage[] = [
+  'todo', 'visit', 'doing', 'survey', 'waiting_confirm', 'waiting_payment', 'unable_review',
+  'waiting_acceptance', 'done', 'rejected', 'unable',
+];
 
 export default function TasksScreen() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();

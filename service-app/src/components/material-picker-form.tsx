@@ -16,14 +16,19 @@ type Field = (typeof fields)[number];
 
 export function MaterialPickerForm({
   catalog,
+  initial,
   onPick,
 }: {
   catalog: CatalogMaterial[];
+  initial?: MaterialLine;
   onPick: (line: MaterialLine) => void;
 }) {
   const { t, tl, locale } = useLocalized();
-  const [selected, setSelected] = useState<Partial<Record<Field, string>>>({});
-  const [quantity, setQuantity] = useState('1');
+  const [selected, setSelected] = useState<Partial<Record<Field, string>>>(() => {
+    const match = catalog.find((item) => item.id === initial?.id);
+    return match ? Object.fromEntries(fields.map((field) => [field, match[field] ?? ''])) : {};
+  });
+  const [quantity, setQuantity] = useState(() => String(initial?.quantity ?? 1));
   const [openField, setOpenField] = useState<Field>();
   const matchesSelection = (item: CatalogMaterial, keys: readonly Field[]) =>
     keys.every((field) => (item[field] ?? '') === selected[field]);
@@ -134,7 +139,7 @@ export function MaterialPickerForm({
           if (material && validQuantity) onPick({ ...material, quantity: Number(quantity) });
         }}
       >
-        {t('materialSelection.addToList')}
+        {t(initial ? 'common.save' : 'materialSelection.addToList')}
       </Button>
     </View>
   );

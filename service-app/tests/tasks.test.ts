@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { taskStage } from '../src/lib/task-display.ts';
 import {
   EXAM_PASS_RATIO,
   QUOTE_LABOR_RANGE,
@@ -20,6 +21,16 @@ import {
 } from '../src/lib/tasks.ts';
 
 const courses = (flags: boolean[]) => flags.map((completed) => ({ completed, examPassed: true }));
+
+test('survey confirmation, payment and construction acceptance have distinct task stages', () => {
+  const task = { kind: 'repair' as const, surveyReportSubmitted: true };
+  assert.equal(taskStage({ ...task, status: 'waiting_confirm', orderState: 'repair_quote' }), 'waiting_confirm');
+  assert.equal(taskStage({ ...task, status: 'waiting_payment', orderState: 'pay_first' }), 'waiting_payment');
+  assert.equal(taskStage({
+    ...task, status: 'waiting_confirm', orderState: 'repair_acceptance', constructionWork: true,
+  }), 'waiting_acceptance');
+  assert.equal(taskStage({ ...task, status: 'done', orderState: 'completed' }), 'done');
+});
 
 test('required training is complete when every course is done or none is required', () => {
   assert.equal(isTrainingComplete(courses([])), true);

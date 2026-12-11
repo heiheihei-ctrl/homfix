@@ -61,7 +61,14 @@ export interface Order {
   createdAt: string;
   updatedAt: string;
   /** App / 师傅端写入的扩展数据（施工照片墙等） */
-  mobileData?: Record<string, unknown>;
+  mobileData?: Record<string, unknown> & {
+    unableReview?: {
+      status: 'pending' | 'approved' | 'rejected';
+      reason: string;
+      photos: string[];
+      dueAt: string;
+    };
+  };
   taskData?: Record<string, unknown>;
   canDispatchConstruction?: boolean;
   quotePreview?: {
@@ -102,6 +109,8 @@ export function useOrderDetail(id?: number) {
     queryKey: ['orders', 'detail', id],
     queryFn: () => request<Order>({ url: `/orders/${id}` }),
     enabled: id !== undefined,
+    refetchInterval: (query) =>
+      query.state.data?.mobileData?.unableReview?.status === 'pending' ? 5000 : false,
   });
 }
 
@@ -183,6 +192,10 @@ export interface ServiceItem extends ServiceCommission {
   /** 原价，未设置时为 null */
   originalPrice: number | null;
   defaultVisitFee: number;
+  urgentCalloutFee: number;
+  inspectionItems: string[];
+  possibleProblems: string[];
+  quoteRecommendations: string[];
   durationMin: number;
   cities: string[];
   enabled: boolean;
@@ -211,6 +224,7 @@ export interface ServiceItem extends ServiceCommission {
   bookingSteps: string[];
   storeIds: number[];
   acceptanceItems: string[];
+  acceptanceIssueOptions: string[];
   paymentNodes: ServicePaymentNode[];
   createdAt: string;
 }
@@ -234,6 +248,10 @@ export type ServiceInput = Partial<ServiceCommission> & {
   detailImages?: string[];
   originalPrice?: number;
   defaultVisitFee?: number;
+  urgentCalloutFee?: number;
+  inspectionItems?: string[];
+  possibleProblems?: string[];
+  quoteRecommendations?: string[];
   warranty?: string;
   popular?: boolean;
   homeSection?: string;
@@ -246,6 +264,7 @@ export type ServiceInput = Partial<ServiceCommission> & {
   bookingSteps?: string[];
   storeIds?: number[];
   acceptanceItems?: string[];
+  acceptanceIssueOptions?: string[];
   paymentNodes?: ServicePaymentNode[];
 };
 

@@ -1,4 +1,3 @@
-import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,11 +24,12 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { ErrorState } from '@/components/ui/empty-state';
 import { FloatingAlert } from '@/components/ui/floating-alert';
 import { LoadingScreen } from '@/components/ui/loading-screen';
+import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { colors } from '@/constants/theme';
 import { useService } from '@/hooks/queries/catalog';
 import { useCreateOrder } from '@/hooks/queries/orders';
 import { useHouses } from '@/hooks/queries/user';
-import { getApiErrorMessage } from '@/lib/api/client';
+import { getBookingErrorMessage } from '@/lib/api/client';
 import {
   formatCurrency,
   formatDate,
@@ -55,7 +55,7 @@ const TIME_SLOTS = [
   },
 ];
 
-const URGENT_FEE = 50;
+const LEGACY_URGENT_CALLOUT_FEE = 50;
 
 type SlotKey = (typeof TIME_SLOTS)[number]['key'];
 
@@ -171,20 +171,17 @@ export default function BookingScreen() {
     houses[0];
 
   const servicePrice = service?.price ?? 0;
-  const urgentFee = urgent ? URGENT_FEE : 0;
+  const urgentCalloutFee = service?.urgentCalloutFee ?? LEGACY_URGENT_CALLOUT_FEE;
+  const urgentFee = urgent ? urgentCalloutFee : 0;
   const total = servicePrice + urgentFee;
 
   const effectiveContact = {
-    name: contactName || selectedHouse?.contactName || '',
-    phone: contactPhone || selectedHouse?.phone || '',
+    name: (contactName || selectedHouse?.contactName || '').trim(),
+    phone: (contactPhone || selectedHouse?.phone || '').trim(),
   };
 
-  const issueKeys = /洗衣機|洗衣机|washer|washing machine|mesin basuh/i.test(
-    Object.values(service?.name ?? {}).join(' '),
-  )
-    ? ['issueDrainage', 'issueNoise']
-    : ['issueNotWorking', 'issueNoise'];
-  const issueLabels = issue.selected.map((key) => t(`booking.${key}`)).join(' · ');
+  const issueOptions = service?.possibleProblems ?? [];
+  const issueLabels = issue.selected.filter((label) => issueOptions.includes(label)).join(' · ');
   const selectedTimeKey =
     TIME_SLOTS.find((slot) => slot.key === timeSlot)?.timeKey ?? 'booking.morningTime';
   const schedule = `${formatDate(dates[dateIndex])}, ${t(selectedTimeKey)}`;
@@ -198,28 +195,13 @@ export default function BookingScreen() {
     setStep(index);
   };
 
-  const pickPhoto = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setError(t('booking.photoPermission'));
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.6,
-      base64: true,
-      allowsMultipleSelection: false,
-    });
-    if (result.canceled) return;
-    const encoded = result.assets[0]?.base64;
-    const uri = encoded ? `data:image/jpeg;base64,${encoded}` : undefined;
-    if (uri) {
-      setIssue((current) => ({
-        ...current,
-        photos: [...current.photos, uri].slice(0, MAX_BOOKING_PHOTOS),
-      }));
-    }
-  };
+  const photoPicker = usePhotoPicker(({ base64 }) => {
+    if (!base64) return;
+    setIssue((current) => ({
+      ...current,
+      photos: [...current.photos, `data:image/jpeg;base64,${base64}`].slice(0, MAX_BOOKING_PHOTOS),
+    }));
+  });
 
   const submit = async () => {
     setError(null);
@@ -228,8 +210,8 @@ export default function BookingScreen() {
       return setError(t('booking.contactError'));
 
     const slot = TIME_SLOTS.find((item) => item.key === timeSlot);
-    if (!slot || isPastSlot(dates[dateIndex], slot.hour, now)) {
-      return setError(t('booking.selectTimeError'));
+    if (!slot || isPastSlot(dates[dateIndex], slot.hour, Date.now())) {
+      return setError(t('booking.futureAppointmentRequired'));
     }
 
     const input: CreateOrderInput = {
@@ -250,7 +232,7 @@ export default function BookingScreen() {
       const order = await createOrder.mutateAsync(input);
       setSubmitted({ id: order.id, service: tl(service.name), schedule, address });
     } catch (cause) {
-      setError(getApiErrorMessage(cause));
+      setError(getBookingErrorMessage(cause));
     }
   };
 
@@ -264,12 +246,12 @@ export default function BookingScreen() {
     setError(null);
     if (step === 0) {
       if (!selectedHouse || !service) return setError(t('booking.selectAddressError'));
-      if (!effectiveContact.name.trim() || !effectiveContact.phone.trim()) {
+      if (!effectiveContact.name || !effectiveContact.phone) {
         return setError(t('booking.contactError'));
       }
     }
-    if (step === 1 && isPastSlot(dates[dateIndex], slotHour(timeSlot), now)) {
-      return setError(t('booking.selectTimeError'));
+    if (step === 1 && isPastSlot(dates[dateIndex], slotHour(timeSlot), Date.now())) {
+      return setError(t('booking.futureAppointmentRequired'));
     }
     if (step === steps.length - 1) {
       void submit();
@@ -290,7 +272,7 @@ export default function BookingScreen() {
       <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
         <CatalogHeader title={t('booking.title')} />
         <ErrorState
-          message={t('errors.server')}
+          message={getBookingErrorMessage(serviceQuery.error)}
           onRetry={() => void serviceQuery.refetch()}
           retryLabel={t('common.retry')}
         />
@@ -558,7 +540,7 @@ export default function BookingScreen() {
                     <View className="flex-1">
                       <AppText variant="label">{t('booking.urgent')}</AppText>
                       <AppText variant="caption" tone="muted">
-                        {t('booking.urgentHint')}
+                        {t('booking.urgentHint', { fee: formatCurrency(urgentCalloutFee, 2) })}
                       </AppText>
                     </View>
                     <Pressable
@@ -580,12 +562,13 @@ export default function BookingScreen() {
               </FormSection>
             ) : null}
 
+            {photoPicker.sheet}
             {step === 2 ? (
               <BookingIssueDetails
                 draft={issue}
-                issueKeys={issueKeys}
+                issueOptions={issueOptions}
                 onChange={setIssue}
-                onAddPhoto={() => void pickPhoto()}
+                onAddPhoto={photoPicker.open}
               />
             ) : null}
 
@@ -653,7 +636,7 @@ export default function BookingScreen() {
                   step === 3
                     ? 'booking.total'
                     : service.defaultVisitFee != null
-                      ? 'quote.visitFee'
+                      ? 'orderDetail.visitFee'
                       : 'booking.serviceFee',
                 )}
               </AppText>

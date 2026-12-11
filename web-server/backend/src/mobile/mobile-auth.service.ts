@@ -6,17 +6,22 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, MobileAccount } from '@prisma/client';
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { readCreditSettings } from '../technicians/technician-credit';
 import { loadWorkerEarnings } from '../common/utils/worker-earnings';
 import { configuredSmsSender } from './ali-sms';
+import { configuredOtpEmailSender } from './otp-email';
 import { Document, document, json, phoneNumber, required, text } from './mobile.utils';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 const LOCAL_OTP_CODE = '123456';
+const PHONE_CHANGE_AUDIENCE = 'homfix-phone-change';
+const EMAIL_CHANGE_AUDIENCE = 'homfix-email-change';
+const PHONE_CHANGE_TTL_SECONDS = 15 * 60;
 
 function isLocalOtpMode() {
   const mode = process.env.NODE_ENV;
@@ -24,8 +29,39 @@ function isLocalOtpMode() {
     (!mode && process.env.npm_lifecycle_event === 'start:dev');
 }
 
-function otpHashInput(code: string) {
-  return `${isLocalOtpMode() ? 'local' : 'sms'}:${code}`;
+function otpHashInput(code: string, binding?: string) {
+  const value = `${isLocalOtpMode() ? 'local' : 'sms'}:${code}`;
+  return binding ? createHash('sha256').update(JSON.stringify([binding, value])).digest('hex') : value;
+}
+
+type ContactOtpChallenge = { key: string; binding: string; throttleKey?: string };
+
+function emailChallenge(account: MobileAccount, target: string, phase: 'phone' | 'current' | 'new') {
+  return {
+    key: `email-change:${phase === 'phone' ? account.phone : target}`,
+    binding: JSON.stringify([account.id, account.phone, account.email, phase, target]),
+    throttleKey: `email-change-account:${account.id}:${phase}`,
+  };
+}
+
+function phoneChangeChallenge(account: MobileAccount, phone: string): ContactOtpChallenge {
+  const phase = phone === account.phone ? 'current' : 'new';
+  return {
+    key: `phone-change:${phone}`,
+    binding: JSON.stringify([account.id, account.phone, phase, phone]),
+    ...(phase === 'new' ? { throttleKey: `phone-change-account:${account.id}` } : {}),
+  };
+}
+
+function phoneChangeEmailChallenge(account: MobileAccount, email: string): ContactOtpChallenge {
+  return {
+    key: `phone-change-email:${email}`,
+    binding: JSON.stringify([account.id, account.phone, 'email', email]),
+  };
+}
+
+function contactChangeError(code: string, message: string) {
+  return new BadRequestException({ code, message });
 }
 
 /** 手机号归一化为纯数字：本地号码以 0 开头时补 60，便于和师傅档案里的格式比对 */
@@ -43,49 +79,234 @@ export class MobileAuthService {
   ) {}
 
   async sendOtp(body: Document) {
-    const phone = phoneNumber(body.phone);
+    return this.sendContactOtp(phoneNumber(body.phone));
+  }
+
+  private async sendContactOtp(
+    phone: string,
+    challenge?: ContactOtpChallenge,
+    sender = configuredSmsSender,
+  ) {
     const local = isLocalOtpMode();
-    const sendSms = local ? undefined : configuredSmsSender(phone);
+    const deliver = local ? undefined : sender(phone);
     const code = local ? LOCAL_OTP_CODE : String(randomInt(100000, 1000000));
-    const hash = await bcrypt.hash(otpHashInput(code), 10);
+    const hash = await bcrypt.hash(otpHashInput(code, challenge?.binding), 10);
     const now = new Date();
     const expiresAt = new Date(now.getTime() + OTP_TTL_MS);
     const cooldownBefore = new Date(now.getTime() - OTP_COOLDOWN_MS);
-    const reserved = await this.prisma.$executeRaw`
+    const reserve = async (database: Pick<Prisma.TransactionClient, '$executeRaw'>, key: string) => {
+      const reserved = await database.$executeRaw`
       INSERT INTO mobile_otps (phone, hash, "expiresAt", attempts, "sentAt")
-      VALUES (${phone}, ${hash}, ${expiresAt}, 0, ${now})
+      VALUES (${key}, ${hash}, ${expiresAt}, 0, ${now})
       ON CONFLICT (phone) DO UPDATE SET
         hash = EXCLUDED.hash, "expiresAt" = EXCLUDED."expiresAt",
         attempts = 0, "sentAt" = EXCLUDED."sentAt"
       WHERE mobile_otps."sentAt" <= ${cooldownBefore}
     `;
-    if (!reserved) {
-      throw new BadRequestException('Please wait 60 seconds before requesting another code.');
+      if (!reserved) {
+        throw contactChangeError('otp_cooldown', 'Please wait 60 seconds before requesting another code.');
+      }
+    };
+    const key = challenge?.key ?? phone;
+    const throttleKey = challenge?.throttleKey;
+    if (throttleKey) {
+      await this.prisma.$transaction(async (transaction) => {
+        await reserve(transaction, throttleKey);
+        await reserve(transaction, key);
+      });
+    } else {
+      await reserve(this.prisma, key);
     }
     try {
-      await sendSms?.(code);
+      await deliver?.(code);
     } catch (error) {
-      await this.prisma.mobileOtp.deleteMany({ where: { phone, hash } });
+      await this.prisma.mobileOtp.deleteMany({
+        where: { phone: { in: throttleKey ? [key, throttleKey] : [key] }, hash },
+      });
       throw error;
     }
     return { success: true, expiresIn: OTP_TTL_MS / 1000, ...(local ? { demoCode: code } : {}) };
   }
 
-  private async verifyOtp(phone: string, code: unknown) {
+  private async verifyOtp(phone: string, code: unknown, challenge?: ContactOtpChallenge) {
+    const expired = () => challenge
+      ? contactChangeError('otp_expired', 'Request a new verification code.')
+      : new UnauthorizedException('Request a new verification code.');
+    phone = challenge?.key ?? phone;
     const otp = await this.prisma.mobileOtp.findUnique({ where: { phone } });
     if (!otp || otp.expiresAt.getTime() <= Date.now() || otp.attempts >= OTP_MAX_ATTEMPTS) {
-      throw new UnauthorizedException('Request a new verification code.');
+      throw expired();
     }
     const attempt = await this.prisma.mobileOtp.updateMany({
       where: { phone, hash: otp.hash, expiresAt: { gt: new Date() }, attempts: { lt: OTP_MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
     });
-    if (!attempt.count) throw new UnauthorizedException('Request a new verification code.');
-    if (!(await bcrypt.compare(otpHashInput(required(code, 'code')), otp.hash))) {
-      throw new UnauthorizedException('Invalid verification code.');
+    if (!attempt.count) throw expired();
+    if (!(await bcrypt.compare(otpHashInput(required(code, 'code'), challenge?.binding), otp.hash))) {
+      throw challenge
+        ? contactChangeError('otp_invalid', 'Invalid verification code.')
+        : new UnauthorizedException('Invalid verification code.');
     }
     const consumed = await this.prisma.mobileOtp.deleteMany({ where: { phone, hash: otp.hash } });
-    if (!consumed.count) throw new UnauthorizedException('Verification code already used.');
+    if (!consumed.count) throw expired();
+  }
+
+  emailChangeStatus(account: MobileAccount) {
+    return {
+      canUseEmail: Boolean(account.email && document(account.profile).verifiedEmail === account.email),
+    };
+  }
+
+  async emailChangeIdentity(account: MobileAccount, body: Document, verify: boolean) {
+    const useEmail = body.method === 'email';
+    const target = useEmail ? account.email : account.phone;
+    if (!target || (useEmail && !this.emailChangeStatus(account).canUseEmail)) {
+      throw contactChangeError('email_unverified', 'Use your phone or contact support.');
+    }
+    const challenge = emailChallenge(account, target, useEmail ? 'current' : 'phone');
+    if (!verify) {
+      return this.sendContactOtp(target, challenge, useEmail ? configuredOtpEmailSender : configuredSmsSender);
+    }
+    await this.verifyOtp(target, body.code, challenge);
+    const proof = await this.jwt.signAsync(
+      { sub: account.id, phone: account.phone, email: account.email },
+      { audience: EMAIL_CHANGE_AUDIENCE, expiresIn: PHONE_CHANGE_TTL_SECONDS },
+    );
+    return { proof };
+  }
+
+  async emailChangeNew(account: MobileAccount, body: Document, verify: boolean) {
+    const email = await this.validatedNewEmail(account, body);
+    const challenge = emailChallenge(account, email, 'new');
+    if (!verify) return this.sendContactOtp(email, challenge, configuredOtpEmailSender);
+
+    await this.verifyOtp(email, body.code, challenge);
+    try {
+      const updated = await this.prisma.$executeRaw`
+        UPDATE mobile_accounts
+        SET email = ${email}, profile = profile || jsonb_build_object(
+          'email', ${email}::text, 'verifiedEmail', ${email}::text
+        )
+        WHERE id = ${account.id} AND phone = ${account.phone}
+          AND email IS NOT DISTINCT FROM ${account.email}::text AND NOT blocked
+      `;
+      if (!updated) throw contactChangeError('phone_proof_expired', 'Verify your identity again.');
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError &&
+          (error.code === 'P2002' || (error.code === 'P2010' && error.meta?.code === '23505'))) {
+        throw contactChangeError('email_taken', 'This email is already linked to another account.');
+      }
+      throw error;
+    }
+    return { email };
+  }
+
+  private async validatedNewEmail(account: MobileAccount, body: Document) {
+    const proof = await this.jwt.verifyAsync<{ sub: string; phone: string; email: string | null }>(
+      typeof body.proof === 'string' ? body.proof : '',
+      { audience: EMAIL_CHANGE_AUDIENCE },
+    ).catch(() => null);
+    if (proof?.sub !== account.id || proof.phone !== account.phone || proof.email !== account.email) {
+      throw contactChangeError('phone_proof_expired', 'Verify your identity again.');
+    }
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (email.length > 254 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) {
+      throw contactChangeError('email_invalid', 'Enter a valid email address.');
+    }
+    const currentEmail = account.email ?? document(account.profile).email;
+    if (email === currentEmail && this.emailChangeStatus(account).canUseEmail) {
+      throw contactChangeError('email_same', 'Enter a different email address.');
+    }
+    const owner = await this.prisma.mobileAccount.findUnique({ where: { email }, select: { id: true } });
+    if (owner && owner.id !== account.id) {
+      throw contactChangeError('email_taken', 'This email is already linked to another account.');
+    }
+    return email;
+  }
+
+  async sendCurrentPhoneCode(account: MobileAccount, method: unknown) {
+    const email = this.phoneChangeEmail(account, method);
+    if (email) return this.sendContactOtp(email, phoneChangeEmailChallenge(account, email), configuredOtpEmailSender);
+    return this.sendContactOtp(account.phone, phoneChangeChallenge(account, account.phone));
+  }
+
+  async verifyCurrentPhone(account: MobileAccount, code: unknown, method: unknown) {
+    const email = this.phoneChangeEmail(account, method);
+    const target = email ?? account.phone;
+    const challenge = email ? phoneChangeEmailChallenge(account, email) : phoneChangeChallenge(account, target);
+    await this.verifyOtp(target, code, challenge);
+    const proof = await this.jwt.signAsync({ sub: account.id, phone: account.phone, ...(email ? { email } : {}) }, {
+      audience: PHONE_CHANGE_AUDIENCE,
+      expiresIn: PHONE_CHANGE_TTL_SECONDS,
+    });
+    return { proof };
+  }
+
+  private phoneChangeEmail(account: MobileAccount, method: unknown) {
+    if (method !== 'email') return null;
+    if (!account.email || !this.emailChangeStatus(account).canUseEmail) {
+      throw contactChangeError('email_unverified', 'Use your phone or submit an account recovery request.');
+    }
+    return account.email;
+  }
+
+  async sendNewPhoneCode(account: MobileAccount, body: Document) {
+    const phone = await this.validatedNewPhone(account, body);
+    return this.sendContactOtp(phone, phoneChangeChallenge(account, phone));
+  }
+
+  async changePhone(account: MobileAccount, body: Document) {
+    const phone = await this.validatedNewPhone(account, body);
+    await this.verifyOtp(phone, body.code, phoneChangeChallenge(account, phone));
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        const updated = await transaction.$executeRaw`
+          UPDATE mobile_accounts
+          SET phone = ${phone}, profile = jsonb_set(profile, '{phone}', to_jsonb(${phone}::text))
+          WHERE id = ${account.id} AND phone = ${account.phone} AND NOT blocked
+        `;
+        if (!updated) throw contactChangeError('phone_proof_expired', 'Verify your identity again.');
+        if (account.technicianId) {
+          const others = await transaction.technician.findMany({
+            where: { id: { not: account.technicianId } },
+            select: { phone: true },
+          });
+          if (others.some((entry) => phoneDigits(entry.phone) === phoneDigits(phone))) {
+            throw contactChangeError('phone_taken', 'This phone number is already in use.');
+          }
+          await transaction.technician.update({ where: { id: account.technicianId }, data: { phone } });
+        }
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError &&
+          (error.code === 'P2002' || (error.code === 'P2010' && error.meta?.code === '23505'))) {
+        throw contactChangeError('phone_taken', 'This phone number is already in use.');
+      }
+      throw error;
+    }
+    return { phone };
+  }
+
+  private async validatedNewPhone(account: MobileAccount, body: Document) {
+    let valid = false;
+    try {
+      const proof = await this.jwt.verifyAsync<{ sub: string; phone: string; email?: string }>(
+        required(body.proof, 'proof'), { audience: PHONE_CHANGE_AUDIENCE },
+      );
+      valid = proof.sub === account.id && proof.phone === account.phone &&
+        (!proof.email || (proof.email === account.email && this.emailChangeStatus(account).canUseEmail));
+    } catch {
+      // Missing, invalid and expired proofs all require a fresh identity check.
+    }
+    if (!valid) throw contactChangeError('phone_proof_expired', 'Verify your identity again.');
+    const value = typeof body.phone === 'string' ? body.phone.replace(/[\s()-]/g, '') : '';
+    if (!/^\+601(?:[15]\d{8}|[02346789]\d{7})$/.test(value)) {
+      throw contactChangeError('phone_invalid', 'Enter a valid Malaysian mobile number.');
+    }
+    if (phoneDigits(value) === phoneDigits(account.phone)) {
+      throw contactChangeError('phone_same', 'Enter a different phone number.');
+    }
+    return value;
   }
 
   async login(body: Document, kind: 'customer' | 'worker', register = false) {
@@ -152,6 +373,7 @@ export class MobileAuthService {
     if (bound) return null;
     const center = await this.prisma.businessCenter.findFirst({ where: { city: matched.city } });
     const role = matched.role === 'DESIGNER' ? 'designer' : 'tech';
+    const credit = await readCreditSettings(this.prisma);
     try {
       return await this.prisma.mobileAccount.create({
         data: {
@@ -164,7 +386,7 @@ export class MobileAuthService {
             phone,
             role,
             roles: [role],
-            creditScore: 100,
+            creditScore: credit.initial,
             todayEarnings: 0,
             verificationLabel: text('Platform partner'),
             skills: matched.skills.map(text),
@@ -217,7 +439,13 @@ export class MobileAuthService {
         expiresIn: '1d',
       },
     );
-    const profile = { ...document(account.profile), id: account.id, phone: account.phone };
+    const accountProfile = document(account.profile);
+    const profile = {
+      ...accountProfile,
+      id: account.id,
+      phone: account.phone,
+      email: account.email ?? accountProfile.email ?? '',
+    };
     if (account.kind === 'worker') {
       const technician = account.technicianId
         ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })

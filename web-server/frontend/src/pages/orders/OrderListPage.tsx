@@ -235,8 +235,13 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         title: translate('状态'),
         dataIndex: 'status',
         width: 100,
-        render: (value: OrderStatus) => (
-          <Tag color={ORDER_STATUS[value].color}>{ORDER_STATUS[value].label}</Tag>
+        render: (value: OrderStatus, record: Order) => (
+          <Space size={4} wrap>
+            <Tag color={ORDER_STATUS[value].color}>{ORDER_STATUS[value].label}</Tag>
+            {record.mobileData?.unableReview?.status === 'pending' && (
+              <Tag color="orange">{translate('无法维修审核')}</Tag>
+            )}
+          </Space>
         ),
       },
       {

@@ -1,13 +1,17 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { MobileAccount } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { MobileAccount, Prisma } from '@prisma/client';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { storeImageDataUrl } from './mobile-uploads';
-import { Document, couponTitle, document, json, page, records, required, strings, validityEnd, validityStart, validityStatus } from './mobile.utils';
+import { Document, couponTitle, document, json, page, phoneNumber, records, required, strings, validityEnd, validityStart, validityStatus } from './mobile.utils';
 
 const MAX_AVATAR_DATA_LENGTH = 900_024;
+const MAX_DISPLAY_NAME_LENGTH = 60;
 const AVATAR_DATA_URL = /^data:image\/(?:jpeg;base64,\/9j\/|png;base64,iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/;
+const RECOVERY_WINDOW = 60 * 60 * 1000;
+const MAX_RECOVERY_PER_EMAIL = 3;
+const MAX_RECOVERY_PER_ORIGIN = 40;
 
 @Injectable()
 export class MobilePersonalService {
@@ -16,14 +20,86 @@ export class MobilePersonalService {
     private readonly catalog: MobileCatalogService,
   ) {}
 
+  async requestRecovery(body: Document, ip?: string) {
+    const accountId = required(body.accountId, 'accountId');
+    const rawPhone = required(body.phone, 'phone');
+    const email = required(body.email, 'email').toLowerCase();
+    const issue = required(body.issue, 'issue');
+    if (!/^[a-z0-9_-]{1,64}$/i.test(accountId) || !/^[+\d\s()-]{9,26}$/.test(rawPhone) ||
+        issue.length > 1000 || email.length > 254 ||
+        !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) {
+      throw new BadRequestException({ code: 'recovery_invalid', message: 'Check the recovery details.' });
+    }
+    const phone = phoneNumber(rawPhone);
+    const origin = createHash('sha256').update(ip ?? 'unknown').digest('hex');
+    const requestKey = createHash('sha256').update(JSON.stringify([accountId, phone, email, issue])).digest('hex');
+    const recent = { module: 'tickets', createdAt: { gte: new Date(Date.now() - RECOVERY_WINDOW) } };
+    const limited = () => new HttpException(
+      { code: 'recovery_limited', message: 'Too many recovery requests.' }, HttpStatus.TOO_MANY_REQUESTS,
+    );
+    try {
+      await this.prisma.$transaction(async (database) => {
+        const duplicate = await database.managementRecord.findFirst({
+          where: { ...recent, data: { path: ['recoveryRequest'], equals: requestKey } },
+          select: { id: true },
+        });
+        if (duplicate) return;
+        const forEmail = await database.managementRecord.count({
+          where: { ...recent, data: { path: ['recoveryEmail'], equals: email } },
+        });
+        const forOrigin = await database.managementRecord.count({
+          where: { ...recent, data: { path: ['recoveryOrigin'], equals: origin } },
+        });
+        if (forEmail >= MAX_RECOVERY_PER_EMAIL || forOrigin >= MAX_RECOVERY_PER_ORIGIN) throw limited();
+        await database.managementRecord.create({
+          data: {
+            module: 'tickets',
+            data: json({
+              name: '账号找回申请',
+              status: 'OPEN',
+              priority: 'MEDIUM',
+              note: `账号 ID：${accountId}\n原绑定手机号：${phone}\n联系邮箱：${email}\n问题说明：${issue}`,
+              recoveryEmail: email,
+              recoveryOrigin: origin,
+              recoveryRequest: requestKey,
+            }),
+          },
+        });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') throw limited();
+      throw error;
+    }
+    return { email };
+  }
+
   async profile(account: MobileAccount, body?: Document) {
-    const profile = document(account.profile);
+    let profile = document(account.profile);
     if (body) {
-      for (const key of ['name', 'email', 'centerId']) {
-        if (body[key] !== undefined) profile[key] = required(body[key], key);
+      const changes: Document = {};
+      for (const key of ['name', 'centerId']) {
+        if (body[key] !== undefined) changes[key] = required(body[key], key);
+      }
+      if (typeof changes.name === 'string' && changes.name.length > MAX_DISPLAY_NAME_LENGTH) {
+        throw new BadRequestException('Display name is too long.');
+      }
+      if (account.kind === 'worker' && body.nickname !== undefined) {
+        const nickname = required(body.nickname, 'nickname');
+        if (nickname.length > MAX_DISPLAY_NAME_LENGTH) {
+          throw new BadRequestException('Display name is too long.');
+        }
+        changes.nickname = nickname;
+      }
+      if (body.gender !== undefined) {
+        if (body.gender !== 'male' && body.gender !== 'female') {
+          throw new BadRequestException('Select a valid gender.');
+        }
+        changes.gender = body.gender;
       }
       if (body.phone !== undefined && body.phone !== account.phone)
         throw new BadRequestException('Phone changes require verification.');
+      if (body.email !== undefined && body.email !== (account.email ?? profile.email))
+        throw new BadRequestException('Email changes require verification.');
       if (body.avatar !== undefined) {
         if (
           typeof body.avatar !== 'string' ||
@@ -32,21 +108,23 @@ export class MobilePersonalService {
         ) {
           throw new BadRequestException('Select a valid JPEG or PNG avatar.');
         }
-        profile.avatar = await storeImageDataUrl(body.avatar, 'mobile/avatars');
+        changes.avatar = await storeImageDataUrl(body.avatar, 'mobile/avatars');
       }
-      await this.prisma.mobileAccount.update({
-        where: { id: account.id },
-        data: {
-          profile: json(profile),
-          ...(body.email ? { email: String(body.email).toLowerCase() } : {}),
-        },
-      });
+      if (Object.keys(changes).length) {
+        const [updated] = await this.prisma.$queryRaw<{ profile: unknown }[]>`
+          UPDATE mobile_accounts SET profile = profile || ${JSON.stringify(changes)}::jsonb
+          WHERE id = ${account.id} RETURNING profile
+        `;
+        if (!updated) throw new NotFoundException('Account not found.');
+        profile = document(updated.profile);
+      }
     }
     const state = document(account.state);
     return {
       ...profile,
       id: account.id,
       phone: account.phone,
+      email: account.email ?? (typeof profile.email === 'string' ? profile.email : ''),
       addressesCount: records(state.houses).length,
       couponsCount: records(state.coupons).filter((item) => item.status === 'unused').length,
       favoritesCount: strings(state.favorites).length,
@@ -207,9 +285,14 @@ export class MobilePersonalService {
         item.isDefault = item.id === id;
       });
     else {
-      const house = { ...existing, ...body, id: existing?.id ?? randomUUID() };
-      for (const key of ['contactName', 'phone', 'addressLine', 'city', 'state', 'postcode'])
-        required(house[key as keyof typeof house], key);
+      const house: Document = { ...existing, ...body, id: existing?.id ?? randomUUID() };
+      validateHouseAddress(house, existing);
+      if (existing && ['addressLine', 'city', 'state', 'postcode', 'countryCode'].some(
+        (key) => (key !== 'countryCode' || existing.countryCode) && house[key] !== existing[key],
+      ) && (typeof body.latitude !== 'number' || typeof body.longitude !== 'number')) {
+        delete house.latitude;
+        delete house.longitude;
+      }
       if (body.isDefault)
         houses.forEach((item) => {
           item.isDefault = false;
@@ -224,6 +307,32 @@ export class MobilePersonalService {
     state.houses = houses;
     return method === 'DELETE' ? { success: true } : houses;
   }
+}
+
+function validateHouseAddress(house: Document, existing?: Document) {
+  for (const key of ['contactName', 'phone', 'addressLine']) required(house[key], key);
+  const country = house.countryCode;
+  if (country === undefined) {
+    for (const key of ['city', 'state', 'postcode']) required(house[key], key);
+    return;
+  }
+  if (country !== 'MY' && country !== 'CN' && country !== 'SG') {
+    throw new BadRequestException('Select a supported country or region.');
+  }
+  if (country === 'SG') {
+    house.city = 'Singapore';
+    house.state = '';
+  } else {
+    required(house.city, 'city');
+    required(house.state, 'state');
+  }
+  const postal = typeof house.postcode === 'string' ? house.postcode.trim() : '';
+  const sameAddressPostcode = existing &&
+    (existing.countryCode === undefined || existing.countryCode === country) &&
+    existing.postcode === postal;
+  if (sameAddressPostcode || (country === 'CN' && !postal)) return;
+  const valid = country === 'MY' ? /^\d{5}$/.test(postal) : /^\d{6}$/.test(postal);
+  if (!valid) throw new BadRequestException('Enter a valid postal code for this country.');
 }
 
 const FOOTPRINT_GROUPS = [

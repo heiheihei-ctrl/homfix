@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
@@ -9,6 +10,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ListGroup, ListRow } from '@/components/ui/list-row';
 import { Avatar } from '@/components/ui/remote-image';
+import { resolveMediaUrl } from '@/lib/api/client';
 import { formatCurrency, formatRating } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
@@ -23,12 +25,35 @@ export default function MineScreen() {
   const [languageOpen, setLanguageOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   if (!worker) return null;
+  const avatar = resolveMediaUrl(worker.avatar);
   return <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}><ScrollView contentContainerClassName="gap-4 px-5 pb-28 pt-3">
     <AppText variant="display">{t('mine.title')}</AppText>
-    <Card className="flex-row items-center gap-3"><Avatar seed={worker.id} size={58} /><View className="flex-1 gap-1"><AppText variant="title">{tl(worker.name)}</AppText><AppText variant="caption" tone="muted">{t('mine.roleLine', { role: t(`roles.${role}`) })}</AppText><AppText variant="caption" tone="brand">{t('mine.credit', { score: worker.creditScore })}</AppText></View></Card>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('profileEditor.title')}
+      onPress={() => router.push(routes.personalProfile)}
+    >
+      <Card className="flex-row items-center gap-3">
+        {avatar ? (
+          <Image source={avatar} style={{ width: 58, height: 58, borderRadius: 29 }} />
+        ) : <Avatar seed={worker.id} size={58} />}
+        <View className="flex-1 gap-1">
+          <AppText variant="title">{worker.nickname ?? tl(worker.name)}</AppText>
+          <AppText variant="caption" tone="muted">
+            {t('mine.roleLine', { role: t(`roles.${role}`) })}
+          </AppText>
+          <AppText variant="caption" tone="brand">
+            {t('mine.credit', { score: worker.creditScore })}
+          </AppText>
+        </View>
+      </Card>
+    </Pressable>
     <View className="flex-row gap-3"><Card className="flex-1"><AppText variant="caption" tone="muted">{t('mine.earnings')}</AppText><AppText variant="title" className="mt-1">{formatCurrency(worker.stats.monthEarnings, locale)}</AppText></Card><Card className="flex-1"><AppText variant="caption" tone="muted">{t('mine.ratings')}</AppText><AppText variant="title" className="mt-1">{formatRating(worker.stats.avgRating, locale)}</AppText></Card></View>
     <ListGroup><ListRow icon="cash-multiple" tone="brand" title={t('mine.earnings')} subtitle={t('mine.viewEarnings')} onPress={() => router.push(routes.earnings)} /><ListRow icon="star-outline" tone="sun" title={t('mine.ratings')} subtitle={t('mine.viewRatings')} onPress={() => router.push(routes.ratings)} last /></ListGroup>
     <ListGroup><ListRow icon="shield-account-outline" tone="sky" title={t('mine.credentials')} subtitle={t('mine.credentialsHint')} onPress={() => router.push(routes.credentials)} last /></ListGroup>
+    <ListGroup>
+      <ListRow icon="chart-timeline-variant" title={t('credit.title')} onPress={() => router.push(routes.credit)} last />
+    </ListGroup>
     <ListGroup><ListRow icon="translate" tone="sky" title={t('mine.language')} onPress={() => setLanguageOpen(true)} /><ListRow icon="cog-outline" title={t('mine.preferences')} onPress={() => router.push(routes.settings)} last /></ListGroup>
     <AppButton label={t('mine.logout')} variant="danger" onPress={() => setLogoutOpen(true)} />
     <LanguageSheet visible={languageOpen} onDismiss={() => setLanguageOpen(false)} />

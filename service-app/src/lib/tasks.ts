@@ -15,7 +15,8 @@
 
 export type WorkerRole = 'tech' | 'designer';
 
-export type TaskStatus = 'todo' | 'doing' | 'waiting_confirm' | 'done' | 'rejected' | 'unable';
+export type TaskStatus =
+  'todo' | 'doing' | 'waiting_confirm' | 'waiting_payment' | 'done' | 'rejected' | 'unable';
 
 export type TaskKind = 'repair' | 'construction' | 'survey' | 'design' | 'delivery';
 

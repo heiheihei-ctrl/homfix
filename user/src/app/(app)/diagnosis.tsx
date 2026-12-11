@@ -1,7 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +12,7 @@ import { AuthPrimaryButton } from '@/components/auth/auth-controls';
 import { authColors } from '@/components/auth/login-styles';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { colors } from '@/constants/theme';
 import { useLiveTranscription } from '@/hooks/use-live-transcription';
 import { diagnose, transcribe, type Diagnosis, type Photo } from '@/lib/api/diagnosis';
@@ -69,25 +69,16 @@ export default function DiagnosisScreen() {
     }
   };
 
-  const pickPhoto = (camera: boolean) =>
-    run(async () => {
-      if (camera && Platform.OS !== 'web') {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) throw new Error('diagnosis.cameraPermission');
-      }
-      const options: ImagePicker.ImagePickerOptions = { base64: true, quality: 0.7 };
-      const picked = camera
-        ? await ImagePicker.launchCameraAsync(options)
-        : await ImagePicker.launchImageLibraryAsync(options);
-      const asset = picked.assets?.[0];
-      if (!asset) return;
-      if (!asset.base64 || asset.base64.length > maxPhotoBase64Length) {
-        throw new Error('diagnosis.photoTooLarge');
-      }
-      const mimeType = asset.base64.startsWith('iVBOR') ? 'image/png' : 'image/jpeg';
-      setPhoto({ uri: asset.uri, base64: asset.base64, mimeType });
-      setResult(null);
-    });
+  const photoPicker = usePhotoPicker((asset) => {
+    if (!asset.base64 || asset.base64.length > maxPhotoBase64Length) {
+      setError('diagnosis.photoTooLarge');
+      return;
+    }
+    const mimeType = asset.base64.startsWith('iVBOR') ? 'image/png' : 'image/jpeg';
+    setError('');
+    setPhoto({ uri: asset.uri, base64: asset.base64, mimeType });
+    setResult(null);
+  }, { quality: 0.7 });
 
   const transcribeAudio = async (uri: string, name: string) => {
     const format = name.split('.').at(-1)?.toLowerCase() ?? '';
@@ -146,6 +137,7 @@ export default function DiagnosisScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      {photoPicker.sheet}
       <View
         className="flex-row items-center gap-2 border-b bg-white px-3 pb-2"
         style={{ paddingTop: insets.top + 8, borderColor: authColors.tint }}
@@ -243,18 +235,11 @@ export default function DiagnosisScreen() {
               </View>
             ) : null}
             {activeMode === 'photo' ? (
-              <View className="flex-row gap-3">
-                <InputButton
-                  title={t('diagnosis.camera')}
-                  disabled={busy}
-                  onPress={() => void pickPhoto(true)}
-                />
-                <InputButton
-                  title={t('diagnosis.gallery')}
-                  disabled={busy}
-                  onPress={() => void pickPhoto(false)}
-                />
-              </View>
+              <InputButton
+                title={t('photoPicker.title')}
+                disabled={busy}
+                onPress={photoPicker.open}
+              />
             ) : (
               <View className="gap-2">
                 <View className="flex-row gap-3">

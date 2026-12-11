@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, TechnicianStatus, type Technician } from '@prisma/client';
 import { loadTechnicianDetail } from './technician-detail';
+import { applyTechnicianCredit, CREDIT_EVENTS, readCreditSettings, readTechnicianCredit, saveCreditSettings } from './technician-credit';
 import { loadCredentialPhoto } from './technician-credential-photos';
 import { PrismaService } from '../prisma/prisma.service';
 import { toPage, type PageResult } from '../common/dto/pagination.dto';
@@ -57,6 +58,34 @@ export class TechniciansService {
       loadTechnicianDetail(this.prisma, id),
     ]);
     return { profile, ...detail };
+  }
+
+  async creditSettings() {
+    return { ...await readCreditSettings(this.prisma), events: CREDIT_EVENTS };
+  }
+
+  async saveCreditSettings(body: unknown) {
+    return { ...await saveCreditSettings(this.prisma, body), events: CREDIT_EVENTS };
+  }
+
+  async credit(id: number) {
+    const technician = await this.prisma.technician.findUnique({ where: { id } });
+    if (!technician) throw new NotFoundException('服务者不存在');
+    return readTechnicianCredit(this.prisma, id);
+  }
+
+  async adjustCredit(id: number, input: Record<string, unknown>, actor: string) {
+    const orderNo = typeof input.orderNo === 'string' ? input.orderNo.trim() : undefined;
+    if (orderNo && orderNo.length > 32) throw new BadRequestException('Invalid order number.');
+    if (orderNo && !await this.prisma.order.findUnique({ where: { orderNo }, select: { id: true } })) {
+      throw new BadRequestException('Order not found.');
+    }
+    await this.prisma.$transaction((transaction) => applyTechnicianCredit(transaction, {
+      technicianId: id, event: 'MANUAL', source: '', actor, orderNo,
+      points: typeof input.points === 'number' ? input.points : 0,
+      reason: typeof input.reason === 'string' ? input.reason : '',
+    }));
+    return this.credit(id);
   }
 
   credentialPhoto(input: { technicianId: number; source: string; key: string; index: number }) {

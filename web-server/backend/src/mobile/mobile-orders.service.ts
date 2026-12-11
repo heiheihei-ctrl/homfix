@@ -1,7 +1,8 @@
+import { readServiceWorkflow } from '../services/service-workflow';
 import { readPaymentNodes, scheduledPayments } from '../services/service-payment-nodes';
 import { hasPendingPayment, releasePayment } from './mobile-payment-plan';
 import { snapshotOrderCommission } from '../services/order-commission';
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,10 +11,13 @@ import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
 import { constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
+import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
 import { isWithinWarranty } from './mobile-warranty';
 import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
+import { isReviewDue, reviewUnableOrder } from './mobile-order-deadlines';
+import { bookingCenter } from './mobile-service-coverage';
 import {
   quotePaymentSchedule, quotePricing, redeemQuoteCoupon, refreshCouponValidity,
 } from './mobile-quote-pricing';
@@ -48,6 +52,7 @@ function prepareConstruction(details: Document, task: Document): Document | null
     repairDays: task.repairDays ?? 1,
     materialSelection: task.materialSelection,
     designFiles: task.designFiles,
+    ...(!renovation ? { checkin: task.checkin, verification: task.verification } : {}),
     surveyArchive,
     designArchive: task.phase === 'design' ? { logs: task.logs, checkin: task.checkin } : undefined,
   };
@@ -63,19 +68,74 @@ function finalPaymentLocked(details: Document) {
 async function orderAcceptanceItems(
   database: Pick<PrismaService, 'serviceItem'>,
   details: Document,
+  field: 'acceptanceItems' | 'acceptanceIssueOptions' = 'acceptanceItems',
 ): Promise<string[]> {
-  if (Array.isArray(details.acceptanceItems)) return strings(details.acceptanceItems);
+  if (Array.isArray(details[field])) return strings(details[field]);
   const serviceId = Number(details.serviceId);
   if (!Number.isSafeInteger(serviceId) || serviceId <= 0) return [];
   const service = await database.serviceItem.findUnique({
     where: { id: serviceId },
     select: { mobileData: true },
   });
-  return strings(document(service?.mobileData).acceptanceItems);
+  return strings(document(service?.mobileData)[field]);
 }
 
 @Injectable()
-export class MobileOrdersService {
+export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
+  private readonly deadlineLogger = new Logger(MobileOrdersService.name);
+  private deadlineTimer?: ReturnType<typeof setInterval>;
+  private scanningDeadlines = false;
+
+  onModuleInit() {
+    this.deadlineTimer = setInterval(() => void this.processDeadlines(), 5000);
+    this.deadlineTimer.unref();
+    void this.processDeadlines();
+  }
+
+  onModuleDestroy() {
+    clearInterval(this.deadlineTimer);
+  }
+
+  private async processDeadlines() {
+    if (this.scanningDeadlines) return;
+    this.scanningDeadlines = true;
+    try {
+      const now = new Date().toISOString();
+      const due = await this.prisma.$queryRaw<Array<{ id: number; orderNo: string; customerId: string | null; unable: boolean }>>`
+        SELECT id, order_no AS "orderNo", customer_id AS "customerId",
+               mobile_data->'unableReview'->>'status' = 'pending' AS unable
+        FROM orders
+        WHERE status = 'PROCESSING' AND (
+          (mobile_data->'unableReview'->>'status' = 'pending'
+            AND mobile_data->'unableReview'->>'dueAt' <= ${now})
+          OR (customer_id IS NOT NULL AND mobile_data->>'state' = 'repair_quote'
+            AND mobile_data->>'quoteConfirmBy' <= ${now}
+            AND (mobile_data->'unableReview'->>'status') IS DISTINCT FROM 'pending')
+        )
+        ORDER BY updated_at, id LIMIT 50
+      `;
+      for (const row of due) {
+        try {
+          if (row.unable) {
+            await this.prisma.$transaction(async (transaction) => {
+              const order = await this.lockOrder(transaction, row.orderNo);
+              await reviewUnableOrder(transaction, order, { decision: 'approved', actor: 'System', automatic: true });
+            });
+          } else if (row.customerId) {
+            const customer = await this.prisma.mobileAccount.findUnique({ where: { id: row.customerId } });
+            if (customer) await this.action(customer, row.orderNo, { action: 'approve_quote' }, true);
+          }
+        } catch (error) {
+          this.deadlineLogger.warn(`Unable to process order deadline ${row.id}: ${String(error)}`);
+        }
+      }
+    } catch (error) {
+      this.deadlineLogger.error('Order deadline check failed.', error);
+    } finally {
+      this.scanningDeadlines = false;
+    }
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly catalog: MobileCatalogService,
@@ -91,7 +151,11 @@ export class MobileOrdersService {
       ? await loadTechnicianStats(this.prisma, [technician.id])
       : null;
     const stats = technician ? technicianStats?.get(technician.id) : undefined;
-    const { serviceSplit: _serviceSplit, ...details } = document(order.mobileData);
+    const {
+      serviceSplit: _serviceSplit, serviceWorkflow: _serviceWorkflow,
+      rejectedTechnicians: _rejectedTechnicians, lastWorkerRejection: _lastWorkerRejection,
+      ...details
+    } = document(order.mobileData);
     const task = document(order.taskData);
     const state = mobileOrderState(order);
     let pricing: ReturnType<typeof quotePricing> | undefined;
@@ -130,6 +194,9 @@ export class MobileOrdersService {
       acceptanceItems: ACCEPTANCE_STATES.includes(String(state))
         ? await orderAcceptanceItems(this.prisma, details)
         : strings(details.acceptanceItems),
+      acceptanceIssueOptions: ACCEPTANCE_STATES.includes(String(state))
+        ? await orderAcceptanceItems(this.prisma, details, 'acceptanceIssueOptions')
+        : strings(details.acceptanceIssueOptions),
       designFiles: strings(details.designFiles ?? task.designFiles),
       payments: records(details.payments).map((line) =>
         line.status === 'scheduled' || line.status === 'skipped' ||
@@ -221,23 +288,51 @@ export class MobileOrdersService {
     const service = await this.catalog.service(required(input.serviceId, 'serviceId'));
     const accountState = document(account.state);
     const house = records(accountState.houses).find((item) => item.id === input.houseId);
-    if (!house) throw new BadRequestException('Add a service address first.');
-    const center = (await this.catalog.centers()).find((item) => item.id === service.centerId);
-    if (!center || house.city !== center.city)
-      throw new BadRequestException('Address is outside this service center city.');
-    const scheduledAt = new Date(required(input.scheduledAt, 'scheduledAt'));
-    if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now())
-      throw new BadRequestException('Choose a future appointment.');
-
-    const item = await this.prisma.serviceItem.findUniqueOrThrow({
-      where: { id: Number(service.id) },
+    if (!house) {
+      throw new BadRequestException({
+        code: 'booking_address_required',
+        message: 'Add a service address first.',
+      });
+    }
+    const [item, centers] = await Promise.all([
+      this.prisma.serviceItem.findUniqueOrThrow({ where: { id: Number(service.id) } }),
+      this.catalog.centers(),
+    ]);
+    const center = bookingCenter({
+      address: house,
+      centers,
+      serviceCities: item.cities,
+      preferredId: service.centerId,
     });
-    const amount = money(Number(item.basePrice) + (input.urgent === true ? 50 : 0));
+    if (!center) {
+      throw new BadRequestException({
+        code: 'booking_address_outside_coverage',
+        message: 'Address is outside this service center city.',
+      });
+    }
+    const scheduledAt = new Date(typeof input.scheduledAt === 'string' ? input.scheduledAt : '');
+    if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+      throw new BadRequestException({
+        code: 'booking_future_appointment_required',
+        message: 'Choose a future appointment.',
+      });
+    }
+    const contactName = typeof input.contactName === 'string' ? input.contactName.trim() : '';
+    const contactPhone = typeof input.contactPhone === 'string' ? input.contactPhone.trim() : '';
+    if (!contactName || !contactPhone) {
+      throw new BadRequestException({
+        code: 'booking_contact_required',
+        message: 'Enter a contact name and phone number.',
+      });
+    }
+    const serviceData = document(item.mobileData);
+    const workflow = readServiceWorkflow(serviceData);
+    const urgentCalloutFee = input.urgent === true ? workflow.urgentCalloutFee : 0;
+    const amount = money(Number(item.basePrice) + urgentCalloutFee);
     const orderNo = `HMF-${Date.now()}-${randomUUID().slice(0, 6)}`;
     // 预约照片先落盘，数据库里只保留 /uploads/... 相对路径
     const photoPaths = await storeImages(strings(input.photos), `orders/${orderNo}`);
 
-    const serviceData = document(item.mobileData);
     const isRenovation = serviceData.businessType === 'RENOVATION' ||
       (!serviceData.businessType && service.categoryId === 'renovation');
     const paymentPlan = readPaymentNodes(
@@ -247,6 +342,12 @@ export class MobileOrdersService {
       serviceLocation: coordinates(house),
       paymentPlan,
       acceptanceItems: strings(serviceData.acceptanceItems),
+      acceptanceIssueOptions: strings(serviceData.acceptanceIssueOptions),
+      serviceWorkflow: {
+        urgentCalloutFee,
+        inspectionItems: workflow.inspectionItems,
+        quoteRecommendations: workflow.quoteRecommendations,
+      },
       centerId: center.id,
       serviceId: service.id,
       type: isRenovation ? 'renovation' : 'repair',
@@ -266,8 +367,8 @@ export class MobileOrdersService {
       data: {
         orderNo,
         customerId: account.id,
-        customerName: required(input.contactName, 'contactName'),
-        phone: required(input.contactPhone, 'contactPhone'),
+        customerName: contactName,
+        phone: contactPhone,
         serviceName: item.name,
         category: item.category,
         city: center.city,
@@ -287,7 +388,7 @@ export class MobileOrdersService {
     return this.view(order);
   }
 
-  async action(account: MobileAccount, id: string, body: Document) {
+  async action(account: MobileAccount, id: string, body: Document, automatic = false) {
     if (body.action === 'pay') {
       return this.pay(account, id, document(body.payload).returnToApp === true);
     }
@@ -323,8 +424,16 @@ export class MobileOrdersService {
         where: { orderNo: id, customerId: account.id },
       });
       if (!order) throw new NotFoundException('Order not found.');
+      const previousState = mobileOrderState(order);
       const details = document(order.mobileData);
       const task = document(order.taskData);
+      if (automatic && (order.status !== OrderStatus.PROCESSING || details.state !== 'repair_quote' ||
+          !isReviewDue(details.quoteConfirmBy) || document(details.unableReview).status === 'pending')) {
+        return { order, action: String(actionBody.action) };
+      }
+      if (document(details.unableReview).status === 'pending') {
+        throw new ConflictException('The repair cancellation is awaiting review.');
+      }
       const previousCouponId = details.couponId;
       const confirmsQuote = actionBody.action === 'approve_quote';
       const updatesAccount = confirmsQuote || actionBody.action === 'sign_contract';
@@ -343,14 +452,18 @@ export class MobileOrdersService {
       if (actionBody.action === 'accept_work') {
         details.acceptanceItems = await orderAcceptanceItems(transaction, details);
       }
+      if (actionBody.action === 'reject_work') {
+        details.acceptanceIssueOptions = await orderAcceptanceItems(transaction, details, 'acceptanceIssueOptions');
+      }
       const change = customerAction({
         order,
         details,
         task,
-        body: actionBody,
+        body: automatic ? { ...actionBody, payload: { revision: document(task.quote).revision } } : actionBody,
         threshold: Number.isFinite(threshold) ? threshold : 10000,
         warranty,
         accountState,
+        automatic,
       });
       if (confirmsQuote && details.couponId && !previousCouponId) {
         await redeemQuoteCoupon(transaction, accountState, String(details.couponId), order.orderNo);
@@ -400,7 +513,7 @@ export class MobileOrdersService {
         });
       }
 
-      const nextTask = details.state !== mobileOrderState(order)
+      const nextTask = details.state !== previousState
         ? prepareConstruction(details, task)
         : null;
       const needsDesign = actionBody.action === 'sign_contract' && details.type === 'renovation' &&
@@ -441,6 +554,12 @@ export class MobileOrdersService {
           data: { state: json(accountState) },
         });
       }
+      if (automatic) await pushOrderNotification(account.id, {
+        code: 'repair_quote_auto_confirmed',
+        title: 'Repair quote confirmed',
+        body: 'The confirmation period ended. Review your order for the next step.',
+        orderNo: order.orderNo,
+      }, transaction);
 
       // 客户取消售后：同步关闭后台工单
       if (actionBody.action === 'cancel_after_sale') {
@@ -587,6 +706,7 @@ export class MobileOrdersService {
     payment: ReturnType<AssurePayClient['verifyPaid']>;
   }) {
     const { transaction, order, checkout, payment } = input;
+    const previousState = mobileOrderState(order);
     const details = document(order.mobileData);
     const entries = records(document(checkout.entries).lines ?? checkout.entries);
     const lines = records(details.payments);
@@ -619,10 +739,9 @@ export class MobileOrdersService {
       details.cancelledAt = paidAt.toISOString();
       details.state = 'cancelled';
     } else if (!hasPendingPayment(details)) {
-      const state = mobileOrderState(order);
-      if (state === 'pay_first') {
+      if (previousState === 'pay_first') {
         details.state = details.type === 'renovation' ? 'material_confirm' : 'repairing';
-      } else if (state === 'material_confirm' && details.materialConfirmed === true) {
+      } else if (previousState === 'material_confirm' && details.materialConfirmed === true) {
         details.state = 'construction';
       }
     }
@@ -631,7 +750,7 @@ export class MobileOrdersService {
       actor: 'Assure Pay', text: text(`Payment received (${receiptNo})`), type: 'success',
     }, ...records(details.logs)];
     const completingAcceptance = !cancellationPaid && Boolean(details.acceptedAt) &&
-      ACCEPTANCE_STATES.includes(String(mobileOrderState(order))) && !hasPendingPayment(details);
+      ACCEPTANCE_STATES.includes(String(previousState)) && !hasPendingPayment(details);
     const task = document(order.taskData);
     if (completingAcceptance) {
       details.state = 'completed';
@@ -640,7 +759,7 @@ export class MobileOrdersService {
         ...order, mobileData: json(details), taskData: json(task),
       });
     }
-    const nextTask = !completingAcceptance && !cancellationPaid && details.state !== mobileOrderState(order)
+    const nextTask = !completingAcceptance && !cancellationPaid && details.state !== previousState
       ? prepareConstruction(details, document(order.taskData))
       : null;
     const needsDispatch = nextTask && details.type === 'renovation';
@@ -679,6 +798,9 @@ export class MobileOrdersService {
 
       const details = document(order.mobileData);
       if (details.cancellationFeePending === true) return order;
+      if (document(details.unableReview).status === 'pending') {
+        throw new ConflictException('The repair cancellation is awaiting review.');
+      }
       if (await transaction.mobilePaymentCheckout.findFirst({
         where: { orderNo: id, payUnique: null },
       })) {
@@ -748,22 +870,32 @@ export class MobileOrdersService {
     const rating = money(body.rating);
     if (rating < 1 || rating > 5) throw new BadRequestException('Rating must be between 1 and 5.');
     const reviewPhotos = await storeImages(strings(body.photos), `orders/${order.orderNo}`);
-    const updated = await this.prisma.order.update({
-      where: { id: order.id },
-      data: {
-        mobileData: json({
-          ...document(order.mobileData),
-          rating,
-          review: String(body.review ?? ''),
-          reviewPhotos,
-          reviewedAt: new Date().toISOString(),
-        }),
-      },
+    const updated = await this.prisma.$transaction(async (transaction) => {
+      const current = await this.lockOrder(transaction, order.orderNo, account.id);
+      if (current.status !== 'COMPLETED') {
+        throw new BadRequestException('Complete the order before reviewing.');
+      }
+      const details = document(current.mobileData);
+      const result = await transaction.order.update({
+        where: { id: current.id },
+        data: {
+          mobileData: json({
+            ...details, rating, review: String(body.review ?? ''), reviewPhotos,
+            reviewedAt: new Date().toISOString(),
+          }),
+        },
+      });
+      if (current.technicianId) {
+        if (rating === 5 && !details.reviewedAt) {
+          await applyTechnicianCredit(transaction, {
+            technicianId: current.technicianId, event: 'USER_5_STAR_REVIEW',
+            source: current.orderNo, orderNo: current.orderNo, reason: String(body.review ?? '').trim().slice(0, 500),
+          });
+        }
+        await syncTechnicianStats(transaction, current.technicianId);
+      }
+      return result;
     });
-    // 评价计入师傅评分，接单数同时回写
-    if (order.technicianId) {
-      await syncTechnicianStats(this.prisma, order.technicianId);
-    }
     return this.view(updated);
   }
 
@@ -796,6 +928,7 @@ function customerAction(input: {
   threshold: number;
   warranty: { days: number; terms: string };
   accountState: Document;
+  automatic?: boolean;
 }): Prisma.OrderUpdateInput {
   const { order, details, task, body, threshold, warranty, accountState } = input;
   const payload = document(body.payload);
@@ -828,6 +961,8 @@ function customerAction(input: {
     change.amount = total;
     const confirmedAt = new Date().toISOString();
     task.quote = { ...quote, status: 'confirmed', confirmedAt };
+    delete details.quoteConfirmBy;
+    if (input.automatic) details.quoteConfirmedAutomatically = true;
     const materialSelection = document(details.materialSelection);
     if (materialSelection.bundledWithQuote === true && materialSelection.status === 'pending') {
       const confirmed = { ...materialSelection, status: 'confirmed', confirmedAt };
@@ -906,7 +1041,9 @@ function customerAction(input: {
     if (body.action === 'reject_work') {
       const type = required(payload.type, 'type');
       const reason = required(payload.reason, 'reason').trim();
-      if (!ACCEPTANCE_ISSUES.includes(type) || !reason || reason.length > 2000) {
+      const configured = strings(details.acceptanceIssueOptions);
+      const available = configured.length ? configured : ACCEPTANCE_ISSUES;
+      if (!available.includes(type) || !reason || reason.length > 2000) {
         throw new BadRequestException('Choose an issue and describe it in up to 2000 characters.');
       }
       const report = {
@@ -1028,14 +1165,19 @@ function customerAction(input: {
   } else if (body.action === 'decline_repair') {
     if (details.state !== 'repair_quote')
       throw new BadRequestException('No quote awaiting approval.');
+    if (isReviewDue(details.quoteConfirmBy)) throw new ConflictException('The quote confirmation period has ended.');
     const visitFee = money(Number(document(task.quote).visitFee ?? 0));
+    delete details.quoteConfirmBy;
     change.amount = visitFee;
-    change.status = OrderStatus.COMPLETED;
-    task.status = 'done';
+    if (!visitFee) change.status = OrderStatus.CANCELLED;
+    details.state = visitFee > 0 ? 'pay_first' : 'cancelled';
+    details.cancellationFee = visitFee;
+    details.cancellationFeePending = visitFee > 0;
+    task.status = 'rejected';
     task.quote = { ...document(task.quote), status: 'rejected' };
-    details.payments = [
-      { id: 'visit', name: text('Call-out fee'), amount: visitFee, status: 'pending' },
-    ];
+    details.payments = visitFee > 0
+      ? [{ id: CANCELLATION_FEE_ID, name: text('Call-out fee'), amount: visitFee, status: 'pending' }]
+      : [];
   } else {
     throw new BadRequestException('Unknown action.');
   }
@@ -1043,7 +1185,7 @@ function customerAction(input: {
   logs.unshift({
     id: randomUUID(),
     time: new Date().toISOString(),
-    actor: order.customerName,
+    actor: input.automatic ? 'System' : order.customerName,
     text: text(String(body.action)),
     type: 'info',
   });

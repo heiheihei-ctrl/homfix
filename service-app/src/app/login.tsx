@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
@@ -9,6 +10,7 @@ import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 
@@ -153,6 +155,8 @@ export default function LoginScreen() {
               </AppText>
             ) : null}
             <AppButton label={t('auth.login')} loading={loading} onPress={() => void submit()} />
+            <AppButton label={t('accountRecovery.title')} variant="ghost"
+              onPress={() => router.push(routes.accountRecovery)} />
           </View>
           <AppText variant="caption" tone="muted" className="mt-10 text-center">
             {t('auth.termsNote')}

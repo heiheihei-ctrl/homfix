@@ -78,20 +78,39 @@ export default function HousesScreen() {
         ) : (
           houses.map((house) => (
             <View key={house.id} className="gap-3 rounded-3xl bg-white p-4" style={shadow.card}>
-              <View className="flex-row flex-wrap items-center gap-2">
-                <AppIcon name="home-outline" size={19} color={authColors.teal} />
-                <AppText variant="label" style={{ color: authColors.ink }}>
-                  {house.label}
-                </AppText>
-                {house.isDefault ? (
-                  <AccountPill label={t('houses.default')} tone="success" />
-                ) : null}
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="flex-1 flex-row flex-wrap items-center gap-2">
+                  <AppIcon name="home-outline" size={19} color={authColors.teal} />
+                  <AppText variant="label" style={{ color: authColors.ink }}>
+                    {house.label}
+                  </AppText>
+                  {house.isDefault ? (
+                    <AccountPill label={t('houses.default')} tone="success" />
+                  ) : null}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('houses.edit')}
+                  onPress={() => router.push(routes.editHouse(house.id))}
+                  className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-1"
+                >
+                  <AppIcon name="pencil-outline" size={17} color={authColors.teal} />
+                  <AppText variant="caption" weight="bold" style={{ color: authColors.teal }}>
+                    {t('common.edit')}
+                  </AppText>
+                </Pressable>
               </View>
               <AppText variant="caption" style={{ color: authColors.muted }}>
                 {[house.contactName, house.phone].filter(Boolean).join(' · ')}
               </AppText>
               <AppText variant="caption" style={{ color: authColors.muted }}>
-                {[house.addressLine, house.city, house.state, house.postcode]
+                {[
+                  house.addressLine,
+                  house.countryCode !== 'SG' && house.city,
+                  house.state,
+                  house.postcode,
+                  house.countryCode && t(`houses.countryNames.${house.countryCode}`),
+                ]
                   .filter(Boolean)
                   .join(', ')}
               </AppText>

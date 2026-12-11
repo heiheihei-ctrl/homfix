@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +12,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { PhotoViewer } from '@/components/ui/photo-viewer';
 import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
 import { colors } from '@/constants/theme';
@@ -585,23 +585,14 @@ export function ReviewCard({
   const submitted = (order.rating ?? 0) > 0;
   const displayedPhotos = submitted ? (order.reviewPhotos ?? []) : photos;
 
-  const pickReviewPhoto = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.6,
-      base64: true,
-      allowsMultipleSelection: false,
-    });
-    if (result.canceled) return;
-    const encoded = result.assets[0]?.base64;
-    const uri = encoded ? `data:image/jpeg;base64,${encoded}` : undefined;
-    if (uri) onPhotosChange([...photos, uri].slice(0, 3));
-  };
+  const photoPicker = usePhotoPicker(({ base64 }) => {
+    if (!base64) return;
+    onPhotosChange([...photos, `data:image/jpeg;base64,${base64}`].slice(0, 3));
+  });
 
   return (
     <Card>
+      {photoPicker.sheet}
       <AppText variant="subtitle">{t('orderDetail.ratingTitle')}</AppText>
       <AppText variant="caption" tone="muted" className="mt-1">
         {t('orderDetail.ratingHint')}
@@ -660,7 +651,7 @@ export function ReviewCard({
         {!submitted && photos.length < 3 ? (
           <Pressable
             disabled={busy}
-            onPress={() => void pickReviewPhoto()}
+            onPress={photoPicker.open}
             className="h-16 w-16 items-center justify-center rounded-xl border border-dashed border-ink-200 bg-white"
           >
             <AppIcon name="camera-plus-outline" size={20} color={colors.inkMuted} />

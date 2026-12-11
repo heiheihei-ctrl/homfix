@@ -1,0 +1,224 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button, PanelDialog, encodeAvatar } from './personal-profile-controls';
+import { palette, styles } from './personal-profile.styles';
+import { usePhotoPicker } from './ui/photo-picker';
+
+type Gender = 'male' | 'female';
+type Panel = 'gender' | 'saved';
+type ProfileFields = { name: string; gender?: Gender; avatar?: string };
+
+interface Props {
+  profile: ProfileFields & { id: string; email?: string; phone?: string };
+  onSave: (fields: ProfileFields) => Promise<void>;
+  onBack: () => void;
+  onSupport: () => void;
+  onChangePhone: () => void;
+  onChangeEmail: () => void;
+  errorMessage: (error: unknown) => string;
+}
+
+const genders = ['female', 'male'] as const;
+const maxNameLength = 60;
+
+export function PersonalProfile({
+  profile,
+  onSave,
+  onBack,
+  onSupport,
+  onChangePhone,
+  onChangeEmail,
+  errorMessage,
+}: Props) {
+  const { t } = useTranslation();
+  const copy = (key: string) => t('profileEditor.' + key);
+  const [name, setName] = useState(profile.name);
+  const [gender, setGender] = useState<Gender | undefined>(
+    genders.find((option) => option === profile.gender),
+  );
+  const [selected, setSelected] = useState<Gender>();
+  const [avatar, setAvatar] = useState<string>();
+  const [panel, setPanel] = useState<Panel>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const close = () => setPanel(undefined);
+
+  const photoPicker = usePhotoPicker(({ base64 }) => {
+    try {
+      setAvatar(encodeAvatar(base64));
+      setError('');
+    } catch {
+      setError(copy('avatarError'));
+    }
+  }, { allowsEditing: true, aspect: [1, 1], quality: 0.55 });
+
+  const save = async () => {
+    if (busy || !name.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onSave({
+        name: name.trim(),
+        ...(gender ? { gender } : {}),
+        ...(avatar ? { avatar } : {}),
+      });
+      setName(name.trim());
+      setAvatar(undefined);
+      setPanel('saved');
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy('back')}
+          onPress={onBack}
+          style={styles.iconButton}
+        >
+          <MaterialCommunityIcons name="arrow-left" size={23} color={palette.teal} />
+        </Pressable>
+        <Text accessibilityRole="header" style={[styles.heading, styles.expand]}>
+          {copy('title')}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy('support')}
+          onPress={onSupport}
+          style={styles.iconButton}
+        >
+          <MaterialCommunityIcons name="headphones" size={23} color={palette.teal} />
+        </Pressable>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+        <View style={[styles.card, styles.row]}>
+          <View style={styles.avatar}>
+            {avatar || profile.avatar ? (
+              <Image source={avatar ?? profile.avatar} style={styles.image} contentFit="cover" />
+            ) : (
+              <MaterialCommunityIcons name="account-outline" size={34} color={palette.teal} />
+            )}
+          </View>
+          <Button
+            outline
+            label={copy('avatar')}
+            disabled={busy}
+            onPress={photoPicker.open}
+          />
+        </View>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Text style={styles.label}>{copy('id')}</Text>
+            <Text selectable style={[styles.hint, styles.id]}>
+              {profile.id}
+            </Text>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>{copy('name')}</Text>
+            <TextInput
+              accessibilityLabel={copy('name')}
+              value={name}
+              onChangeText={setName}
+              editable={!busy}
+              maxLength={maxNameLength}
+              style={styles.input}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.row}
+            disabled={busy}
+            onPress={() => {
+              setSelected(gender);
+              setPanel('gender');
+            }}
+          >
+            <Text style={styles.label}>{copy('gender')}</Text>
+            <View style={styles.inline}>
+              <Text style={styles.hint}>{copy(gender ?? 'choose')}</Text>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.teal} />
+            </View>
+          </Pressable>
+        </View>
+        <View style={styles.card}>
+          {(['email', 'phone'] as const).map((field) => (
+            <View key={field} style={styles.field}>
+              <View style={styles.row}>
+                <Text style={styles.label}>{copy(field)}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={copy('change') + ' ' + copy(field)}
+                  style={styles.inline}
+                  onPress={field === 'phone' ? onChangePhone : onChangeEmail}
+                >
+                  <Text style={styles.link}>{copy('change')}</Text>
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={palette.teal} />
+                </Pressable>
+              </View>
+              <Text selectable style={styles.hint}>
+                {profile[field] || copy('unset')}
+              </Text>
+            </View>
+          ))}
+          <Text style={styles.hint}>{copy('contactHint')}</Text>
+        </View>
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.notice}>
+            {error}
+          </Text>
+        ) : null}
+      </ScrollView>
+      <View style={styles.footer}>
+        <Button
+          label={copy(busy ? 'working' : 'save')}
+          disabled={busy || !name.trim()}
+          onPress={() => void save()}
+        />
+      </View>
+
+      {panel === 'gender' && (
+        <PanelDialog title={copy('genderTitle')} onClose={close}>
+          <Text style={styles.hint}>{copy('genderHint')}</Text>
+          {genders.map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected === option }}
+              onPress={() => setSelected(option)}
+              style={[styles.button, styles.choice, selected === option && styles.selected]}
+            >
+              <Text style={selected === option ? styles.link : styles.label}>{copy(option)}</Text>
+            </Pressable>
+          ))}
+          <Button
+            label={copy('done')}
+            onPress={() => {
+              setGender(selected);
+              close();
+            }}
+          />
+        </PanelDialog>
+      )}
+      {photoPicker.sheet}
+      {panel === 'saved' && (
+        <PanelDialog title={copy('saved')} onClose={close}>
+          <View style={styles.noticeRow}>
+            <MaterialCommunityIcons name="information-outline" size={18} color={palette.red} />
+            <Text style={styles.noticeText}>{copy('savedHint')}</Text>
+          </View>
+          <Button label={copy('return')} onPress={close} />
+        </PanelDialog>
+      )}
+    </SafeAreaView>
+  );
+}

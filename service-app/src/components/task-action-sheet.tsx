@@ -76,7 +76,6 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
       repairDays: String(task.quoteDraft?.repairDays ?? task.repairDays ?? 1),
       visitFee: quote.visitFee.toFixed(2),
       laborFee: quote.laborFee.toFixed(2),
-      urgentFee: quote.urgentFee.toFixed(2),
       solution: task.quoteDraft?.solution ?? '',
     } : action === 'quote' ? { repairDays: '1' } : {};
   });
@@ -85,6 +84,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
   const [checks, setChecks] = useState({ identity: false, order: false, address: false });
   const [consent, setConsent] = useState(false);
   const [detectItems, setDetectItems] = useState<string[]>([]);
+  const inspectionItems = task.inspectionItems ?? DETECT_ITEMS.map((key) => t(`detect.${key}`));
+  const urgentCalloutFee = task.urgentCalloutFee ?? task.quote?.urgentFee
+    ?? task.quoteDraft?.urgentFee ?? 0;
   const [saving, setSaving] = useState(false);
   const [additionKind, setAdditionKind] = useState<'service' | 'material'>('service');
   const [additionItem, setAdditionItem] = useState<AdditionCatalogItem>();
@@ -127,7 +129,6 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
           repairDays,
           visitFee: toNumber('visitFee'),
           laborFee: toNumber('laborFee'),
-          urgentFee: toNumber('urgentFee'),
           ...(task.kind === 'repair' ? { draft: true, solution: text.solution } : {}),
         };
         break;
@@ -145,7 +146,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         break;
       }
       case 'detect': {
-        if (!detectItems.length) return toast(t('detect.needItems'));
+        if (inspectionItems.length > 0 && !detectItems.length) return toast(t('detect.needItems'));
         if (!text.result) return toast(t('detect.needResult'));
         payload = {
           items: detectItems,
@@ -194,8 +195,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         break;
       }
       case 'unable': {
-        if (!text.reason) return toast(t('unable.required'));
-        payload = { reason: text.reason, photos };
+        if (!text.reason?.trim()) return toast(t('unable.required'));
+        if (!photos.length) return toast(t('unable.photoRequired'));
+        payload = { reason: text.reason.trim(), photos };
         break;
       }
       case 'complete': {
@@ -344,12 +346,11 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         {action === 'detect' ? (
           <>
             <View className="flex-row flex-wrap gap-2">
-              {DETECT_ITEMS.map((key) => {
-                const label = t(`detect.${key}`);
+              {inspectionItems.map((label) => {
                 const selected = detectItems.includes(label);
                 return (
                   <Pressable
-                    key={key}
+                    key={label}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: selected }}
                     onPress={() =>
@@ -395,12 +396,28 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
               />
             ) : null}
             {task.kind === 'repair' ? (
-              <TextField
-                label={t('survey.solution')}
-                value={text.solution ?? ''}
-                onChangeText={(value) => setField('solution', value)}
-                multiline
-              />
+              <>
+                <TextField
+                  label={t('survey.solution')}
+                  value={text.solution ?? ''}
+                  onChangeText={(value) => setField('solution', value)}
+                  multiline
+                />
+                {task.quoteRecommendations?.length ? (
+                  <View className="flex-row flex-wrap gap-2">
+                    {task.quoteRecommendations.map((recommendation) => (
+                      <Pressable
+                        key={recommendation}
+                        accessibilityRole="button"
+                        onPress={() => setField('solution', recommendation)}
+                        className="rounded-full border border-brand-500 bg-brand-50 px-3 py-2"
+                      >
+                        <AppText variant="caption" tone="brand">{recommendation}</AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </>
             ) : null}
             <NumberField
               label={t('quote.visitFee')}
@@ -412,12 +429,10 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
               value={text.laborFee ?? ''}
               onChange={(value) => setField('laborFee', value)}
             />
-            <NumberField
-              label={t('quote.urgentFee')}
-              value={text.urgentFee ?? ''}
-              onChange={(value) => setField('urgentFee', value)}
-              optional={t('common.optional')}
-            />
+            <View className="flex-row items-center justify-between rounded-xl bg-ink-50 px-3 py-3">
+              <AppText>{t('quote.urgentFee')}</AppText>
+              <AppText weight="bold">RM {urgentCalloutFee.toFixed(2)}</AppText>
+            </View>
           </>
         ) : null}
 

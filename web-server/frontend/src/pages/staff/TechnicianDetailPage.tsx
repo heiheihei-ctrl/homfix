@@ -15,6 +15,7 @@ import { translate } from '@/i18n';
 import OrderDetailDrawer from '@/pages/orders/OrderDetailDrawer';
 import { readText } from '@/pages/training/course-utils';
 
+import { TechnicianCreditPanel } from './TechnicianCreditPanel';
 const { Text, Title } = Typography;
 const CREDENTIAL_PHOTO_ROUTE =
   /^\/api\/technicians\/\d+\/credential-photo\/(?:record|realName|insurance|certs)\/[\w-]+\/\d+$/;
@@ -447,6 +448,10 @@ export default function TechnicianDetailPage(): JSX.Element {
               { key: 'credentials', label: translate('基本信息与资质'), children: <Credentials detail={detail} /> },
               { key: 'training', label: translate('辅导与技能'), children: <Training detail={detail} /> },
               { key: 'orders', label: translate('接单与评价'), children: <OrderHistory detail={detail} /> },
+              { key: 'credit', label: translate('信用分记录'), children: (
+                <TechnicianCreditPanel id={detail.profile.id} linked={detail.accountLinked}
+                  orderCount={detail.profile.orderCount} />
+              ) },
             ]}
           />
         </>

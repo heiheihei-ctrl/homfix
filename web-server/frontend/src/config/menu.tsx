@@ -60,6 +60,7 @@ export const ADMIN_MENU_TREE: MenuNode[] = [
     children: [
       { key: '/admin/pricing-rules', label: translate('计价规则') },
       { key: '/admin/settings', label: translate('交易设置') },
+      { key: '/admin/credit-rules', label: translate('信用分规则配置') },
       { key: '/admin/risk-control', label: translate('风控与质检') },
       { key: '/admin/blacklist', label: translate('黑名单管理') },
     ],

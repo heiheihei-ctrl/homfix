@@ -21,6 +21,8 @@ export function useOrder(id: string | undefined, watchPayment = false) {
       (watchPayment && query.state.data?.status !== 'CANCELLED' &&
         query.state.data?.payments.some((payment) => payment.status === 'pending')) ||
       query.state.data?.cancellationFeePending === true ||
+      query.state.data?.unableReview?.status === 'pending' ||
+      (query.state.data?.state === 'repair_quote' && Boolean(query.state.data.quoteConfirmBy)) ||
       query.state.data?.refundRequest?.status === 'pending'
         ? 4000
         : query.state.data?.status === 'PROCESSING' ? 15000 : false,

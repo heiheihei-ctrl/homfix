@@ -75,6 +75,21 @@ export class OrdersController {
     });
   }
 
+  @Patch(':id/unable-review')
+  @Roles(Role.admin, Role.manager, Role.branch)
+  reviewUnable(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ReviewOrderRefundDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.ordersService.reviewUnable(id, {
+      decision: dto.decision,
+      actor: user.username,
+      city: scopeCity(user),
+      centerId: user.role === Role.branch ? user.businessCenterId : undefined,
+    });
+  }
+
   @Patch(':id/status')
   @Roles(Role.admin, Role.manager, Role.branch)
   updateStatus(

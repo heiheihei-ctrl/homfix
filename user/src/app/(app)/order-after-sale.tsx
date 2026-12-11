@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
 import { FloatingAlert } from '@/components/ui/floating-alert';
 import { LoadingScreen } from '@/components/ui/loading-screen';
+import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { colors } from '@/constants/theme';
 import { useOrder, useOrderAction } from '@/hooks/queries/orders';
 import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-availability';
@@ -51,6 +51,12 @@ export default function AfterSaleScreen() {
   const orderQuery = useOrder(params.orderId);
   const action = useOrderAction(params.orderId);
   const order = orderQuery.data;
+  const configuredIssues = order?.acceptanceIssueOptions ?? [];
+  const issueOptions = isAcceptance
+    ? configuredIssues.length
+      ? configuredIssues.map((value) => ({ value, label: value }))
+      : ACCEPTANCE_TYPES.map((item) => ({ value: item.value, label: t(item.labelKey) }))
+    : ISSUE_TYPES.map((item) => ({ value: item.value, label: t(item.labelKey) }));
   const afterSaleAvailable = useOrderAfterSaleAvailability(order);
 
   const [type, setType] = useState(isAcceptance ? '' : 'quality');
@@ -58,30 +64,17 @@ export default function AfterSaleScreen() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const pickPhoto = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setError(t('booking.photoPermission'));
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.6,
-      base64: true,
-      allowsMultipleSelection: false,
-    });
-    if (result.canceled) return;
-    const encoded = result.assets[0]?.base64;
-    const uri = encoded ? `data:image/jpeg;base64,${encoded}` : undefined;
-    if (uri) setPhotos((current) => [...current, uri].slice(0, MAX_PHOTOS));
-  };
+  const photoPicker = usePhotoPicker(({ base64 }) => {
+    if (!base64) return;
+    setPhotos((current) => [...current, `data:image/jpeg;base64,${base64}`].slice(0, MAX_PHOTOS));
+  });
 
   const submit = () => {
     if (!isAcceptance && !canRequestOrderAfterSale(order)) {
       setError(t('orderDetail.warrantyExpired'));
       return;
     }
-    if (!type) {
+    if (!issueOptions.some((item) => item.value === type)) {
       setError(t('acceptance.selectIssue'));
       return;
     }
@@ -177,9 +170,10 @@ export default function AfterSaleScreen() {
         </Card>
 
         <Card>
+      {photoPicker.sheet}
           <AppText variant="label">{t('orderDetail.afterSaleTypeLabel')}</AppText>
           <View className="mt-3 flex-row flex-wrap gap-1">
-            {(isAcceptance ? ACCEPTANCE_TYPES : ISSUE_TYPES).map((item) => {
+            {issueOptions.map((item) => {
               const active = item.value === type;
               return (
                 <Pressable
@@ -197,7 +191,7 @@ export default function AfterSaleScreen() {
                     variant="caption"
                     style={{ color: active ? authColors.teal : authColors.muted }}
                   >
-                    {t(item.labelKey)}
+                    {item.label}
                   </AppText>
                 </Pressable>
               );
@@ -246,7 +240,7 @@ export default function AfterSaleScreen() {
             ))}
             {photos.length < MAX_PHOTOS ? (
               <Pressable
-                onPress={() => void pickPhoto()}
+                onPress={photoPicker.open}
                 accessibilityRole="button"
                 className="min-h-[44px] flex-row items-center gap-2 rounded-xl border px-3"
                 style={{ borderColor: authColors.line, backgroundColor: authColors.tint }}

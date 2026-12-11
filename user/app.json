@@ -88,8 +88,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Homfix needs photo access so you can attach photos of the issue you want fixed.",
-          "cameraPermission": "Homfix needs camera access so you can take photos of the issue you want fixed."
+          "photosPermission": "Homfix uses your photos for profile pictures and service requests.",
+          "cameraPermission": "Homfix uses your camera for profile pictures and service requests."
         }
       ],
       [

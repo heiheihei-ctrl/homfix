@@ -1,8 +1,84 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { mkdtemp, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
 const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+
+test('a dispatched designer keeps the task when the center uploads a design', async () => {
+  let order = {
+    id: 43, orderNo: 'DESIGN-43', technicianId: 103, status: 'PROCESSING',
+    mobileData: { type: 'renovation', state: 'design_confirm', contractSigned: true },
+    taskData: { phase: 'design', status: 'todo' },
+  };
+  const prisma = {
+    $transaction: async (action) => action(prisma),
+    $queryRaw: async () => [],
+    order: {
+      findFirst: async () => structuredClone(order),
+      findUnique: async () => structuredClone(order),
+      update: async ({ data }) => structuredClone(order = { ...order, ...data }),
+    },
+    serviceItem: { findFirst: async () => null, findMany: async () => [] },
+    technician: { findUnique: async () => ({ role: 'DESIGNER' }) },
+    managementRecord: { deleteMany: async () => ({ count: 0 }) },
+  };
+  const temp = await mkdtemp(join(tmpdir(), 'homfix-design-test-'));
+  const cwd = process.cwd();
+  try {
+    process.chdir(temp);
+    const admin = new OrdersService(prisma);
+    const worker = new MobileWorkerService(prisma);
+    const designer = { technicianId: 103 };
+    await admin.uploadDesign(43, 'data:image/png;base64,iVBORw0KGgo=', {});
+    assert.equal((await worker.taskDetail(designer, '43')).status, 'todo');
+    await assert.rejects(worker.taskDetail({ technicianId: 101 }, '43'), { status: 404 });
+    await worker.action(designer, '43', { action: 'accept' });
+    await worker.action(designer, '43', { action: 'checkin', payload: { photos: ['/checkin.jpg'] } });
+    await worker.action(designer, '43', { action: 'design', payload: { files: ['/designer.png'] } });
+    assert.equal(order.mobileData.designFiles.length, 2);
+    assert.equal(order.taskData.status, 'waiting_confirm');
+    assert.equal(order.technicianId, 103);
+  } finally {
+    process.chdir(cwd);
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+test('rejected construction assignments are safe to retry after another technician rejects', async () => {
+  const assignment = (assigneeId) => ({ assigneeId, phase: 'construction', status: 'todo' });
+  let order = {
+    id: 42, orderNo: 'HF-42', technicianId: 101, status: 'PROCESSING',
+    mobileData: { type: 'renovation', state: 'construction', contractSigned: true, designConfirmed: true },
+    taskData: { constructionAssignments: { 101: assignment(101), 102: assignment(102) } },
+  };
+  let updates = 0;
+  const prisma = {
+    $transaction: async (action) => action(prisma),
+    $queryRaw: async () => [],
+    order: {
+      findUnique: async () => structuredClone(order),
+      findMany: async () => [],
+      update: async ({ data }) => {
+        updates++;
+        return structuredClone(order = { ...order, ...data });
+      },
+    },
+    technician: { update: async () => undefined },
+    mobileAccount: { findUnique: async () => null },
+    serviceItem: { findMany: async () => [] },
+    managementRecord: { deleteMany: async () => ({ count: 0 }) },
+  };
+  const workers = new MobileWorkerService(prisma);
+  const reject = (technicianId) => workers.action({ technicianId }, '42', { action: 'reject' });
+  assert.equal((await reject(101)).status, 'rejected');
+  assert.equal((await reject(102)).status, 'rejected');
+  assert.equal((await reject(101)).status, 'rejected');
+  await assert.rejects(reject(999), { status: 409 });
+  assert.equal(updates, 2);
+});
 
 test('construction additions list active services and materials across skill sets', async () => {
   const order = {
@@ -42,9 +118,12 @@ test('dispatches independent construction tasks and opens acceptance only after 
   let order = {
     id: 41, orderNo: 'RENOVATION-41', customerId: 'customer', customerName: 'Customer',
     city: 'Shenzhen', serviceName: 'Renovation', amount: 100, status: 'PENDING',
+    createdAt: new Date(),
     mobileData: {
       type: 'renovation', state: 'construction', serviceId: 7,
       contractSigned: true, designConfirmed: true, materialConfirmed: true,
+      acceptanceItems: ['Final inspection'],
+      acceptanceIssueOptions: ['Surface blemish'],
       paymentPlan: [{ name: '首付款', percent: 20 }, { name: '二期材料付款', percent: 30 }, { name: '尾款', percent: 50 }],
       payments: [{ id: 'first', status: 'paid', amount: 20 }, { id: 'material', status: 'paid', amount: 30 },
         { id: 'final', status: 'scheduled', amount: 50 }],
@@ -63,11 +142,13 @@ test('dispatches independent construction tasks and opens acceptance only after 
       update: async ({ data }) => structuredClone(order = { ...order, ...data }),
     },
     technician: {
+      findUnique: async () => null,
       findMany: async ({ where }) => where.id.in.filter((id) => ids.includes(id))
         .map((id) => ({ id, name: 'Worker ' + id, skills: [] })),
       update: async () => undefined,
     },
     serviceItem: { findUnique: async () => ({ mobileData: {} }), findMany: async () => [] },
+    businessCenter: { findFirst: async () => null },
     managementRecord: { deleteMany: async () => ({ count: 0 }) },
     mobileAccount: { findUnique: async () => null },
   };
@@ -119,7 +200,25 @@ test('dispatches independent construction tasks and opens acceptance only after 
   await workers.action({ technicianId: 102 }, '41', complete);
   assert.equal(order.mobileData.state, 'acceptance');
   assert.equal(order.taskData.status, 'waiting_confirm');
-  assert.equal(order.mobileData.payments[2].status, 'pending');
+  assert.equal(order.mobileData.payments[2].status, 'scheduled');
   await assert.rejects(admin.assign(41, { technicianIds: [103] }), { status: 400 });
   await assert.rejects(workers.action({ technicianId: 102 }, '41', complete), { status: 409 });
+  await assert.rejects(customer.action(account, order.orderNo, {
+    action: 'reject_work', payload: { type: 'cleanup', reason: 'Incorrect category' },
+  }), { status: 400 });
+  const awaitingAcceptance = structuredClone(order);
+  await customer.action(account, order.orderNo, {
+    action: 'reject_work', payload: { type: 'Surface blemish', reason: 'Marked wall' },
+  });
+  assert.equal(order.mobileData.acceptanceRejections[0].type, 'Surface blemish');
+  assert.equal(order.status, 'PENDING');
+  order = awaitingAcceptance;
+  await assert.rejects(customer.action(account, order.orderNo, { action: 'accept_work' }), { status: 400 });
+  const accepted = await customer.action(account, order.orderNo, {
+    action: 'accept_work', payload: { checkedItems: ['Final inspection'] },
+  });
+  assert.deepEqual(accepted.acceptanceIssueOptions, ['Surface blemish']);
+  assert.ok(order.mobileData.acceptedAt);
+  assert.equal(order.mobileData.payments[2].status, 'pending');
+  assert.equal(order.status, 'PROCESSING');
 });

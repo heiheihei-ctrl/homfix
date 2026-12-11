@@ -55,21 +55,24 @@ export default function TaskDetailScreen() {
   const tLog = (text: LocalizedText | string | undefined) => {
     const raw = typeof text === 'string' ? text : (text?.en ?? '');
     if (raw === 'submit-survey-quote') return t('surveyQuote.sent');
+    if (raw === 'cancel_after_accept') return t('credit.cancelAccepted');
     return raw && LOG_ACTIONS.has(raw) ? t(`actions.${raw}`) : tl(text);
   };
   const queryClient = useQueryClient();
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [surveyQuoteOpen, setSurveyQuoteOpen] = useState(false);
   const [sheetAction, setSheetAction] = useState<TaskAction | null>(null);
-  const [declineTaskId, setDeclineTaskId] = useState<string | null>(null);
+  const [declineAction, setDeclineAction] = useState<'reject' | 'cancel_after_accept' | null>(null);
 
   const taskQuery = useQuery({
     queryKey: ['task', id],
     queryFn: () => workerApi.task(id),
     refetchInterval: (query) => {
       const task = query.state.data;
-      return task?.materialSelection?.status === 'pending' || task?.quote?.status === 'waiting_confirm'
-        ? 10_000
+      return task?.materialSelection?.status === 'pending' ||
+        task?.status === 'waiting_confirm' || task?.status === 'waiting_payment' ||
+        task?.unableReview?.status === 'pending'
+        ? 5_000
         : false;
     },
     enabled: Boolean(id),
@@ -88,6 +91,16 @@ export default function TaskDetailScreen() {
     ? { ...phaseTask, status: 'done' as const, completedAt: phaseTask.completedAt ?? phaseTask.quote?.submittedAt }
     : phaseTask;
   const stage = task ? taskStage(task) : null;
+  const payments = task?.payments ?? [];
+  const timeline = [
+    ...(task?.logs ?? []).map((log) => ({ ...log, label: tLog(log.text) })),
+    ...payments.flatMap((payment) => payment.paidAt ? [{
+      id: `payment-${payment.id}`,
+      at: payment.paidAt,
+      type: 'success',
+      label: t('taskDetail.customerPaid', { amount: formatCurrency(payment.amount, locale) }),
+    }] : []),
+  ].sort((first, second) => Date.parse(second.at) - Date.parse(first.at));
 
   const refreshAll = () => {
     void queryClient.invalidateQueries({ queryKey: ['task', id] });
@@ -96,10 +109,18 @@ export default function TaskDetailScreen() {
   };
 
   const decide = useMutation({
-    mutationFn: (action: 'accept' | 'reject') => workerApi.taskAction({ taskId: id, action }),
+    mutationFn: (action: 'accept' | 'reject' | 'cancel_after_accept') =>
+      workerApi.taskAction({ taskId: id, action }),
     onSuccess: (_data, action) => {
-      if (action === 'reject') setDeclineTaskId(null);
       toast(t(action === 'accept' ? 'tasks.accepted' : 'tasks.declined'));
+      if (action !== 'accept') {
+        setDeclineAction(null);
+        void queryClient.invalidateQueries({ queryKey: ['technician-credit'] });
+        void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+        void queryClient.invalidateQueries({ queryKey: ['workboard'] });
+        goBack();
+        return;
+      }
       refreshAll();
     },
     onError: (error) => toast(getApiErrorMessage(error)),
@@ -136,17 +157,20 @@ export default function TaskDetailScreen() {
   // Accept/decline is a binary decision: put decline on the left and accept on the right.
   const binaryDecision =
     actions.length === 2 && actions.includes('accept') && actions.includes('reject');
-  const declineOpen = declineTaskId === id && actions.includes('reject');
+  const canCancelAccepted = task?.kind === 'repair' && task.status === 'doing' &&
+    !task.checkin && !task.constructionWork && !task.surveyReportSubmitted;
+  const cancellingAccepted = declineAction === 'cancel_after_accept';
+  const declineOpen = cancellingAccepted ? canCancelAccepted : declineAction === 'reject' && actions.includes('reject');
 
   const handleAction = (action: TaskAction) => {
     if (decide.isPending) return;
-    if (action === 'reject') setDeclineTaskId(id);
+    if (action === 'reject') setDeclineAction('reject');
     else if (action === 'accept') decide.mutate(action);
     else setSheetAction(action);
   };
 
   const dismissDecline = () => {
-    if (!decide.isPending) setDeclineTaskId(null);
+    if (!decide.isPending) setDeclineAction(null);
   };
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -526,11 +550,28 @@ export default function TaskDetailScreen() {
             />
           ) : null}
 
+          {payments.length > 0 ? (
+            <Card>
+              <AppText variant="micro">{t('taskDetail.paymentInfo')}</AppText>
+              {payments.map((payment) => (
+                <View key={payment.id} className="mt-3">
+                  <AppText>
+                    {tl(payment.name)} · {formatCurrency(payment.amount, locale)}
+                  </AppText>
+                  {payment.paidAt ? (
+                    <AppText variant="caption" tone="muted">
+                      {formatDateTime(payment.paidAt, locale)}
+                    </AppText>
+                  ) : null}
+                </View>
+              ))}
+            </Card>
+          ) : null}
           {task ? (
             <Card>
               <AppText variant="micro">{t('taskDetail.timeline')}</AppText>
               <View className="mt-2 gap-3">
-                {task.logs.map((log, index) => (
+                {timeline.map((log, index) => (
                   <View key={log.id} className="flex-row gap-3">
                     <View className="items-center">
                       <View
@@ -542,12 +583,12 @@ export default function TaskDetailScreen() {
                               : 'bg-ink-300'
                         }`}
                       />
-                      {index < task.logs.length - 1 ? (
+                      {index < timeline.length - 1 ? (
                         <View className="mt-1 w-px flex-1 bg-ink-100" />
                       ) : null}
                     </View>
                     <View className="flex-1 pb-1">
-                      <AppText variant="body">{tLog(log.text)}</AppText>
+                      <AppText variant="body">{log.label}</AppText>
                       <AppText variant="caption" tone="muted" className="mt-0.5">
                         {formatDateTime(log.at, locale)}
                       </AppText>
@@ -629,11 +670,17 @@ export default function TaskDetailScreen() {
         </View>
       ) : null}
 
+      {canCancelAccepted ? (
+        <View className="bg-white px-5 pb-2">
+          <AppButton label={t('credit.cancelAccepted')} variant="ghost"
+            onPress={() => setDeclineAction('cancel_after_accept')} />
+        </View>
+      ) : null}
       <Portal>
         <Dialog visible={declineOpen} onDismiss={dismissDecline} dismissable={!decide.isPending}>
-          <Dialog.Title>{t('actions.rejectConfirmTitle')}</Dialog.Title>
+          <Dialog.Title>{t(cancellingAccepted ? 'credit.cancelAccepted' : 'actions.rejectConfirmTitle')}</Dialog.Title>
           <Dialog.Content>
-            <AppText>{t('actions.rejectConfirmMessage')}</AppText>
+            <AppText>{t(cancellingAccepted ? 'credit.cancelAcceptedMessage' : 'actions.rejectConfirmMessage')}</AppText>
           </Dialog.Content>
           <Dialog.Actions>
             <AppButton
@@ -645,13 +692,13 @@ export default function TaskDetailScreen() {
               onPress={dismissDecline}
             />
             <AppButton
-              label={t('actions.rejectConfirm')}
+              label={t(cancellingAccepted ? 'credit.cancelAccepted' : 'actions.rejectConfirm')}
               variant="danger"
               fullWidth={false}
               compact
               loading={decide.isPending}
               onPress={() => {
-                if (declineOpen && !decide.isPending) decide.mutate('reject');
+                if (declineOpen && declineAction && !decide.isPending) decide.mutate(declineAction);
               }}
             />
           </Dialog.Actions>

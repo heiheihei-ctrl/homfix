@@ -50,8 +50,23 @@ export class MobileController {
       if (route === 'auth/login') return this.auth.login(body, 'customer');
       if (route === 'auth/register') return this.auth.login(body, 'customer', true);
       if (route === 'auth/worker-login') return this.auth.login(body, 'worker');
+      if (route === 'auth/account-recovery') return this.personal.requestRecovery(body, request.ip);
     }
     const account = await this.auth.authenticate(authorization);
+    if (method === 'GET' && route === 'auth/email-change/status')
+      return this.auth.emailChangeStatus(account);
+    if (method === 'POST') {
+      if (route === 'auth/email-change/current/send' || route === 'auth/email-change/current/verify')
+        return this.auth.emailChangeIdentity(account, body, path[3] === 'verify');
+      if (route === 'auth/email-change/new/send' || route === 'auth/email-change/new/verify')
+        return this.auth.emailChangeNew(account, body, path[3] === 'verify');
+      if (route === 'auth/phone-change/current/send')
+        return this.auth.sendCurrentPhoneCode(account, body.method);
+      if (route === 'auth/phone-change/current/verify')
+        return this.auth.verifyCurrentPhone(account, body.code, body.method);
+      if (route === 'auth/phone-change/new/send') return this.auth.sendNewPhoneCode(account, body);
+      if (route === 'auth/phone-change/new/verify') return this.auth.changePhone(account, body);
+    }
     if (account.kind === 'worker') {
       if (route === 'auth/worker-session' && method === 'GET') return this.auth.session(account);
       if (path[0] !== 'worker') throw new ForbiddenException('Worker endpoint required.');
@@ -122,6 +137,10 @@ export class MobileController {
     const [resource, id, action] = path;
     if (method === 'GET' && resource === 'profile')
       return this.worker.profile(account);
+    if (method === 'PATCH' && resource === 'profile' && path.length === 1) {
+      const { nickname, gender, avatar } = body;
+      return this.personal.profile(account, { nickname, gender, avatar });
+    }
     if (method === 'GET' && resource === 'workboard') return this.worker.workboard(account);
     if (resource === 'tasks') {
       if (method === 'GET' && path.length === 3 && action === 'addition-catalog') {
@@ -143,8 +162,9 @@ export class MobileController {
       if (method === 'GET') return this.worker.grab(account);
       if (method === 'POST' && action === 'accept') return this.worker.acceptGrab(account, id);
       if (method === 'POST' && action === 'decline')
-        return { creditScore: document(account.profile).creditScore ?? 100 };
+        return this.worker.declineGrab(account, id);
     }
+    if (method === 'GET' && resource === 'credit') return this.worker.credit(account);
     if (method === 'GET' && resource === 'earnings') return this.worker.earnings(account);
     if (resource === 'real-name') {
       if (method === 'GET') return this.worker.realName(account);

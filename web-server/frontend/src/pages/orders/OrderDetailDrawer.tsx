@@ -26,6 +26,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Order } from "@/api/modules";
 import { request } from "@/api/request";
 import { OrderRefundReview } from "./OrderRefundReview";
+import { OrderUnableReview } from "./OrderUnableReview";
 import {
   ORDER_STATUS,
   SERVICE_CATEGORY,
@@ -711,6 +712,7 @@ export default function OrderDetailDrawer({
           </Card>
         ) : null}
         {onReviewed ? <OrderRefundReview order={order} onReviewed={onReviewed} /> : null}
+        <OrderUnableReview order={order} onReviewed={onReviewed} />
         {order.status === "CANCELLED" && !mobile.refundRequest && (
           <Alert
             type="warning"
@@ -855,7 +857,7 @@ export default function OrderDetailDrawer({
                           {designFiles.map((url) => <Image key={url} src={url} width={56} />)}
                         </Image.PreviewGroup>
                       ) : "-"}
-                      {canUploadDesign && order.status === "PENDING" && !order.technicianName &&
+                      {canUploadDesign && ["PENDING", "PROCESSING"].includes(order.status) &&
                       task.phase === "design" && mobile.contractSigned === true &&
                       mobile.designConfirmed !== true ? (
                         <DesignUpload orderId={order.id} onUploaded={onReviewed} />

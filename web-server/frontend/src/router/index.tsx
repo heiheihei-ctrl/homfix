@@ -16,6 +16,7 @@ import SkillDictionaryPage from '@/pages/staff/SkillDictionaryPage';
 import HomeBannerPage from '@/pages/system/HomeBannerPage';
 import TechnicianPage from '@/pages/staff/TechnicianPage';
 import TechnicianDetailPage from '@/pages/staff/TechnicianDetailPage';
+import CreditRulesPage from '@/pages/staff/CreditRulesPage';
 import PartnerPage from '@/pages/staff/PartnerPage';
 import ReceiptsPage from '@/pages/finance/ReceiptsPage';
 import SettlementsPage from '@/pages/finance/SettlementsPage';
@@ -123,6 +124,11 @@ const protectedRoutes: RouteConfig[] = [
   {
     path: 'admin/settings',
     element: <ManagementTablePage {...settingsConfig} />,
+    roles: ['admin', 'manager'],
+  },
+  {
+    path: 'admin/credit-rules',
+    element: <CreditRulesPage />,
     roles: ['admin', 'manager'],
   },
   {

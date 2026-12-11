@@ -112,7 +112,7 @@ export default function WorkbenchScreen() {
             </View>
           </View>
           <View className="mt-4 flex-row gap-2">
-            {(['designer', 'tech'] as const).map((option) => (
+            {(worker?.roles ?? [role]).map((option) => (
               <Pressable
                 key={option}
                 onPress={() => usePreferencesStore.getState().setActiveRole(option)}

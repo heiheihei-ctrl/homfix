@@ -2,15 +2,14 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import {
   Animated,
+  Dimensions,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { Modal, Portal } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/theme';
 
@@ -26,9 +25,6 @@ interface BottomSheetProps {
   slideIn?: boolean;
 }
 
-/** 表单区以外的固定高度：把手 + 标题 + 底部按钮 + 安全区 */
-const SHEET_CHROME_HEIGHT = 200;
-
 export function BottomSheet({
   visible,
   onDismiss,
@@ -39,13 +35,14 @@ export function BottomSheet({
   slideIn = false,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const frame = useSafeAreaFrame();
+  const screenHeight = Dimensions.get('screen').height;
+  const [keyboardTop, setKeyboardTop] = useState(() => Keyboard.metrics?.()?.screenY);
   const [slide] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!slideIn || !visible) return;
-    slide.setValue(height);
+    slide.setValue(screenHeight);
     const animation = Animated.timing(slide, {
       toValue: 0,
       duration: 250,
@@ -53,26 +50,22 @@ export function BottomSheet({
     });
     animation.start();
     return () => animation.stop();
-  }, [height, slide, slideIn, visible]);
+  }, [screenHeight, slide, slideIn, visible]);
 
   useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillChangeFrame' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
     const show = Keyboard.addListener(showEvent, (event) =>
-      setKeyboardHeight(event.endCoordinates.height),
+      setKeyboardTop(event.endCoordinates.screenY),
     );
-    const hide = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardTop(undefined));
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
 
-  // 键盘弹起时压缩表单可视高度，内容在弹层内部滚动，避免被键盘遮挡
-  const contentMaxHeight = Math.max(
-    160,
-    Math.min(height * 0.58, height - keyboardHeight - insets.top - SHEET_CHROME_HEIGHT),
-  );
+  const overlap = keyboardTop === undefined ? 0 : Math.max(0, frame.y + frame.height - keyboardTop);
 
   return (
     <Portal>
@@ -81,6 +74,7 @@ export function BottomSheet({
         onDismiss={onDismiss}
         dismissable
         dismissableBackButton
+        style={{ marginBottom: overlap }}
         contentContainerStyle={{
           marginTop: 'auto',
           marginBottom: 0,
@@ -95,13 +89,9 @@ export function BottomSheet({
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
             paddingTop: 12,
+            maxHeight: frame.height - overlap - insets.top - 12,
             transform: slideIn ? [{ translateY: slide }] : undefined,
           }}
-        >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={0}
-          style={{ maxHeight: height - insets.top - 40 }}
         >
           <View className="items-center pb-3">
             <View className="h-1 w-10 rounded-full bg-ink-200" />
@@ -119,14 +109,13 @@ export function BottomSheet({
           <ScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            style={{ maxHeight: contentMaxHeight, flexShrink: 1 }}
+            style={{ flexGrow: 0, flexShrink: 1 }}
           >
             <View className="px-5 pt-2">{children}</View>
           </ScrollView>
-          <View style={{ paddingBottom: insets.bottom + 16 }}>
+          <View style={{ flexShrink: 0, paddingBottom: (keyboardTop === undefined ? insets.bottom : 0) + 16 }}>
             {footer ? <View className="px-5 pt-4">{footer}</View> : null}
           </View>
-        </KeyboardAvoidingView>
         </Animated.View>
       </Modal>
     </Portal>

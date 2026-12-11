@@ -42,6 +42,30 @@ export interface AdditionCatalogItem {
   amount: number;
 }
 
+export interface TechnicianCredit {
+  score: number;
+  initial: number;
+  maximum: number;
+  threshold: number;
+  added: number;
+  deducted: number;
+  entries: {
+    id: string;
+    at: string;
+    event: string;
+    name: string;
+    delta: number;
+    after: number;
+    reason?: string;
+    orderNo?: string;
+  }[];
+}
+
+export async function getTechnicianCredit() {
+  const { data } = await api.get<TechnicianCredit>('/worker/credit');
+  return data;
+}
+
 export interface ExamResult {
   correct: number;
   total: number;
@@ -84,6 +108,16 @@ export const workerApi = {
     return data;
   },
 
+  async updateProfile(
+    input: Pick<WorkerProfile, 'nickname' | 'gender' | 'avatar'>,
+    role: WorkerRole,
+  ) {
+    const { data } = await api.patch<Pick<WorkerProfile, 'nickname' | 'gender' | 'avatar'>>(
+      '/worker/profile', input, { params: { role } },
+    );
+    return data;
+  },
+
   async workboard(role: WorkerRole) {
     const { data } = await api.get<WorkboardData>('/worker/workboard', { params: { role } });
     return data;
@@ -105,6 +139,7 @@ export const workerApi = {
       action:
         | 'accept'
         | 'reject'
+        | 'cancel_after_accept'
         | 'checkin'
         | 'verify'
         | 'detect'

@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
+  Dimensions,
+  Keyboard,
   PanResponder,
   Platform,
   Pressable,
   ScrollView,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Modal, Portal } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/theme';
 
@@ -79,8 +80,25 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const { close, drag, offset } = useSheetMotion(visible, height, onDismiss);
+  const frame = useSafeAreaFrame();
+  const screenHeight = Dimensions.get('screen').height;
+  const [keyboardTop, setKeyboardTop] = useState(() => Keyboard.metrics?.()?.screenY);
+  useEffect(() => {
+    const show = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillChangeFrame' : 'keyboardDidShow',
+      (event) => setKeyboardTop(event.endCoordinates.screenY),
+    );
+    const hide = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setKeyboardTop(undefined),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  const overlap = keyboardTop === undefined ? 0 : Math.max(0, frame.y + frame.height - keyboardTop);
+  const { close, drag, offset } = useSheetMotion(visible, screenHeight, onDismiss);
 
   return (
     <Portal>
@@ -89,7 +107,7 @@ export function BottomSheet({
         onDismiss={onDismiss}
         dismissable
         dismissableBackButton
-        style={{ marginBottom: 0 }}
+        style={{ marginBottom: overlap }}
         contentContainerStyle={{ marginTop: 'auto', marginHorizontal: 0 }}
       >
         <Animated.View
@@ -97,8 +115,8 @@ export function BottomSheet({
             backgroundColor: colors.surface,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
-            maxHeight: height - insets.top - 12,
-            paddingBottom: insets.bottom + 16,
+            maxHeight: frame.height - overlap - insets.top - 12,
+            paddingBottom: (keyboardTop === undefined ? insets.bottom : 0) + 16,
             transform: [{ translateY: offset }],
           }}
         >

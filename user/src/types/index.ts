@@ -37,6 +37,8 @@ export interface ServiceCenter {
 }
 
 export interface Service {
+  urgentCalloutFee?: number;
+  possibleProblems?: string[];
   id: string;
   /** 后台服务编码，用于匹配首页快捷入口图标 */
   code?: string;
@@ -266,6 +268,7 @@ export interface AfterSaleRequest {
 export interface Order {
   designFiles?: string[];
   acceptanceItems?: string[];
+  acceptanceIssueOptions?: string[];
   acceptedAt?: string;
   acceptanceRejections?: { type: string; reason: string; submittedAt: string }[];
   materialSelection?: {
@@ -314,6 +317,8 @@ export interface Order {
   checkInTime?: string;
   cancellationSettlement?: { paid: number; visitFee: number };
   cancellationFeePending?: boolean;
+  quoteConfirmBy?: string;
+  unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };
   refundRequest?: { status: 'pending' | 'approved' | 'rejected'; amount: number };
   logs: OrderLog[];
   photoWall: PhotoWall;
@@ -344,6 +349,9 @@ export interface House {
   contactName: string;
   phone: string;
   addressLine: string;
+  countryCode?: 'MY' | 'CN' | 'SG';
+  streetAddress?: string;
+  unit?: string;
   city: string;
   state: string;
   postcode: string;
@@ -383,6 +391,7 @@ export interface User {
   phone: string;
   email: string;
   avatar?: string;
+  gender?: 'male' | 'female';
   verified: boolean;
   memberLevel: LocalizedText;
   centerId: string;

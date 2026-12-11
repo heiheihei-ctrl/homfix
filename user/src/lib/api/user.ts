@@ -16,7 +16,9 @@ export const userApi = {
     return data;
   },
 
-  async updateProfile(input: Partial<Pick<User, 'name' | 'phone' | 'email' | 'centerId' | 'avatar'>>) {
+  async updateProfile(
+    input: Partial<Pick<User, 'name' | 'phone' | 'email' | 'centerId' | 'avatar' | 'gender'>>,
+  ) {
     const { data } = await api.patch<User>('/profile', input);
     return data;
   },

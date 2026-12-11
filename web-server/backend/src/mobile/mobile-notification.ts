@@ -10,6 +10,9 @@ export async function pushOrderNotification(
       | 'payment_success'
       | 'materials_submitted'
       | 'repair_quote_submitted'
+      | 'repair_quote_auto_confirmed'
+      | 'unable_visit_fee_due'
+      | 'unable_cancelled'
       | 'addition_submitted'
       | 'design_submitted'
       | 'construction_completed';

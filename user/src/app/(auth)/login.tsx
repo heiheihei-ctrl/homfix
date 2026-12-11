@@ -163,6 +163,11 @@ export default function LoginScreen() {
             onPress={() => void submit()}
             disabled={submitting}
           />
+          <Pressable accessibilityRole="button" onPress={() => router.push('/account-recovery')}>
+            <AppText style={[styles.link, { textAlign: 'center' }]}>
+              {t('accountRecovery.title')}
+            </AppText>
+          </Pressable>
           <View style={styles.divider}>
             <View style={styles.line} />
             <AppText style={styles.dividerText}>{t('auth.orContinueWith')}</AppText>

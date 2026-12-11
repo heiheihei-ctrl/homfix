@@ -17,7 +17,8 @@ export interface LocalizedText {
 
 export type WorkerRole = 'tech' | 'designer';
 
-export type TaskStatus = 'todo' | 'doing' | 'waiting_confirm' | 'done' | 'rejected' | 'unable';
+export type TaskStatus =
+  'todo' | 'doing' | 'waiting_confirm' | 'waiting_payment' | 'done' | 'rejected' | 'unable';
 
 export type TaskKind = 'repair' | 'construction' | 'survey' | 'design' | 'delivery';
 
@@ -38,6 +39,10 @@ export interface WorkerProfile {
   id: string;
   name: LocalizedText;
   avatarInitial: string;
+  nickname?: string;
+  avatar?: string;
+  email?: string;
+  gender?: 'male' | 'female';
   phone: string;
   role: WorkerRole;
   roles: WorkerRole[];
@@ -175,6 +180,11 @@ export interface RepairLog {
 }
 
 export interface Task {
+  payments?: { id: string; name: LocalizedText; amount: number; paidAt?: string }[];
+  unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };
+  urgentCalloutFee?: number;
+  inspectionItems?: string[];
+  quoteRecommendations?: string[];
   acceptanceIssue?: { reason: string; photos: string[] };
   orderState?: string;
   constructionWork?: boolean;

@@ -23,12 +23,12 @@ export interface BookingIssueDraft {
 
 export function BookingIssueDetails({
   draft,
-  issueKeys,
+  issueOptions,
   onChange,
   onAddPhoto,
 }: {
   draft: BookingIssueDraft;
-  issueKeys: string[];
+  issueOptions: string[];
   onChange: (draft: BookingIssueDraft) => void;
   onAddPhoto: () => void;
 }) {
@@ -42,7 +42,7 @@ export function BookingIssueDetails({
         </AppText>
       </View>
       <View className="flex-row flex-wrap gap-2">
-        {issueKeys.map((key) => {
+        {issueOptions.map((key) => {
           const selected = draft.selected.includes(key);
           return (
             <Pressable
@@ -64,7 +64,7 @@ export function BookingIssueDetails({
               }}
             >
               <AppText variant="label" style={{ color: authColors.teal }}>
-                {t(`booking.${key}`)}
+                {key}
               </AppText>
             </Pressable>
           );

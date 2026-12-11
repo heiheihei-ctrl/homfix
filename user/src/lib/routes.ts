@@ -15,6 +15,10 @@ export const routes = {
   service: (serviceId: string) => asHref(`/service/${serviceId}`),
   orders: (filter?: string) => (filter ? `/orders?filter=${filter}` : '/orders') as Href,
   profile: asHref('/profile'),
+  personalProfile: asHref('/personal-profile'),
+  changePhone: asHref('/change-phone'),
+  changeEmail: asHref('/change-email'),
+  accountRecovery: asHref('/account-recovery'),
   search: asHref('/search'),
   assistant: asHref('/diagnosis'),
   booking: (serviceId: string, houseId?: string) =>
@@ -29,6 +33,7 @@ export const routes = {
   houses: asHref('/houses'),
   addHouse: (serviceId?: string) =>
     asHref(serviceId ? `/house-add?serviceId=${encodeURIComponent(serviceId)}` : '/house-add'),
+  editHouse: (houseId: string) => asHref(`/house-add?houseId=${encodeURIComponent(houseId)}`),
   favorites: asHref('/favorites'),
   footprints: asHref('/footprints'),
   coupons: asHref('/coupons'),

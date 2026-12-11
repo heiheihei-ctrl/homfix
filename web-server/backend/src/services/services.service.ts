@@ -32,10 +32,11 @@ import type {
   QueryServiceDto,
   UpdateServiceDto,
 } from './dto/service.dto';
+import { readServiceWorkflow, serviceOptions } from './service-workflow';
 import { DEFAULT_COMMISSION, readCommission } from './service-commission';
 
 /** 服务项目：基础字段 + mobileData 中维护的商品化信息 */
-export type ServiceView = Omit<ServiceItem, 'basePrice'> & {
+export type ServiceView = Omit<ServiceItem, 'basePrice'> & ReturnType<typeof readServiceWorkflow> & {
   basePrice: number;
   nameEn: string;
   localizedContent: Document;
@@ -82,6 +83,7 @@ export type ServiceView = Omit<ServiceItem, 'basePrice'> & {
   storeIds: number[];
   /** 付款节点 */
   acceptanceItems: string[];
+  acceptanceIssueOptions: string[];
   paymentNodes: Array<{ name: string; percent: number }>;
   /** 服务手工费（RM） */
   laborFee: number;
@@ -278,6 +280,7 @@ export class ServicesService {
       bookingSteps: dto.bookingSteps ?? [],
       storeIds: dto.storeIds ?? [],
       acceptanceItems: acceptanceItems(dto.acceptanceItems),
+      acceptanceIssueOptions: acceptanceItems(dto.acceptanceIssueOptions),
       paymentNodes: dto.paymentNodes === undefined ? [] :
         validatePaymentNodes(dto.paymentNodes, dto.businessType),
       popular: dto.popular === true,
@@ -306,6 +309,12 @@ export class ServicesService {
     if (dto.originalPrice !== undefined)
       details.originalPrice = dto.originalPrice;
     if (dto.defaultVisitFee !== undefined) details.defaultVisitFee = dto.defaultVisitFee ?? 0;
+    if (dto.urgentCalloutFee != null) details.urgentCalloutFee = dto.urgentCalloutFee;
+    if (dto.inspectionItems != null) details.inspectionItems = serviceOptions(dto.inspectionItems);
+    if (dto.possibleProblems != null) details.possibleProblems = serviceOptions(dto.possibleProblems);
+    if (dto.quoteRecommendations != null) {
+      details.quoteRecommendations = serviceOptions(dto.quoteRecommendations);
+    }
     if (dto.warranty) details.warranty = dto.warranty;
     if (dto.homeSection) details.homeSection = dto.homeSection;
     if (dto.homeShortcut !== undefined) details.homeShortcut = dto.homeShortcut;
@@ -410,6 +419,12 @@ export class ServicesService {
     if (dto.originalPrice !== undefined)
       details.originalPrice = dto.originalPrice;
     if (dto.defaultVisitFee !== undefined) details.defaultVisitFee = dto.defaultVisitFee ?? 0;
+    if (dto.urgentCalloutFee != null) details.urgentCalloutFee = dto.urgentCalloutFee;
+    if (dto.inspectionItems != null) details.inspectionItems = serviceOptions(dto.inspectionItems);
+    if (dto.possibleProblems != null) details.possibleProblems = serviceOptions(dto.possibleProblems);
+    if (dto.quoteRecommendations != null) {
+      details.quoteRecommendations = serviceOptions(dto.quoteRecommendations);
+    }
     if (dto.warranty !== undefined) details.warranty = dto.warranty;
     if (dto.popular !== undefined) details.popular = dto.popular;
     if (dto.homeSection !== undefined) details.homeSection = dto.homeSection;
@@ -424,6 +439,9 @@ export class ServicesService {
     if (dto.bookingSteps !== undefined) details.bookingSteps = dto.bookingSteps;
     if (dto.storeIds !== undefined) details.storeIds = dto.storeIds;
     if (dto.acceptanceItems !== undefined) details.acceptanceItems = acceptanceItems(dto.acceptanceItems);
+    if (dto.acceptanceIssueOptions !== undefined) {
+      details.acceptanceIssueOptions = acceptanceItems(dto.acceptanceIssueOptions);
+    }
     if (dto.paymentNodes !== undefined)
       details.paymentNodes = validatePaymentNodes(dto.paymentNodes, details.businessType);
     if (dto.laborFee !== undefined) details.laborFee = dto.laborFee;
@@ -625,12 +643,14 @@ function toView(item: ServiceItem): ServiceView {
       ? details.storeIds.map(Number).filter((id) => Number.isInteger(id))
       : [],
     acceptanceItems: acceptanceItems(details.acceptanceItems),
+    acceptanceIssueOptions: acceptanceItems(details.acceptanceIssueOptions),
     paymentNodes: Array.isArray(details.paymentNodes)
       ? details.paymentNodes.map((raw) => {
           const node = document(raw);
           return { name: stringOf(node.name), percent: Number(node.percent) };
         })
       : [],
+    ...readServiceWorkflow(details),
     ...readCommission(details),
   };
 }

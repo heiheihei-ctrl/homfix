@@ -70,11 +70,18 @@ export function useCreateHouse() {
 }
 
 export function useUpdateHouse() {
+  const queryClient = useQueryClient();
   const refresh = useRefreshHouses();
   return useMutation({
     mutationFn: (input: { id: string; patch: Partial<House> }) =>
       userApi.updateHouse(input.id, input.patch),
-    onSuccess: refresh,
+    onSuccess: async (house) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.houses });
+      queryClient.setQueryData<PageResult<House>>(queryKeys.houses, (current) =>
+        current && { ...current, items: current.items.map((item) => item.id === house.id ? house : item) },
+      );
+      refresh();
+    },
   });
 }
 

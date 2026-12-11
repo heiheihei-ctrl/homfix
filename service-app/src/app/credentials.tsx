@@ -16,6 +16,7 @@ import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { formatDate } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { parseMyKad } from '@/lib/mykad';
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -35,6 +36,7 @@ export default function CredentialsScreen() {
   const { t, tl } = useLocalized();
   const queryClient = useQueryClient();
   const workerId = useAuthStore((state) => state.worker?.id);
+  const profileGender = useAuthStore((state) => state.worker?.gender);
   const certsKey = ['certs', workerId, role] as const;
 
   const realNameQuery = useQuery({
@@ -60,6 +62,7 @@ export default function CredentialsScreen() {
   const [idType, setIdType] = useState<'mykad' | 'passport'>('mykad');
   const [idNumber, setIdNumber] = useState('');
   const [idPhotos, setIdPhotos] = useState<string[]>([]);
+  const myKad = idType === 'mykad' ? parseMyKad(idNumber) : null;
 
   const [certKind, setCertKind] = useState<'cidb' | 'other'>('cidb');
   const [certName, setCertName] = useState('');
@@ -81,7 +84,12 @@ export default function CredentialsScreen() {
 
   const submitRealName = useMutation({
     mutationFn: () =>
-      workerApi.submitRealName(role, { name, idType, idNumber, photos: idPhotos }),
+      workerApi.submitRealName(role, {
+        name,
+        idType,
+        idNumber: myKad?.number ?? idNumber,
+        photos: idPhotos,
+      }),
     onSuccess: () => {
       toast(t('realName.submitted'));
       setRealNameOpen(false);
@@ -185,7 +193,7 @@ export default function CredentialsScreen() {
         </AppText>
 
         <Card className="gap-2">
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <AppText variant="subtitle">{t('realName.title')}</AppText>
             <Badge
               label={t(`realName.${realName?.status ?? 'unverified'}`)}
@@ -218,7 +226,7 @@ export default function CredentialsScreen() {
         </Card>
 
         <Card className="gap-2">
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <AppText variant="subtitle">{t('cert.cidb')}</AppText>
             <Badge
               label={String(certs.filter((item) => item.kind === 'cidb').length)}
@@ -255,12 +263,12 @@ export default function CredentialsScreen() {
               {t('credentials.certsEmpty')}
             </AppText>
           )}
-          <View className="flex-row gap-2">
+          <View className="gap-2">
             <AppButton
               label={t('cert.uploadCidb')}
               variant="outline"
-              fullWidth={false}
               compact
+              tight
               onPress={() => {
                 setCertKind('cidb');
                 setCertOpen(true);
@@ -269,8 +277,8 @@ export default function CredentialsScreen() {
             <AppButton
               label={t('cert.uploadOther')}
               variant="ghost"
-              fullWidth={false}
               compact
+              tight
               onPress={() => {
                 setCertKind('other');
                 setCertOpen(true);
@@ -280,7 +288,7 @@ export default function CredentialsScreen() {
         </Card>
 
         <Card className="gap-2">
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <AppText variant="subtitle">{t('insurance.title')}</AppText>
             <Badge
               label={t(`insurance.${insurance?.status ?? 'none'}`)}
@@ -321,6 +329,10 @@ export default function CredentialsScreen() {
               loading={submitRealName.isPending}
               onPress={() => {
                 if (!name.trim() || !idNumber.trim()) return toast(t('realName.required'));
+                if (idType === 'mykad' && !myKad) return toast(t('realName.mykadInvalid'));
+                if (myKad && profileGender && myKad.gender !== profileGender) {
+                  return toast(t('realName.mykadMismatch'));
+                }
                 if (!idPhotos.length) return toast(t('credentials.idPhotoRequired'));
                 submitRealName.mutate();
               }}
@@ -352,10 +364,19 @@ export default function CredentialsScreen() {
           </View>
           <TextInput
             {...inputProps}
-            label={t('realName.idNumber')}
+            label={t(idType === 'mykad' ? 'realName.mykadNumber' : 'realName.idNumber')}
+            inputMode={idType === 'mykad' ? 'numeric' : 'text'}
+            autoCapitalize={idType === 'passport' ? 'characters' : 'none'}
             value={idNumber}
             onChangeText={setIdNumber}
           />
+          {idType === 'mykad' ? (
+            <AppText variant="caption" tone="muted">
+              {myKad
+                ? t('realName.mykadGender', { gender: t(`profileEditor.${myKad.gender}`) })
+                : t('realName.mykadHint')}
+            </AppText>
+          ) : null}
           <PhotoField
             photos={idPhotos}
             onChange={setIdPhotos}

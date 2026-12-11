@@ -1,0 +1,105 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { plainToInstance } = require('class-transformer');
+const { validateSync } = require('class-validator');
+const { MobileCatalogService } = require('../dist/mobile/mobile-catalog.service');
+const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+const { ServicesService } = require('../dist/services/services.service');
+const { UpdateServiceDto } = require('../dist/services/dto/service.dto');
+
+test('service workflow settings enforce limits and round-trip without exposing worker options', async () => {
+  const data = {
+    urgentCalloutFee: 23.5,
+    inspectionItems: ['Leak test'],
+    possibleProblems: ['Leaking pipe'],
+    quoteRecommendations: ['Replace seal'],
+  };
+  const dto = plainToInstance(UpdateServiceDto, data);
+  assert.deepEqual(validateSync(dto), []);
+  const tooMany = Array.from({ length: 7 }, (_, index) => String(index));
+  const invalid = plainToInstance(UpdateServiceDto, {
+    urgentCalloutFee: -1,
+    inspectionItems: tooMany,
+    possibleProblems: ['a'.repeat(13)],
+    quoteRecommendations: [' '],
+  });
+  assert.deepEqual(
+    validateSync(invalid).map(({ property }) => property).sort(),
+    Object.keys(data).sort(),
+  );
+
+  let stored = { id: 2, code: 'PB-002', name: 'Pipe repair', basePrice: 20, mobileData: {} };
+  const prisma = {
+    serviceItem: {
+      findUnique: async () => structuredClone(stored),
+      update: async ({ data: changes }) => {
+        stored = { ...stored, mobileData: changes.mobileData };
+        return structuredClone(stored);
+      },
+    },
+  };
+  const admin = new ServicesService(prisma);
+  const saved = await admin.update(stored.id, dto);
+  for (const [key, value] of Object.entries(data)) assert.deepEqual(saved[key], value);
+  const publicService = new MobileCatalogService(prisma).serviceView(stored, '1');
+  assert.deepEqual(publicService.possibleProblems, data.possibleProblems);
+  assert.equal(publicService.urgentCalloutFee, data.urgentCalloutFee);
+  assert.equal(Object.hasOwn(publicService, 'inspectionItems'), false);
+  assert.equal(Object.hasOwn(publicService, 'quoteRecommendations'), false);
+  const cleared = await admin.update(stored.id, { possibleProblems: [], urgentCalloutFee: 0 });
+  assert.deepEqual(cleared.possibleProblems, []);
+  assert.deepEqual(cleared.inspectionItems, data.inspectionItems);
+  assert.equal(cleared.urgentCalloutFee, 0);
+});
+
+test('worker detects configured items and cannot override the order call-out fee', async () => {
+  let order = {
+    id: 5,
+    orderNo: 'REPAIR-5',
+    technicianId: 22,
+    status: 'PROCESSING',
+    mobileData: {
+      serviceId: 2,
+      state: 'repair_dispatched',
+      type: 'repair',
+      serviceWorkflow: {
+        urgentCalloutFee: 23.5,
+        inspectionItems: ['Leak test'],
+        quoteRecommendations: ['Replace seal'],
+      },
+    },
+    taskData: {
+      phase: 'survey',
+      status: 'doing',
+      checkin: { at: '2026-12-11T00:00:00.000Z' },
+      verification: { complete: true },
+    },
+  };
+  const prisma = {
+    $transaction: async (action) => action(prisma),
+    $queryRaw: async () => [],
+    order: {
+      findUnique: async () => structuredClone(order),
+      update: async ({ data }) => structuredClone(order = { ...order, ...data }),
+    },
+    serviceItem: { findUnique: async () => ({ mobileData: {} }) },
+    managementRecord: { deleteMany: async () => ({ count: 0 }) },
+  };
+  const worker = new MobileWorkerService(prisma);
+  const account = { technicianId: 22 };
+  await assert.rejects(worker.action(account, '5', {
+    action: 'detect', payload: { items: ['Unconfigured'], result: 'Leak found' },
+  }), { status: 400 });
+  const inspected = await worker.action(account, '5', {
+    action: 'detect', payload: { items: ['Leak test'], result: 'Leak found' },
+  });
+  assert.deepEqual(inspected.quoteRecommendations, ['Replace seal']);
+  assert.deepEqual(inspected.detection.items, ['Leak test']);
+  const quoted = await worker.action(account, '5', {
+    action: 'quote',
+    payload: { visitFee: 10, laborFee: 100, urgentFee: 999, solution: 'Replace seal' },
+  });
+  assert.equal(quoted.urgentCalloutFee, 23.5);
+  assert.equal(quoted.quoteDraft.urgentFee, 23.5);
+  assert.equal(order.taskData.quoteDraft.solution, 'Replace seal');
+});

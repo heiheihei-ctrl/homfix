@@ -168,7 +168,8 @@ export default function OrderDetailScreen() {
   const acceptanceAwaitingPayment =
     Boolean(order.acceptedAt) && ['acceptance', 'repair_acceptance'].includes(order.state);
   const primaryAction = (() => {
-    if (order.cancellationFeePending) return null;
+    if (order.cancellationFeePending) return pending > 0 ? paymentAction : null;
+    if (order.unableReview?.status === 'pending') return null;
     if (awaitingAcceptance) {
       return {
         label: t('acceptance.pass'),
@@ -222,7 +223,9 @@ export default function OrderDetailScreen() {
     return null;
   })();
 
-  const cancellable = order.status === 'PENDING' || order.status === 'PROCESSING';
+  const cancellable =
+    (order.status === 'PENDING' || order.status === 'PROCESSING') &&
+    !order.cancellationFeePending && order.unableReview?.status !== 'pending';
   const awaitingAssignment = order.state === 'repair_pending';
   const baseQuote = order.state === 'repair_quote' ? order.repairQuote : undefined;
   const quoteKey = JSON.stringify([order.id, baseQuote?.revision, baseQuote?.beforeCoupon]);
@@ -282,6 +285,14 @@ export default function OrderDetailScreen() {
             </View>
           ) : null}
         </Card>
+
+        {order.unableReview?.status === 'pending' || order.cancellationFeePending ? (
+          <Card>
+            <AppText>
+              {t(order.cancellationFeePending ? 'orderDetail.visitFeeDue' : 'orderDetail.unableReviewPending')}
+            </AppText>
+          </Card>
+        ) : null}
 
         {awaitingAssignment ? (
           <>
@@ -352,6 +363,11 @@ export default function OrderDetailScreen() {
               <AppText style={{ color: authColors.muted }}>
                 {t('orderDetail.quoteConfirmedHint')}
               </AppText>
+              {order.quoteConfirmBy ? (
+                <AppText tone="muted">
+                  {t('orderDetail.quoteAutoConfirmBy', { time: formatDateTime(order.quoteConfirmBy) })}
+                </AppText>
+              ) : null}
             </View>
             {quote ? <QuoteCard
               quote={quote}

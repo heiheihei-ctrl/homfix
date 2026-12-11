@@ -108,6 +108,37 @@ export function getApiErrorMessage(error: unknown): string {
   return i18n.t('common.somethingWentWrong');
 }
 
+export function getBookingErrorMessage(error: unknown): string {
+  if (!isAxiosError<ApiErrorBody>(error)) return i18n.t('common.somethingWentWrong');
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    return i18n.t('errors.timeout');
+  }
+  const response = error.response;
+  if (!response) return i18n.t('errors.network');
+  if (response.status === 401) return i18n.t('errors.unauthorized');
+  if (response.status === 404) return i18n.t('booking.serviceUnavailable');
+  if (response.status >= 500) return i18n.t('errors.server');
+
+  // Older servers return the message without a code.
+  switch (response.data?.code ?? response.data?.message) {
+    case 'booking_address_required':
+    case 'Add a service address first.':
+      return i18n.t('booking.selectAddressError');
+    case 'booking_address_outside_coverage':
+    case 'Address is outside this service center city.':
+      return i18n.t('booking.outsideCoverage');
+    case 'booking_future_appointment_required':
+    case 'Choose a future appointment.':
+      return i18n.t('booking.futureAppointmentRequired');
+    case 'booking_contact_required':
+      return i18n.t('booking.contactError');
+    case 'Service not found.':
+      return i18n.t('booking.serviceUnavailable');
+    default:
+      return i18n.t('common.somethingWentWrong');
+  }
+}
+
 if (USE_MOCK) {
   setupMocks(api);
 }

@@ -20,6 +20,7 @@ const ADMIN_MENUS = [
   '/admin/warranty-rules',
   '/admin/pricing-rules',
   '/admin/settings',
+  '/admin/credit-rules',
   '/admin/risk-control',
   '/admin/blacklist',
   '/admin/training-courses',

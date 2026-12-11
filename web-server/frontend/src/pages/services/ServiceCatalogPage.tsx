@@ -334,6 +334,23 @@ const STEP_ITEMS = [
 ];
 
 /** 各步骤需要校验的字段：只校验当前步骤，避免被后续步骤的必填项卡住 */
+const WORKFLOW_OPTION_COUNT = 6;
+const WORKFLOW_OPTION_LENGTH = 12;
+const WORKFLOW_OPTIONS = [
+  { name: 'inspectionItems', label: '标准检测项' },
+  { name: 'possibleProblems', label: '可能的问题项' },
+  { name: 'quoteRecommendations', label: '建议方案项' },
+] as const;
+
+function validateWorkflowOptions(_rule: unknown, value: string[] = []): Promise<void> {
+  const valid = value.length <= WORKFLOW_OPTION_COUNT && value.every(
+    (item) => item.trim() && [...item].length <= WORKFLOW_OPTION_LENGTH,
+  );
+  return valid ? Promise.resolve() : Promise.reject(
+    new Error(translate('最多添加 6 条，每条 1 至 12 个字符。')),
+  );
+}
+
 const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
   [
     'name',
@@ -351,6 +368,7 @@ const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
     'basePrice',
     'originalPrice',
     'defaultVisitFee',
+    'urgentCalloutFee',
     'durationMin',
     'warranty',
   ],
@@ -364,7 +382,8 @@ const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
     'homeBadge',
     'features',
     'bookingSteps',
-    'description', 'acceptanceItems',
+    'description', 'acceptanceItems', 'acceptanceIssueOptions',
+    ...WORKFLOW_OPTIONS.map(({ name }) => name),
   ],
   ['storeIds', 'paymentNodes', ...commissionFields],
 ];
@@ -432,6 +451,7 @@ export default function ServiceCatalogPage({
             summary: '',
             description: '',
             acceptanceItems: [],
+            acceptanceIssueOptions: [],
             coverImage: '',
             images: [],
             detailImages: [],
@@ -439,6 +459,10 @@ export default function ServiceCatalogPage({
             durationMin: 60,
             originalPrice: undefined,
             defaultVisitFee: 0,
+            urgentCalloutFee: 50,
+            inspectionItems: [],
+            possibleProblems: [],
+            quoteRecommendations: [],
             warranty: '',
             popular: false,
             homeSection: undefined,
@@ -465,6 +489,7 @@ export default function ServiceCatalogPage({
             summary: item.summary,
             description: item.description,
             acceptanceItems: item.acceptanceItems ?? [],
+            acceptanceIssueOptions: item.acceptanceIssueOptions ?? [],
             coverImage: item.coverImage,
             images: item.images,
             detailImages: item.detailImages,
@@ -472,6 +497,10 @@ export default function ServiceCatalogPage({
             durationMin: item.durationMin,
             originalPrice: item.originalPrice ?? undefined,
             defaultVisitFee: item.defaultVisitFee ?? 0,
+            urgentCalloutFee: item.urgentCalloutFee ?? 50,
+            inspectionItems: item.inspectionItems ?? [],
+            possibleProblems: item.possibleProblems ?? [],
+            quoteRecommendations: item.quoteRecommendations ?? [],
             warranty: item.warranty,
             popular: item.popular,
             homeSection: item.homeSection || undefined,
@@ -549,6 +578,8 @@ export default function ServiceCatalogPage({
             ? editing.cities
             : [],
       acceptanceItems: (values.acceptanceItems ?? []).map((item) => item.trim()).filter(Boolean),
+      acceptanceIssueOptions: (values.acceptanceIssueOptions ?? []).map((item) => item.trim()).filter(Boolean),
+      urgentCalloutFee: values.urgentCalloutFee ?? 0,
       paymentNodes: nodes,
     };
     await saveMutation.mutateAsync({
@@ -911,22 +942,29 @@ export default function ServiceCatalogPage({
               >
                 <Input maxLength={64} placeholder={translate('如：卫生间翻新服务')} />
               </Form.Item>
-              <Form.List name="acceptanceItems">
-                {(fields, { add, remove }) => (
-                  <div>
-                    <p>{translate('验收项（选填，用户需全部勾选才能确认验收）')}</p>
-                    {fields.map(({ key, name }) => (
-                      <Space key={key} align="baseline">
-                        <Form.Item name={name} rules={[{ required: true, whitespace: true }]}>
-                          <Input maxLength={200} placeholder={translate('输入验收项')} />
-                        </Form.Item>
-                        <Button onClick={() => remove(name)}>{translate('删除')}</Button>
-                      </Space>
-                    ))}
-                    <Button type="dashed" onClick={() => add('')}>{translate('添加验收项')}</Button>
-                  </div>
-                )}
-              </Form.List>
+              <Card size="small" title={translate('验收配置')} style={{ marginBottom: 16 }}>
+                {([
+                  ['acceptanceItems', '验收项（选填，用户需全部勾选才能确认验收）', '输入验收项', '添加验收项'],
+                  ['acceptanceIssueOptions', '验收不通过选项（留空则使用默认选项）', '输入不通过原因', '添加不通过选项'],
+                ] as const).map(([field, label, placeholder, addLabel]) => (
+                  <Form.List key={field} name={field}>
+                    {(fields, { add, remove }) => (
+                      <div style={{ marginBottom: 12 }}>
+                        <p>{translate(label)}</p>
+                        {fields.map(({ key, name }) => (
+                          <Space key={key} align="baseline" style={{ display: 'flex' }}>
+                            <Form.Item name={name} rules={[{ required: true, whitespace: true }]}>
+                              <Input maxLength={200} placeholder={translate(placeholder)} />
+                            </Form.Item>
+                            <Button onClick={() => remove(name)}>{translate('删除')}</Button>
+                          </Space>
+                        ))}
+                        <Button type="dashed" onClick={() => add('')}>{translate(addLabel)}</Button>
+                      </div>
+                    )}
+                  </Form.List>
+                ))}
+              </Card>
               <LocalizedFields label={translate('服务名称')} maxLength={64}
                 fields={{ ...translatedFields('name'), zh: undefined, en: ['nameEn'] }}
               />
@@ -1056,6 +1094,13 @@ export default function ServiceCatalogPage({
               >
                 <InputNumber min={0} max={999999} precision={2} addonBefore="RM" />
               </Form.Item>
+              <Form.Item
+                name="urgentCalloutFee"
+                label={translate('紧急上门费（RM）')}
+                rules={[{ type: 'number', min: 0, max: 999999 }]}
+              >
+                <InputNumber min={0} max={999999} precision={2} addonBefore="RM" />
+              </Form.Item>
               <LocalizedFields label={translate('质保期')} fields={translatedFields('warranty')} maxLength={64} type="text" />
             </>
           </div>
@@ -1104,6 +1149,17 @@ export default function ServiceCatalogPage({
               </Form.Item>
               <LocalizedFields label={translate('服务保障标签')} fields={translatedFields('features')} type="tags" />
               <LocalizedFields label={translate('预约流程说明')} fields={translatedFields('bookingSteps')} type="tags" />
+              {WORKFLOW_OPTIONS.map(({ name, label }) => (
+                <Form.Item
+                  key={name}
+                  name={name}
+                  label={translate(label)}
+                  extra={translate('每条输入后按回车，最多 6 条，每条不超过 12 个字符。')}
+                  rules={[{ validator: validateWorkflowOptions }]}
+                >
+                  <Select mode="tags" maxCount={WORKFLOW_OPTION_COUNT} allowClear />
+                </Form.Item>
+              ))}
               <LocalizedFields label={translate('服务说明')} fields={translatedFields('description')} maxLength={4000} type="textarea" />
             </>
           </div>

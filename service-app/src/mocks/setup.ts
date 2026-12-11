@@ -51,6 +51,8 @@ import examsData from './data/exams.json';
 import grabJobsData from './data/grab-jobs.json';
 import tasksData from './data/tasks.json';
 import workersData from './data/workers.json';
+import { mockEmailChange } from './email-change';
+import { mockPhoneChange } from './phone-change';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const nowIso = () => new Date().toISOString();
@@ -156,6 +158,13 @@ function tasksFor(role: WorkerRole, status?: TaskStatus) {
 export function setupMocks(api: AxiosInstance) {
   const arrivalUpdates = new Map<string, { at: number; latitude: number; longitude: number }>();
   const mock = new MockAdapter(api, { delayResponse: 260, onNoMatch: 'throwException' });
+  let signedInRole: WorkerRole = 'tech';
+  mockPhoneChange(mock, (phone) => { workers[signedInRole].phone = phone; });
+  mockEmailChange(mock, () => workers[signedInRole].email, (email) => { workers[signedInRole].email = email; });
+  mock.onPost('/auth/account-recovery').reply(({ data }) => {
+    const { email } = parse<{ email: string }>(data);
+    return [201, { email: email.trim().toLowerCase() }];
+  });
 
   /* auth */
   mock.onPost('/auth/otp/send').reply((config) => {
@@ -174,19 +183,20 @@ export function setupMocks(api: AxiosInstance) {
     if (body.code !== '123456') {
       return fail(400, 'invalid_code', 'Invalid code. Use 123456 in demo mode.');
     }
-    const isDesigner = body.phone.replace(/\D/g, '').endsWith('88005');
+    signedInRole = Object.values(workers).find((worker) => worker.phone === body.phone)?.role
+      ?? (body.phone.replace(/\D/g, '').endsWith('88005') ? 'designer' : 'tech');
     return [
       200,
       {
         accessToken: `mock-worker-jwt-${Date.now()}`,
         refreshToken: `mock-worker-refresh-${Date.now()}`,
-        worker: workers[isDesigner ? 'designer' : 'tech'],
+        worker: workers[signedInRole],
       } satisfies WorkerSession,
     ];
   });
 
   mock.onGet('/auth/worker-session').reply(() => {
-    const worker = workers.tech;
+    const worker = workers[signedInRole];
     return [
       200,
       {
@@ -198,6 +208,15 @@ export function setupMocks(api: AxiosInstance) {
 
   /* profile + workboard */
   mock.onGet('/worker/profile').reply((config) => [200, workers[roleOf(param(config, 'role'))]]);
+  mock.onGet('/worker/credit').reply((config) => [200, {
+    score: workers[roleOf(param(config, 'role'))].creditScore,
+    initial: 100, maximum: 120, threshold: 60, added: 0, deducted: 0, entries: [],
+  }]);
+  mock.onPatch('/worker/profile').reply((config) => {
+    const worker = workers[roleOf(param(config, 'role'))];
+    Object.assign(worker, parse<Pick<WorkerProfile, 'nickname' | 'gender' | 'avatar'>>(config.data));
+    return [200, worker];
+  });
 
   mock.onGet('/worker/workboard').reply((config) => [200, workboardFor(roleOf(param(config, 'role')))]);
 
@@ -303,7 +322,7 @@ export function setupMocks(api: AxiosInstance) {
           visitFee: Math.max(0, input.visitFee),
           laborFee: input.laborFee,
           auxFee,
-          urgentFee: Math.max(0, input.urgentFee ?? 0),
+          urgentFee: task.urgentCalloutFee ?? task.quote?.urgentFee ?? task.quoteDraft?.urgentFee ?? 0,
         };
         const quote: TaskQuote = {
           ...base,
