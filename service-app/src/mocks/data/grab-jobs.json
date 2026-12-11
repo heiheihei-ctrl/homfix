@@ -6,6 +6,9 @@
       "orderType": "renovation",
       "customerName": "Liu Wen",
       "address": "30 Jalan Ampang, 50450 Kuala Lumpur",
+      "phone": "0123456789",
+      "notes": "Water leaking under the sink.",
+      "photos": ["data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"],
       "distanceKm": 2.3,
       "amount": 4200,
       "requiredSkills": [

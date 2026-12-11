@@ -1,7 +1,7 @@
 {
   "payoutAccount": {
     "title": "Bank details",
-    "hint": "Add your bank details before accepting jobs. They will be used for future payouts.",
+    "edit": "Edit payout bank card",
     "bank": "Bank name",
     "number": "Bank card number",
     "save": "Save bank details",
@@ -327,6 +327,8 @@
     "seeAllTasks": "All tasks"
   },
   "grab": {
+    "urgent": "Urgent visit",
+    "bookingDetails": "Booking notes and photos",
     "details": "Job details",
     "appointment": "Appointment",
     "unavailable": "This job is no longer available.",

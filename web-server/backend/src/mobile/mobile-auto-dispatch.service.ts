@@ -10,6 +10,7 @@ import { hasWorkerPayoutAccount } from './worker-payout-account.service';
 import {
   DISPATCH_LOCATION_MODULE, DISPATCH_LOCATION_TTL_MS, dispatchDistanceKm, dispatchLocationId,
 } from './mobile-dispatch-location';
+import { resolveOrderDestination } from './mobile-amap-geocode';
 import { coordinates, orderDestination } from './mobile-arrival';
 import { pushOrderNotification } from './mobile-notification';
 import { MobileWorkerService } from './mobile-worker.service';
@@ -116,7 +117,9 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
         where: { id: order.customerId },
         select: { state: true },
       });
-      destination = orderDestination(order, customer?.state);
+      destination = await resolveOrderDestination(order, customer?.state);
+    } else if (!destination) {
+      destination = await resolveOrderDestination(order, null);
     }
     if (!destination) return;
     const skills = await orderServiceSkills(this.prisma, order);

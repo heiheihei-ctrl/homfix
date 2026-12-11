@@ -156,7 +156,14 @@ export interface HomeData {
   activeOrder?: OrderSummary | null;
 }
 
+export interface OrderServiceIcon {
+  code: string;
+  categoryId?: string;
+  imageUrl?: string;
+}
+
 export interface OrderSummary {
+  serviceIcon?: OrderServiceIcon;
   id: string;
   serviceName: LocalizedText;
   state: OrderState;
@@ -280,6 +287,7 @@ export interface OrderReviewInput {
 }
 
 export interface Order {
+  serviceIcon?: OrderServiceIcon;
   designFiles?: string[];
   acceptanceItems?: string[];
   acceptanceIssueOptions?: string[];

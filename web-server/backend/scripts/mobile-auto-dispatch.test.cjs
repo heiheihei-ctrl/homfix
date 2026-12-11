@@ -70,7 +70,17 @@ test('grab listings use the dispatch distance and omit it when the destination h
   };
   const db = {
     technician: { findUniqueOrThrow: async () => ({ id: 1, city: 'QA', status: 'AVAILABLE', skills: [] }) },
-    order: { findMany: async () => [order, { ...order, id: 2, mobileData: {} }] },
+    order: { findMany: async ({ where }) => [
+      { ...order, city: 'QA', address: 'QA Road 1', phone: '0123456789',
+        mobileData: { ...order.mobileData, notes: 'Leaking pipe', photos: ['/uploads/qa.jpg'] } },
+      { ...order, id: 2, mobileData: {} },
+      { ...order, id: 3, address: 'QA Avenue, Shenzhen', customerId: 'qa-customer', mobileData: {} },
+    ].filter((row) => where.id === undefined || where.id === row.id) },
+    mobileAccount: { findMany: async () => [{
+      id: 'qa-customer', state: {
+        houses: [{ addressLine: 'QA Avenue', city: 'Shenzhen', latitude: 22.52, longitude: 114 }],
+      },
+    }] },
     serviceItem: { findMany: async () => [] },
     managementRecord: {
       findMany: async () => [],
@@ -80,6 +90,135 @@ test('grab listings use the dispatch distance and omit it when the destination h
       }),
     },
   };
-  const jobs = await new MobileWorkerService(db).grab({ technicianId: 1 });
-  assert.deepEqual(jobs.map((job) => job.distanceKm), [1.1, null]);
+  const worker = new MobileWorkerService(db);
+  const jobs = await worker.grab({ technicianId: 1 });
+  assert.equal(jobs[0].address, 'QA');
+  assert.equal(jobs[0].photos, undefined);
+  assert.equal(jobs[0].phone, undefined);
+  const detail = await worker.grabDetail({ technicianId: 1 }, '1');
+  assert.equal(detail.address, 'QA Road 1');
+  assert.equal(detail.notes, 'Leaking pipe');
+  assert.deepEqual(detail.photos, ['/uploads/qa.jpg']);
+  assert.equal(await worker.grabDetail({ technicianId: 1 }, '999'), null);
+  assert.deepEqual(jobs.map((job) => job.distanceKm), [1.1, null, 2.2]);
+});
+
+test('a typed mainland address supplies straight-line distance without a house pin', async (context) => {
+  const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+  const { geocodeChinaAddress } = require('../dist/mobile/mobile-amap-geocode');
+  const oldKey = process.env.AMAP_WEBSERVICE_KEY;
+  process.env.AMAP_WEBSERVICE_KEY = 'test-webservice-key';
+  context.after(() => {
+    if (oldKey === undefined) delete process.env.AMAP_WEBSERVICE_KEY;
+    else process.env.AMAP_WEBSERVICE_KEY = oldKey;
+  });
+  const calls = [];
+  context.mock.method(global, 'fetch', async (url) => {
+    assert.equal(url.hostname, 'restapi.amap.com');
+    assert.equal(url.pathname, '/v3/geocode/geo');
+    assert.equal(url.searchParams.get('key'), 'test-webservice-key');
+    calls.push(url.searchParams.get('address'));
+    return Response.json({
+      status: '1',
+      geocodes: [{ location: '114.061159,22.543919', level: calls.length === 1 ? '门牌号' : '市' }],
+    });
+  });
+  const house = {
+    countryCode: 'CN', state: '广东省', city: '深圳市', streetAddress: '福中三路1号',
+    addressLine: '1201室, 福中三路1号',
+  };
+  const order = {
+    id: 10, customerId: 'qa', serviceName: 'Repair', category: 'PLUMBING', amount: 40,
+    address: '1201室, 福中三路1号, 深圳市, 广东省', createdAt: new Date(), mobileData: {},
+  };
+  const db = {
+    technician: { findUniqueOrThrow: async () => ({ id: 1, city: '深圳市', status: 'AVAILABLE', skills: [] }) },
+    order: { findMany: async () => [order] },
+    mobileAccount: { findMany: async () => [{ id: 'qa', state: { houses: [house] } }] },
+    serviceItem: { findMany: async () => [] },
+    managementRecord: {
+      findMany: async () => [],
+      findUnique: async () => ({
+        module: 'worker-dispatch-location', updatedAt: new Date(),
+        data: { latitude: 22.546, longitude: 114.056 },
+      }),
+    },
+  };
+  const worker = new MobileWorkerService(db);
+  const [job] = await worker.grab({ technicianId: 1 });
+  assert.equal(job.distanceKm, 0.1);
+  assert.deepEqual(calls, ['广东省深圳市福中三路1号']);
+  await worker.grab({ technicianId: 1 });
+  assert.equal(calls.length, 1);
+  assert.equal(await geocodeChinaAddress('Jalan Ampang, Kuala Lumpur', { countryCode: 'MY' }), null);
+  assert.equal(calls.length, 1);
+  assert.equal(await geocodeChinaAddress('未知门牌, 深圳市, 广东省'), null);
+  assert.equal(calls.length, 2);
+
+  const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
+  const service = new MobileOrdersService({
+    order: { findFirst: async () => ({
+      ...order, technicianId: 1, status: 'PROCESSING', taskData: { status: 'doing' },
+    }) },
+    managementRecord: { findUnique: async () => ({
+      module: 'mobile-arrival-location', updatedAt: new Date(),
+      data: { technicianId: 1, latitude: 22.546, longitude: 114.056 },
+    }) },
+  });
+  const arrival = await service.arrival({ id: 'qa', state: { houses: [house] } }, 'test-order');
+  assert.equal(arrival.active, true);
+  assert.deepEqual(arrival.position, { latitude: 22.546, longitude: 114.056 });
+  assert.ok(arrival.destination);
+  assert.equal(calls.length, 2);
+});
+
+test('booking stores resolved coordinates and stays available if Amap is unavailable', async (context) => {
+  const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
+  const oldKey = process.env.AMAP_WEBSERVICE_KEY;
+  process.env.AMAP_WEBSERVICE_KEY = 'test-webservice-key';
+  context.after(() => {
+    if (oldKey === undefined) delete process.env.AMAP_WEBSERVICE_KEY;
+    else process.env.AMAP_WEBSERVICE_KEY = oldKey;
+  });
+  const requests = context.mock.method(global, 'fetch', async (url) => {
+    if (url.searchParams.get('address').endsWith('2号')) return new Response(null, { status: 503 });
+    return Response.json({
+      status: '1', geocodes: [{ location: '114.061159,22.543919', level: '门址' }],
+    });
+  });
+  const created = [];
+  const service = new MobileOrdersService({
+    serviceItem: { findUniqueOrThrow: async () => ({
+      name: 'Pipe repair', category: 'PLUMBING', mobileData: {}, cities: ['深圳市'], basePrice: 40,
+    }) },
+    mobileAccount: { findUnique: async () => null },
+    order: { create: async ({ data }) => {
+      created.push(data);
+      return data;
+    } },
+  }, {
+    service: async () => ({ id: '7', centerId: 'center', icon: 'wrench' }),
+    centers: async () => [{ id: 'center', city: '深圳市' }],
+  });
+  service.view = async (order) => order;
+  const houses = ['1号', '2号'].map((number, index) => ({
+    id: String(index), countryCode: 'CN', state: '广东省', city: '深圳市',
+    addressLine: '测试路' + number, streetAddress: '测试路' + number,
+  }));
+  const account = { id: 'buyer', state: { houses } };
+  const input = {
+    serviceId: '7', scheduledAt: new Date(Date.now() + 3600_000).toISOString(),
+    contactName: 'Buyer', contactPhone: '13800000000',
+  };
+
+  await service.create(account, { ...input, houseId: '0' });
+  assert.equal(created[0].mobileData.serviceCountryCode, 'CN');
+  assert.equal(created[0].address, '测试路1号, 深圳市, 广东省');
+  const { latitude, longitude } = created[0].mobileData.serviceLocation;
+  assert.ok(Math.abs(latitude - 22.546) < 0.001);
+  assert.ok(Math.abs(longitude - 114.056) < 0.001);
+
+  await service.create(account, { ...input, houseId: '1' });
+  assert.equal(created[1].mobileData.serviceLocation, null);
+  assert.equal(requests.mock.callCount(), 2);
 });

@@ -1,7 +1,7 @@
 {
   "payoutAccount": {
     "title": "收款銀行卡",
-    "hint": "接單前請填寫收款銀行卡，用於後續分帳。",
+    "edit": "編輯收款銀行卡",
     "bank": "銀行名稱",
     "number": "銀行卡號",
     "save": "儲存收款資料",
@@ -327,6 +327,8 @@
     "seeAllTasks": "全部任務"
   },
   "grab": {
+    "urgent": "加急上門",
+    "bookingDetails": "預約描述及照片",
     "details": "搶單詳情",
     "appointment": "預約時間",
     "unavailable": "該訂單已不在搶單廣場。",

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { readServiceWorkflow } from '../services/service-workflow';
-import { ServiceItem } from '@prisma/client';
+import { Order, ServiceItem } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { mobileOrderState } from './mobile-order-state';
 import { serviceCenterConfigured } from './mobile-service-coverage';
@@ -17,6 +17,12 @@ import {
   validityEnd,
   validityStart,
 } from './mobile.utils';
+
+export interface OrderServiceIcon {
+  code: string;
+  categoryId?: string;
+  imageUrl?: string;
+}
 
 /** 服务分类枚举 → 后台「分类管理」标识 */
 const CATEGORY_BY_TYPE: Record<string, string> = {
@@ -460,6 +466,39 @@ export class MobileCatalogService {
       );
   }
 
+  async orderServiceIcons(orders: Pick<Order, 'id' | 'category' | 'serviceName' | 'mobileData'>[]) {
+    const serviceId = (order: (typeof orders)[number]) => {
+      const id = Number(document(order.mobileData).serviceId);
+      return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : undefined;
+    };
+    const ids = [...new Set(orders.flatMap((order) => serviceId(order) ?? []))];
+    const names = [...new Set(orders.filter((order) => !serviceId(order)).map((order) => order.serviceName))];
+    if (!ids.length && !names.length) return new Map<number, OrderServiceIcon>();
+    const services = await this.prisma.serviceItem.findMany({
+      where: { OR: [{ id: { in: ids } }, { name: { in: names } }] },
+      select: { id: true, name: true, category: true, categoryId: true, code: true, mobileData: true },
+    });
+    const byId = new Map(services.map((service) => [service.id, service]));
+    const byName = new Map<string, (typeof services)[number] | null>();
+    for (const service of services) {
+      const key = JSON.stringify([service.category, service.name]);
+      byName.set(key, byName.has(key) ? null : service);
+    }
+    const icons = new Map<number, OrderServiceIcon>();
+    for (const order of orders) {
+      const id = serviceId(order);
+      const item = id ? byId.get(id) : byName.get(JSON.stringify([order.category, order.serviceName]));
+      if (!item) continue;
+      const imageUrl = document(item.mobileData).homeShortcutIcon;
+      icons.set(order.id, {
+        code: item.code,
+        categoryId: item.categoryId ?? CATEGORY_BY_TYPE[item.category],
+        imageUrl: typeof imageUrl === 'string' ? imageUrl : undefined,
+      });
+    }
+    return icons;
+  }
+
   async home(accountId: string) {
     const [services, centers, categories, banner, account, order] =
       await Promise.all([
@@ -588,6 +627,7 @@ export class MobileCatalogService {
             serviceName: text(order.serviceName),
             state: mobileOrderState(order),
             amount: Number(order.amount),
+            serviceIcon: (await this.orderServiceIcons([order])).get(order.id),
             icon: document(order.mobileData).cover ?? 'wrench',
             scheduledAt: order.scheduledAt?.toISOString(),
           }

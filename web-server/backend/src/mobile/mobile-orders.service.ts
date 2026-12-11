@@ -9,7 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technician-stats';
 import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
-import { clearArrival, coordinates, orderDestination, readArrival, serviceAddress } from './mobile-arrival';
+import { geocodeChinaAddress, resolveOrderDestination } from './mobile-amap-geocode';
+import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
 import { constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
 import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { parseReview, reviewTargets } from './order-reviews';
@@ -143,7 +144,11 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     private readonly payments: AssurePayClient,
   ) {}
 
-  async view(order: Order, accountState?: Document): Promise<Document> {
+  async view(
+    order: Order,
+    accountState?: Document,
+    serviceIcons?: Awaited<ReturnType<MobileCatalogService['orderServiceIcons']>>,
+  ): Promise<Document> {
     const center = await this.prisma.businessCenter.findFirst({ where: { city: order.city } });
     const technician = order.technicianId
       ? await this.prisma.technician.findUnique({ where: { id: order.technicianId } })
@@ -181,6 +186,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      serviceIcon: serviceIcons?.get(order.id),
       reviewTargets: reviewTargets(order),
       ...(pricing ? {
         repairQuote: {
@@ -233,6 +239,11 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  async detail(id: string, customerId: string) {
+    const order = await this.find(id, customerId);
+    return this.view(order, undefined, await this.catalog.orderServiceIcons([order]));
+  }
+
   async find(id: string, customerId: string) {
     const order = await this.prisma.order.findFirst({ where: { orderNo: id, customerId } });
     if (!order) throw new NotFoundException('Order not found.');
@@ -245,7 +256,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const arrival = lead ? await readArrival(this.prisma, lead) : { active: false, position: null };
     if (!arrival.position) return { ...arrival, destination: null };
 
-    return { ...arrival, destination: orderDestination(order, account.state) };
+    return { ...arrival, destination: await resolveOrderDestination(order, account.state) };
   }
 
   async list(account: MobileAccount, filter?: string) {
@@ -256,7 +267,8 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const accountState = rows.some((row) => mobileOrderState(row) === 'repair_quote')
       ? await refreshCouponValidity(this.prisma, document(account.state))
       : document(account.state);
-    const items = await Promise.all(rows.map((row) => this.view(row, accountState)));
+    const serviceIcons = await this.catalog.orderServiceIcons(rows);
+    const items = await Promise.all(rows.map((row) => this.view(row, accountState, serviceIcons)));
     const groups: Record<string, string[]> = {
       todo: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote', 'repair_pending'],
       confirmation: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote'],
@@ -336,8 +348,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const paymentPlan = readPaymentNodes(
       serviceData.paymentNodes, isRenovation ? 'RENOVATION' : 'REPAIR',
     );
+    const address = serviceAddress(house);
     const details = {
-      serviceLocation: coordinates(house),
+      serviceCountryCode: house.countryCode,
+      serviceLocation: coordinates(house) ?? await geocodeChinaAddress(address, house),
       paymentPlan,
       acceptanceItems: strings(serviceData.acceptanceItems),
       acceptanceIssueOptions: strings(serviceData.acceptanceIssueOptions),
@@ -351,6 +365,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       type: isRenovation ? 'renovation' : 'repair',
       state: 'repair_pending',
       cover: service.icon,
+      urgent: input.urgent === true,
       notes: typeof input.notes === 'string' ? input.notes : '',
       photos: photoPaths,
       subtotal: amount,
@@ -370,7 +385,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         serviceName: item.name,
         category: item.category,
         city: center.city,
-        address: serviceAddress(house),
+        address,
         amount,
         scheduledAt,
         mobileData: json(details),

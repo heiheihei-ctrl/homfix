@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { authColors } from '@/components/auth/login-styles';
 import { catalogPriceColor } from '@/components/catalog-ui';
+import { OrderServiceIcon } from '@/components/order/order-service-icon';
 import { OrderStatusPill } from '@/components/order/order-status-pill';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -41,7 +42,12 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
         className="flex-row items-center gap-2 rounded-xl px-3 py-2"
         style={{ backgroundColor: authColors.tint }}
       >
-        <AppIcon name={order.cover} size={22} color={authColors.teal} />
+        <OrderServiceIcon
+          serviceIcon={order.serviceIcon}
+          serviceName={order.serviceName}
+          fallback={order.cover}
+          size={22}
+        />
         <View className="flex-1">
           <AppText variant="subtitle" style={{ color: authColors.ink }}>
             {tl(order.serviceName)}

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -37,6 +38,7 @@ export async function reportLocationBeforeAccept() {
 }
 
 export function DispatchLocation({ accountId }: { accountId: string }) {
+  const queryClient = useQueryClient();
   const [foreground, setForeground] = useState(() =>
     AppState.currentState !== 'background' && AppState.currentState !== 'inactive',
   );
@@ -58,7 +60,14 @@ export function DispatchLocation({ accountId }: { accountId: string }) {
         if (pending || Date.now() - lastReport < REPORT_INTERVAL_MS) return;
         pending = true;
         void report(fix.coords)
-          .then(() => { lastReport = Date.now(); })
+          .then(() => {
+            const firstReport = lastReport === 0;
+            lastReport = Date.now();
+            if (firstReport) {
+              void queryClient.invalidateQueries({ queryKey: ['workboard'] });
+              void queryClient.invalidateQueries({ queryKey: ['grab'] });
+            }
+          })
           .catch(() => undefined)
           .finally(() => { pending = false; });
       },
@@ -68,7 +77,7 @@ export function DispatchLocation({ accountId }: { accountId: string }) {
       latest = undefined;
       stop();
     };
-  }, [accountId, foreground]);
+  }, [accountId, foreground, queryClient]);
 
   return null;
 }

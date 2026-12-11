@@ -1,11 +1,8 @@
 import { isAxiosError } from 'axios';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { AppState, Linking, Platform, View } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
 
-import { AppButton } from '@/components/ui/app-button';
-import { AppText } from '@/components/ui/app-text';
 import { api } from '@/lib/api/client';
 import { isMoving, STATIONARY_UPLOAD_INTERVAL_MS } from '@/lib/device/arrival-cadence';
 import {
@@ -13,77 +10,76 @@ import {
   watchArrivalLocation,
   type ArrivalFix,
 } from '@/lib/device/arrival-location';
+import i18n from '@/lib/i18n';
 
 const MAX_FIX_AGE_MS = 15_000;
-const UPLOAD_EXPIRY_MS = 35_000;
-type SharingFailure =
-  | 'insecure' | 'denied' | 'deniedSettings' | 'approximate' | 'servicesOff' | 'noFix'
-  | 'uploadFailed' | 'endpointUnavailable';
-
-function uploadFailure(error: unknown): SharingFailure {
-  return isAxiosError(error) && error.response?.status === 404
-    ? 'endpointUnavailable'
-    : 'uploadFailed';
-}
 
 export function useArrivalSharing(taskId: string | null) {
-  const [sharingOrderId, setSharingOrderId] = useState<string | null>(null);
-  const requested = taskId !== null && taskId === sharingOrderId;
-  const [status, setStatus] = useState<
-    'idle' | 'locating' | 'sharing' | 'reconnecting' | SharingFailure
-  >('idle');
-  const [background, setBackground] = useState(AppState.currentState === 'background');
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  const sharingOrderId = focused ? taskId : null;
+  const [foreground, setForeground] = useState(
+    () => AppState.currentState !== 'background' && AppState.currentState !== 'inactive',
+  );
   const previousUpload = useRef<Promise<unknown>>(Promise.resolve());
+  const prompted = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!taskId || !requested) return;
-    const endpoint = '/worker/tasks/' + taskId + '/arrival';
+    if (!sharingOrderId) return;
+    const endpoint = '/worker/tasks/' + sharingOrderId + '/arrival';
     return () => {
+      prompted.current = null;
       previousUpload.current = previousUpload.current
         .then(() => api.post(endpoint, { sharing: false }))
         .catch(() => undefined);
     };
-  }, [requested, taskId]);
-
-  useFocusEffect(
-    useCallback(
-      () => () => {
-        setSharingOrderId(null);
-        setStatus('idle');
-      },
-      [],
-    ),
-  );
+  }, [sharingOrderId]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') {
-        setStatus((current) => (current === 'sharing' ? 'reconnecting' : current));
-      }
-      setBackground(state === 'background');
+      setForeground(state === 'active');
     });
     return () => subscription.remove();
   }, []);
 
   useEffect(() => {
-    if (!taskId || !requested || background) return;
+    if (!sharingOrderId || !foreground) return;
 
-    const endpoint = '/worker/tasks/' + taskId + '/arrival';
+    const endpoint = '/worker/tasks/' + sharingOrderId + '/arrival';
     let active = true;
     let uploading = false;
     let lastAttempt = 0;
     let lastAcceptedFix: ArrivalFix | undefined;
     let lastAcceptedAt = 0;
-    let expiry: ReturnType<typeof setTimeout>;
-
-    const stopWithError = (reason: SharingFailure) => {
-      if (!active) return;
-      setStatus(reason);
-      setSharingOrderId(null);
+    const showPermissionPrompt = (reason: string) => {
+      if (prompted.current === reason) return;
+      prompted.current = reason;
+      const message = i18n.t('arrival.' + reason);
+      if (Platform.OS === 'web') {
+        window.alert(message);
+        return;
+      }
+      const openSettings = () => {
+        const open =
+          reason === 'servicesOff' && Platform.OS === 'android'
+            ? Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS')
+            : Linking.openSettings();
+        void open.catch(() => undefined);
+      };
+      Alert.alert(i18n.t('arrival.title'), message, [
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        { text: i18n.t('arrival.openSettings'), onPress: openSettings },
+      ]);
     };
 
     const stopWatch = watchArrivalLocation(
       ({ coords, timestamp }) => {
+        prompted.current = null;
         const now = Date.now();
         if (uploading || now - timestamp > MAX_FIX_AGE_MS) return;
         if (now - lastAttempt < ARRIVAL_UPDATE_INTERVAL_MS) return;
@@ -106,77 +102,25 @@ export function useArrivalSharing(taskId: string | null) {
               fixAgeMs,
             });
             if (!active) return;
-            if (data?.accepted === false) {
-              if (!data.sharing) setStatus('reconnecting');
-              return;
-            }
-            if (data?.sharing !== true) return stopWithError('endpointUnavailable');
+            if (data?.accepted === false || data?.sharing !== true) return;
             lastAcceptedFix = coords;
             lastAcceptedAt = Date.now();
-            setStatus('sharing');
-            clearTimeout(expiry);
-            expiry = setTimeout(() => setStatus('reconnecting'), UPLOAD_EXPIRY_MS);
           })
           .catch((error: unknown) => {
-            if (!active) return;
-            const reason = uploadFailure(error);
-            if (reason === 'endpointUnavailable') stopWithError(reason);
-            else setStatus('reconnecting');
+            if (active && isAxiosError(error) && error.response?.status === 404) stopWatch();
           })
           .finally(() => {
             uploading = false;
           });
       },
       (reason) => {
-        if (reason === 'noFix') setStatus('noFix');
-        else stopWithError(reason);
+        if (reason !== 'noFix') showPermissionPrompt(reason);
       },
     );
 
     return () => {
       active = false;
-      clearTimeout(expiry);
       stopWatch();
     };
-  }, [background, requested, taskId]);
-  return {
-    requested,
-    status: background && requested ? 'reconnecting' : status,
-    toggle: () => {
-      setStatus(requested ? 'idle' : 'locating');
-      setSharingOrderId(requested ? null : taskId);
-    },
-  };
-}
-
-export function ArrivalSharing({
-  status,
-  requested,
-  toggle,
-}: ReturnType<typeof useArrivalSharing>) {
-  const { t } = useTranslation();
-  const showSettings = Platform.OS !== 'web' &&
-    ['deniedSettings', 'approximate', 'servicesOff'].includes(status);
-
-  return (
-    <View className="gap-2 rounded-2xl bg-white p-4">
-      <AppText weight="bold">{t('arrival.title')}</AppText>
-      <AppText variant="caption" tone="muted">
-        {t('arrival.' + status)}
-      </AppText>
-      <AppButton
-        label={t(requested ? 'arrival.stop' : 'arrival.start')}
-        variant="outline"
-        onPress={toggle}
-      />
-      {showSettings ? (
-        <AppButton label={t('arrival.openSettings')} variant="ghost" onPress={() => {
-          const open = status === 'servicesOff' && Platform.OS === 'android'
-            ? Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS')
-            : Linking.openSettings();
-          void open.catch(() => undefined);
-        }} />
-      ) : null}
-    </View>
-  );
+  }, [foreground, sharingOrderId]);
 }

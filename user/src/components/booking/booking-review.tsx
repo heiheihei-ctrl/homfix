@@ -64,7 +64,7 @@ export function BookingSuccess({
           {t('booking.successBody')}
         </AppText>
         <View
-          className="flex-row items-start gap-2 rounded-xl border p-3"
+          className="flex-row items-center gap-2 rounded-xl border p-3"
           style={{ borderColor: authColors.errorLine, backgroundColor: authColors.errorSurface }}
         >
           <AppIcon name="information-outline" size={17} color={authColors.error} />

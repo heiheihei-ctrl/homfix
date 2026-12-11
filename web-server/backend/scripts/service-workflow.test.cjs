@@ -103,3 +103,20 @@ test('worker detects configured items and cannot override the order call-out fee
   assert.equal(quoted.quoteDraft.urgentFee, 23.5);
   assert.equal(order.taskData.quoteDraft.solution, 'Replace seal');
 });
+
+test('order icons resolve configured services for current and legacy orders', async () => {
+  const pipe = { id: 7, name: 'Pipe repair', category: 'PLUMBING', categoryId: 'drain',
+    code: 'pipe', mobileData: { homeShortcutIcon: '/uploads/pipe.png' } };
+  const catalog = new MobileCatalogService({
+    serviceItem: { findMany: async () => [pipe, { ...pipe, id: 8, name: 'Shared' },
+      { ...pipe, id: 9, name: 'Shared' }] },
+  });
+  const icons = await catalog.orderServiceIcons([
+    { id: 1, serviceName: 'Old name', category: 'PLUMBING', mobileData: { serviceId: '7' } },
+    { id: 2, serviceName: 'Pipe repair', category: 'PLUMBING', mobileData: {} },
+    { id: 3, serviceName: 'Shared', category: 'PLUMBING', mobileData: {} },
+  ]);
+  assert.equal(icons.get(1).imageUrl, '/uploads/pipe.png');
+  assert.deepEqual(icons.get(2), icons.get(1));
+  assert.equal(icons.has(3), false);
+});

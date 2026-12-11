@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthPrimaryButton } from '@/components/auth/auth-controls';
 import { authColors } from '@/components/auth/login-styles';
 import { CatalogHeader } from '@/components/catalog-ui';
+import { OrderServiceIcon } from '@/components/order/order-service-icon';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
@@ -144,7 +145,12 @@ export default function AfterSaleScreen() {
               className="h-10 w-10 items-center justify-center rounded-xl"
               style={{ backgroundColor: authColors.icon }}
             >
-              <AppIcon name={order.cover} size={21} color={authColors.teal} />
+              <OrderServiceIcon
+                serviceIcon={order.serviceIcon}
+                serviceName={order.serviceName}
+                fallback={order.cover}
+                size={21}
+              />
             </View>
             <View className="flex-1">
               <AppText variant="label">{tl(order.serviceName)}</AppText>
@@ -170,7 +176,7 @@ export default function AfterSaleScreen() {
         </Card>
 
         <Card>
-      {photoPicker.sheet}
+          {photoPicker.sheet}
           <AppText variant="label">{t('orderDetail.afterSaleTypeLabel')}</AppText>
           <View className="mt-3 flex-row flex-wrap gap-1">
             {issueOptions.map((item) => {

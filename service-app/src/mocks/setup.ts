@@ -508,6 +508,10 @@ export function setupMocks(api: AxiosInstance) {
 
   /* grab board */
   mock.onGet('/worker/grab').reply((config) => [200, grabJobs[roleOf(param(config, 'role'))]]);
+  mock.onGet(/^\/worker\/grab\/[^/]+$/).reply((config) => {
+    const id = config.url?.split('/').pop();
+    return [200, grabJobs[roleOf(param(config, 'role'))].find((job) => job.id === id) ?? null];
+  });
 
   mock.onPost(/\/worker\/grab\/[^/]+\/accept$/).reply((config) => {
     const id = segments(config)[2];

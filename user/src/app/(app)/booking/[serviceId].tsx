@@ -420,12 +420,12 @@ export default function BookingScreen() {
                       </View>
                       <AppText variant="body">{selectedHouse.addressLine}</AppText>
                       <AppText variant="caption" tone="muted">
-                        {[selectedHouse.city, selectedHouse.postcode].filter(Boolean).join(' ? ')}
+                        {[selectedHouse.city, selectedHouse.postcode].filter(Boolean).join(' · ')}
                       </AppText>
                       <AppText variant="caption" tone="muted">
                         {[selectedHouse.contactName, selectedHouse.phone]
                           .filter(Boolean)
-                          .join(' ? ')}
+                          .join(' · ')}
                       </AppText>
                     </Pressable>
                   ) : (

@@ -38,13 +38,17 @@ export function coordinates(value: Document) {
   return { latitude, longitude };
 }
 
+export function matchingOrderHouse(order: Pick<Order, 'address'>, accountState: unknown) {
+  const houses = records(document(accountState).houses).filter(
+    (house) => serviceAddress(house) === order.address,
+  );
+  return houses.length === 1 ? houses[0] : undefined;
+}
+
 export function orderDestination(order: Pick<Order, 'address' | 'mobileData'>, accountState: unknown) {
   const snapshot = coordinates(document(document(order.mobileData).serviceLocation));
   if (snapshot) return snapshot;
-  const matchingHouses = records(document(accountState).houses).filter(
-    (house) => serviceAddress(house) === order.address,
-  );
-  return matchingHouses.length === 1 ? coordinates(matchingHouses[0]) : null;
+  return coordinates(matchingOrderHouse(order, accountState) ?? {});
 }
 
 export async function clearArrival(db: Prisma.TransactionClient, order: Order) {

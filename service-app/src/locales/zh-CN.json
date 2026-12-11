@@ -1,7 +1,7 @@
 {
   "payoutAccount": {
     "title": "收款银行卡",
-    "hint": "接单前请填写收款银行卡，用于后续分账。",
+    "edit": "编辑收款银行卡",
     "bank": "银行名称",
     "number": "银行卡号",
     "save": "保存收款信息",
@@ -327,6 +327,8 @@
     "seeAllTasks": "全部任务"
   },
   "grab": {
+    "urgent": "加急上门",
+    "bookingDetails": "预约描述和照片",
     "details": "抢单详情",
     "appointment": "预约时间",
     "unavailable": "该订单已不在抢单广场。",

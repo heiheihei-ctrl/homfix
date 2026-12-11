@@ -6,7 +6,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Dialog, Portal } from 'react-native-paper';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArrivalSharing, useArrivalSharing } from '@/components/arrival-sharing';
+import { useArrivalSharing } from '@/components/arrival-sharing';
 import { MaterialSelectionSheet } from '@/components/material-selection-sheet';
 import { SurveyQuoteSheet } from '@/components/survey-quote-sheet';
 import { TaskActionSheet } from '@/components/task-action-sheet';
@@ -163,7 +163,7 @@ export default function TaskDetailScreen() {
     !task.constructionWork && task.status === 'doing' &&
     Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
     task.quote?.status !== 'confirmed';
-  const arrival = useArrivalSharing(actions.includes('checkin') ? id : null);
+  useArrivalSharing(actions.includes('checkin') ? id : null);
 
   // Accept/decline is a binary decision: put decline on the left and accept on the right.
   const binaryDecision =
@@ -341,7 +341,6 @@ export default function TaskDetailScreen() {
             ) : null}
           </Card>
 
-          {actions.includes('checkin') ? <ArrivalSharing {...arrival} /> : null}
           <Card>
             <AppText variant="micro">{t('taskDetail.requirements')}</AppText>
             <View className="mt-2 flex-row flex-wrap gap-1.5">

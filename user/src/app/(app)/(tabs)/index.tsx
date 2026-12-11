@@ -12,6 +12,7 @@ import {
   ProductGrid,
   ShortcutGrid,
 } from '@/components/home/home-sections';
+import { OrderServiceIcon } from '@/components/order/order-service-icon';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
@@ -192,7 +193,12 @@ export default function HomeScreen() {
                   style={{ backgroundColor: authColors.icon }}
                 >
                   <View className="h-10 w-10 items-center justify-center rounded-2xl bg-white">
-                    <AppIcon name={home.activeOrder.icon} size={20} color={authColors.teal} />
+                    <OrderServiceIcon
+                      serviceIcon={home.activeOrder.serviceIcon}
+                      serviceName={home.activeOrder.serviceName}
+                      fallback={home.activeOrder.icon}
+                      size={20}
+                    />
                   </View>
                   <View className="flex-1">
                     <AppText variant="label">{t('home.activeOrder')}</AppText>

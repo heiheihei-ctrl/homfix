@@ -15,6 +15,7 @@ import type {
   EarningRow,
   ExamQuestion,
   GrabJob,
+  GrabJobDetail,
   Insurance,
   InsuranceSubmission,
   LearningExam,
@@ -210,7 +211,7 @@ export const workerApi = {
   },
 
   async examQuestions(courseId: string) {
-    const { data } = await api.get<Array<Omit<ExamQuestion, 'answerIndex'>>>(
+    const { data } = await api.get<Omit<ExamQuestion, 'answerIndex'>[]>(
       `/worker/exams/${courseId}`,
     );
     return data;
@@ -290,6 +291,12 @@ export const workerApi = {
     return data;
   },
 
+  async grabDetail(id: string, role: WorkerRole) {
+    const { data } = await api.get<GrabJobDetail | null>(`/worker/grab/${encodeURIComponent(id)}`, {
+      params: { role },
+    });
+    return data;
+  },
   async grabJobs(role: WorkerRole) {
     const { data } = await api.get<GrabJob[]>('/worker/grab', { params: { role } });
     return data;

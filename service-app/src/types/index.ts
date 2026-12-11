@@ -232,6 +232,13 @@ export interface Task {
   detection?: TaskDetection;
 }
 
+export interface GrabJobDetail extends GrabJob {
+  urgent?: boolean;
+  phone?: string;
+  notes?: string;
+  photos?: string[];
+}
+
 export interface GrabJob {
   id: string;
   title: LocalizedText;

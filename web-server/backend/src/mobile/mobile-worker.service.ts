@@ -21,6 +21,7 @@ import { loadWorkboardEarnings, loadWorkerEarnings } from '../common/utils/worke
 import { orderServiceSkills, orderServiceSkillsForList } from '../common/utils/order-skills';
 import { skillMatched } from '../common/utils/skills';
 import { loadCourses, requiredTrainingPassed } from './mobile-courses';
+import { resolveOrderDestination } from './mobile-amap-geocode';
 import { clearArrival, orderDestination, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
@@ -197,7 +198,14 @@ export class MobileWorkerService {
     return order ? orderForWorker(order, technicianId) : null;
   }
 
-  async grab(account: MobileAccount) {
+  async grabDetail(account: MobileAccount, id: string) {
+    const orderId = Number(id);
+    if (!Number.isInteger(orderId) || orderId <= 0 || orderId > 2147483647) return null;
+    const [job] = await this.grab(account, orderId);
+    return job ?? null;
+  }
+
+  async grab(account: MobileAccount, orderId?: number) {
     const technician = await this.prisma.technician.findUniqueOrThrow({
       where: { id: account.technicianId ?? -1 },
     });
@@ -205,7 +213,7 @@ export class MobileWorkerService {
     if (technician.status !== 'AVAILABLE') return [];
     const [rows, origin] = await Promise.all([
       this.prisma.order.findMany({
-        where: { status: 'PENDING', technicianId: null, technicianName: null, city: technician.city },
+        where: { id: orderId, status: 'PENDING', technicianId: null, technicianName: null, city: technician.city },
       }),
       recentDispatchLocation(this.prisma, technician.id),
     ]);
@@ -213,25 +221,42 @@ export class MobileWorkerService {
       .filter((row) => !this.rejectedTask(row, technician.id))
       .filter((row) => !['construction', 'design'].includes(String(document(row.taskData).phase)));
     const skills = await orderServiceSkillsForList(this.prisma, available);
-    return available
+    const eligible = available
       .map((row, index) => ({ row, requiredSkills: skills[index] }))
-      .filter(({ requiredSkills }) => skillMatched(technician.skills, requiredSkills))
-      .map(({ row, requiredSkills }) => {
-        const destination = orderDestination(row, null);
-        const distance = origin && destination ? dispatchDistanceKm(origin, destination) : null;
-        return {
-          id: String(row.id),
-          title: text(row.serviceName),
-          orderType: document(row.mobileData).type ?? 'repair',
-          customerName: row.customerName,
-          address: row.city,
-          distanceKm: distance === null ? null : Math.round(distance * 10) / 10,
-          amount: Number(row.amount),
-          scheduledAt: row.scheduledAt?.toISOString(),
-          requiredSkills,
-          createdAt: row.createdAt.toISOString(),
-        };
-      });
+      .filter(({ requiredSkills }) => skillMatched(technician.skills, requiredSkills));
+    const customerIds = origin ? [...new Set(eligible.flatMap(({ row }) =>
+      row.customerId && !orderDestination(row, null) ? [row.customerId] : [],
+    ))] : [];
+    const customers = customerIds.length ? await this.prisma.mobileAccount.findMany({
+      where: { id: { in: customerIds }, kind: 'customer' },
+      select: { id: true, state: true },
+    }) : [];
+    const stateByCustomer = new Map(customers.map(({ id, state }) => [id, state]));
+    return Promise.all(eligible.map(async ({ row, requiredSkills }) => {
+      const destination = origin
+        ? await resolveOrderDestination(row, stateByCustomer.get(row.customerId ?? ''))
+        : null;
+      const distance = origin && destination ? dispatchDistanceKm(origin, destination) : null;
+      const details = document(row.mobileData);
+      return {
+        id: String(row.id),
+        title: text(row.serviceName),
+        orderType: details.type ?? 'repair',
+        customerName: row.customerName,
+        address: orderId === undefined ? row.city : row.address || row.city,
+        ...(orderId === undefined ? {} : {
+          phone: row.phone,
+          urgent: details.urgent === true,
+          notes: typeof details.notes === 'string' ? details.notes.trim() : '',
+          photos: [...new Set([...strings(details.photos), ...strings(document(details.photoWall).user)])],
+        }),
+        distanceKm: distance === null ? null : Math.round(distance * 10) / 10,
+        amount: Number(row.amount),
+        scheduledAt: row.scheduledAt?.toISOString(),
+        requiredSkills,
+        createdAt: row.createdAt.toISOString(),
+      };
+    }));
   }
 
   async acceptGrab(account: MobileAccount, id: string) {

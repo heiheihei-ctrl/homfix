@@ -74,6 +74,9 @@ export class MobileController {
     if (account.kind === 'worker') {
       if (route === 'auth/worker-session' && method === 'GET') return this.auth.session(account);
       if (path[0] !== 'worker') throw new ForbiddenException('Worker endpoint required.');
+      if (method === 'GET' && path[1] === 'grab' && path[2]) {
+        request.res?.setHeader('Cache-Control', 'no-store');
+      }
       return this.workerRoute({ account, method, path: path.slice(1), body, query });
     }
     if (path[0] === 'worker' || route === 'auth/worker-session')
@@ -117,7 +120,7 @@ export class MobileController {
       }
       if (method === 'GET')
         return path[1]
-          ? this.orders.view(await this.orders.find(path[1], account.id))
+          ? this.orders.detail(path[1], account.id)
           : this.orders.list(account, String(query.filter ?? 'all'));
       if (method === 'POST' && !path[1]) return this.orders.create(account, body);
       if (method === 'POST' && path[2] === 'actions')
@@ -175,7 +178,10 @@ export class MobileController {
     if (method === 'GET' && resource === 'dispatch-notifications')
       return this.autoDispatch.notifications(account);
     if (resource === 'grab') {
-      if (method === 'GET') return query.role === 'designer' ? [] : this.worker.grab(account);
+      if (method === 'GET') {
+        if (query.role === 'designer') return id ? null : [];
+        return id ? this.worker.grabDetail(account, id) : this.worker.grab(account);
+      }
       if (method === 'POST' && action === 'accept') return this.worker.acceptGrab(account, id);
       if (method === 'POST' && action === 'decline')
         return this.worker.declineGrab(account, id);
