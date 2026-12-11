@@ -56,6 +56,8 @@ const reviews = clone(reviewsData) as unknown as {
   date: string;
   comment: LocalizedText;
   serviceId: string;
+  tags?: string[];
+  photos?: string[];
 }[];
 
 let user = clone(userData) as unknown as User;
@@ -261,7 +263,7 @@ export function setupMocks(api: AxiosInstance) {
   mock.onGet(/\/services\/[^/]+\/reviews$/).reply((config) => {
     const id = segmentsOf(config)[1];
     const matched = reviews.filter((review) => review.serviceId === id);
-    return [200, matched.length ? matched : reviews.slice(0, 2)];
+    return [200, matched];
   });
 
   mock.onGet(/\/services\/[^/]+$/).reply((config) => {
@@ -671,9 +673,23 @@ export function setupMocks(api: AxiosInstance) {
     const id = segmentsOf(config)[1];
     const order = findOrder(id);
     if (!order) return [404, { message: 'Order not found.' }];
-    const body = parseBody<{ rating: number; review?: string }>(config.data);
-    order.rating = Math.min(5, Math.max(1, body.rating));
-    order.review = body.review;
+    const body = parseBody<NonNullable<Order['reviewBundle']>>(config.data);
+    order.rating = body.service.rating;
+    order.review = body.service.comment;
+    order.reviewPhotos = body.photos;
+    order.reviewBundle = body;
+    const existing = reviews.findIndex((review) => review.id === order.id);
+    if (existing >= 0) reviews.splice(existing, 1);
+    reviews.unshift({
+      id: order.id,
+      author: body.anonymous ? '' : 'Customer',
+      serviceId: order.serviceId,
+      rating: body.service.rating,
+      comment: text(body.service.comment, body.service.comment, body.service.comment),
+      tags: body.service.tags,
+      photos: body.photos,
+      date: nowIso(),
+    });
     addLog(order, 'Thanks for your review.', 'Terima kasih atas ulasan anda.', '感谢你的评价。');
     return [200, order];
   });

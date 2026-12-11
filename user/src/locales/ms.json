@@ -1,4 +1,33 @@
 {
+  "orderReview": {
+    "view": "Lihat ulasan",
+    "unavailable": "Anda boleh mengulas selepas pesanan selesai.",
+    "removePhoto": "Alih keluar foto",
+    "title": "Ulasan perkhidmatan",
+    "service": "Perkhidmatan keseluruhan",
+    "technician": "Juruteknik",
+    "designer": "Pereka",
+    "anonymous": "Hantar secara anonim",
+    "anonymousAuthor": "Pelanggan anonim",
+    "submit": "Hantar ulasan",
+    "stars": "{{count}} ★",
+    "comment": {
+      "service": "Bagaimana perkhidmatan anda? (pilihan)",
+      "technician": "Maklum balas untuk juruteknik? (pilihan)",
+      "designer": "Maklum balas tentang reka bentuk? (pilihan)"
+    },
+    "tags": {
+      "pricing": "Harga telus",
+      "punctual": "Tepat waktu",
+      "clean": "Tapak bersih",
+      "skill": "Mahir",
+      "friendly": "Mesra",
+      "efficient": "Cekap",
+      "plan": "Reka bentuk baik",
+      "communication": "Komunikasi baik",
+      "fastDesign": "Reka bentuk pantas"
+    }
+  },
   "photoPicker": {
     "title": "Tambah foto",
     "camera": "Ambil foto",

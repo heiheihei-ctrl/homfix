@@ -285,7 +285,14 @@ export class MobileCatalogService {
   async reviews(serviceId: string) {
     await this.service(serviceId);
     const rows = await this.prisma.order.findMany({
-      where: { status: 'COMPLETED' },
+      where: {
+        status: 'COMPLETED',
+        mobileData: { path: ['rating'], gte: 1 },
+        OR: [
+          { mobileData: { path: ['serviceId'], equals: serviceId } },
+          { mobileData: { path: ['serviceId'], equals: Number(serviceId) } },
+        ],
+      },
       orderBy: { updatedAt: 'desc' },
       take: 300,
     });
@@ -299,10 +306,11 @@ export class MobileCatalogService {
       )
       .map(({ row, details }) => ({
         id: row.orderNo,
-        author: maskName(row.customerName),
+        author: document(details.reviewBundle).anonymous === true ? '' : maskName(row.customerName),
         rating: Number(details.rating),
-        date: row.updatedAt.toISOString(),
+        date: typeof details.reviewedAt === 'string' ? details.reviewedAt : row.updatedAt.toISOString(),
         comment: text(String(details.review ?? '')),
+        tags: strings(document(document(details.reviewBundle).service).tags),
         photos: strings(details.reviewPhotos),
         serviceId,
       }));

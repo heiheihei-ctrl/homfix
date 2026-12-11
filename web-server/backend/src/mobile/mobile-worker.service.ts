@@ -21,6 +21,7 @@ import { loadCourses, requiredTrainingPassed } from './mobile-courses';
 import { clearArrival, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
+import { personReview, personReviewScope } from './order-reviews';
 import { reviewDeadline } from './mobile-order-deadlines';
 import { constructionAssignments, constructionTeamComplete, orderForWorker, workerOrderScope } from './construction-team';
 import {
@@ -560,6 +561,9 @@ export class MobileWorkerService {
       });
       const previousWall = document(details.photoWall);
       workerAction({ task, details, body: storedBody, pricedMaterials, canHandover });
+      if (body.action === 'design') {
+        details.reviewDesigner = { id: technicianId, name: order.technicianName };
+      }
       const rejected = task.status === 'rejected';
       if (rejected) {
         details.logs = [records(task.logs)[0], ...records(details.logs)];
@@ -951,22 +955,25 @@ export class MobileWorkerService {
   }
 
   async ratings(account: MobileAccount) {
+    const id = account.technicianId ?? -1;
     const rows = await this.prisma.order.findMany({
-      where: { technicianId: account.technicianId ?? -1, status: 'COMPLETED' },
+      where: { OR: [{ technicianId: id }, personReviewScope(id)], status: 'COMPLETED' },
     });
     return page(
       rows
-        .filter((row) => typeof document(row.mobileData).rating === 'number')
-        .map((row) => ({
+        .flatMap((row) => {
+          const review = personReview(row.mobileData, id, row.technicianId === id);
+          return review ? [{
           id: String(row.id),
           taskId: String(row.id),
           orderNo: row.orderNo,
-          stars: document(row.mobileData).rating,
-          tags: [],
-          comment: text(String(document(row.mobileData).review ?? '')),
-          customer: row.customerName,
-          date: row.updatedAt.toISOString(),
-        })),
+          stars: review.rating,
+          tags: review.tags.map(text),
+          comment: text(review.comment),
+          customer: review.anonymous ? '' : row.customerName,
+          date: review.reviewedAt || row.updatedAt.toISOString(),
+          }] : [];
+        }),
     );
   }
 }

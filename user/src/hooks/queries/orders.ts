@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { orderApi, type OrderAction } from '@/lib/api/orders';
-import type { CreateOrderInput, Order, OrderFilter } from '@/types';
+import type { CreateOrderInput, Order, OrderFilter, OrderReviewInput } from '@/types';
 
 import { queryKeys } from './keys';
 
@@ -73,9 +73,12 @@ export function useOrderCheckout(id: string) {
 
 export function useSubmitReview(id: string) {
   const invalidate = useInvalidateOrders();
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { rating: number; review?: string; photos?: string[] }) =>
-      orderApi.review(id, input.rating, input.review, input.photos),
-    onSuccess: (order) => invalidate(order),
+    mutationFn: (input: OrderReviewInput) => orderApi.review(id, input),
+    onSuccess: (order) => {
+      invalidate(order);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.serviceReviews(order.serviceId) });
+    },
   });
 }

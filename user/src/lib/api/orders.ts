@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { api } from '@/lib/api/client';
-import type { CreateOrderInput, Order, OrderFilter, PageResult } from '@/types';
+import type { CreateOrderInput, Order, OrderFilter, OrderReviewInput, PageResult } from '@/types';
 
 function normalizeOrder(order: Order): Order {
   if (order.status === 'CANCELLED') {
@@ -62,8 +62,8 @@ export const orderApi = {
     return 'checkoutUrl' in data ? data : { order: normalizeOrder(data) };
   },
 
-  async review(id: string, rating: number, review?: string, photos?: string[]) {
-    const { data } = await api.post<Order>(`/orders/${id}/review`, { rating, review, photos });
+  async review(id: string, input: OrderReviewInput) {
+    const { data } = await api.post<Order>(`/orders/${id}/review`, input);
     return data;
   },
 };

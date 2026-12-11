@@ -1,9 +1,7 @@
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { TextInput } from 'react-native-paper';
 
 import { authColors } from '@/components/auth/login-styles';
 import { catalogPriceColor } from '@/components/catalog-ui';
@@ -12,11 +10,10 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { PhotoViewer } from '@/components/ui/photo-viewer';
 import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
 import { colors } from '@/constants/theme';
-import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
+import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { confirmedRepairQuoteAmount } from '@/lib/orders';
 import type { Order, OrderAddition, OrderState, RepairQuote } from '@/types';
@@ -556,123 +553,6 @@ export function TimelineCard({ order }: { order: Order }) {
           </View>
         ))}
       </View>
-    </Card>
-  );
-}
-
-export function ReviewCard({
-  order,
-  rating,
-  review,
-  photos,
-  onRatingChange,
-  onReviewChange,
-  onPhotosChange,
-  onSubmit,
-  busy,
-}: {
-  order: Order;
-  rating: number;
-  review: string;
-  photos: string[];
-  onRatingChange: (value: number) => void;
-  onReviewChange: (value: string) => void;
-  onPhotosChange: (value: string[]) => void;
-  onSubmit: () => void;
-  busy: boolean;
-}) {
-  const { t } = useTranslation();
-  const submitted = (order.rating ?? 0) > 0;
-  const displayedPhotos = submitted ? (order.reviewPhotos ?? []) : photos;
-
-  const photoPicker = usePhotoPicker(({ base64 }) => {
-    if (!base64) return;
-    onPhotosChange([...photos, `data:image/jpeg;base64,${base64}`].slice(0, 3));
-  });
-
-  return (
-    <Card>
-      {photoPicker.sheet}
-      <AppText variant="subtitle">{t('orderDetail.ratingTitle')}</AppText>
-      <AppText variant="caption" tone="muted" className="mt-1">
-        {t('orderDetail.ratingHint')}
-      </AppText>
-      <View className="mt-3 flex-row justify-center gap-2">
-        {[1, 2, 3, 4, 5].map((value) => (
-          <Pressable
-            key={value}
-            disabled={submitted || busy}
-            onPress={() => onRatingChange(value)}
-            accessibilityRole="button"
-            accessibilityLabel={`${value}`}
-            hitSlop={4}
-          >
-            <AppIcon
-              name={value <= (submitted ? (order.rating ?? 0) : rating) ? 'star' : 'star-outline'}
-              size={30}
-              color={colors.sun}
-            />
-          </Pressable>
-        ))}
-      </View>
-      <View className="mt-3">
-        <TextInput
-          mode="outlined"
-          multiline
-          numberOfLines={3}
-          value={submitted ? (order.review ?? '') : review}
-          editable={!submitted && !busy}
-          onChangeText={onReviewChange}
-          placeholder={t('orderDetail.reviewPlaceholder')}
-          outlineStyle={{ borderRadius: 14 }}
-          outlineColor={colors.line}
-          activeOutlineColor={colors.brand}
-        />
-      </View>
-      <View className="mt-3 flex-row flex-wrap gap-2">
-        {displayedPhotos.map((uri, index) => (
-          <View key={`${index}-${uri.slice(-8)}`} className="relative">
-            <Image
-              source={{ uri: resolveAssetUrl(uri) }}
-              style={{ width: 64, height: 64, borderRadius: 12 }}
-            />
-            {!submitted ? (
-              <Pressable
-                disabled={busy}
-                onPress={() => onPhotosChange(photos.filter((_, itemIndex) => itemIndex !== index))}
-                className="absolute -right-1 -top-1 h-5 w-5 items-center justify-center rounded-full"
-                style={{ backgroundColor: colors.destructiveSurface }}
-              >
-                <AppIcon name="close" size={12} color={colors.destructiveText} />
-              </Pressable>
-            ) : null}
-          </View>
-        ))}
-        {!submitted && photos.length < 3 ? (
-          <Pressable
-            disabled={busy}
-            onPress={photoPicker.open}
-            className="h-16 w-16 items-center justify-center rounded-xl border border-dashed border-ink-200 bg-white"
-          >
-            <AppIcon name="camera-plus-outline" size={20} color={colors.inkMuted} />
-          </Pressable>
-        ) : null}
-      </View>
-      {!submitted ? (
-        <View className="mt-3">
-          <AppButton
-            label={t('orderDetail.submitReview')}
-            onPress={onSubmit}
-            loading={busy}
-            compact
-          />
-        </View>
-      ) : null}
-      <AppText variant="caption" tone="muted" className="mt-2 text-center">
-        {order.warrantyUntil
-          ? t('orderDetail.warranty', { date: formatDate(order.warrantyUntil) })
-          : ''}
-      </AppText>
     </Card>
   );
 }

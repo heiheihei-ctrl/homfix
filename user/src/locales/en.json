@@ -1,4 +1,33 @@
 {
+  "orderReview": {
+    "view": "View review",
+    "unavailable": "You can review the order after it is completed.",
+    "removePhoto": "Remove photo",
+    "title": "Service review",
+    "service": "Overall service",
+    "technician": "Technician",
+    "designer": "Designer",
+    "anonymous": "Post anonymously",
+    "anonymousAuthor": "Anonymous customer",
+    "submit": "Submit review",
+    "stars": "{{count}} ★",
+    "comment": {
+      "service": "How was the overall service? (optional)",
+      "technician": "Any feedback for the technician? (optional)",
+      "designer": "Any feedback on the design? (optional)"
+    },
+    "tags": {
+      "pricing": "Transparent pricing",
+      "punctual": "On time",
+      "clean": "Clean site",
+      "skill": "Skilled",
+      "friendly": "Friendly",
+      "efficient": "Efficient",
+      "plan": "Great design",
+      "communication": "Good communication",
+      "fastDesign": "Fast turnaround"
+    }
+  },
   "photoPicker": {
     "title": "Add photo",
     "camera": "Take photo",

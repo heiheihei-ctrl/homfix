@@ -30,6 +30,7 @@ export const routes = {
   rejectAcceptance: (orderId: string) =>
     asHref('/order-after-sale?orderId=' + encodeURIComponent(orderId) + '&mode=acceptance'),
   afterSale: (orderId: string) => asHref(`/order-after-sale?orderId=${orderId}`),
+  orderReview: (orderId: string) => asHref(`/order-review?orderId=${encodeURIComponent(orderId)}`),
   houses: asHref('/houses'),
   addHouse: (serviceId?: string) =>
     asHref(serviceId ? `/house-add?serviceId=${encodeURIComponent(serviceId)}` : '/house-add'),

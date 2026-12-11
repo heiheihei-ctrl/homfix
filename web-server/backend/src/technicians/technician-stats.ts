@@ -1,4 +1,5 @@
 import { OrderStatus, type Prisma } from '@prisma/client';
+import { personReview, personReviewScope } from '../mobile/order-reviews';
 
 export interface TechnicianStats {
   /** 累计接单数（不含已取消订单） */
@@ -7,11 +8,6 @@ export interface TechnicianStats {
   rating: number;
 }
 
-function reviewRating(value: Prisma.JsonValue): number | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const rating = Number((value as Record<string, unknown>).rating);
-  return Number.isFinite(rating) && rating > 0 ? rating : null;
-}
 
 /** 按订单数据实时统计师傅的接单数与评分，避免读取过期的缓存字段 */
 export async function loadTechnicianStats(
@@ -25,7 +21,7 @@ export async function loadTechnicianStats(
 
   const orders = await prisma.order.findMany({
     where: {
-      technicianId: { in: ids },
+      OR: [{ technicianId: { in: ids } }, ...ids.map(personReviewScope)],
       status: { not: OrderStatus.CANCELLED },
     },
     select: { technicianId: true, mobileData: true },
@@ -33,16 +29,18 @@ export async function loadTechnicianStats(
 
   const totals = new Map<number, { count: number; sum: number; rated: number }>();
   for (const order of orders) {
-    const id = order.technicianId;
-    if (!id) continue;
-    const entry = totals.get(id) ?? { count: 0, sum: 0, rated: 0 };
-    entry.count += 1;
-    const rating = reviewRating(order.mobileData);
-    if (rating !== null) {
-      entry.sum += rating;
-      entry.rated += 1;
+    for (const id of ids) {
+      const primary = order.technicianId === id;
+      const review = personReview(order.mobileData, id, primary);
+      if (!primary && !review) continue;
+      const entry = totals.get(id) ?? { count: 0, sum: 0, rated: 0 };
+      entry.count += 1;
+      if (review) {
+        entry.sum += review.rating;
+        entry.rated += 1;
+      }
+      totals.set(id, entry);
     }
-    totals.set(id, entry);
   }
 
   for (const id of ids) {

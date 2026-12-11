@@ -265,6 +265,19 @@ export interface AfterSaleRequest {
   ticketId?: string;
 }
 
+export interface ReviewRating {
+  rating: number;
+  comment: string;
+  tags: string[];
+}
+
+export interface OrderReviewInput {
+  service: ReviewRating;
+  people: Record<string, ReviewRating>;
+  anonymous: boolean;
+  photos?: string[];
+}
+
 export interface Order {
   designFiles?: string[];
   acceptanceItems?: string[];
@@ -325,6 +338,8 @@ export interface Order {
   rating?: number;
   review?: string;
   reviewPhotos?: string[];
+  reviewTargets?: { id: number; name: string; role: 'technician' | 'designer' }[];
+  reviewBundle?: OrderReviewInput;
   warrantyUntil?: string;
   afterSale?: AfterSaleRequest;
 }

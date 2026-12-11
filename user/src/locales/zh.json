@@ -1,4 +1,33 @@
 {
+  "orderReview": {
+    "view": "查看评价",
+    "unavailable": "订单完工后可以评价。",
+    "removePhoto": "移除照片",
+    "title": "服务评价",
+    "service": "本次整体服务",
+    "technician": "施工技师",
+    "designer": "设计师",
+    "anonymous": "匿名评价",
+    "anonymousAuthor": "匿名用户",
+    "submit": "提交评价",
+    "stars": "{{count}} 星",
+    "comment": {
+      "service": "对本次服务的整体感受（选填）",
+      "technician": "对技师有什么想说的？（选填）",
+      "designer": "对设计方案有什么建议？（选填）"
+    },
+    "tags": {
+      "pricing": "收费透明",
+      "punctual": "准时上门",
+      "clean": "现场干净",
+      "skill": "手艺好",
+      "friendly": "态度热情",
+      "efficient": "干活利索",
+      "plan": "方案满意",
+      "communication": "耐心沟通",
+      "fastDesign": "出图快"
+    }
+  },
   "photoPicker": {
     "title": "添加照片",
     "camera": "拍照",

@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 
 import { constructionAssignments, workerOrderScope } from '../mobile/construction-team';
+import { personReview, personReviewScope } from '../mobile/order-reviews';
 import { loadCourses } from '../mobile/mobile-courses';
 import { reviewedPracticalApplications } from '../mobile/mobile-practical-applications';
 import { document, records, strings, type Document } from '../mobile/mobile.utils';
@@ -46,7 +47,7 @@ function trainingSummary(data: Document, application?: Document) {
 export async function loadTechnicianDetail(db: Prisma.TransactionClient, id: number) {
   const [orders, credentialRows, account] = await Promise.all([
     db.order.findMany({
-      where: workerOrderScope(id),
+      where: { OR: [workerOrderScope(id), personReviewScope(id)] },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
         id: true, orderNo: true, serviceName: true, status: true, technicianId: true,
@@ -137,15 +138,14 @@ export async function loadTechnicianDetail(db: Prisma.TransactionClient, id: num
       createdAt: order.createdAt,
     })),
     reviews: orders.flatMap((order) => {
-      const details = document(order.mobileData);
-      const score = Number(details.rating);
-      if (order.technicianId !== id || !Number.isFinite(score) || score < 1 || score > 5) return [];
+      const review = personReview(order.mobileData, id, order.technicianId === id);
+      if (!review) return [];
       return [{
         orderNo: order.orderNo,
         serviceName: order.serviceName,
-        rating: score,
-        comment: String(details.review ?? ''),
-        reviewedAt: String(details.reviewedAt ?? ''),
+        rating: review.rating,
+        comment: review.comment,
+        reviewedAt: review.reviewedAt,
       }];
     }).sort((a, b) => b.reviewedAt.localeCompare(a.reviewedAt)),
     identity: identity ? identitySummary(document(identity.data))

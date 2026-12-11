@@ -20,7 +20,6 @@ import {
   HighlightBanner,
   PhotosCard,
   QuoteCard,
-  ReviewCard,
   TechnicianCard,
   TimelineCard,
 } from '@/components/order/order-sections';
@@ -37,7 +36,6 @@ import {
   useOrder,
   useOrderAction,
   useOrderCheckout,
-  useSubmitReview,
 } from '@/hooks/queries/orders';
 import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-availability';
 import { useOpenServiceDetail } from '@/hooks/use-service-detail';
@@ -76,10 +74,6 @@ export default function OrderDetailScreen() {
   const checkout = useOrderCheckout(params.id);
   const [openingCheckout, setOpeningCheckout] = useState(false);
   const action = useOrderAction(params.id);
-  const review = useSubmitReview(params.id);
-  const [rating, setRating] = useState(0);
-  const [reviewText, setReviewText] = useState('');
-  const [reviewPhotos, setReviewPhotos] = useState<string[]>([]);
   const [couponChoice, setCouponChoice] = useState<{ quoteKey: string; id: string | null }>();
 
   const order = orderQuery.data;
@@ -113,7 +107,7 @@ export default function OrderDetailScreen() {
   const stages = orderStageKeys(order).map((key) => t(`orders.stage.${key}`));
   const currentStage = orderStageIndex(order.state, order.type);
   const pending = pendingPaymentAmount(order);
-  const busy = action.isPending || review.isPending || checkout.isPending || openingCheckout;
+  const busy = action.isPending || checkout.isPending || openingCheckout;
 
   const run = (
     actionName: Parameters<typeof action.mutate>[0]['action'],
@@ -541,29 +535,10 @@ export default function OrderDetailScreen() {
 
         {order.state === 'completed' ? (
           <>
-            <ReviewCard
-              order={order}
-              rating={rating}
-              review={reviewText}
-              photos={reviewPhotos}
-              onRatingChange={setRating}
-              onReviewChange={setReviewText}
-              onPhotosChange={setReviewPhotos}
-              busy={review.isPending}
-              onSubmit={() => {
-                const value = rating || order.rating || 5;
-                review.mutate(
-                  {
-                    rating: value,
-                    review: reviewText || order.review,
-                    photos: reviewPhotos.length ? reviewPhotos : order.reviewPhotos,
-                  },
-                  {
-                    onSuccess: () => toast(t('orderDetail.reviewThanks')),
-                    onError: (error) => toast(getApiErrorMessage(error)),
-                  },
-                );
-              }}
+            <AppButton
+              label={t(order.rating ? 'orderReview.view' : 'orderReview.title')}
+              variant="outline"
+              onPress={() => router.push(routes.orderReview(order.id))}
             />
             {afterSaleAvailable ? (
               <Pressable

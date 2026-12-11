@@ -10,6 +10,7 @@ import type {
 } from '@/types';
 
 export interface ServiceReview {
+  tags?: string[];
   id: string;
   author: string;
   rating: number;

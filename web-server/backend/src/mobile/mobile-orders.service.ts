@@ -12,6 +12,7 @@ import { MobileCatalogService } from './mobile-catalog.service';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
 import { constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
 import { applyTechnicianCredit } from '../technicians/technician-credit';
+import { parseReview, reviewTargets } from './order-reviews';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
 import { isWithinWarranty } from './mobile-warranty';
 import { pushOrderNotification } from './mobile-notification';
@@ -180,6 +181,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      reviewTargets: reviewTargets(order),
       ...(pricing ? {
         repairQuote: {
           ...document(details.repairQuote),
@@ -867,8 +869,8 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const order = await this.find(id, account.id);
     if (order.status !== 'COMPLETED')
       throw new BadRequestException('Complete the order before reviewing.');
-    const rating = money(body.rating);
-    if (rating < 1 || rating > 5) throw new BadRequestException('Rating must be between 1 and 5.');
+    const structured = body.service !== undefined;
+    const service = parseReview(structured ? body.service : { rating: body.rating, comment: body.review });
     const reviewPhotos = await storeImages(strings(body.photos), `orders/${order.orderNo}`);
     const updated = await this.prisma.$transaction(async (transaction) => {
       const current = await this.lockOrder(transaction, order.orderNo, account.id);
@@ -876,23 +878,38 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         throw new BadRequestException('Complete the order before reviewing.');
       }
       const details = document(current.mobileData);
+      if (details.reviewBundle) throw new ConflictException('This order has already been reviewed.');
+      const targets = reviewTargets(current);
+      const input = document(body.people);
+      if (Object.keys(input).some((id) => !targets.some((target) => String(target.id) === id))) {
+        throw new BadRequestException('Review target did not participate in this order.');
+      }
+      if (structured && targets.some(({ id }) => !Object.hasOwn(input, id))) {
+        throw new BadRequestException('Rate each order participant before submitting.');
+      }
+      const people = Object.fromEntries(structured
+        ? targets.filter(({ id }) => Object.hasOwn(input, id)).map(({ id }) => [id, parseReview(input[id])])
+        : []);
       const result = await transaction.order.update({
         where: { id: current.id },
         data: {
           mobileData: json({
-            ...details, rating, review: String(body.review ?? ''), reviewPhotos,
+            ...details, rating: service.rating, review: service.comment, reviewPhotos,
+            ...(structured ? { reviewBundle: { service, people, anonymous: body.anonymous === true } } : {}),
             reviewedAt: new Date().toISOString(),
           }),
         },
       });
-      if (current.technicianId) {
-        if (rating === 5 && !details.reviewedAt) {
+      const reviews = structured ? Object.entries(people) : current.technicianId
+        ? [[String(current.technicianId), service] as const] : [];
+      for (const [personId, person] of reviews) {
+        if (person.rating === 5 && !details.reviewedAt) {
           await applyTechnicianCredit(transaction, {
-            technicianId: current.technicianId, event: 'USER_5_STAR_REVIEW',
-            source: current.orderNo, orderNo: current.orderNo, reason: String(body.review ?? '').trim().slice(0, 500),
+            technicianId: Number(personId), event: 'USER_5_STAR_REVIEW',
+            source: current.orderNo, orderNo: current.orderNo, reason: person.comment.slice(0, 500),
           });
         }
-        await syncTechnicianStats(transaction, current.technicianId);
+        await syncTechnicianStats(transaction, Number(personId));
       }
       return result;
     });

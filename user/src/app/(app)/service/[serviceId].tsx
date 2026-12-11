@@ -317,7 +317,7 @@ export default function ServiceDetailScreen() {
                   {reviews.map((review) => (
                     <View key={review.id} className="gap-1">
                       <View className="flex-row items-center justify-between">
-                        <AppText variant="label">{review.author}</AppText>
+                        <AppText variant="label">{review.author || t('orderReview.anonymousAuthor')}</AppText>
                         <View className="flex-row items-center gap-0.5">
                           {Array.from({ length: 5 }).map((_, index) => (
                             <AppIcon
@@ -332,6 +332,15 @@ export default function ServiceDetailScreen() {
                       <AppText variant="caption" tone="muted">
                         {tl(review.comment)}
                       </AppText>
+                      {review.tags?.length ? (
+                        <View className="flex-row flex-wrap gap-2">
+                          {review.tags.map((tag) => (
+                            <AppText key={tag} variant="caption" tone="brand">
+                              {t(`orderReview.tags.${tag}`, { defaultValue: tag })}
+                            </AppText>
+                          ))}
+                        </View>
+                      ) : null}
                       {review.photos?.length ? (
                         <View className="mt-1 flex-row gap-2">
                           {review.photos.slice(0, 3).map((photo, photoIndex) => (
