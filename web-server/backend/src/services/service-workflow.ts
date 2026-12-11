@@ -34,7 +34,9 @@ export function readOrderWorkflow(value: unknown, taskValue: unknown) {
     urgentCalloutFee: configuredUrgentFee(saved.urgentCalloutFee)
       ?? configuredUrgentFee(document(task.quote).urgentFee)
       ?? configuredUrgentFee(document(task.quoteDraft).urgentFee)
-      ?? 0,
+      ?? configuredUrgentFee(order.urgentFee)
+      // Older bookings with an explicit urgent flag used the flat call-out fee.
+      ?? (order.urgent === true ? DEFAULT_URGENT_CALLOUT_FEE : 0),
     inspectionItems: Array.isArray(saved.inspectionItems)
       ? serviceOptions(saved.inspectionItems) : undefined,
     quoteRecommendations: serviceOptions(saved.quoteRecommendations),

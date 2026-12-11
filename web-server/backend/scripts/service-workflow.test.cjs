@@ -104,6 +104,16 @@ test('worker detects configured items and cannot override the order call-out fee
   assert.equal(order.taskData.quoteDraft.solution, 'Replace seal');
 });
 
+test('quote preview keeps the booked fee and resolves explicit legacy urgency', () => {
+  const { readOrderWorkflow } = require('../dist/services/service-workflow');
+  assert.equal(readOrderWorkflow({ urgent: true, serviceWorkflow: { urgentCalloutFee: 23.5 } }, {}).urgentCalloutFee, 23.5);
+  assert.equal(readOrderWorkflow({ urgent: true, serviceWorkflow: { urgentCalloutFee: 0 } }, {}).urgentCalloutFee, 0);
+  assert.equal(readOrderWorkflow({ urgent: true, urgentFee: 18 }, {}).urgentCalloutFee, 18);
+  assert.equal(readOrderWorkflow({ urgent: true }, {}).urgentCalloutFee, 50);
+  assert.equal(readOrderWorkflow({ urgent: true }, { quote: { urgentFee: 32 } }).urgentCalloutFee, 32);
+  assert.equal(readOrderWorkflow({}, {}).urgentCalloutFee, 0);
+});
+
 test('order icons resolve configured services for current and legacy orders', async () => {
   const pipe = { id: 7, name: 'Pipe repair', category: 'PLUMBING', categoryId: 'drain',
     code: 'pipe', mobileData: { homeShortcutIcon: '/uploads/pipe.png' } };
