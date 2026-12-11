@@ -8,6 +8,7 @@ import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppUpdatePrompt } from '@/components/app-update-prompt';
+import { DispatchLocation } from '@/components/dispatch-location';
 import { BootScreen } from '@/components/ui/boot-screen';
 import { ToastHost } from '@/components/ui/toast-host';
 import { paperTheme } from '@/constants/theme';
@@ -53,6 +54,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="login" />
             <Stack.Screen name="task/[id]" />
+            <Stack.Screen name="grab/index" />
             <Stack.Screen name="grab/[id]" />
             <Stack.Screen name="course/[id]" />
             <Stack.Screen name="chapter/[id]/[chapterIndex]" />
@@ -65,6 +67,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" />
             <Stack.Screen name="support" />
           </Stack>
+          {status === 'authenticated' && worker ? <DispatchLocation accountId={worker.id} /> : null}
           <AppUpdatePrompt />
           <ToastHost />
         </PaperProvider>

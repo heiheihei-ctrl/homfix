@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -10,9 +9,9 @@ import { authColors } from '@/components/auth/login-styles';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
-import { resolveAssetUrl } from '@/components/ui/remote-image';
 import { shadow } from '@/constants/theme';
 import { useProfile } from '@/hooks/queries/user';
 import { useLocalized } from '@/lib/i18n/use-localized';
@@ -32,7 +31,6 @@ function ProfileHero({ user, onPress }: { user: User | null; onPress: () => void
   const { t } = useTranslation();
   const { tl } = useLocalized();
   const name = user?.name.replace(/^\+(?=\d+$)/, '').trim() || 'Homfix';
-  const avatar = resolveAssetUrl(user?.avatar);
 
   return (
     <Pressable
@@ -53,22 +51,7 @@ function ProfileHero({ user, onPress }: { user: User | null; onPress: () => void
           className="absolute -right-20 -top-12 h-52 w-52 rounded-full bg-white/10"
         />
         <View className="flex-row items-center gap-3.5">
-          <View
-            className="h-14 w-14 items-center justify-center overflow-hidden rounded-full"
-            style={{ backgroundColor: authColors.teal }}
-          >
-            {avatar ? (
-              <Image
-                source={{ uri: avatar }}
-                contentFit="cover"
-                style={{ width: '100%', height: '100%' }}
-              />
-            ) : (
-              <AppText variant="heading" style={{ color: authColors.white }}>
-                {Array.from(name)[0]}
-              </AppText>
-            )}
-          </View>
+          <Avatar uri={user?.avatar} size={56} />
           <View className="flex-1 gap-1">
             <AppText variant="subtitle" style={{ color: authColors.white }}>
               {name}

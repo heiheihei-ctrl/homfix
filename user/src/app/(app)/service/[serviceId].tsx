@@ -12,6 +12,7 @@ import { ServiceCard } from '@/components/service-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
+import { PhotoPreview } from '@/components/ui/photo-preview';
 import { resolveAssetUrl } from '@/components/ui/remote-image';
 import { serviceHomeIcon } from '@/constants/home-icons';
 import { colors } from '@/constants/theme';
@@ -288,10 +289,9 @@ export default function ServiceDetailScreen() {
               {service.detailImages?.length ? (
                 <View className="mt-1 gap-2">
                   {service.detailImages.slice(0, 6).map((image, index) => (
-                    <ExpoImage
+                    <PhotoPreview
                       key={`${service.id}-detail-${index}`}
-                      source={{ uri: resolveAssetUrl(image) }}
-                      contentFit="cover"
+                      uri={image}
                       style={{ width: '100%', height: 180, borderRadius: 14 }}
                     />
                   ))}
@@ -344,9 +344,9 @@ export default function ServiceDetailScreen() {
                       {review.photos?.length ? (
                         <View className="mt-1 flex-row gap-2">
                           {review.photos.slice(0, 3).map((photo, photoIndex) => (
-                            <ExpoImage
+                            <PhotoPreview
                               key={`${review.id}-${photoIndex}`}
-                              source={{ uri: resolveAssetUrl(photo) }}
+                              uri={photo}
                               style={{ width: 56, height: 56, borderRadius: 10 }}
                             />
                           ))}

@@ -2,7 +2,7 @@
   "expo": {
     "name": "HomFix Staff",
     "slug": "service-app",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "serviceapp",
@@ -27,7 +27,7 @@
       ]
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -50,7 +50,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Homfix to use your location for check-in and sharing your arrival with your customer.",
+          "locationWhenInUsePermission": "Allow Homfix Staff to use your location to accept and match nearby jobs, check in, and share your arrival when you choose.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }

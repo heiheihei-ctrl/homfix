@@ -1,4 +1,15 @@
 {
+  "payoutAccount": {
+    "title": "Bank details",
+    "hint": "Add your bank details before accepting jobs. They will be used for future payouts.",
+    "bank": "Bank name",
+    "number": "Bank card number",
+    "save": "Save bank details",
+    "required": "Add your bank details in Personal profile before accepting a job.",
+    "invalid": "Enter a bank name and a bank card number of 8 to 34 digits."
+  },
+  "photoPreview": {"previous": "Previous photo", "next": "Next photo", "zoom": "Pinch or double-tap to zoom"},
+  "dispatch": {"assigned": "New job assigned", "locationRequired": "Enable location services and allow location access in Settings, then try accepting again."},
   "credit": {
     "cancelAccepted": "Cancel accepted job",
     "cancelAcceptedMessage": "The job will be reassigned and your credit will be adjusted under the platform rules.",
@@ -205,6 +216,10 @@
     "remove": "Remove"
   },
   "arrival": {
+    "deniedSettings": "Allow Homfix to access location while in use in system settings.",
+    "approximate": "Only approximate location is allowed. Enable precise location in settings and try again.",
+    "servicesOff": "Location services are off. Turn them on and try again.",
+    "openSettings": "Open settings",
     "reconnecting": "Reconnecting to location sharing. Sharing resumes automatically.",
     "insecure": "Open this page on localhost or HTTPS to use location.",
     "denied": "Allow location access and try again.",
@@ -374,6 +389,8 @@
   },
   "taskDetail": {
     "paymentInfo": "Customer payments",
+    "customerConfirmedQuote": "Customer confirmed the quote",
+    "quoteConfirmedAutomatically": "Quote confirmed automatically",
     "customerPaid": "Customer paid {{amount}}",
     "rework": "Customer rework request",
     "title": "Task details",

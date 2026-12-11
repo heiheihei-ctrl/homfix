@@ -2,7 +2,7 @@ import { isAxiosError } from 'axios';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, View } from 'react-native';
+import { AppState, Linking, Platform, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
@@ -16,9 +16,9 @@ import {
 
 const MAX_FIX_AGE_MS = 15_000;
 const UPLOAD_EXPIRY_MS = 35_000;
-const CHECKIN_RECONNECT_TIMEOUT_MS = 12_000;
-
-type SharingFailure = 'insecure' | 'denied' | 'noFix' | 'uploadFailed' | 'endpointUnavailable';
+type SharingFailure =
+  | 'insecure' | 'denied' | 'deniedSettings' | 'approximate' | 'servicesOff' | 'noFix'
+  | 'uploadFailed' | 'endpointUnavailable';
 
 function uploadFailure(error: unknown): SharingFailure {
   return isAxiosError(error) && error.response?.status === 404
@@ -34,16 +34,11 @@ export function useArrivalSharing(taskId: string | null) {
   >('idle');
   const [background, setBackground] = useState(AppState.currentState === 'background');
   const previousUpload = useRef<Promise<unknown>>(Promise.resolve());
-  const lastUploadAt = useRef(0);
-  const locationWaiters = useRef(new Set<(ready: boolean) => void>());
 
   useEffect(() => {
     if (!taskId || !requested) return;
     const endpoint = '/worker/tasks/' + taskId + '/arrival';
-    const waiters = locationWaiters.current;
     return () => {
-      lastUploadAt.current = 0;
-      waiters.forEach((finish) => finish(false));
       previousUpload.current = previousUpload.current
         .then(() => api.post(endpoint, { sharing: false }))
         .catch(() => undefined);
@@ -118,8 +113,6 @@ export function useArrivalSharing(taskId: string | null) {
             if (data?.sharing !== true) return stopWithError('endpointUnavailable');
             lastAcceptedFix = coords;
             lastAcceptedAt = Date.now();
-            lastUploadAt.current = lastAcceptedAt;
-            locationWaiters.current.forEach((finish) => finish(true));
             setStatus('sharing');
             clearTimeout(expiry);
             expiry = setTimeout(() => setStatus('reconnecting'), UPLOAD_EXPIRY_MS);
@@ -135,7 +128,7 @@ export function useArrivalSharing(taskId: string | null) {
           });
       },
       (reason) => {
-        if (reason === 'noFix') setStatus('reconnecting');
+        if (reason === 'noFix') setStatus('noFix');
         else stopWithError(reason);
       },
     );
@@ -148,20 +141,6 @@ export function useArrivalSharing(taskId: string | null) {
   }, [background, requested, taskId]);
   return {
     requested,
-    waitForLocationUpdate: (since: number): Promise<boolean> => {
-      if (!requested) return Promise.resolve(false);
-      if (lastUploadAt.current >= since) return Promise.resolve(true);
-      return new Promise((resolve) => {
-        const waiters = locationWaiters.current;
-        const finish = (ready: boolean) => {
-          clearTimeout(timeout);
-          waiters.delete(finish);
-          resolve(ready);
-        };
-        const timeout = setTimeout(() => finish(false), CHECKIN_RECONNECT_TIMEOUT_MS);
-        waiters.add(finish);
-      });
-    },
     status: background && requested ? 'reconnecting' : status,
     toggle: () => {
       setStatus(requested ? 'idle' : 'locating');
@@ -176,6 +155,8 @@ export function ArrivalSharing({
   toggle,
 }: ReturnType<typeof useArrivalSharing>) {
   const { t } = useTranslation();
+  const showSettings = Platform.OS !== 'web' &&
+    ['deniedSettings', 'approximate', 'servicesOff'].includes(status);
 
   return (
     <View className="gap-2 rounded-2xl bg-white p-4">
@@ -188,6 +169,14 @@ export function ArrivalSharing({
         variant="outline"
         onPress={toggle}
       />
+      {showSettings ? (
+        <AppButton label={t('arrival.openSettings')} variant="ghost" onPress={() => {
+          const open = status === 'servicesOff' && Platform.OS === 'android'
+            ? Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS')
+            : Linking.openSettings();
+          void open.catch(() => undefined);
+        }} />
+      ) : null}
     </View>
   );
 }

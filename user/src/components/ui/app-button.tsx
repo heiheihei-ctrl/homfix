@@ -14,6 +14,7 @@ interface AppButtonProps {
   onPress?: () => void;
   variant?: ButtonVariant;
   buttonColor?: string;
+  outlineColor?: string;
   disabled?: boolean;
   loading?: boolean;
   icon?: string;
@@ -44,6 +45,7 @@ export function AppButton({
   onPress,
   variant = 'primary',
   buttonColor,
+  outlineColor,
   disabled = false,
   loading = false,
   icon,
@@ -67,7 +69,7 @@ export function AppButton({
           width: fullWidth ? '100%' : undefined,
           backgroundColor:
             variant === 'primary' ? (buttonColor ?? backgroundColor) : backgroundColor,
-          borderColor,
+          borderColor: variant === 'outline' ? (outlineColor ?? borderColor) : borderColor,
           borderWidth: variant === 'outline' || variant === 'danger' ? 1 : 0,
           opacity: isDisabled ? 0.55 : pressed ? 0.85 : 1,
         },

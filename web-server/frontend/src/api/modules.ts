@@ -62,6 +62,7 @@ export interface Order {
   updatedAt: string;
   /** App / 师傅端写入的扩展数据（施工照片墙等） */
   mobileData?: Record<string, unknown> & {
+    refundRequest?: { status: 'pending' | 'approved' | 'rejected' };
     unableReview?: {
       status: 'pending' | 'approved' | 'rejected';
       reason: string;
@@ -82,10 +83,11 @@ export interface Order {
 
 export interface OrderQuery extends PageQuery {
   status?: OrderStatus;
+  review?: 'pending';
   city?: string;
 }
 
-export type OrderSummary = Record<OrderStatus | 'ALL', number>;
+export type OrderSummary = Record<OrderStatus | 'ALL' | 'PENDING_REVIEW', number>;
 
 export function useOrders(query: OrderQuery, enabled = true) {
   return useQuery({

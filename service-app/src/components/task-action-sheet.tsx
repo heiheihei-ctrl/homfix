@@ -74,7 +74,6 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
     const quote = action === 'quote' ? task.quoteDraft ?? task.quote : undefined;
     return quote ? {
       repairDays: String(task.quoteDraft?.repairDays ?? task.repairDays ?? 1),
-      visitFee: quote.visitFee.toFixed(2),
       laborFee: quote.laborFee.toFixed(2),
       solution: task.quoteDraft?.solution ?? '',
     } : action === 'quote' ? { repairDays: '1' } : {};
@@ -116,7 +115,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         break;
       }
       case 'quote': {
-        if (!text.visitFee || !text.laborFee) return toast(t('quote.invalid'));
+        if (!text.laborFee) return toast(t('quote.invalid'));
         if (toNumber('laborFee') <= 0) return toast(t('quote.laborTooLow'));
         if (task.kind === 'repair' && !text.solution?.trim()) {
           return toast(t('surveyQuote.solutionRequired'));
@@ -127,7 +126,6 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         }
         payload = {
           repairDays,
-          visitFee: toNumber('visitFee'),
           laborFee: toNumber('laborFee'),
           ...(task.kind === 'repair' ? { draft: true, solution: text.solution } : {}),
         };
@@ -419,11 +417,10 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
                 ) : null}
               </>
             ) : null}
-            <NumberField
-              label={t('quote.visitFee')}
-              value={text.visitFee ?? ''}
-              onChange={(value) => setField('visitFee', value)}
-            />
+            <View className="flex-row items-center justify-between rounded-xl bg-ink-50 px-3 py-3">
+              <AppText>{t('quote.visitFee')}</AppText>
+              <AppText weight="bold">RM {(task.configuredVisitFee ?? 0).toFixed(2)}</AppText>
+            </View>
             <NumberField
               label={t('quote.laborFee')}
               value={text.laborFee ?? ''}

@@ -38,6 +38,8 @@ const ADMIN_MENUS = [
   '/admin/finance',
   '/admin/withdrawals',
   '/admin/system',
+  '/admin/system/releases',
+  '/admin/system/auto-dispatch',
 ];
 
 const BRANCH_MENUS = [
@@ -70,7 +72,7 @@ function isRoleMenu(role: Role, menu: string): boolean {
 const DEFAULT_MENUS: Record<Role, string[]> = {
   admin: ADMIN_MENUS,
   manager: ADMIN_MENUS.filter(
-    (menu) => !['/admin/users', '/admin/app-users', '/admin/system'].includes(menu),
+    (menu) => !['/admin/users', '/admin/app-users', '/admin/system', '/admin/system/releases', '/admin/system/auto-dispatch'].includes(menu),
   ),
   finance: ['/admin/home', '/admin/orders', '/admin/finance', '/admin/withdrawals'],
   staff: [

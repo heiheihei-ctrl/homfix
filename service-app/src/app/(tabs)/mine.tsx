@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
@@ -10,7 +9,6 @@ import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ListGroup, ListRow } from '@/components/ui/list-row';
 import { Avatar } from '@/components/ui/remote-image';
-import { resolveMediaUrl } from '@/lib/api/client';
 import { formatCurrency, formatRating } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
@@ -25,7 +23,6 @@ export default function MineScreen() {
   const [languageOpen, setLanguageOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   if (!worker) return null;
-  const avatar = resolveMediaUrl(worker.avatar);
   return <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}><ScrollView contentContainerClassName="gap-4 px-5 pb-28 pt-3">
     <AppText variant="display">{t('mine.title')}</AppText>
     <Pressable
@@ -34,9 +31,7 @@ export default function MineScreen() {
       onPress={() => router.push(routes.personalProfile)}
     >
       <Card className="flex-row items-center gap-3">
-        {avatar ? (
-          <Image source={avatar} style={{ width: 58, height: 58, borderRadius: 29 }} />
-        ) : <Avatar seed={worker.id} size={58} />}
+        <Avatar uri={worker.avatar} size={58} />
         <View className="flex-1 gap-1">
           <AppText variant="title">{worker.nickname ?? tl(worker.name)}</AppText>
           <AppText variant="caption" tone="muted">

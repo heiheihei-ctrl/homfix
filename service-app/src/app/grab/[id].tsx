@@ -59,7 +59,8 @@ export default function GrabDetailScreen() {
                 {formatCurrency(job.amount, locale)}
               </AppText>
               <AppText tone="muted">
-                {job.address} · {t('grab.distance', { distance: job.distanceKm })}
+                {job.address}
+                {job.distanceKm == null ? '' : ` · ${t('grab.distance', { distance: job.distanceKm })}`}
               </AppText>
               {job.scheduledAt ? (
                 <AppText>

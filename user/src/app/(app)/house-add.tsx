@@ -15,6 +15,7 @@ import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { useCreateHouse, useHouses, useUpdateHouse } from '@/hooks/queries/user';
 import { getApiErrorMessage } from '@/lib/api/client';
+import { chinaRegions } from '@/lib/china-regions';
 import {
   addressRules,
   houseCountries,
@@ -112,7 +113,7 @@ function HouseForm({
   const create = useCreateHouse();
   const update = useUpdateHouse();
   const [country, setCountry] = useState(() => houseCountry(house));
-  const [picker, setPicker] = useState<'country' | 'region'>();
+  const [picker, setPicker] = useState<'country' | 'region' | 'city'>();
   const [draft, setDraft] = useState(() =>
     house
       ? {
@@ -145,6 +146,43 @@ function HouseForm({
     setCountry(value);
     setError(undefined);
     setDraft((previous) => ({ ...previous, city: '', state: '', postcode: '' }));
+  };
+
+  const chinaRegionNames = Object.keys(chinaRegions);
+  const chinaRegion = chinaRegionNames.find(
+    (name) =>
+      name === draft.state ||
+      name.replace(/省$|市$|维吾尔自治区$|回族自治区$|壮族自治区$|自治区$/, '') === draft.state,
+  );
+  const cityOptions = chinaRegion ? chinaRegions[chinaRegion] : [];
+  const regionOptions =
+    country === 'CN'
+      ? [...new Set([...chinaRegionNames, ...(draft.state ? [draft.state] : [])])]
+      : malaysiaRegions;
+  const optionValues =
+    picker === 'country'
+      ? houseCountries
+      : picker === 'city'
+        ? [...new Set([...cityOptions, ...(draft.city ? [draft.city] : [])])]
+        : regionOptions;
+  const selectOption = (value: string) => {
+    setPicker(undefined);
+    if (picker === 'country') {
+      const choice = houseCountries.find((code) => code === value);
+      if (choice) selectCountry(choice);
+    } else if (picker === 'city') {
+      field('city').onChangeText(value);
+    } else if (country === 'CN' && value !== draft.state) {
+      const cities = chinaRegions[value] ?? [];
+      setError(undefined);
+      setDraft((previous) => ({
+        ...previous,
+        state: value,
+        city: value === chinaRegion ? previous.city : cities.length === 1 ? cities[0] : '',
+      }));
+    } else {
+      field('state').onChangeText(value);
+    }
   };
 
   const save = () => {
@@ -203,17 +241,28 @@ function HouseForm({
             value={t(`houses.countryNames.${country}`)}
             onPress={() => setPicker('country')}
           />
-          {rules.region &&
-            (country === 'MY' ? (
-              <PickerField
-                label={t(`houses.${rules.region}`)}
-                value={draft.state ? regionName(draft.state) : t('houses.chooseRegion')}
-                onPress={() => setPicker('region')}
-              />
-            ) : (
-              <HouseField {...field('state')} label={t(`houses.${rules.region}`)} />
-            ))}
-          {country !== 'SG' && <HouseField {...field('city')} label={t('houses.city')} />}
+          {rules.region ? (
+            <PickerField
+              label={t(`houses.${rules.region}`)}
+              value={
+                draft.state
+                  ? country === 'CN'
+                    ? draft.state
+                    : regionName(draft.state)
+                  : t(country === 'CN' ? 'houses.chooseChinaRegion' : 'houses.chooseRegion')
+              }
+              onPress={() => setPicker('region')}
+            />
+          ) : null}
+          {country === 'CN' ? (
+            <PickerField
+              label={t('houses.city')}
+              value={draft.city || t('houses.chooseCity')}
+              onPress={() => setPicker(draft.state ? 'city' : 'region')}
+            />
+          ) : country === 'MY' ? (
+            <HouseField {...field('city')} label={t('houses.city')} />
+          ) : null}
           <HouseField
             {...field('addressLine')}
             label={t('houses.streetAddress')}
@@ -259,28 +308,30 @@ function HouseForm({
         <FormDialog
           visible
           onDismiss={() => setPicker(undefined)}
-          title={t(picker === 'country' ? 'houses.country' : 'houses.malaysiaRegion')}
+          title={t(
+            picker === 'country'
+              ? 'houses.country'
+              : picker === 'city'
+                ? 'houses.city'
+                : country === 'CN'
+                  ? 'houses.chinaRegion'
+                  : 'houses.malaysiaRegion',
+          )}
         >
-          {picker === 'country'
-            ? houseCountries.map((code) => (
-                <AppButton
-                  key={code}
-                  variant="ghost"
-                  label={t(`houses.countryNames.${code}`)}
-                  onPress={() => selectCountry(code)}
-                />
-              ))
-            : malaysiaRegions.map((region) => (
-                <AppButton
-                  key={region}
-                  variant="ghost"
-                  label={regionName(region)}
-                  onPress={() => {
-                    field('state').onChangeText(region);
-                    setPicker(undefined);
-                  }}
-                />
-              ))}
+          {optionValues.map((value) => (
+            <AppButton
+              key={value}
+              variant="ghost"
+              label={
+                picker === 'country'
+                  ? t(`houses.countryNames.${value}`)
+                  : picker === 'region' && country === 'MY'
+                    ? regionName(value)
+                    : value
+              }
+              onPress={() => selectOption(value)}
+            />
+          ))}
         </FormDialog>
       )}
     </View>

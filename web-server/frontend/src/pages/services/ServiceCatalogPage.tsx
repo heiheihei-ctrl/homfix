@@ -942,6 +942,9 @@ export default function ServiceCatalogPage({
               >
                 <Input maxLength={64} placeholder={translate('如：卫生间翻新服务')} />
               </Form.Item>
+              <LocalizedFields label={translate('服务名称')} maxLength={64}
+                fields={{ ...translatedFields('name'), zh: undefined, en: ['nameEn'] }}
+              />
               <Card size="small" title={translate('验收配置')} style={{ marginBottom: 16 }}>
                 {([
                   ['acceptanceItems', '验收项（选填，用户需全部勾选才能确认验收）', '输入验收项', '添加验收项'],
@@ -965,9 +968,6 @@ export default function ServiceCatalogPage({
                   </Form.List>
                 ))}
               </Card>
-              <LocalizedFields label={translate('服务名称')} maxLength={64}
-                fields={{ ...translatedFields('name'), zh: undefined, en: ['nameEn'] }}
-              />
               <Form.Item
                 name="categoryId"
                 label={translate('所属分类')}

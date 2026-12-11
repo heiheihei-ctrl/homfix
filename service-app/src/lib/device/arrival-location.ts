@@ -1,15 +1,19 @@
+import { requireOptionalNativeModule } from 'expo';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 
 export const ARRIVAL_UPDATE_INTERVAL_MS = 5_000;
-const WATCH_RESTART_MS = 20_000;
+const FIRST_FIX_TIMEOUT_MS = 20_000;
+const WATCH_STALE_MS = 35_000;
+const MAX_FIX_AGE_MS = 15_000;
+const MAX_ACCURACY_METERS = 120;
 
 export type ArrivalFix = Pick<
   Location.LocationObjectCoords,
   'latitude' | 'longitude' | 'accuracy' | 'speed'
 >;
 type Position = { coords: ArrivalFix; timestamp: number };
-type LocationIssue = 'insecure' | 'denied' | 'noFix';
+type LocationIssue = 'insecure' | 'denied' | 'deniedSettings' | 'approximate' | 'servicesOff' | 'noFix';
 
 export function watchArrivalLocation(
   onPosition: (position: Position) => void,
@@ -19,11 +23,14 @@ export function watchArrivalLocation(
   let generation = 0;
   let removeWatch: (() => void) | undefined;
   let retry: ReturnType<typeof setTimeout>;
+  let preferAndroidProvider = false;
 
-  function restart(delay: number) {
+  function restart(delay: number, reportStale = false) {
     clearTimeout(retry);
     retry = setTimeout(() => {
-      if (active) void start();
+      if (!active) return;
+      if (reportStale) onIssue('noFix');
+      void start();
     }, delay);
   }
 
@@ -34,8 +41,10 @@ export function watchArrivalLocation(
 
     const accept = (position: Position) => {
       if (!active || attempt !== generation) return;
+      if (!Number.isFinite(position.timestamp) || Date.now() - position.timestamp > MAX_FIX_AGE_MS ||
+          (position.coords.accuracy != null && position.coords.accuracy > MAX_ACCURACY_METERS)) return;
       onPosition(position);
-      restart(WATCH_RESTART_MS);
+      restart(WATCH_STALE_MS, true);
     };
     const unavailable = () => {
       if (!active || attempt !== generation) return;
@@ -58,19 +67,61 @@ export function watchArrivalLocation(
             if (error.code === error.PERMISSION_DENIED) onIssue('denied');
             else unavailable();
           },
-          { enableHighAccuracy: false, maximumAge: 0, timeout: WATCH_RESTART_MS },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: FIRST_FIX_TIMEOUT_MS },
         );
         return;
       }
 
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const current = await Location.getForegroundPermissionsAsync();
       if (!active || attempt !== generation) return;
-      if (!permission.granted) return onIssue('denied');
+      const permission = current.granted || !current.canAskAgain
+        ? current : await Location.requestForegroundPermissionsAsync();
+      if (!active || attempt !== generation) return;
+      if (!permission.granted) return onIssue(permission.canAskAgain ? 'denied' : 'deniedSettings');
+      if (permission.android?.accuracy === 'coarse' || permission.ios?.accuracy === 'reduced') {
+        return onIssue('approximate');
+      }
+      const enabled = await Location.hasServicesEnabledAsync();
+      if (!active || attempt !== generation) return;
+      if (!enabled) return onIssue('servicesOff');
 
-      restart(WATCH_RESTART_MS);
+      if (Platform.OS === 'android' && requireOptionalNativeModule('LocationModuleNext')) {
+        const next = await import('expo-location/next').catch(() => null);
+        if (!active || attempt !== generation) return;
+        if (next) {
+          const { Location: positions, LocationProfile, LocationProvider } = next;
+          const useSystemProvider = preferAndroidProvider;
+          preferAndroidProvider = true;
+          try {
+            positions.setLocationProvider(useSystemProvider
+              ? LocationProvider.Android()
+              : LocationProvider.Fallback([LocationProvider.Gms(), LocationProvider.Android()]));
+            if (useSystemProvider) {
+              retry = setTimeout(() => onIssue('noFix'), FIRST_FIX_TIMEOUT_MS);
+            } else {
+              restart(FIRST_FIX_TIMEOUT_MS);
+            }
+            const watch = positions.watchPosition({
+              profile: LocationProfile.AUTOMOTIVE_NAVIGATION,
+              onPosition: ({ coordinates, horizontalAccuracy, speed, timestamp }) => {
+                accept({ coords: { ...coordinates, accuracy: horizontalAccuracy, speed }, timestamp });
+              },
+              onError: unavailable,
+            });
+            removeWatch = () => watch.dispose();
+            return;
+          } catch {
+            clearTimeout(retry);
+            if (!useSystemProvider) return unavailable();
+          }
+        }
+      }
+
+      restart(WATCH_STALE_MS, true);
       const watch = await Location.watchPositionAsync(
         {
-          accuracy: Location.Accuracy.Balanced,
+          accuracy: Location.Accuracy.High,
+          mayShowUserSettingsDialog: false,
           timeInterval: ARRIVAL_UPDATE_INTERVAL_MS,
           distanceInterval: 0,
         },

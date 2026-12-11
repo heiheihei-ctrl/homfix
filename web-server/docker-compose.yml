@@ -31,6 +31,7 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-homfix}?schema=public
       JWT_SECRET: ${JWT_SECRET:-please-change-this-secret}
+      WORKER_PAYOUT_ENCRYPTION_SECRET: ${WORKER_PAYOUT_ENCRYPTION_SECRET:-}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       ASSURE_PAY_AK: ${ASSURE_PAY_AK:-}

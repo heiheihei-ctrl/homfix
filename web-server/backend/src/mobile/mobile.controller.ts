@@ -11,9 +11,11 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { Public } from '../common/decorators/public.decorator';
+import { MobileAutoDispatchService } from './mobile-auto-dispatch.service';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobileOrdersService } from './mobile-orders.service';
+import { WorkerPayoutAccountService } from './worker-payout-account.service';
 import { MobileWorkerService } from './mobile-worker.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { MobileLearningService } from './mobile-learning.service';
@@ -28,6 +30,8 @@ export class MobileController {
     private readonly catalog: MobileCatalogService,
     private readonly orders: MobileOrdersService,
     private readonly worker: MobileWorkerService,
+    private readonly payout: WorkerPayoutAccountService,
+    private readonly autoDispatch: MobileAutoDispatchService,
     private readonly personal: MobilePersonalService,
     private readonly learning: MobileLearningService,
     private readonly diagnosis: MobileDiagnosisService,
@@ -135,13 +139,17 @@ export class MobileController {
   ): Promise<unknown> {
     const { account, method, path, body, query } = input;
     const [resource, id, action] = path;
+    if (resource === 'payout-account' && path.length === 1) {
+      if (method === 'GET') return this.payout.read(account);
+      if (method === 'PUT') return this.payout.save(account, body);
+    }
     if (method === 'GET' && resource === 'profile')
       return this.worker.profile(account);
     if (method === 'PATCH' && resource === 'profile' && path.length === 1) {
       const { nickname, gender, avatar } = body;
       return this.personal.profile(account, { nickname, gender, avatar });
     }
-    if (method === 'GET' && resource === 'workboard') return this.worker.workboard(account);
+    if (method === 'GET' && resource === 'workboard') return this.worker.workboard(account, query.role);
     if (resource === 'tasks') {
       if (method === 'GET' && path.length === 3 && action === 'addition-catalog') {
         return this.worker.additionCatalog(account, id, query.kind);
@@ -155,11 +163,19 @@ export class MobileController {
       if (method === 'GET')
         return id
           ? this.worker.taskDetail(account, id)
-          : this.worker.list(account, typeof query.status === 'string' ? query.status : undefined);
+          : this.worker.list(
+              account,
+              typeof query.status === 'string' ? query.status : undefined,
+              query.role,
+            );
       if (method === 'POST' && action === 'actions') return this.worker.action(account, id, body);
     }
+    if (method === 'POST' && resource === 'dispatch-location')
+      return this.autoDispatch.location(account, body);
+    if (method === 'GET' && resource === 'dispatch-notifications')
+      return this.autoDispatch.notifications(account);
     if (resource === 'grab') {
-      if (method === 'GET') return this.worker.grab(account);
+      if (method === 'GET') return query.role === 'designer' ? [] : this.worker.grab(account);
       if (method === 'POST' && action === 'accept') return this.worker.acceptGrab(account, id);
       if (method === 'POST' && action === 'decline')
         return this.worker.declineGrab(account, id);

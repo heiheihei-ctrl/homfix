@@ -206,6 +206,25 @@ export function setupMocks(api: AxiosInstance) {
     ];
   });
 
+  mock.onGet('/worker/dispatch-notifications').reply(200, []);
+  mock.onPost('/worker/dispatch-location').reply(200, { saved: true });
+
+  const payoutAccounts = new Map<string, { bank: string; last4: string }>();
+  mock.onGet('/worker/payout-account').reply(() => [
+    200, payoutAccounts.get(workers[signedInRole].id) ?? null,
+  ]);
+  mock.onPut('/worker/payout-account').reply((config) => {
+    const body = parse<{ bank?: string; number?: string }>(config.data);
+    const bank = body.bank?.trim();
+    const number = body.number?.replace(/[\s-]/g, '');
+    if (!bank || !number || !/^\d{8,34}$/.test(number)) {
+      return fail(400, 'worker_bank_invalid', 'Enter a bank name and a bank card number of 8 to 34 digits.');
+    }
+    const summary = { bank, last4: number.slice(-4) };
+    payoutAccounts.set(workers[signedInRole].id, summary);
+    return [200, summary];
+  });
+
   /* profile + workboard */
   mock.onGet('/worker/profile').reply((config) => [200, workers[roleOf(param(config, 'role'))]]);
   mock.onGet('/worker/credit').reply((config) => [200, {
@@ -273,7 +292,13 @@ export function setupMocks(api: AxiosInstance) {
 
     switch (body.action) {
       case 'accept': {
-        const block = acceptBlockReason({ status: task.status, trainingComplete: trainingComplete() });
+        if (!payoutAccounts.has(workers[signedInRole].id)) {
+          return fail(409, 'worker_bank_required', 'Add bank details before accepting a job.');
+        }
+        const block = acceptBlockReason({
+          status: task.status,
+          trainingComplete: task.kind === 'design' || task.role === 'designer' || trainingComplete(),
+        });
         if (block === 'training') {
           return fail(409, 'training_required', 'Required training is incomplete.');
         }
@@ -310,7 +335,7 @@ export function setupMocks(api: AxiosInstance) {
 
       case 'quote': {
         const input = payload as unknown as QuoteInput;
-        if (typeof input.visitFee !== 'number' || typeof input.laborFee !== 'number') {
+        if (typeof input.laborFee !== 'number') {
           return fail(400, 'invalid_quote', 'Quote amounts are required.');
         }
         if (input.laborFee <= 0) return fail(400, 'labor_too_low', 'Labour must be above zero.');
@@ -319,7 +344,7 @@ export function setupMocks(api: AxiosInstance) {
         const materials = buildQuoteMaterials(input.materials ?? []);
         const auxFee = auxFeeOf(materials);
         const base = {
-          visitFee: Math.max(0, input.visitFee),
+          visitFee: task.configuredVisitFee ?? 0,
           laborFee: input.laborFee,
           auxFee,
           urgentFee: task.urgentCalloutFee ?? task.quote?.urgentFee ?? task.quoteDraft?.urgentFee ?? 0,
@@ -490,6 +515,9 @@ export function setupMocks(api: AxiosInstance) {
     const job = grabJobs[role].find((entry) => entry.id === id);
     if (!job) return fail(404, 'not_found', 'Job not found.');
 
+    if (!payoutAccounts.has(workers[signedInRole].id)) {
+      return fail(409, 'worker_bank_required', 'Add bank details before accepting a job.');
+    }
     const worker = workers[role];
     const matched = skillMatch(
       worker.skills.map((skill) => skill.en),

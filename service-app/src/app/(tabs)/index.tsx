@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { isAxiosError } from 'axios';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AutoDispatchPanel } from '@/components/auto-dispatch-panel';
 import { LanguageSheet } from '@/components/language-sheet';
 import { TaskCard } from '@/components/task-card';
 import { AppButton } from '@/components/ui/app-button';
@@ -32,17 +34,34 @@ import { usePreferencesStore } from '@/stores/preferences';
 const GRAB_SIDE_PADDING = 20;
 const GRAB_CARD_GAP = 12;
 
+function isTemporaryWorkboardError(error: unknown) {
+  if (!isAxiosError(error) || error.code === 'ERR_CANCELED') return false;
+  const status = error.response?.status;
+  return status === undefined || status === 408 || status === 429 || status >= 500;
+}
+
 export default function WorkbenchScreen() {
   const worker = useAuthStore((state) => state.worker);
   const role = usePreferencesStore((state) => state.activeRole);
   const { t, tl, locale } = useLocalized();
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
   const { width } = useWindowDimensions();
   const grabCardWidth = Math.max(0, Math.floor((width - GRAB_SIDE_PADDING * 2 - GRAB_CARD_GAP) / 2));
 
   const board = useQuery({
     queryKey: ['workboard', role],
     queryFn: () => workerApi.workboard(role),
+    retry: (attempt, error) => attempt < 1 && isTemporaryWorkboardError(error),
+    refetchInterval: (query) => {
+      if (!focused) return false;
+      if (!query.state.error) return 30_000;
+      return isTemporaryWorkboardError(query.state.error) ? 5_000 : false;
+    },
   });
 
   const data = board.data;
@@ -67,7 +86,7 @@ export default function WorkbenchScreen() {
         {/* Header — neutral surface, no gradient: colour is reserved for actions. */}
         <View className="bg-white px-5 pb-5 pt-4">
           <View className="flex-row items-center gap-3">
-            <Avatar seed={worker?.id ?? 'homfix'} size={46} />
+            <Avatar uri={worker?.avatar} size={46} />
             <View className="flex-1">
               <AppText variant="caption" tone="muted" numberOfLines={1}>
                 {t('workbench.greeting')}
@@ -105,16 +124,14 @@ export default function WorkbenchScreen() {
                 {t('roles.switchTitle')}
               </AppText>
             </View>
-            <View className="h-12 w-12 items-center justify-center rounded-full bg-white/20">
-              <AppText className="text-[20px] font-bold text-white">
-                {(worker?.avatarInitial ?? 'H').slice(0, 1)}
-              </AppText>
-            </View>
+            <Avatar uri={worker?.avatar} size={48} />
           </View>
           <View className="mt-4 flex-row gap-2">
             {(worker?.roles ?? [role]).map((option) => (
               <Pressable
                 key={option}
+                accessibilityRole="button"
+                aria-pressed={role === option}
                 onPress={() => usePreferencesStore.getState().setActiveRole(option)}
                 className={`flex-1 items-center rounded-full px-3 py-3 ${role === option ? 'bg-white' : 'bg-white/20'}`}
               >
@@ -241,7 +258,7 @@ export default function WorkbenchScreen() {
           />
           <View className="mt-3 gap-3">
             {board.isLoading ? <SkeletonList count={2} /> : null}
-            {board.isError ? (
+            {board.isError && !data ? (
               <ErrorState
                 message={getApiErrorMessage(board.error)}
                 retryLabel={t('common.retry')}
@@ -268,7 +285,7 @@ export default function WorkbenchScreen() {
               title={t('workbench.grabTitle')}
               subtitle={t('workbench.boardHint')}
               actionLabel={t('common.viewAll')}
-              onAction={() => router.push(routes.tasks('grab'))}
+              onAction={() => router.push(routes.grabBoard())}
             />
           </View>
           {data?.grabJobs.length === 0 && !board.isLoading ? (
@@ -318,12 +335,14 @@ export default function WorkbenchScreen() {
                   <AppText variant="heading" numberOfLines={2}>
                     {tl(job.title)}
                   </AppText>
-                  <View className="flex-row items-center gap-1.5">
-                    <AppIcon name="map-marker-outline" size={14} color={colors.inkMuted} />
-                    <AppText variant="caption" tone="muted" numberOfLines={1}>
-                      {t('grab.distance', { distance: job.distanceKm })}
-                    </AppText>
-                  </View>
+                  {job.distanceKm == null ? null : (
+                    <View className="flex-row items-center gap-1.5">
+                      <AppIcon name="map-marker-outline" size={14} color={colors.inkMuted} />
+                      <AppText variant="caption" tone="muted" numberOfLines={1}>
+                        {t('grab.distance', { distance: job.distanceKm })}
+                      </AppText>
+                    </View>
+                  )}
                   <AppText variant="caption" tone="muted" numberOfLines={1}>
                     {job.address}
                   </AppText>
@@ -340,6 +359,9 @@ export default function WorkbenchScreen() {
             </ScrollView>
           )}
         </View>
+        {role === 'tech' && worker ? (
+          <AutoDispatchPanel key={worker.id} accountId={String(worker.id)} />
+        ) : null}
       </ScrollView>
 
       <LanguageSheet visible={languageOpen} onDismiss={() => setLanguageOpen(false)} />

@@ -99,6 +99,7 @@ export function MaterialPickerForm({
       {material ? (
         <View className="flex-row items-center gap-3 rounded-xl bg-steel-100 p-3">
           <RemoteImage
+            preview
             key={material.id}
             uri={material.images?.[0]}
             fallbackSource={MATERIAL_LOGO}

@@ -1,4 +1,7 @@
 {
+  "自动派单规则": "Automatic dispatch rules",
+  "启用自动派单": "Enable automatic dispatch",
+  "无人接单等待时间（分钟）": "Unclaimed job wait time (minutes)",
   "验收配置": "Acceptance settings",
   "验收不通过选项（留空则使用默认选项）": "Acceptance failure reasons (leave empty to use defaults)",
   "输入不通过原因": "Enter a failure reason",

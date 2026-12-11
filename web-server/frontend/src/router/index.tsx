@@ -26,6 +26,8 @@ import RevenueReportPage from '@/pages/reports/RevenueReportPage';
 import UsersPage from '@/pages/system/UsersPage';
 import AppUsersPage from '@/pages/system/AppUsersPage';
 import RolesPage from '@/pages/system/RolesPage';
+import AppReleasesPage from '@/pages/system/AppReleasesPage';
+import AutoDispatchPage from '@/pages/system/AutoDispatchPage';
 import CouponPage from '@/pages/marketing/CouponPage';
 import BusinessCenterPage from '@/pages/franchise/BusinessCenterPage';
 import FranchiseStorePage from '@/pages/franchise/FranchiseStorePage';
@@ -184,6 +186,8 @@ const protectedRoutes: RouteConfig[] = [
   },
   { path: 'admin/finance', element: <ReceiptsPage />, roles: ['admin', 'manager', 'finance'] },
   { path: 'admin/system', element: <RolesPage />, roles: ['admin'] },
+  { path: 'admin/system/releases', element: <AppReleasesPage />, roles: ['admin'] },
+  { path: 'admin/system/auto-dispatch', element: <AutoDispatchPage />, roles: ['admin'] },
 
   { path: 'dashboard', element: <DashboardPage />, roles: ['admin', 'manager', 'finance', 'staff'] },
 

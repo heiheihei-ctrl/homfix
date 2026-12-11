@@ -98,7 +98,16 @@ export const ADMIN_MENU_TREE: MenuNode[] = [
       { key: '/admin/withdrawals', label: translate('提现审核') },
     ],
   },
-  { key: '/admin/system', label: translate('系统管理'), icon: <SettingOutlined /> },
+  {
+    key: 'system',
+    label: translate('系统管理'),
+    icon: <SettingOutlined />,
+    children: [
+      { key: '/admin/system', label: translate('角色权限') },
+      { key: '/admin/system/releases', label: translate('App 版本发布') },
+      { key: '/admin/system/auto-dispatch', label: translate('自动派单规则') },
+    ],
+  },
 ];
 
 const branchRoutes: Record<string, { key: string; label?: string }> = {

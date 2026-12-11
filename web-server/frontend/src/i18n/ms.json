@@ -1,4 +1,7 @@
 {
+  "自动派单规则": "Peraturan pengagihan automatik",
+  "启用自动派单": "Dayakan pengagihan automatik",
+  "无人接单等待时间（分钟）": "Masa menunggu kerja tanpa tuntutan (minit)",
   "验收配置": "Tetapan penerimaan",
   "验收不通过选项（留空则使用默认选项）": "Sebab penerimaan gagal (biarkan kosong untuk pilihan lalai)",
   "输入不通过原因": "Masukkan sebab kegagalan",

@@ -93,6 +93,10 @@ const filterOrders = (filter: OrderFilter): Order[] => {
           'repair_pending',
         ].includes(order.state),
       );
+    case 'confirmation':
+      return sorted.filter((order) =>
+        ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote'].includes(order.state),
+      );
     case 'pay':
       return sorted.filter((order) => order.state === 'pay_first');
     case 'service':
@@ -107,6 +111,8 @@ const filterOrders = (filter: OrderFilter): Order[] => {
       );
     case 'completed':
       return sorted.filter((order) => order.state === 'completed');
+    case 'cancelled':
+      return sorted.filter((order) => order.state === 'cancelled');
     case 'after_sale':
       return sorted.filter((order) => ['refund_pending', 'after_sale'].includes(order.state));
     default:

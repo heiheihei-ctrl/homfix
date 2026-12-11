@@ -5,6 +5,9 @@ import i18n from '@/lib/i18n';
  * translate it. Keeps error copy out of the backend.
  */
 const ERROR_KEY_BY_CODE: Record<string, string> = {
+  worker_location_required: 'dispatch.locationRequired',
+  worker_bank_required: 'payoutAccount.required',
+  worker_bank_invalid: 'payoutAccount.invalid',
   training_required: 'actions.blockedTraining',
   training_exam_unavailable: 'learn.finishBeforeExam',
   not_pending: 'actions.alreadyDone',

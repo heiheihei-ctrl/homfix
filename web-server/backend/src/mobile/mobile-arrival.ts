@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Order, Prisma } from '@prisma/client';
 import { cleanArrivalPoint, readFixQuality } from './mobile-arrival-quality';
-import { Document, document, json } from './mobile.utils';
+import { Document, document, json, records } from './mobile.utils';
 
 const ARRIVAL_MODULE = 'mobile-arrival-location';
 const LOCATION_LIFETIME_MS = 45_000;
@@ -36,6 +36,15 @@ export function coordinates(value: Document) {
   )
     return null;
   return { latitude, longitude };
+}
+
+export function orderDestination(order: Pick<Order, 'address' | 'mobileData'>, accountState: unknown) {
+  const snapshot = coordinates(document(document(order.mobileData).serviceLocation));
+  if (snapshot) return snapshot;
+  const matchingHouses = records(document(accountState).houses).filter(
+    (house) => serviceAddress(house) === order.address,
+  );
+  return matchingHouses.length === 1 ? coordinates(matchingHouses[0]) : null;
 }
 
 export async function clearArrival(db: Prisma.TransactionClient, order: Order) {

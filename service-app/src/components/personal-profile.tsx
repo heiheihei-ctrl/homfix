@@ -1,10 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/ui/remote-image';
+
+import { PayoutAccountCard } from './payout-account-card';
 import { Button, PanelDialog, encodeAvatar } from './personal-profile-controls';
 import { palette, styles } from './personal-profile.styles';
 import { usePhotoPicker } from './ui/photo-picker';
@@ -103,11 +105,7 @@ export function PersonalProfile({
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <View style={[styles.card, styles.row]}>
           <View style={styles.avatar}>
-            {avatar || profile.avatar ? (
-              <Image source={avatar ?? profile.avatar} style={styles.image} contentFit="cover" />
-            ) : (
-              <MaterialCommunityIcons name="account-outline" size={34} color={palette.teal} />
-            )}
+            <Avatar uri={avatar ?? profile.avatar} size={72} />
           </View>
           <Button
             outline
@@ -172,6 +170,7 @@ export function PersonalProfile({
           ))}
           <Text style={styles.hint}>{copy('contactHint')}</Text>
         </View>
+        <PayoutAccountCard accountId={profile.id} />
         {error ? (
           <Text accessibilityRole="alert" style={styles.notice}>
             {error}

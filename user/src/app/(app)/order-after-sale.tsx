@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +15,7 @@ import { ErrorState } from '@/components/ui/empty-state';
 import { FloatingAlert } from '@/components/ui/floating-alert';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { usePhotoPicker } from '@/components/ui/photo-picker';
+import { PhotoPreview } from '@/components/ui/photo-preview';
 import { colors } from '@/constants/theme';
 import { useOrder, useOrderAction } from '@/hooks/queries/orders';
 import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-availability';
@@ -224,7 +224,7 @@ export default function AfterSaleScreen() {
           <View className="mt-2 flex-row flex-wrap gap-2">
             {photos.map((uri, index) => (
               <View key={`${index}-${uri.slice(-8)}`} className="relative">
-                <Image source={{ uri }} style={{ width: 64, height: 64, borderRadius: 12 }} />
+                <PhotoPreview uri={uri} style={{ width: 64, height: 64, borderRadius: 12 }} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('common.delete')}

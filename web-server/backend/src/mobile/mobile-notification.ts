@@ -6,6 +6,7 @@ export async function pushOrderNotification(
   accountId: string,
   input: {
     code:
+      | 'auto_dispatched'
       | 'order_submitted'
       | 'payment_success'
       | 'materials_submitted'

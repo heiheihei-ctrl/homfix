@@ -1,18 +1,27 @@
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, View } from 'react-native';
-import { TextInput } from 'react-native-paper';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { authColors } from '@/components/auth/login-styles';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { PhotoPreview } from '@/components/ui/photo-preview';
 
 export const MAX_BOOKING_PHOTOS = 6;
 
-const inputStyle = {
-  outlineStyle: { borderRadius: 12 },
-  outlineColor: authColors.line,
-  activeOutlineColor: authColors.teal,
-};
+const styles = StyleSheet.create({
+  input: {
+    minHeight: 72,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    textAlignVertical: 'top',
+    borderWidth: 1,
+    borderRadius: 12,
+    borderColor: authColors.line,
+    backgroundColor: authColors.white,
+    color: authColors.ink,
+    fontSize: 16,
+  },
+});
 
 export interface BookingIssueDraft {
   selected: string[];
@@ -73,14 +82,13 @@ export function BookingIssueDetails({
       <View className="gap-1">
         <AppText variant="label">{t('booking.issueDescription')}</AppText>
         <TextInput
-          {...inputStyle}
-          mode="outlined"
+          placeholderTextColor={authColors.muted}
           multiline
           accessibilityLabel={t('booking.issueDescription')}
           placeholder={t('booking.issuePlaceholder')}
           value={draft.description}
           onChangeText={(description) => onChange({ ...draft, description })}
-          style={{ backgroundColor: authColors.white, minHeight: 72 }}
+          style={styles.input}
         />
         <AppText variant="caption" style={{ color: authColors.muted }}>
           {t('booking.issueDescriptionHint')}
@@ -91,7 +99,7 @@ export function BookingIssueDetails({
         <View className="flex-row flex-wrap gap-2">
           {draft.photos.map((uri, index) => (
             <View key={index}>
-              <Image source={{ uri }} className="h-14 w-14 rounded-xl" />
+              <PhotoPreview uri={uri} style={{ width: 56, height: 56, borderRadius: 12 }} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('common.delete')}
@@ -125,15 +133,13 @@ export function BookingIssueDetails({
       <View className="gap-1">
         <AppText variant="label">{t('booking.notes')}</AppText>
         <TextInput
-          {...inputStyle}
-          mode="outlined"
-          dense
+          placeholderTextColor={authColors.muted}
           multiline
           accessibilityLabel={t('booking.notes')}
           placeholder={t('booking.accessNotesPlaceholder')}
           value={draft.notes}
           onChangeText={(notes) => onChange({ ...draft, notes })}
-          style={{ backgroundColor: authColors.white }}
+          style={styles.input}
         />
       </View>
     </View>

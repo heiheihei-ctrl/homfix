@@ -3,7 +3,9 @@ const { test } = require('node:test');
 const { reviewDeadline, isReviewDue, reviewUnableOrder } =
   require('../dist/mobile/mobile-order-deadlines');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
+const { mobileOrderState } = require('../dist/mobile/mobile-order-state');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+const { quotePricing } = require('../dist/mobile/mobile-quote-pricing');
 const { OrdersService } = require('../dist/orders/orders.service');
 
 async function pay(order, line) {
@@ -93,6 +95,25 @@ test('expired review generates one call-out fee and waits for payment', async ()
   assert.ok(paid.mobileData.payments[1].paidAt);
 });
 
+test('a confirmed legacy quote with a pending charge is awaiting payment on both apps', () => {
+  const order = {
+    id: 37, status: 'PROCESSING', serviceName: 'Repair',
+    mobileData: {
+      state: 'repair_quote',
+      type: 'repair',
+      payments: [{ id: 'repair', amount: 65, status: 'pending' }],
+    },
+    taskData: {
+      status: 'waiting_confirm',
+      quote: { status: 'confirmed', confirmedAt: '2026-12-11T06:00:00Z' },
+    },
+  };
+  assert.equal(mobileOrderState(order), 'pay_first');
+  const technician = new MobileWorkerService({}).view(order);
+  assert.equal(technician.status, 'waiting_payment');
+  assert.deepEqual(technician.payments, []);
+});
+
 test('repair is only completed after payment, construction logs and customer acceptance', async () => {
   const line = { id: 'repair', amount: 80, status: 'pending' };
   const checkin = { at: new Date().toISOString() };
@@ -147,8 +168,10 @@ test('repair is only completed after payment, construction logs and customer acc
 });
 
 for (const type of ['repair', 'renovation']) {
-  test(`deadline processor confirms the latest ${type} quote without charging the customer`, async () => {
-    const account = { id: 'customer', state: {} };
+  test(`deadline processor confirms the latest ${type} quote without charging or using a coupon`, async () => {
+    const account = { id: 'customer', state: {
+      coupons: [{ id: 'no-minimum', status: 'unused', minSpend: 0, value: 30 }],
+    } };
     let order = {
       id: 42, orderNo: 'HF-42', customerId: account.id, status: 'PROCESSING',
       createdAt: new Date(), amount: 80,
@@ -165,6 +188,7 @@ for (const type of ['repair', 'renovation']) {
         ? [order]
         : [],
       businessCenter: { findFirst: async () => null },
+      managementRecord: { findMany: async () => [] },
       order: {
         findFirst: async () => structuredClone(order),
         update: async ({ data }) => (order = { ...order, ...data }),
@@ -182,9 +206,27 @@ for (const type of ['repair', 'renovation']) {
     assert.equal(order.mobileData.quoteConfirmedAutomatically, true);
     assert.equal(order.mobileData.state, 'pay_first');
     assert.equal(order.status, 'PROCESSING');
+    assert.equal(order.amount, 80);
+    assert.equal(account.state.coupons[0].status, 'unused');
     assert.equal(order.mobileData.payments.some((line) => line.status === 'paid' && line.amount > 0), false);
     assert.equal(account.state.notifications.length, 1);
     await service.processDeadlines();
     assert.equal(account.state.notifications.length, 1);
   });
 }
+
+test('a no-minimum coupon can cover the full quote but a redeemed coupon cannot be reused', () => {
+  const quote = { laborFee: 20, auxFee: 0, urgentFee: 0 };
+  const state = { coupons: [
+    { id: 'unused', status: 'unused', minSpend: 0, value: 30 },
+    { id: 'redeemed', status: 'used', minSpend: 0, value: 30 },
+  ] };
+  const available = quotePricing(quote, {}, state, 'unused');
+  assert.equal(available.payable, 0);
+  assert.equal(available.discount, 20);
+  assert.equal(available.coupon.id, 'unused');
+
+  const used = quotePricing(quote, {}, state, 'redeemed');
+  assert.equal(used.payable, 20);
+  assert.equal(used.options.find((entry) => entry.id === 'redeemed').unavailable, 'used');
+});

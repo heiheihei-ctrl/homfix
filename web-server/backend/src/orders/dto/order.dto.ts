@@ -11,6 +11,10 @@ export class QueryOrderDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(32)
   city?: string;
+
+  @IsOptional()
+  @IsIn(['pending'])
+  review?: 'pending';
 }
 
 export class UpdateOrderStatusDto {

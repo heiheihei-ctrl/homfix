@@ -46,6 +46,15 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   CANCELLED: [],
 };
 
+const PENDING_ORDER_REVIEW: Prisma.OrderWhereInput = {
+  OR: [
+    { status: OrderStatus.PROCESSING, mobileData: { path: ['unableReview', 'status'], equals: 'pending' } },
+    { status: OrderStatus.CANCELLED, mobileData: { path: ['refundRequest', 'status'], equals: 'pending' } },
+  ],
+};
+
+type OrderSummary = Record<OrderStatus | 'ALL' | 'PENDING_REVIEW', number>;
+
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -54,6 +63,7 @@ export class OrdersService {
   async list(query: QueryOrderDto, scopedCity?: string): Promise<PageResult<OrderView>> {
     const where: Prisma.OrderWhereInput = {
       status: query.status,
+      AND: query.review === 'pending' ? PENDING_ORDER_REVIEW : undefined,
       city: scopedCity ?? query.city,
       OR: query.keyword
         ? [
@@ -94,13 +104,19 @@ export class OrdersService {
   }
 
   /** 各状态数量，用于 Tab 徽标 */
-  async summary(scopedCity?: string): Promise<Record<OrderStatus | 'ALL', number>> {
-    const groups = await this.prisma.order.groupBy({
+  async summary(scopedCity?: string): Promise<OrderSummary> {
+    const where = { city: scopedCity };
+    const statusGroups = this.prisma.order.groupBy({
       by: ['status'],
-      where: scopedCity ? { city: scopedCity } : undefined,
+      where,
       _count: { _all: true },
     });
-    const result: Record<OrderStatus | 'ALL', number> = {
+    const [groups, pendingReview] = await this.prisma.$transaction([
+      statusGroups,
+      this.prisma.order.count({ where: { ...where, AND: PENDING_ORDER_REVIEW } }),
+    ]);
+    const result: OrderSummary = {
+      PENDING_REVIEW: pendingReview,
       ALL: 0,
       PENDING: 0,
       PROCESSING: 0,

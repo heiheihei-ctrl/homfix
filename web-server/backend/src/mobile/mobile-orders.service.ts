@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technician-stats';
 import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
-import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
+import { clearArrival, coordinates, orderDestination, readArrival, serviceAddress } from './mobile-arrival';
 import { constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
 import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { parseReview, reviewTargets } from './order-reviews';
@@ -245,13 +245,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const arrival = lead ? await readArrival(this.prisma, lead) : { active: false, position: null };
     if (!arrival.position) return { ...arrival, destination: null };
 
-    const snapshot = coordinates(document(document(order.mobileData).serviceLocation));
-    const matchingHouses = records(document(account.state).houses).filter(
-      (house) => serviceAddress(house) === order.address,
-    );
-    const destination = snapshot ??
-      (matchingHouses.length === 1 ? coordinates(matchingHouses[0]) : null);
-    return { ...arrival, destination };
+    return { ...arrival, destination: orderDestination(order, account.state) };
   }
 
   async list(account: MobileAccount, filter?: string) {
@@ -265,6 +259,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const items = await Promise.all(rows.map((row) => this.view(row, accountState)));
     const groups: Record<string, string[]> = {
       todo: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote', 'repair_pending'],
+      confirmation: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote'],
       pay: ['pay_first'],
       service: [
         'construction',
@@ -274,6 +269,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         'repair_acceptance',
       ],
       completed: ['completed'],
+      cancelled: ['cancelled'],
       after_sale: ['refund_pending', 'after_sale'],
     };
     return page(
@@ -281,7 +277,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         (item) => !filter || !groups[filter] || groups[filter].includes(String(item.state)) ||
           (ACCEPTANCE_STATES.includes(String(item.state)) &&
             ((filter === 'pay' && Boolean(item.acceptedAt) && hasPendingPayment(item)) ||
-             (filter === 'todo' && !item.acceptedAt))),
+             ((filter === 'todo' || filter === 'confirmation') && !item.acceptedAt))),
       ),
     );
   }
@@ -461,7 +457,9 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         order,
         details,
         task,
-        body: automatic ? { ...actionBody, payload: { revision: document(task.quote).revision } } : actionBody,
+        body: automatic
+          ? { ...actionBody, payload: { revision: document(task.quote).revision, couponSelection: null } }
+          : actionBody,
         threshold: Number.isFinite(threshold) ? threshold : 10000,
         warranty,
         accountState,
@@ -989,7 +987,7 @@ function customerAction(input: {
     details.quoteAmount = gross;
     const payments = quotePaymentSchedule(details, total);
     const repairPayment = payments.find((payment) => payment.id === 'repair');
-    if (repairPayment) repairPayment.status = total > 0 ? 'pending' : 'paid';
+    if (repairPayment) repairPayment.status = total > 0 ? 'pending' : 'skipped';
     details.payments = payments;
     const firstDue = details.type !== 'renovation' &&
       (repairPayment ? total > 0 : releasePayment(details, 'first'));
@@ -1203,7 +1201,7 @@ function customerAction(input: {
     id: randomUUID(),
     time: new Date().toISOString(),
     actor: input.automatic ? 'System' : order.customerName,
-    text: text(String(body.action)),
+    text: text(input.automatic ? 'quote_auto_confirmed' : String(body.action)),
     type: 'info',
   });
   details.logs = logs;

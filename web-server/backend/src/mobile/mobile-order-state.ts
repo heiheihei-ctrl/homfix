@@ -12,15 +12,17 @@ export function mobileOrderState(order: Pick<Order, 'status' | 'mobileData' | 't
       refund.status === 'pending' || (refund.status === 'approved' && Number(refund.amount) > 0);
     return state !== 'cancelled' && refundInProgress ? 'refund_pending' : 'cancelled';
   }
+  if (details.cancellationFeePending === true) return 'pay_first';
+  const task = document(order.taskData);
+  const confirmedQuote = document(task.quote).status === 'confirmed';
   if (
-    state === 'repairing' &&
+    (state === 'repairing' || (state === 'repair_quote' && confirmedQuote)) &&
     records(details.payments).some(
       (entry) => entry.id === 'repair' && entry.status === 'pending' && Number(entry.amount) > 0,
     )
   ) {
     return 'pay_first';
   }
-  const task = document(order.taskData);
   if (state === 'construction' && details.type === 'renovation' &&
       (order.status === 'PENDING' || task.phase === 'design') &&
       (details.materialConfirmed !== true || records(details.payments).some((payment) =>

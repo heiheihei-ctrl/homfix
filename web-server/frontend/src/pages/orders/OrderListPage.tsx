@@ -238,6 +238,9 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         render: (value: OrderStatus, record: Order) => (
           <Space size={4} wrap>
             <Tag color={ORDER_STATUS[value].color}>{ORDER_STATUS[value].label}</Tag>
+            {record.mobileData?.refundRequest?.status === 'pending' && (
+              <Tag color="orange">{translate('退款申请')}</Tag>
+            )}
             {record.mobileData?.unableReview?.status === 'pending' && (
               <Tag color="orange">{translate('无法维修审核')}</Tag>
             )}
@@ -301,6 +304,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       label: option.label,
       count: summary?.[option.value],
     })),
+    { key: 'PENDING_REVIEW', label: translate('待审核'), count: summary?.PENDING_REVIEW },
   ].map((item) => ({
     key: item.key,
     label: (
@@ -326,9 +330,12 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       <Card variant="borderless" styles={{ body: { paddingTop: presetStatus ? 20 : 4 } }}>
         {!presetStatus && (
           <Tabs
-            activeKey={query.status ?? 'ALL'}
+            activeKey={query.review ? 'PENDING_REVIEW' : query.status ?? 'ALL'}
             items={tabItems}
-            onChange={(key) => patchQuery({ status: key === 'ALL' ? undefined : (key as OrderStatus) })}
+            onChange={(key) => patchQuery({
+              status: key === 'ALL' || key === 'PENDING_REVIEW' ? undefined : (key as OrderStatus),
+              review: key === 'PENDING_REVIEW' ? 'pending' : undefined,
+            })}
           />
         )}
 

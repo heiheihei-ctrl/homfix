@@ -11,9 +11,11 @@ export function canRequestOrderAfterSale(
 export const ORDER_FILTERS: { key: OrderFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'orders.tabs.all' },
   { key: 'todo', labelKey: 'orders.tabs.todo' },
+  { key: 'confirmation', labelKey: 'orders.tabs.confirmation' },
   { key: 'pay', labelKey: 'orders.tabs.pay' },
   { key: 'service', labelKey: 'orders.tabs.service' },
   { key: 'completed', labelKey: 'orders.tabs.completed' },
+  { key: 'cancelled', labelKey: 'orders.tabs.cancelled' },
   { key: 'after_sale', labelKey: 'orders.tabs.afterSale' },
 ];
 

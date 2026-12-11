@@ -517,9 +517,10 @@ export function TimelineCard({ order }: { order: Order }) {
   if (order.logs.length === 0) return null;
 
   // 后台部分动态只存了动作名（如 approve_quote），这里映射成可读文案
-  const logLabel = (value: Order['logs'][number]['text']) => {
-    const raw = tl(value);
-    return t(`orderDetail.logs.${raw}`, { defaultValue: raw });
+  const logLabel = (log: Order['logs'][number]) => {
+    const raw = tl(log.text);
+    const key = raw === 'approve_quote' && log.actor === 'System' ? 'quote_auto_confirmed' : raw;
+    return t(`orderDetail.logs.${key}`, { defaultValue: raw });
   };
 
   return (
@@ -545,7 +546,7 @@ export function TimelineCard({ order }: { order: Order }) {
               ) : null}
             </View>
             <View className="flex-1 pb-1">
-              <AppText variant="body">{logLabel(log.text)}</AppText>
+              <AppText variant="body">{logLabel(log)}</AppText>
               <AppText variant="caption" tone="muted">
                 {formatDateTime(log.time)}
               </AppText>

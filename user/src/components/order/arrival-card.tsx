@@ -58,7 +58,7 @@ export function ArrivalCard({ orderId }: { orderId: string }) {
     },
     enabled: focused,
     refetchInterval: ({ state }) => {
-      if (!focused || state.data?.active === false) return false;
+      if (!focused) return false;
       return state.data?.position && !state.error ? LIVE_REFRESH_MS : WAITING_REFRESH_MS;
     },
     gcTime: 0,

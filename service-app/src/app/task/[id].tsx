@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Dialog, Portal } from 'react-native-paper';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArrivalSharing, useArrivalSharing } from '@/components/arrival-sharing';
 import { MaterialSelectionSheet } from '@/components/material-selection-sheet';
 import { SurveyQuoteSheet } from '@/components/survey-quote-sheet';
 import { TaskActionSheet } from '@/components/task-action-sheet';
@@ -91,9 +92,18 @@ export default function TaskDetailScreen() {
     ? { ...phaseTask, status: 'done' as const, completedAt: phaseTask.completedAt ?? phaseTask.quote?.submittedAt }
     : phaseTask;
   const stage = task ? taskStage(task) : null;
-  const payments = task?.payments ?? [];
+  const payments = task?.payments?.filter((payment) => payment.amount > 0) ?? [];
+  const confirmedAt = task?.quote?.status === 'confirmed' ? task.quote.confirmedAt : undefined;
   const timeline = [
     ...(task?.logs ?? []).map((log) => ({ ...log, label: tLog(log.text) })),
+    ...(confirmedAt ? [{
+      id: 'quote-confirmed',
+      at: confirmedAt,
+      type: 'info',
+      label: t(task?.quoteConfirmedAutomatically
+        ? 'taskDetail.quoteConfirmedAutomatically'
+        : 'taskDetail.customerConfirmedQuote'),
+    }] : []),
     ...payments.flatMap((payment) => payment.paidAt ? [{
       id: `payment-${payment.id}`,
       at: payment.paidAt,
@@ -153,6 +163,7 @@ export default function TaskDetailScreen() {
     !task.constructionWork && task.status === 'doing' &&
     Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
     task.quote?.status !== 'confirmed';
+  const arrival = useArrivalSharing(actions.includes('checkin') ? id : null);
 
   // Accept/decline is a binary decision: put decline on the left and accept on the right.
   const binaryDecision =
@@ -272,7 +283,7 @@ export default function TaskDetailScreen() {
               <AppText>{task.acceptanceIssue.reason}</AppText>
               <View className="mt-2 flex-row flex-wrap gap-2">
                 {task.acceptanceIssue.photos.map((uri, index) => (
-                  <RemoteImage key={uri + index} uri={uri} style={{ width: 64, height: 64, borderRadius: 10 }} />
+                  <RemoteImage preview key={uri + index} uri={uri} style={{ width: 64, height: 64, borderRadius: 10 }} />
                 ))}
               </View>
             </Card>
@@ -280,7 +291,7 @@ export default function TaskDetailScreen() {
           <Card>
             <AppText variant="micro">{t('taskDetail.customer')}</AppText>
             <View className="mt-2 flex-row items-center gap-3">
-              {task ? <Avatar seed={task.customerName} size={40} /> : <Skeleton height={40} width={40} radius={20} />}
+              {task ? <Avatar uri={task.customerAvatar} size={40} /> : <Skeleton height={40} width={40} radius={20} />}
               <View className="flex-1">
                 <AppText variant="subtitle" numberOfLines={1}>
                   {task?.customerName ?? '—'}
@@ -330,6 +341,7 @@ export default function TaskDetailScreen() {
             ) : null}
           </Card>
 
+          {actions.includes('checkin') ? <ArrivalSharing {...arrival} /> : null}
           <Card>
             <AppText variant="micro">{t('taskDetail.requirements')}</AppText>
             <View className="mt-2 flex-row flex-wrap gap-1.5">
@@ -522,6 +534,7 @@ export default function TaskDetailScreen() {
                         <ScrollView horizontal contentContainerClassName="gap-2">
                           {photos.map((uri, index) => (
                             <RemoteImage
+                              preview
                               key={index}
                               uri={uri}
                               style={{ width: 88, height: 88, borderRadius: 12 }}
@@ -602,7 +615,7 @@ export default function TaskDetailScreen() {
       </ScrollView>
 
       {/* Action bar: the primary step stays pinned; secondary steps stay reachable but quiet. */}
-      {task && (actions.length > 0 || canSubmitSurvey) ? (
+      {task && (actions.length > 0 || canSubmitSurvey || canCancelAccepted) ? (
         <View
           className="shrink-0 border-t border-ink-100 bg-white px-5 pt-3"
           style={{ paddingBottom: insets.bottom + 12 }}
@@ -667,13 +680,16 @@ export default function TaskDetailScreen() {
               ) : null}
             </>
           )}
-        </View>
-      ) : null}
-
-      {canCancelAccepted ? (
-        <View className="bg-white px-5 pb-2">
-          <AppButton label={t('credit.cancelAccepted')} variant="ghost"
-            onPress={() => setDeclineAction('cancel_after_accept')} />
+          {canCancelAccepted ? (
+            <View className="mt-2">
+              <AppButton
+                label={t('credit.cancelAccepted')}
+                variant="ghost"
+                compact
+                onPress={() => setDeclineAction('cancel_after_accept')}
+              />
+            </View>
+          ) : null}
         </View>
       ) : null}
       <Portal>
@@ -860,6 +876,7 @@ function PhotoArchive({
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
               {group.uris.map((uri, index) => (
                 <RemoteImage
+                  preview
                   key={`${group.key}-${index}`}
                   uri={uri}
                   className="rounded-xl"

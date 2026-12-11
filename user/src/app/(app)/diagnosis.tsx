@@ -1,6 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +12,7 @@ import { authColors } from '@/components/auth/login-styles';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { usePhotoPicker } from '@/components/ui/photo-picker';
+import { PhotoPreview } from '@/components/ui/photo-preview';
 import { colors } from '@/constants/theme';
 import { useLiveTranscription } from '@/hooks/use-live-transcription';
 import { diagnose, transcribe, type Diagnosis, type Photo } from '@/lib/api/diagnosis';
@@ -220,7 +220,7 @@ export default function DiagnosisScreen() {
           <View className="gap-3 rounded-3xl bg-white p-4">
             {photo ? (
               <View className="gap-2">
-                <Image source={{ uri: photo.uri }} style={{ height: 164, borderRadius: 12 }} />
+                <PhotoPreview uri={photo.uri} style={{ width: '100%', height: 164, borderRadius: 12 }} />
                 <Pressable
                   disabled={busy || recordingOpen}
                   onPress={() => {

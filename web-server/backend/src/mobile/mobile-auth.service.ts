@@ -385,7 +385,7 @@ export class MobileAuthService {
             avatarInitial: matched.name.slice(0, 1),
             phone,
             role,
-            roles: [role],
+            roles: ['tech', 'designer'],
             creditScore: credit.initial,
             todayEarnings: 0,
             verificationLabel: text('Platform partner'),
@@ -466,7 +466,7 @@ export class MobileAuthService {
       };
       return {
         accessToken,
-        worker: { ...profile, role, roles: [role], stats },
+        worker: { ...profile, role, roles: ['tech', 'designer'], stats },
       };
     }
     return { accessToken, user: profile };

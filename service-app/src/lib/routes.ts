@@ -5,7 +5,8 @@ const asHref = (path: string): Href => path as Href;
 export const routes = {
   workbench: asHref('/(tabs)'),
   login: asHref('/login'),
-  tasks: (tab?: string) => (tab ? `/(tabs)/tasks?tab=${tab}` : '/(tabs)/tasks') as Href,
+  tasks: () => asHref('/(tabs)/tasks'),
+  grabBoard: () => asHref('/grab'),
   learn: (tab?: string) => (tab ? `/(tabs)/learn?tab=${tab}` : '/(tabs)/learn') as Href,
   mine: asHref('/(tabs)/mine'),
   personalProfile: asHref('/personal-profile'),

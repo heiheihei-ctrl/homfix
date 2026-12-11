@@ -37,11 +37,6 @@ export function RemoteImage({
   );
 }
 
-export function userAvatarUrl(seed: string): string {
-  const value = [...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return `https://i.pravatar.cc/160?img=${(value % 70) + 1}`;
-}
-
 export function serviceImageUrl(seed: string): string {
   // Placeholder artwork until services expose real cover photos from the API.
   return `https://picsum.photos/seed/${encodeURIComponent(seed)}/400/300`;

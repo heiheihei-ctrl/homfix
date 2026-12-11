@@ -1,11 +1,13 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Pressable, View } from 'react-native';
 
 import { colors } from '@/constants/theme';
 import { resolveMediaUrl } from '@/lib/api/client';
 
 import { AppIcon } from './app-icon';
+import { PhotoViewer } from './photo-viewer';
 
 const BLURHASH = 'L3H2oP~q00of00ayofof00ayofof';
 
@@ -19,6 +21,7 @@ interface RemoteImageProps {
   fallbackIcon?: string;
   fallbackSource?: number;
   accessibilityLabel?: string;
+  preview?: boolean;
 }
 
 /**
@@ -36,8 +39,11 @@ export function RemoteImage({
   fallbackIcon = 'image-outline',
   fallbackSource,
   accessibilityLabel,
+  preview = false,
 }: RemoteImageProps) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
   const source = resolveMediaUrl(uri);
 
   if (!source || failed) {
@@ -56,7 +62,7 @@ export function RemoteImage({
     );
   }
 
-  return (
+  const thumbnail = (
     <View className={`overflow-hidden bg-ink-100 ${className}`} style={style}>
       <Image
         source={{ uri: source }}
@@ -72,38 +78,31 @@ export function RemoteImage({
       />
     </View>
   );
+  if (!preview) return thumbnail;
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel || t('photoPreview.zoom')}
+        onPress={() => setOpen(true)}
+      >
+        {thumbnail}
+      </Pressable>
+      {open ? <PhotoViewer photos={[source]} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
 }
 
-/** Deterministic pravatar URL so the same worker keeps the same face. */
-export function avatarUrl(seed: string, size = 150): string {
-  const index = (Math.abs(hash(seed)) % 70) + 1;
-  return `https://i.pravatar.cc/${size}?img=${index}`;
-}
+const BRAND_MARK = require('../../../assets/images/homfix-brand-mark.png') as number;
 
-function hash(value: string): number {
-  let result = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    result = (result << 5) - result + value.charCodeAt(index);
-    result |= 0;
-  }
-  return result;
-}
-
-interface AvatarProps {
-  seed: string;
-  size?: number;
-  className?: string;
-}
-
-export function Avatar({ seed, size = 48, className = '' }: AvatarProps) {
+export function Avatar({ uri, size = 48 }: { uri?: string; size?: number }) {
+  const source = uri?.trim();
   return (
     <RemoteImage
-      uri={avatarUrl(seed, Math.max(size * 2, 150))}
-      contentFit="cover"
-      fallbackIcon="account"
-      className={`rounded-full ${className}`}
+      key={source}
+      uri={source}
+      fallbackSource={BRAND_MARK}
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      accessibilityLabel=""
     />
   );
 }

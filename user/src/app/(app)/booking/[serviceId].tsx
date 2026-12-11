@@ -25,6 +25,7 @@ import { ErrorState } from '@/components/ui/empty-state';
 import { FloatingAlert } from '@/components/ui/floating-alert';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { usePhotoPicker } from '@/components/ui/photo-picker';
+import { PhotoPreview } from '@/components/ui/photo-preview';
 import { colors } from '@/constants/theme';
 import { useService } from '@/hooks/queries/catalog';
 import { useCreateOrder } from '@/hooks/queries/orders';
@@ -600,11 +601,18 @@ export default function BookingScreen() {
                   </AppText>
                   {issue.notes.trim() ? <AppText variant="caption">{issue.notes}</AppText> : null}
                   {issue.photos.length ? (
-                    <AppText variant="caption">
-                      {t('booking.photos')}
-                      {' · '}
-                      {issue.photos.length}
-                    </AppText>
+                    <View className="gap-2">
+                      <AppText variant="caption">{t('booking.photos')}</AppText>
+                      <View className="flex-row flex-wrap gap-2">
+                        {issue.photos.map((uri, index) => (
+                          <PhotoPreview
+                            key={index}
+                            uri={uri}
+                            style={{ width: 64, height: 64, borderRadius: 12 }}
+                          />
+                        ))}
+                      </View>
+                    </View>
                   ) : null}
                 </BookingReviewCard>
                 <BookingReviewCard title={t('booking.priceDetail')}>

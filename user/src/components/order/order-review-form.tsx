@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
@@ -8,7 +7,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { usePhotoPicker } from '@/components/ui/photo-picker';
-import { resolveAssetUrl } from '@/components/ui/remote-image';
+import { PhotoPreview } from '@/components/ui/photo-preview';
 import { colors } from '@/constants/theme';
 import type { Order, OrderReviewInput, ReviewRating } from '@/types';
 
@@ -100,7 +99,7 @@ export function OrderReviewForm({ order, busy, onSubmit }: {
           <Pressable key={index} disabled={submitted} accessibilityRole="button"
             accessibilityLabel={t('orderReview.removePhoto')}
             onPress={() => setPhotos((current) => current.filter((_, item) => item !== index))}>
-            <Image source={{ uri: resolveAssetUrl(uri) ?? uri }} style={{ width: 56, height: 56, borderRadius: 10 }} />
+            <PhotoPreview uri={uri} style={{ width: 56, height: 56, borderRadius: 10 }} />
           </Pressable>
         ))}
       </View>

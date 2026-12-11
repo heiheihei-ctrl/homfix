@@ -1,4 +1,15 @@
 {
+  "payoutAccount": {
+    "title": "Maklumat bank",
+    "hint": "Tambah maklumat bank sebelum menerima tugasan untuk pembayaran akan datang.",
+    "bank": "Nama bank",
+    "number": "Nombor kad bank",
+    "save": "Simpan maklumat bank",
+    "required": "Tambah maklumat bank dalam Profil peribadi sebelum menerima tugasan.",
+    "invalid": "Masukkan nama bank dan nombor kad bank 8 hingga 34 digit."
+  },
+  "photoPreview": {"previous": "Foto sebelumnya", "next": "Foto seterusnya", "zoom": "Cubit atau ketik dua kali untuk zum"},
+  "dispatch": {"assigned": "Tugasan baharu diberikan", "locationRequired": "Hidupkan perkhidmatan lokasi dan benarkan akses lokasi dalam Tetapan, kemudian cuba lagi."},
   "credit": {
     "cancelAccepted": "Batalkan kerja yang diterima",
     "cancelAcceptedMessage": "Kerja akan ditugaskan semula dan kredit anda akan dilaraskan mengikut peraturan platform.",
@@ -205,6 +216,10 @@
     "remove": "Buang"
   },
   "arrival": {
+    "deniedSettings": "Benarkan Homfix mengakses lokasi semasa digunakan dalam tetapan sistem.",
+    "approximate": "Hanya lokasi anggaran dibenarkan. Hidupkan lokasi tepat dalam tetapan dan cuba lagi.",
+    "servicesOff": "Perkhidmatan lokasi dimatikan. Hidupkannya dan cuba lagi.",
+    "openSettings": "Buka tetapan",
     "reconnecting": "Menyambung semula lokasi. Perkongsian akan diteruskan secara automatik.",
     "insecure": "Buka halaman ini melalui localhost atau HTTPS untuk menggunakan lokasi.",
     "denied": "Benarkan akses lokasi dan cuba lagi.",
@@ -374,6 +389,8 @@
   },
   "taskDetail": {
     "paymentInfo": "Bayaran pelanggan",
+    "customerConfirmedQuote": "Pelanggan telah mengesahkan sebut harga",
+    "quoteConfirmedAutomatically": "Sebut harga disahkan secara automatik",
     "customerPaid": "Pelanggan membayar {{amount}}",
     "rework": "Permintaan pembaikan pelanggan",
     "title": "Butiran tugasan",

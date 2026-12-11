@@ -87,6 +87,7 @@ export interface TaskQuote {
   laborMax: number;
   status: QuoteStatus;
   submittedAt: string;
+  confirmedAt?: string;
   materials: AuxMaterial[];
 }
 
@@ -183,6 +184,7 @@ export interface Task {
   payments?: { id: string; name: LocalizedText; amount: number; paidAt?: string }[];
   unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };
   urgentCalloutFee?: number;
+  configuredVisitFee?: number;
   inspectionItems?: string[];
   quoteRecommendations?: string[];
   acceptanceIssue?: { reason: string; photos: string[] };
@@ -197,6 +199,7 @@ export interface Task {
   orderType: OrderType;
   title: LocalizedText;
   customerName: string;
+  customerAvatar?: string;
   address: string;
   phone: string;
   scheduledAt: string;
@@ -208,6 +211,7 @@ export interface Task {
   mainMaterial?: LocalizedText;
   auxMaterials: AuxMaterial[];
   quote?: TaskQuote;
+  quoteConfirmedAutomatically?: boolean;
   quoteDraft?: Pick<TaskQuote, 'visitFee' | 'laborFee' | 'urgentFee'> & {
     revision: string;
     repairDays?: number;
@@ -234,7 +238,7 @@ export interface GrabJob {
   orderType: OrderType;
   customerName: string;
   address: string;
-  distanceKm: number;
+  distanceKm: number | null;
   amount: number;
   requiredSkills: LocalizedText[];
   createdAt: string;

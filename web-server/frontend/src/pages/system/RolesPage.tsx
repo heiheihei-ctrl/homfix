@@ -9,8 +9,6 @@ import { ADMIN_MENU_TREE, BRANCH_MENU_TREE, menuLeafKeys, type MenuNode } from '
 
 const { Text } = Typography;
 
-import AppReleasesCard from './AppReleasesCard';
-
 interface TreeNodeData {
   key: string;
   title: string;
@@ -83,7 +81,7 @@ export default function RolesPage(): JSX.Element {
   return (
     <PageContainer
       title={translate('角色权限')}
-      parents={[translate('系统设置')]}
+      parents={[translate('系统管理')]}
       description={translate('为每个角色分配可见菜单；修改后对应角色重新登录或刷新页面即可生效（接口仍由后端 @Roles() 守卫控制）')}
     >
       <div
@@ -178,8 +176,6 @@ export default function RolesPage(): JSX.Element {
           ]}
         />
       </Card>
-
-      <AppReleasesCard />
 
       <Modal
         title={translate('分配权限 · {0}', [assignRole ? ROLE[assignRole].label : ''])}

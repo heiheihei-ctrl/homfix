@@ -13,7 +13,7 @@ function configuredAmount(value: unknown): number | undefined {
     : undefined;
 }
 
-async function defaultVisitFee(
+export async function defaultVisitFee(
   db: CancellationStore,
   order: CancellationOrder,
   serviceId: unknown,

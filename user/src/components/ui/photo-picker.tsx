@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Keyboard, Linking, Platform, View } from 'react-native';
 
+import { authColors } from '@/components/auth/login-styles';
+
 import { AppButton } from './app-button';
 import { BottomSheet } from './bottom-sheet';
 
@@ -80,9 +82,9 @@ export function usePhotoPicker(
         <AppButton
           label={t('photoPicker.library')}
           variant="outline"
+          outlineColor={authColors.teal}
           onPress={() => void pick(false)}
         />
-        <AppButton label={t('common.cancel')} variant="ghost" onPress={() => setVisible(false)} />
       </View>
     </BottomSheet>
   );

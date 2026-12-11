@@ -23,7 +23,17 @@ test('a dispatched designer keeps the task when the center uploads a design', as
     },
     serviceItem: { findFirst: async () => null, findMany: async () => [] },
     technician: { findUnique: async () => ({ role: 'DESIGNER' }) },
-    managementRecord: { deleteMany: async () => ({ count: 0 }) },
+    mobileContent: { findUnique: async () => ({
+      value: { bank: 'QA Bank', last4: '1234', encryptedAccount: 'test-record' },
+    }) },
+    managementRecord: {
+      deleteMany: async () => ({ count: 0 }),
+      findUnique: async () => ({
+        module: 'worker-dispatch-location',
+        updatedAt: new Date(),
+        data: { latitude: 3.14, longitude: 101.69 },
+      }),
+    },
   };
   const temp = await mkdtemp(join(tmpdir(), 'homfix-design-test-'));
   const cwd = process.cwd();
@@ -31,7 +41,7 @@ test('a dispatched designer keeps the task when the center uploads a design', as
     process.chdir(temp);
     const admin = new OrdersService(prisma);
     const worker = new MobileWorkerService(prisma);
-    const designer = { technicianId: 103 };
+    const designer = { id: 'qa-designer', technicianId: 103 };
     await admin.uploadDesign(43, 'data:image/png;base64,iVBORw0KGgo=', {});
     assert.equal((await worker.taskDetail(designer, '43')).status, 'todo');
     await assert.rejects(worker.taskDetail({ technicianId: 101 }, '43'), { status: 404 });

@@ -48,6 +48,33 @@ function startOfDayMY(): Date {
   return new Date(local.getTime() - MY_OFFSET_MS);
 }
 
+export async function loadWorkboardEarnings(prisma: PrismaService, account: MobileAccount) {
+  if (!account.technicianId) return { todayEarnings: 0, monthEarnings: 0 };
+  const technicianId = account.technicianId;
+  const [rows, technician, readSplit] = await Promise.all([
+    prisma.order.findMany({
+      where: {
+        technicianId,
+        status: OrderStatus.COMPLETED,
+        updatedAt: { gte: startOfMonthMY() },
+      },
+      select: { updatedAt: true, serviceName: true, amount: true, taskData: true, mobileData: true },
+    }),
+    prisma.technician.findUnique({ where: { id: technicianId }, select: { role: true } }),
+    orderCommissionReader(prisma),
+  ]);
+  const today = startOfDayMY();
+  let monthEarnings = 0;
+  let todayEarnings = 0;
+  for (const row of rows) {
+    const split = readSplit(row);
+    const income = technician?.role === 'DESIGNER' ? split.designerAmount : split.technicianAmount;
+    monthEarnings += income;
+    if (row.updatedAt >= today) todayEarnings += income;
+  }
+  return { todayEarnings: round2(todayEarnings), monthEarnings: round2(monthEarnings) };
+}
+
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }

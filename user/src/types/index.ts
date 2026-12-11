@@ -234,6 +234,7 @@ export interface OrderAddition {
 
 export interface OrderLog {
   id: string;
+  actor?: string;
   time: string;
   text: LocalizedText;
   type: 'info' | 'success' | 'warning';
@@ -440,7 +441,15 @@ export interface PageResult<T> {
   total: number;
 }
 
-export type OrderFilter = 'all' | 'todo' | 'pay' | 'service' | 'completed' | 'after_sale';
+export type OrderFilter =
+  | 'all'
+  | 'todo'
+  | 'confirmation'
+  | 'pay'
+  | 'service'
+  | 'completed'
+  | 'cancelled'
+  | 'after_sale';
 
 export interface ApiErrorBody {
   statusCode: number;

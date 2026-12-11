@@ -1,4 +1,15 @@
 {
+  "payoutAccount": {
+    "title": "收款銀行卡",
+    "hint": "接單前請填寫收款銀行卡，用於後續分帳。",
+    "bank": "銀行名稱",
+    "number": "銀行卡號",
+    "save": "儲存收款資料",
+    "required": "請先在個人資料填寫銀行和銀行卡號再接單。",
+    "invalid": "請填寫銀行名稱和 8 至 34 位銀行卡號。"
+  },
+  "photoPreview": {"previous": "上一張", "next": "下一張", "zoom": "雙指或雙擊放大"},
+  "dispatch": {"assigned": "收到自動派單", "locationRequired": "接單前請在系統設定中允許定位並開啟位置服務，定位成功後再試。"},
   "credit": {
     "cancelAccepted": "取消已接任務",
     "cancelAcceptedMessage": "訂單將重新派發，信用分按平台規則結算。",
@@ -205,6 +216,10 @@
     "remove": "移除"
   },
   "arrival": {
+    "deniedSettings": "請在系統設定中允許 Homfix 在使用期間存取位置。",
+    "approximate": "目前只允許概略位置。請在設定中開啟精確位置後重試。",
+    "servicesOff": "手機定位服務已關閉。請開啟後重試。",
+    "openSettings": "開啟設定",
     "reconnecting": "正在重新連接定位，恢復後會自動繼續分享。",
     "insecure": "網頁定位需要 localhost 或 HTTPS，請用安全網址重新開啟。",
     "denied": "定位權限未授權，請允許定位後再試。",
@@ -374,6 +389,8 @@
   },
   "taskDetail": {
     "paymentInfo": "用戶付款資訊",
+    "customerConfirmedQuote": "用戶已確認報價",
+    "quoteConfirmedAutomatically": "系統已自動確認報價",
     "customerPaid": "用戶已付款 {{amount}}",
     "rework": "用戶返工要求",
     "title": "任務詳情",

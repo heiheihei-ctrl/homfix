@@ -3,10 +3,13 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AssurePayClient } from './assure-pay-client';
 import { PaymentCallbackController } from './payment-callback.controller';
+import { MobileAutoDispatchService } from './mobile-auto-dispatch.service';
+import { MobileAutoDispatchController } from './mobile-auto-dispatch.controller';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileController } from './mobile.controller';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobileOrdersService } from './mobile-orders.service';
+import { WorkerPayoutAccountService } from './worker-payout-account.service';
 import { MobileWorkerService } from './mobile-worker.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { MobileLearningService } from './mobile-learning.service';
@@ -21,13 +24,15 @@ import { MobileDiagnosisService } from './mobile-diagnosis.service';
       }),
     }),
   ],
-  controllers: [MobileController, PaymentCallbackController],
+  controllers: [MobileController, PaymentCallbackController, MobileAutoDispatchController],
   providers: [
     AssurePayClient,
     MobileAuthService,
     MobileCatalogService,
     MobileOrdersService,
     MobileWorkerService,
+    WorkerPayoutAccountService,
+    MobileAutoDispatchService,
     MobilePersonalService,
     MobileLearningService,
     MobileDiagnosisService,

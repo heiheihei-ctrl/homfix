@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { colors } from '@/constants/theme';
 
 import { AppIcon } from './app-icon';
 import { AppText } from './app-text';
 import { usePhotoPicker } from './photo-picker';
+import { RemoteImage } from './remote-image';
 
 interface PhotoFieldProps {
   photos: string[];
@@ -41,7 +42,7 @@ export function PhotoField({ photos, onChange, label, hint, max = DEFAULT_MAX }:
       <View className="mt-2 flex-row flex-wrap gap-2">
         {photos.map((uri, index) => (
           <View key={`${uri}-${index}`} className="relative">
-            <Image source={{ uri }} className={`${THUMB_SIZE} rounded-xl`} />
+            <RemoteImage preview uri={uri} style={{ width: 76, height: 76, borderRadius: 12 }} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Remove photo"

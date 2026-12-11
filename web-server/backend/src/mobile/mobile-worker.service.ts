@@ -1,3 +1,6 @@
+import { assertRecentDispatchLocation, dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
+import { assertWorkerPayoutAccount } from './worker-payout-account.service';
+import { defaultVisitFee } from './mobile-cancellation';
 import { parseMyKad } from './mykad';
 import { activeMaterialCatalog, MATERIAL_MODULE, materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
 import { pushOrderNotification } from './mobile-notification';
@@ -14,11 +17,11 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { syncTechnicianStats } from '../technicians/technician-stats';
 import { applyTechnicianCredit, creditBalance, readCreditSettings, readTechnicianCredit } from '../technicians/technician-credit';
-import { loadWorkerEarnings } from '../common/utils/worker-earnings';
+import { loadWorkboardEarnings, loadWorkerEarnings } from '../common/utils/worker-earnings';
 import { orderServiceSkills, orderServiceSkillsForList } from '../common/utils/order-skills';
-import { serviceSkills, skillMatched } from '../common/utils/skills';
+import { skillMatched } from '../common/utils/skills';
 import { loadCourses, requiredTrainingPassed } from './mobile-courses';
-import { clearArrival, updateArrival } from './mobile-arrival';
+import { clearArrival, orderDestination, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
 import { personReview, personReviewScope } from './order-reviews';
@@ -66,6 +69,7 @@ export class MobileWorkerService {
       orderState,
       payments: records(details.payments).filter((line) => line.status === 'paid'),
       quoteConfirmBy: details.quoteConfirmBy,
+      quoteConfirmedAutomatically: details.quoteConfirmedAutomatically === true,
       unableReview: details.unableReview,
       acceptanceIssue: records(details.acceptanceRejections)[0],
       surveyReportSubmitted: surveySubmitted,
@@ -88,12 +92,24 @@ export class MobileWorkerService {
     };
   }
 
-  async list(account: MobileAccount, status?: string) {
+  async list(account: MobileAccount, status?: string, role?: unknown) {
+    return page(await this.listTaskViews(account, { status, role }));
+  }
+
+  private async listTaskViews(
+    account: MobileAccount,
+    options: { status?: string; role?: unknown; activeOnly?: boolean },
+  ) {
+    const { status, role, activeOnly = false } = options;
     const technicianId = account.technicianId ?? -1;
+    const assignedOrders: Prisma.OrderWhereInput = {
+      ...workerOrderScope(technicianId),
+      status: activeOnly ? { in: ['PENDING', 'PROCESSING'] } : { not: 'CANCELLED' },
+    };
     const rows = await this.prisma.order.findMany({
-      where: {
+      where: activeOnly ? assignedOrders : {
         OR: [
-          { ...workerOrderScope(technicianId), status: { not: 'CANCELLED' } },
+          assignedOrders,
           { mobileData: { path: ['rejectedTechnicians', String(technicianId), 'status'], equals: 'rejected' } },
           { mobileData: { path: ['lastWorkerRejection', 'technicianId'], equals: technicianId } },
         ],
@@ -104,15 +120,15 @@ export class MobileWorkerService {
       row.status === 'CANCELLED' ? [] : orderForWorker(row, technicianId) ?? [],
     );
     const requiredSkills = await orderServiceSkillsForList(this.prisma, assigned);
-    return page(
-      assigned
+    return assigned
         .map((row, index) => this.view(row, requiredSkills[index]))
-        .concat(rows.flatMap((row) => {
+        .concat(activeOnly ? [] : rows.flatMap((row) => {
           const rejected = this.rejectedTask(row, technicianId);
           return rejected ? [rejected] : [];
         }))
-        .filter((task) => !status || task.status === status),
-    );
+        .filter((task) => !status || task.status === status)
+        .filter((task) => role === 'designer' ? task.kind === 'design' :
+          role !== 'tech' || task.kind !== 'design');
   }
 
   async taskDetail(account: MobileAccount, id: string) {
@@ -123,10 +139,22 @@ export class MobileWorkerService {
       return task;
     }
     const order = await this.task(account, id);
-    return this.view(order, await orderServiceSkills(this.prisma, order));
+    const [skills, configuredVisitFee, customer] = await Promise.all([
+      orderServiceSkills(this.prisma, order),
+      defaultVisitFee(this.prisma, order, document(order.mobileData).serviceId),
+      order.customerId
+        ? this.prisma.mobileAccount.findUnique({ where: { id: order.customerId }, select: { profile: true } })
+        : null,
+    ]);
+    const customerAvatar = document(customer?.profile).avatar;
+    return {
+      ...this.view(order, skills),
+      configuredVisitFee,
+      customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
+    };
   }
 
-  private rejectedTask(order: Order, technicianId: number): Document | null {
+  rejectedTask(order: Order, technicianId: number): Document | null {
     const details = document(order.mobileData);
     const history = document(document(details.rejectedTechnicians)[technicianId]);
     const legacy = document(details.lastWorkerRejection).technicianId === technicianId ||
@@ -175,46 +203,40 @@ export class MobileWorkerService {
     });
     await this.assertNotBlacklisted(technician.name, technician.phone);
     if (technician.status !== 'AVAILABLE') return [];
-    const rows = await this.prisma.order.findMany({
-      where: { status: 'PENDING', technicianName: null, city: technician.city },
-    });
-    // 仅展示接单者具备全部服务所需技能的订单。
-    const services = await this.prisma.serviceItem.findMany({
-      select: { id: true, name: true, mobileData: true },
-    });
-    const skillsById = new Map(services.map((item) => [String(item.id), serviceSkills(item.mobileData)]));
-    const skillsByName = new Map(services.map((item) => [item.name, serviceSkills(item.mobileData)]));
-    const requiredSkillsOf = (order: Order): string[] => {
-      const details = document(order.mobileData);
-      const serviceId = Number(details.serviceId);
-      if (Number.isFinite(serviceId) && serviceId > 0) {
-        const matched = skillsById.get(String(serviceId));
-        if (matched?.length) return matched;
-      }
-      return skillsByName.get(order.serviceName) ?? [];
-    };
-    return rows
+    const [rows, origin] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { status: 'PENDING', technicianId: null, technicianName: null, city: technician.city },
+      }),
+      recentDispatchLocation(this.prisma, technician.id),
+    ]);
+    const available = rows
       .filter((row) => !this.rejectedTask(row, technician.id))
-      .filter((row) => !['construction', 'design'].includes(String(document(row.taskData).phase)))
-      .map((row) => ({ row, requiredSkills: requiredSkillsOf(row) }))
-      .filter(({ row, requiredSkills }) =>
-        skillMatched(technician.skills, requiredSkills),
-      )
-      .map(({ row, requiredSkills }) => ({
-        id: String(row.id),
-        title: text(row.serviceName),
-        orderType: document(row.mobileData).type ?? 'repair',
-        customerName: row.customerName,
-        address: row.city,
-        distanceKm: 0,
-        amount: Number(row.amount),
-        scheduledAt: row.scheduledAt?.toISOString(),
-        requiredSkills,
-        createdAt: row.createdAt.toISOString(),
-      }));
+      .filter((row) => !['construction', 'design'].includes(String(document(row.taskData).phase)));
+    const skills = await orderServiceSkillsForList(this.prisma, available);
+    return available
+      .map((row, index) => ({ row, requiredSkills: skills[index] }))
+      .filter(({ requiredSkills }) => skillMatched(technician.skills, requiredSkills))
+      .map(({ row, requiredSkills }) => {
+        const destination = orderDestination(row, null);
+        const distance = origin && destination ? dispatchDistanceKm(origin, destination) : null;
+        return {
+          id: String(row.id),
+          title: text(row.serviceName),
+          orderType: document(row.mobileData).type ?? 'repair',
+          customerName: row.customerName,
+          address: row.city,
+          distanceKm: distance === null ? null : Math.round(distance * 10) / 10,
+          amount: Number(row.amount),
+          scheduledAt: row.scheduledAt?.toISOString(),
+          requiredSkills,
+          createdAt: row.createdAt.toISOString(),
+        };
+      });
   }
 
   async acceptGrab(account: MobileAccount, id: string) {
+    await assertWorkerPayoutAccount(this.prisma, account.id);
+    await assertRecentDispatchLocation(this.prisma, account);
     await this.requireTraining(account);
     const jobs = await this.grab(account);
     if (!jobs.some((job) => job.id === id))
@@ -293,7 +315,7 @@ export class MobileWorkerService {
   }
 
   /** 命中后台「黑名单管理」中生效的师傅记录时禁止接单 */
-  private async assertNotBlacklisted(name: string, phone: string) {
+  async assertNotBlacklisted(name: string, phone: string) {
     const rows = await this.prisma.managementRecord.findMany({
       where: { module: 'blacklist' },
     });
@@ -353,7 +375,11 @@ export class MobileWorkerService {
   }
 
   async action(account: MobileAccount, id: string, body: Document) {
-    if (body.action === 'accept') await this.requireTraining(account);
+    if (body.action === 'accept') {
+      await assertWorkerPayoutAccount(this.prisma, account.id);
+      await assertRecentDispatchLocation(this.prisma, account);
+      await this.requireTraining(account);
+    }
     const result = await this.prisma.$transaction(async (transaction) => {
       const orderId = Number(id) || -1;
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
@@ -412,6 +438,10 @@ export class MobileWorkerService {
           ['verify', 'detect', 'quote', 'design', 'survey', 'select-materials', 'submit-survey-quote', 'main-material'].includes(String(body.action))) {
         throw new ConflictException('施工任务不再受理勘测操作。');
       }
+      const needsVisitFee = body.action === 'quote' || body.action === 'submit-survey-quote';
+      const configuredVisitFee = needsVisitFee
+        ? await defaultVisitFee(transaction, order, details.serviceId)
+        : 0;
       let actionBody = body;
       if (body.action === 'checkin') {
         const photos = strings(document(body.payload).photos);
@@ -450,7 +480,9 @@ export class MobileWorkerService {
           delete details.materialSelection;
         }
         task.repairDays = draft.repairDays ?? 1;
-        saveRepairQuote(task, details, { ...draft, revision: randomUUID() }, items);
+        saveRepairQuote(task, details, {
+          ...draft, visitFee: configuredVisitFee, revision: randomUUID(),
+        }, items);
         const quote = document(details.repairQuote);
         quote.report = { diagnosis, solution };
         const gross = money(Number(draft.laborFee) + Number(draft.urgentFee) + Number(quote.auxFee));
@@ -560,7 +592,7 @@ export class MobileWorkerService {
         ...assignments, [technicianId]: { ...teamTask, status: 'waiting_confirm' },
       });
       const previousWall = document(details.photoWall);
-      workerAction({ task, details, body: storedBody, pricedMaterials, canHandover });
+      workerAction({ task, details, body: storedBody, pricedMaterials, canHandover, configuredVisitFee });
       if (body.action === 'design') {
         details.reviewDesigner = { id: technicianId, name: order.technicianName };
       }
@@ -645,13 +677,13 @@ export class MobileWorkerService {
     return result;
   }
 
-  async workboard(account: MobileAccount) {
+  async workboard(account: MobileAccount, role?: unknown) {
     const [tasks, grabJobs, courses, worker, earnings] = await Promise.all([
-      this.list(account),
-      this.grab(account),
+      this.listTaskViews(account, { role, activeOnly: true }),
+      role === 'designer' ? [] : this.grab(account),
       loadCourses(this.prisma, account),
       this.profile(account),
-      loadWorkerEarnings(this.prisma, account),
+      loadWorkboardEarnings(this.prisma, account),
     ]);
     const requiredCourses = courses.filter((course) => course.type === 'required');
     // 收入按服务分账规则实时计算，覆盖账号初始化时的静态统计
@@ -667,7 +699,7 @@ export class MobileWorkerService {
       // 没有必修课时视为培训要求已满足，避免技师被错误锁单
       trainingComplete: requiredTrainingPassed(requiredCourses),
       grabJobs,
-      todoTasks: tasks.items.filter((task) => ['todo', 'doing'].includes(String(task.status))),
+      todoTasks: tasks.filter((task) => ['todo', 'doing'].includes(String(task.status))),
       unreadNotifications: 0,
     };
   }
@@ -679,7 +711,7 @@ export class MobileWorkerService {
       : null;
     const role = technician?.role === 'DESIGNER' ? 'designer' : 'tech';
     const settings = await readCreditSettings(this.prisma);
-    return { ...document(account.profile), id: account.id, role, roles: [role], creditScore: creditBalance(account.profile, settings) };
+    return { ...document(account.profile), id: account.id, role, roles: ['tech', 'designer'], creditScore: creditBalance(account.profile, settings) };
   }
 
   async earnings(account: MobileAccount) {
@@ -1001,6 +1033,7 @@ function workerAction(input: {
   details: Document;
   body: Document;
   pricedMaterials?: Document[];
+  configuredVisitFee?: number;
   canHandover?: boolean;
 }) {
   const { task, details, body } = input;
@@ -1025,6 +1058,7 @@ function workerAction(input: {
     if (task.status !== 'doing') throw new ConflictException('Task is not in progress.');
     performWork({
       task, details, payload: { ...payload, action },
+      configuredVisitFee: input.configuredVisitFee ?? 0,
       pricedMaterials: input.pricedMaterials ?? [], canHandover: input.canHandover ?? true,
     });
   }
@@ -1066,6 +1100,7 @@ function performWork(input: {
   details: Document;
   payload: Document;
   pricedMaterials: Document[];
+  configuredVisitFee: number;
   canHandover: boolean;
 }) {
   const { task, details, payload } = input;
@@ -1129,7 +1164,7 @@ function performWork(input: {
     if (records(payload.materials).length)
       throw new BadRequestException('Material catalog is not configured.');
     const fees = {
-      visitFee: money(payload.visitFee),
+      visitFee: input.configuredVisitFee,
       laborFee,
       urgentFee: readOrderWorkflow(details, task).urgentCalloutFee,
       laborMin: 600,

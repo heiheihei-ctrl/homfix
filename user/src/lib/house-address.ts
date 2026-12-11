@@ -1,7 +1,7 @@
 import type { House } from '@/types';
 
-export const houseCountries = ['MY', 'CN', 'SG'] as const;
-export type HouseCountry = (typeof houseCountries)[number];
+export const houseCountries = ['MY', 'CN'] as const;
+export type HouseCountry = NonNullable<House['countryCode']>;
 
 export const addressRules = {
   MY: { region: 'malaysiaRegion', postalLength: 5, postalRequired: true },
