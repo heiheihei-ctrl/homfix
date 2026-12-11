@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthPrimaryButton } from '@/components/auth/auth-controls';
 import { authColors } from '@/components/auth/login-styles';
 import { CatalogHeader } from '@/components/catalog-ui';
+import { AddressMatches, HouseAddressSearch } from '@/components/house-address-search';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -26,7 +27,7 @@ import {
 } from '@/lib/house-address';
 import { routes } from '@/lib/routes';
 import { toast } from '@/stores/toast';
-import type { House } from '@/types';
+import type { House, HouseAddressSuggestion } from '@/types';
 
 const initialDraft = {
   addressLine: '',
@@ -129,6 +130,20 @@ function HouseForm({
       : initialDraft,
   );
   const [error, setError] = useState<string>();
+  const [addressSearchOpen, setAddressSearchOpen] = useState(false);
+  const [showMatches, setShowMatches] = useState(false);
+  const [selectedAddress, setSelectedAddress] = useState<HouseAddressSuggestion>();
+  const selectAddress = (suggestion: HouseAddressSuggestion) => {
+    const district = suggestion.district.replace(draft.state, '').replace(draft.city, '');
+    const street = [district, suggestion.address, suggestion.name]
+      .filter((part) => part && (!suggestion.address.includes(part) || part === suggestion.address))
+      .join(' ');
+    setDraft((previous) => ({ ...previous, addressLine: street }));
+    setSelectedAddress(suggestion);
+    setError(undefined);
+    setShowMatches(false);
+    setAddressSearchOpen(false);
+  };
   const rules = addressRules[country];
   const pending = create.isPending || update.isPending;
   const regionName = (region: string) =>
@@ -137,6 +152,10 @@ function HouseForm({
     value: draft[key],
     onChangeText: (value: string) => {
       setError(undefined);
+      if (key === 'addressLine' || key === 'city' || key === 'state') {
+        setSelectedAddress(undefined);
+        setShowMatches(key === 'addressLine');
+      }
       setDraft((previous) => ({ ...previous, [key]: value }));
     },
   });
@@ -144,6 +163,8 @@ function HouseForm({
     setPicker(undefined);
     if (country === value) return;
     setCountry(value);
+    setSelectedAddress(undefined);
+    setShowMatches(false);
     setError(undefined);
     setDraft((previous) => ({ ...previous, city: '', state: '', postcode: '' }));
   };
@@ -174,6 +195,8 @@ function HouseForm({
       field('city').onChangeText(value);
     } else if (country === 'CN' && value !== draft.state) {
       const cities = chinaRegions[value] ?? [];
+      setSelectedAddress(undefined);
+      setShowMatches(false);
       setError(undefined);
       setDraft((previous) => ({
         ...previous,
@@ -202,6 +225,10 @@ function HouseForm({
     }
     setError(undefined);
     const address = {
+      ...(selectedAddress && {
+        latitude: selectedAddress.latitude,
+        longitude: selectedAddress.longitude,
+      }),
       countryCode: country,
       streetAddress: addressLine.trim(),
       unit: unit.trim(),
@@ -268,6 +295,30 @@ function HouseForm({
             label={t('houses.streetAddress')}
             autoComplete="street-address"
           />
+          {country === 'CN' ? (
+            <>
+              {draft.city && showMatches && !addressSearchOpen ? (
+                <AddressMatches
+                  city={draft.city}
+                  keywords={draft.addressLine}
+                  onSelect={selectAddress}
+                />
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  if (draft.city) setAddressSearchOpen(true);
+                  else setPicker(draft.state ? 'city' : 'region');
+                }}
+                className="flex-row items-center gap-2 self-start py-2"
+              >
+                <AppIcon name="magnify" color={authColors.teal} size={18} />
+                <AppText variant="label" style={{ color: authColors.teal }}>
+                  {t('houses.searchAddress')}
+                </AppText>
+              </Pressable>
+            </>
+          ) : null}
           <HouseField {...field('unit')} label={t('houses.addressUnit')} />
           <HouseField
             {...field('postcode')}
@@ -304,6 +355,14 @@ function HouseForm({
           onPress={save}
         />
       </View>
+      {addressSearchOpen ? (
+        <HouseAddressSearch
+          city={draft.city}
+          keywords={draft.addressLine}
+          onClose={() => setAddressSearchOpen(false)}
+          onSelect={selectAddress}
+        />
+      ) : null}
       {picker && (
         <FormDialog
           visible

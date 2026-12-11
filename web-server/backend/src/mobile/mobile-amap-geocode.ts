@@ -73,6 +73,39 @@ function toDeviceCoordinates(point: Coordinates): Coordinates {
   return estimate;
 }
 
+function parseAmapLocation(value: unknown) {
+  if (typeof value !== 'string' || !/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(value)) return null;
+  const [longitude, latitude] = value.split(',').map(Number);
+  const point = coordinates({ latitude, longitude });
+  return point ? toDeviceCoordinates(point) : null;
+}
+
+export async function suggestChinaAddresses(query: Document) {
+  const key = process.env.AMAP_WEBSERVICE_KEY?.trim();
+  const keywords = typeof query.keywords === 'string' ? query.keywords.trim() : '';
+  const city = typeof query.city === 'string' ? query.city.trim() : '';
+  if (!key || !city || city.length > 40 || keywords.length < 2 || keywords.length > 80) return [];
+
+  const url = new URL('https://restapi.amap.com/v3/assistant/inputtips');
+  url.search = new URLSearchParams({ key, keywords, city, citylimit: 'true', datatype: 'poi' }).toString();
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    if (!response.ok) return [];
+    const result = document(await response.json());
+    if (result.status !== '1') return [];
+    return records(result.tips).flatMap((tip) => {
+      const point = parseAmapLocation(tip.location);
+      const name = typeof tip.name === 'string' ? tip.name.trim() : '';
+      const address = typeof tip.address === 'string' ? tip.address.trim() : '';
+      const district = typeof tip.district === 'string' ? tip.district.trim() : '';
+      if (!point || !name) return [];
+      return [{ name, address, district, ...point }];
+    }).slice(0, 6);
+  } catch {
+    return [];
+  }
+}
+
 async function requestCoordinates(key: string, address: string, city: string) {
   const url = new URL(AMAP_GEOCODE_URL);
   url.search = new URLSearchParams({ key, address, city }).toString();
@@ -83,13 +116,9 @@ async function requestCoordinates(key: string, address: string, city: string) {
     const [match, ...otherMatches] = records(result.geocodes);
     if (
       result.status !== '1' || !match || otherMatches.length ||
-      !ADDRESS_LEVELS.has(String(match.level)) ||
-      typeof match.location !== 'string' ||
-      !/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(match.location)
+      !ADDRESS_LEVELS.has(String(match.level))
     ) return null;
-    const [longitude, latitude] = match.location.split(',').map(Number);
-    const point = coordinates({ latitude, longitude });
-    return point ? toDeviceCoordinates(point) : null;
+    return parseAmapLocation(match.location);
   } catch {
     return null;
   }

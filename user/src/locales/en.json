@@ -858,6 +858,12 @@
     "photoPermission": "Photo access is needed to attach images."
   },
   "houses": {
+    "searchAddress": "Search address",
+    "searchPlaceholder": "Enter a building, estate or street",
+    "searchHint": "Choose a specific place, then add your unit in the form.",
+    "searching": "Searching…",
+    "searchError": "Address search is unavailable. You can enter the address manually.",
+    "noAddressMatches": "No matching addresses. You can enter the address manually.",
     "edit": "Edit home",
     "notFound": "This home address could not be found.",
     "malaysiaRegion": "State / federal territory",

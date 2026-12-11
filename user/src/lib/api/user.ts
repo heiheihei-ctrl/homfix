@@ -5,6 +5,7 @@ import type {
   Coupon,
   FootprintGroup,
   House,
+  HouseAddressSuggestion,
   PageResult,
   Service,
   User,
@@ -25,6 +26,14 @@ export const userApi = {
 
   async houses() {
     const { data } = await api.get<PageResult<House>>('/houses');
+    return data;
+  },
+
+  async houseAddressSuggestions(city: string, keywords: string, signal?: AbortSignal) {
+    const { data } = await api.get<HouseAddressSuggestion[]>('/houses/suggestions', {
+      params: { city, keywords },
+      signal,
+    });
     return data;
   },
 

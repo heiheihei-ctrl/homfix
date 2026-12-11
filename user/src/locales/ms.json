@@ -858,6 +858,12 @@
     "photoPermission": "Akses foto diperlukan untuk melampirkan imej."
   },
   "houses": {
+    "searchAddress": "Cari alamat",
+    "searchPlaceholder": "Masukkan bangunan, kawasan atau jalan",
+    "searchHint": "Pilih lokasi yang tepat, kemudian isi nombor unit dalam borang.",
+    "searching": "Mencari…",
+    "searchError": "Carian alamat tidak tersedia. Anda boleh mengisi alamat secara manual.",
+    "noAddressMatches": "Alamat tidak ditemui. Anda boleh mengisinya secara manual.",
     "edit": "Edit rumah",
     "notFound": "Alamat rumah ini tidak ditemui.",
     "malaysiaRegion": "Negeri / wilayah persekutuan",

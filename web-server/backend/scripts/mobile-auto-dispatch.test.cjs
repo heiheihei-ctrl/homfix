@@ -222,3 +222,48 @@ test('booking stores resolved coordinates and stays available if Amap is unavail
   assert.equal(created[1].mobileData.serviceLocation, null);
   assert.equal(requests.mock.callCount(), 2);
 });
+
+test('house search returns selectable coordinates and manual address edits replace stale coordinates', async (context) => {
+  const { MobilePersonalService } = require('../dist/mobile/mobile-personal.service');
+  const oldKey = process.env.AMAP_WEBSERVICE_KEY;
+  process.env.AMAP_WEBSERVICE_KEY = 'test-webservice-key';
+  context.after(() => {
+    if (oldKey === undefined) delete process.env.AMAP_WEBSERVICE_KEY;
+    else process.env.AMAP_WEBSERVICE_KEY = oldKey;
+  });
+  const requests = context.mock.method(global, 'fetch', async (url) => {
+    if (url.pathname.endsWith('/inputtips')) {
+      assert.equal(url.searchParams.get('citylimit'), 'true');
+      return Response.json({ status: '1', tips: [
+        { name: '测试大厦', address: '测试街12号', district: '广东省深圳市', location: '114.061159,22.543919' },
+        { name: '无坐标', location: [] },
+      ] });
+    }
+    return Response.json({ status: '1', geocodes: [{ level: '门牌号', location: '114.081159,22.583919' }] });
+  });
+  const account = { id: 'buyer', state: { houses: [] } };
+  const personal = new MobilePersonalService({
+    mobileAccount: { update: async ({ data }) => { account.state = data.state; } },
+  });
+  const [suggestion] = await personal.handle({
+    account, method: 'GET', path: ['houses', 'suggestions'], body: {},
+    query: { city: '深圳市', keywords: '测试大厦' },
+  });
+  assert.equal(suggestion.name, '测试大厦');
+  assert.ok(Math.abs(suggestion.latitude - 22.546) < 0.001);
+  const body = {
+    countryCode: 'CN', city: '深圳市', state: '广东省', addressLine: '测试街12号',
+    streetAddress: '测试街12号', contactName: 'Buyer', phone: '13800000000',
+    latitude: suggestion.latitude, longitude: suggestion.longitude,
+  };
+  const created = await personal.handle({ account, method: 'POST', path: ['houses'], body, query: {} });
+  assert.equal(created.latitude, suggestion.latitude);
+  assert.equal(requests.mock.callCount(), 1);
+  const edited = await personal.handle({
+    account, method: 'PATCH', path: ['houses', created.id],
+    body: { addressLine: '测试街13号', streetAddress: '测试街13号' }, query: {},
+  });
+  assert.ok(Math.abs(edited.latitude - created.latitude) > 0.01);
+  assert.equal(account.state.houses[0].latitude, edited.latitude);
+  assert.equal(requests.mock.callCount(), 2);
+});

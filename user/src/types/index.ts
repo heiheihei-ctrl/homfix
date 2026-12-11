@@ -367,6 +367,14 @@ export interface Contract {
   summaryTitles?: LocalizedText[];
 }
 
+export interface HouseAddressSuggestion {
+  name: string;
+  address: string;
+  district: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface House {
   id: string;
   label: string;

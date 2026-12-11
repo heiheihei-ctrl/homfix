@@ -848,6 +848,12 @@
     "photoPermission": "需要相册权限才能添加照片。"
   },
   "houses": {
+    "searchAddress": "搜索地址",
+    "searchPlaceholder": "输入小区、大厦或街道",
+    "searchHint": "请选择具体地点，楼栋和房号可在表单补充。",
+    "searching": "正在搜索…",
+    "searchError": "地址搜索暂不可用，可手动填写。",
+    "noAddressMatches": "未找到匹配地址，可继续手动填写。",
     "edit": "编辑房屋",
     "notFound": "房屋地址不存在。",
     "malaysiaRegion": "州／联邦直辖区",

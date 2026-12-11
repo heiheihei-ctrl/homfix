@@ -1,3 +1,5 @@
+import { geocodeChinaAddress, suggestChinaAddresses } from './mobile-amap-geocode';
+import { coordinates, serviceAddress } from './mobile-arrival';
 import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { MobileAccount, Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -141,9 +143,12 @@ export class MobilePersonalService {
     const { account, method, path, body, query } = input;
     const [resource, id, action] = path;
     if (resource === 'profile') return this.profile(account, method === 'PATCH' ? body : undefined);
+    if (resource === 'houses' && id === 'suggestions' && method === 'GET') {
+      return suggestChinaAddresses(query);
+    }
     const state = document(account.state);
     let result: unknown;
-    if (resource === 'houses') result = this.houses({ state, method, id, action, body });
+    if (resource === 'houses') result = await this.houses({ state, method, id, action, body });
     else if (resource === 'favorites') {
       let favorites = strings(state.favorites);
       if (method === 'POST') {
@@ -267,7 +272,7 @@ export class MobilePersonalService {
     await this.save(account.id, state);
   }
 
-  private houses(input: {
+  private async houses(input: {
     state: Document;
     method: string;
     id?: string;
@@ -287,12 +292,15 @@ export class MobilePersonalService {
     else {
       const house: Document = { ...existing, ...body, id: existing?.id ?? randomUUID() };
       validateHouseAddress(house, existing);
-      if (existing && ['addressLine', 'city', 'state', 'postcode', 'countryCode'].some(
-        (key) => (key !== 'countryCode' || existing.countryCode) && house[key] !== existing[key],
-      ) && (typeof body.latitude !== 'number' || typeof body.longitude !== 'number')) {
-        delete house.latitude;
-        delete house.longitude;
-      }
+      const locationChanged = !existing ||
+        (house.streetAddress ?? house.addressLine) !== (existing.streetAddress ?? existing.addressLine) ||
+        ['city', 'state', 'countryCode'].some((key) => house[key] !== existing[key]);
+      const point = coordinates(body) ??
+        (locationChanged ? null : coordinates(existing ?? {})) ??
+        await geocodeChinaAddress(serviceAddress(house), house);
+      delete house.latitude;
+      delete house.longitude;
+      if (point) Object.assign(house, point);
       if (body.isDefault)
         houses.forEach((item) => {
           item.isDefault = false;

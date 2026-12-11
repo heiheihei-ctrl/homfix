@@ -718,6 +718,17 @@ export function setupMocks(api: AxiosInstance) {
     .onGet('/houses')
     .reply(() => [200, { items: houses, total: houses.length } satisfies PageResult<House>]);
 
+  mock.onGet('/houses/suggestions').reply((config) => {
+    const { city, keywords } = (config.params ?? {}) as { city?: string; keywords?: string };
+    const suggestions = [
+      { name: '深圳市民中心', address: '福中三路', district: '广东省深圳市福田区', latitude: 22.546, longitude: 114.056 },
+      { name: '益田花园', address: '益田南路1006号', district: '广东省深圳市福田区', latitude: 22.515, longitude: 114.056 },
+    ];
+    return [200, city === '深圳市' && keywords
+      ? suggestions.filter((suggestion) => suggestion.name.includes(keywords))
+      : []];
+  });
+
   mock.onPost('/houses').reply((config) => {
     const body = parseBody<Omit<House, 'id'>>(config.data);
     if (body.isDefault) houses = houses.map((house) => ({ ...house, isDefault: false }));
