@@ -365,6 +365,7 @@
     "declined": "Tugasan ditolak."
   },
   "status": {
+    "cancelled": "Dibatalkan",
     "waiting_acceptance": "Menunggu penerimaan pelanggan",
     "unable_review": "Laporan pembaikan sedang disemak",
     "waiting_payment": "Menunggu bayaran pelanggan",
@@ -825,6 +826,9 @@
     "location": "Akses lokasi",
     "locationHint": "Diperlukan untuk daftar masuk di lokasi",
     "about": "Tentang",
+    "aboutApp": "Tentang {{name}}",
+    "switchAccount": "Tukar akaun",
+    "switchAccountHint": "Log keluar daripada akaun ini untuk log masuk dengan nombor telefon lain.",
     "version": "Versi {{version}}",
     "demoMode": "Mod demo",
     "demoModeHint": "Menggunakan data mock tempatan. Tetapkan EXPO_PUBLIC_USE_MOCK=false untuk menyambung API.",

@@ -1,5 +1,4 @@
-import { ConflictException } from '@nestjs/common';
-import type { MobileAccount, Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 
 import { coordinates } from './mobile-arrival';
 import { document } from './mobile.utils';
@@ -29,16 +28,4 @@ export async function recentDispatchLocation(
     Date.now() - row.updatedAt.getTime() <= DISPATCH_LOCATION_TTL_MS
     ? coordinates(document(row.data))
     : null;
-}
-
-export async function assertRecentDispatchLocation(
-  db: Pick<Prisma.TransactionClient, 'managementRecord'>,
-  account: MobileAccount,
-) {
-  if (!account.technicianId || !(await recentDispatchLocation(db, account.technicianId))) {
-    throw new ConflictException({
-      code: 'worker_location_required',
-      message: 'Enable location services and allow location access before accepting a job.',
-    });
-  }
 }

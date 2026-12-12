@@ -34,24 +34,51 @@ test('bank data is encrypted, only its summary is returned, and both accept path
   assert(!JSON.stringify(record).includes('123456789876'));
 });
 
-test('both acceptance paths reject missing or stale location even when bank details exist', async () => {
-  const row = {
-    module: 'worker-dispatch-location',
-    updatedAt: new Date(Date.now() - 5 * 60_000),
-    data: { latitude: 22.5, longitude: 114 },
+test('a technician can grab an available job without a location report', async () => {
+  let order = {
+    id: 1, orderNo: 'QA-1', serviceName: 'Repair', city: 'QA',
+    status: 'PENDING', technicianName: null, technicianId: null, amount: 80,
+    createdAt: new Date(), mobileData: {}, taskData: {},
   };
+  const technician = { id: 1, role: 'TECHNICIAN', name: 'QA Worker', status: 'AVAILABLE', city: 'QA', skills: [] };
   const db = {
+    $transaction: async (run) => run(db),
+    $queryRaw: async () => [],
+    order: {
+      findMany: async () => [order],
+      findFirst: async () => order,
+      findUnique: async () => order,
+      updateMany: async ({ data }) => {
+        order = { ...order, ...data };
+        return { count: 1 };
+      },
+    },
+    serviceItem: { findFirst: async () => null, findMany: async () => [] },
+    technician: {
+      findUnique: async () => technician,
+      findUniqueOrThrow: async () => technician,
+      update: async () => technician,
+    },
+    mobileAccount: { findUnique: async () => null },
     mobileContent: { findUnique: async () => ({
       value: { bank: 'QA Bank', last4: '1234', encryptedAccount: 'record' },
     }) },
-    managementRecord: { findUnique: async () => row },
+    managementRecord: {
+      findUnique: async () => null,
+      findMany: async ({ where }) => where.module === 'courses'
+        ? [{ id: 'required-course', data: {} }]
+        : [],
+    },
   };
-  const service = new MobileWorkerService(db);
-  const account = { id: 'worker', technicianId: 1 };
-  const needsLocation = (error) => error.getResponse().code === 'worker_location_required';
-  await assert.rejects(service.acceptGrab(account, '1'), needsLocation);
-  await assert.rejects(service.action(account, '1', { action: 'accept' }), needsLocation);
-  const { assertRecentDispatchLocation } = require('../dist/mobile/mobile-dispatch-location');
-  row.updatedAt = new Date();
-  await assertRecentDispatchLocation(db, account);
+  const worker = new MobileWorkerService(db);
+  const account = {
+    id: 'worker',
+    technicianId: 1,
+    state: { courses: [{ id: 'required-course', completed: true, examPassed: true }] },
+  };
+  const [job] = await worker.grab(account);
+  assert.equal(job.distanceKm, null);
+  const { task } = await worker.acceptGrab(account, '1');
+  assert.equal(task.status, 'doing');
+  assert.equal(order.technicianId, 1);
 });

@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking, Platform } from 'react-native';
+import { AppState } from 'react-native';
 
 import { api } from '@/lib/api/client';
 import { isMoving, STATIONARY_UPLOAD_INTERVAL_MS } from '@/lib/device/arrival-cadence';
@@ -10,7 +10,6 @@ import {
   watchArrivalLocation,
   type ArrivalFix,
 } from '@/lib/device/arrival-location';
-import i18n from '@/lib/i18n';
 
 const MAX_FIX_AGE_MS = 15_000;
 
@@ -27,13 +26,11 @@ export function useArrivalSharing(taskId: string | null) {
     () => AppState.currentState !== 'background' && AppState.currentState !== 'inactive',
   );
   const previousUpload = useRef<Promise<unknown>>(Promise.resolve());
-  const prompted = useRef<string | null>(null);
 
   useEffect(() => {
     if (!sharingOrderId) return;
     const endpoint = '/worker/tasks/' + sharingOrderId + '/arrival';
     return () => {
-      prompted.current = null;
       previousUpload.current = previousUpload.current
         .then(() => api.post(endpoint, { sharing: false }))
         .catch(() => undefined);
@@ -56,30 +53,8 @@ export function useArrivalSharing(taskId: string | null) {
     let lastAttempt = 0;
     let lastAcceptedFix: ArrivalFix | undefined;
     let lastAcceptedAt = 0;
-    const showPermissionPrompt = (reason: string) => {
-      if (prompted.current === reason) return;
-      prompted.current = reason;
-      const message = i18n.t('arrival.' + reason);
-      if (Platform.OS === 'web') {
-        window.alert(message);
-        return;
-      }
-      const openSettings = () => {
-        const open =
-          reason === 'servicesOff' && Platform.OS === 'android'
-            ? Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS')
-            : Linking.openSettings();
-        void open.catch(() => undefined);
-      };
-      Alert.alert(i18n.t('arrival.title'), message, [
-        { text: i18n.t('common.cancel'), style: 'cancel' },
-        { text: i18n.t('arrival.openSettings'), onPress: openSettings },
-      ]);
-    };
-
     const stopWatch = watchArrivalLocation(
       ({ coords, timestamp }) => {
-        prompted.current = null;
         const now = Date.now();
         if (uploading || now - timestamp > MAX_FIX_AGE_MS) return;
         if (now - lastAttempt < ARRIVAL_UPDATE_INTERVAL_MS) return;
@@ -113,9 +88,7 @@ export function useArrivalSharing(taskId: string | null) {
             uploading = false;
           });
       },
-      (reason) => {
-        if (reason !== 'noFix') showPermissionPrompt(reason);
-      },
+      () => undefined,
     );
 
     return () => {

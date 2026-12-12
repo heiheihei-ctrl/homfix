@@ -12,25 +12,21 @@ import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
-import { CATEGORY_TABS, categoryOf, taskStage, type TaskStage } from '@/lib/task-display';
+import { taskStage, type TaskStage } from '@/lib/task-display';
 import { usePreferencesStore } from '@/stores/preferences';
-import type { TaskCategory } from '@/types';
 
 const statusFilters: { key: string; label: string; stages?: TaskStage[] }[] = [
+  { key: 'all', label: 'tasks.filterAll' },
   { key: 'upcoming', label: 'pro.upcoming', stages: ['visit'] },
   { key: 'doing', label: 'tasks.filterDoing', stages: ['doing', 'survey'] },
   { key: 'waiting', label: 'pro.waiting', stages: ['waiting_confirm', 'waiting_payment', 'waiting_acceptance', 'unable_review'] },
+  { key: 'done', label: 'tasks.filterDone', stages: ['done'] },
+  { key: 'cancelled', label: 'status.cancelled', stages: ['cancelled'] },
 ];
-const completedFilter: (typeof statusFilters)[number] = {
-  key: 'done',
-  label: 'tasks.filterDone',
-  stages: ['done'],
-};
 
 export default function TasksScreen() {
   const role = usePreferencesStore((state) => state.activeRole);
   const { t } = useLocalized();
-  const [category, setCategory] = useState<TaskCategory | null>(null);
   const [status, setStatus] = useState('all');
   const query = useQuery({
     queryKey: ['tasks', role],
@@ -39,17 +35,12 @@ export default function TasksScreen() {
   const refetch = query.refetch;
   useFocusEffect(useCallback(() => { void refetch({ cancelRefetch: false }); }, [refetch]));
 
-  const selectedStatus = status === completedFilter.key
-    ? completedFilter
-    : statusFilters.find((filter) => filter.key === status);
+  const selectedStatus = statusFilters.find((filter) => filter.key === status);
   const stages = selectedStatus?.stages;
-  const selectedCategory = role === 'tech' ? CATEGORY_TABS.find((tab) => tab.key === category) : undefined;
-  const title = [selectedCategory ? t(selectedCategory.labelKey) : t('tasks.title'),
-    status !== 'all' && selectedStatus ? t(selectedStatus.label) : null].filter(Boolean).join(' · ');
-  const tasks = (query.data?.items ?? []).filter((task) =>
-    (role !== 'tech' || category === null || categoryOf(task.kind, task.taskCategory) === category) &&
-    (!stages || stages.includes(taskStage(task))),
-  );
+  const title = stages && selectedStatus
+    ? [t('tasks.title'), t(selectedStatus.label)].join(' · ')
+    : t('tasks.title');
+  const tasks = (query.data?.items ?? []).filter((task) => !stages || stages.includes(taskStage(task)));
 
   return (
     <View className="flex-1" style={{ backgroundColor: proColors.background }}>
@@ -57,20 +48,9 @@ export default function TasksScreen() {
       <View className="shrink-0 pt-5">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-          <FilterChip label={t('tasks.filterAll')} active={status === 'all' && !selectedCategory}
-            onPress={() => {
-              setCategory(null);
-              setStatus('all');
-            }} />
           {statusFilters.map(({ key, label }) => (
             <FilterChip key={key} label={t(label)} active={status === key} onPress={() => setStatus(key)} />
           ))}
-          {role === 'tech' ? CATEGORY_TABS.map(({ key, labelKey }) => (
-            <FilterChip key={key} label={t(labelKey)} active={category === key}
-              onPress={() => setCategory(category === key ? null : key)} />
-          )) : null}
-          <FilterChip label={t(completedFilter.label)} active={status === completedFilter.key}
-            onPress={() => setStatus(completedFilter.key)} />
         </ScrollView>
       </View>
       <ScrollView contentContainerClassName="gap-5 px-5 pb-6 pt-5"

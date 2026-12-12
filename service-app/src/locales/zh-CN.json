@@ -367,6 +367,7 @@
     "declined": "已拒单。"
   },
   "status": {
+    "cancelled": "已取消",
     "waiting_acceptance": "待用户验收",
     "unable_review": "无法维修审核中",
     "waiting_payment": "待用户付款",
@@ -827,6 +828,9 @@
     "location": "定位授权",
     "locationHint": "上门打卡需要定位",
     "about": "关于",
+    "aboutApp": "关于 {{name}}",
+    "switchAccount": "切换账号",
+    "switchAccountHint": "退出当前账号后，可使用其他手机号登录。",
     "version": "版本 {{version}}",
     "demoMode": "演示模式",
     "demoModeHint": "正在使用本地 Mock 数据。设置 EXPO_PUBLIC_USE_MOCK=false 可连接真实 API。",

@@ -15,13 +15,19 @@ export function mobileOrderState(order: Pick<Order, 'status' | 'mobileData' | 't
   if (details.cancellationFeePending === true) return 'pay_first';
   const task = document(order.taskData);
   const confirmedQuote = document(task.quote).status === 'confirmed';
+  const payments = records(details.payments);
   if (
     (state === 'repairing' || (state === 'repair_quote' && confirmedQuote)) &&
-    records(details.payments).some(
+    payments.some(
       (entry) => entry.id === 'repair' && entry.status === 'pending' && Number(entry.amount) > 0,
     )
   ) {
     return 'pay_first';
+  }
+  if (state === 'repair_quote' && confirmedQuote && details.type !== 'renovation' &&
+      (!details.contractNo || details.contractSigned === true) &&
+      payments.some((entry) => entry.id === 'repair' && entry.status === 'paid')) {
+    return 'repairing';
   }
   if (state === 'construction' && details.type === 'renovation' &&
       (order.status === 'PENDING' || task.phase === 'design') &&

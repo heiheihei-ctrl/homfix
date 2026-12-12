@@ -1,4 +1,4 @@
-import { assertRecentDispatchLocation, dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
+import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
 import { defaultVisitFee } from './mobile-cancellation';
 import { parseMyKad } from './mykad';
@@ -54,6 +54,7 @@ export class MobileWorkerService {
     const surveyComplete = !isConstruction && task.phase !== 'design' && surveySubmitted;
     const awaitingSurveyConfirmation = !isConstruction && orderState === 'repair_quote' &&
       document(task.quote).status === 'waiting_confirm';
+    const repairActive = isConstruction && orderState === 'repairing' && task.status === 'waiting_confirm';
     return {
 
       orderType: details.type ?? 'repair',
@@ -88,9 +89,11 @@ export class MobileWorkerService {
       address: order.address,
       phone: order.phone,
       scheduledAt: order.scheduledAt?.toISOString() ?? '',
-      status: awaitingSurveyConfirmation ? 'waiting_confirm' :
+      status: order.status === 'CANCELLED' ? 'cancelled' :
+        awaitingSurveyConfirmation ? 'waiting_confirm' :
         !isConstruction && orderState === 'pay_first' && task.status !== 'unable' ? 'waiting_payment' :
-        order.status === 'COMPLETED' ? 'done' : surveyComplete && task.status !== 'unable' ? 'done' : (task.status ?? 'todo'),
+        order.status === 'COMPLETED' ? 'done' :
+        repairActive ? 'doing' : surveyComplete && task.status !== 'unable' ? 'done' : (task.status ?? 'todo'),
     };
   }
 
@@ -106,7 +109,7 @@ export class MobileWorkerService {
     const technicianId = account.technicianId ?? -1;
     const assignedOrders: Prisma.OrderWhereInput = {
       ...workerOrderScope(technicianId),
-      status: activeOnly ? { in: ['PENDING', 'PROCESSING'] } : { not: 'CANCELLED' },
+      ...(activeOnly ? { status: { in: ['PENDING', 'PROCESSING'] } } : {}),
     };
     const rows = await this.prisma.order.findMany({
       where: activeOnly ? assignedOrders : {
@@ -119,7 +122,7 @@ export class MobileWorkerService {
       orderBy: { scheduledAt: 'desc' },
     });
     const assigned = rows.flatMap((row) =>
-      row.status === 'CANCELLED' ? [] : orderForWorker(row, technicianId) ?? [],
+      orderForWorker(row, technicianId) ?? [],
     );
     const requiredSkills = await orderServiceSkillsForList(this.prisma, assigned);
     return assigned
@@ -262,7 +265,6 @@ export class MobileWorkerService {
 
   async acceptGrab(account: MobileAccount, id: string) {
     await assertWorkerPayoutAccount(this.prisma, account.id);
-    await assertRecentDispatchLocation(this.prisma, account);
     await this.requireTraining(account);
     const jobs = await this.grab(account);
     if (!jobs.some((job) => job.id === id))
@@ -403,7 +405,6 @@ export class MobileWorkerService {
   async action(account: MobileAccount, id: string, body: Document) {
     if (body.action === 'accept') {
       await assertWorkerPayoutAccount(this.prisma, account.id);
-      await assertRecentDispatchLocation(this.prisma, account);
       await this.requireTraining(account);
     }
     const result = await this.prisma.$transaction(async (transaction) => {

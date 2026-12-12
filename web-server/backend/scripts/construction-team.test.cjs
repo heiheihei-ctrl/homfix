@@ -7,6 +7,29 @@ const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 
+test('cancelled assigned jobs remain visible to their technician as read-only tasks', async () => {
+  const order = {
+    id: 44, orderNo: 'QA-44', technicianId: 101, status: 'CANCELLED',
+    mobileData: { type: 'repair', state: 'refund_pending' },
+    taskData: { status: 'rejected' },
+  };
+  const prisma = {
+    order: {
+      findMany: async ({ where }) => {
+        assert.equal(where.OR[0].status, undefined);
+        return [order, { ...order, id: 45, technicianId: 102 }];
+      },
+      findUnique: async () => order,
+    },
+    serviceItem: { findFirst: async () => null, findMany: async () => [] },
+  };
+  const worker = new MobileWorkerService(prisma);
+  const account = { technicianId: 101 };
+  const result = await worker.list(account, 'cancelled', 'tech');
+  assert.deepEqual(result.items.map(({ id, status }) => ({ id, status })), [{ id: '44', status: 'cancelled' }]);
+  assert.equal((await worker.taskDetail(account, '44')).status, 'cancelled');
+});
+
 test('a dispatched designer keeps the task when the center uploads a design', async () => {
   let order = {
     id: 43, orderNo: 'DESIGN-43', technicianId: 103, status: 'PROCESSING',
@@ -28,11 +51,7 @@ test('a dispatched designer keeps the task when the center uploads a design', as
     }) },
     managementRecord: {
       deleteMany: async () => ({ count: 0 }),
-      findUnique: async () => ({
-        module: 'worker-dispatch-location',
-        updatedAt: new Date(),
-        data: { latitude: 3.14, longitude: 101.69 },
-      }),
+      findUnique: async () => null,
     },
   };
   const temp = await mkdtemp(join(tmpdir(), 'homfix-design-test-'));
@@ -47,6 +66,8 @@ test('a dispatched designer keeps the task when the center uploads a design', as
     await assert.rejects(worker.taskDetail({ technicianId: 101 }, '43'), { status: 404 });
     await worker.action(designer, '43', { action: 'accept' });
     await worker.action(designer, '43', { action: 'checkin', payload: { photos: ['/checkin.jpg'] } });
+    assert.equal(order.taskData.checkin.photoCount, 1);
+    assert.equal(order.taskData.checkin.latitude, undefined);
     await worker.action(designer, '43', { action: 'design', payload: { files: ['/designer.png'] } });
     assert.equal(order.mobileData.designFiles.length, 2);
     assert.equal(order.taskData.status, 'waiting_confirm');

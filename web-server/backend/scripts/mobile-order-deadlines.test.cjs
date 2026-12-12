@@ -95,7 +95,7 @@ test('expired review generates one call-out fee and waits for payment', async ()
   assert.ok(paid.mobileData.payments[1].paidAt);
 });
 
-test('a confirmed legacy quote with a pending charge is awaiting payment on both apps', () => {
+test('a confirmed legacy repair moves from waiting for payment to active repair once paid', () => {
   const order = {
     id: 37, status: 'PROCESSING', serviceName: 'Repair',
     mobileData: {
@@ -112,6 +112,15 @@ test('a confirmed legacy quote with a pending charge is awaiting payment on both
   const technician = new MobileWorkerService({}).view(order);
   assert.equal(technician.status, 'waiting_payment');
   assert.deepEqual(technician.payments, []);
+
+  order.mobileData.payments[0].status = 'paid';
+  const worker = new MobileWorkerService({});
+  assert.equal(mobileOrderState(order), 'repairing');
+  assert.equal(worker.view(order).status, 'doing');
+  assert.equal(worker.view(order).constructionWork, true);
+
+  order.mobileData.state = 'repair_acceptance';
+  assert.equal(worker.view(order).status, 'waiting_confirm');
 });
 
 test('repair is only completed after payment, construction logs and customer acceptance', async () => {

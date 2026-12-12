@@ -1,4 +1,3 @@
-import { reportLocationBeforeAccept } from '@/components/dispatch-location';
 import { api } from '@/lib/api/client';
 import i18n from '@/lib/i18n';
 import type {
@@ -158,7 +157,6 @@ export const workerApi = {
     } & Record<string, unknown>,
   ) {
     const { taskId, action, ...payload } = input;
-    if (action === 'accept') await reportLocationBeforeAccept();
     const { data } = await api.post<Task>(`/worker/tasks/${taskId}/actions`, {
       action,
       payload,
@@ -181,7 +179,6 @@ export const workerApi = {
   },
 
   async acceptGrab(jobId: string) {
-    await reportLocationBeforeAccept();
     const { data } = await api.post<{ task: Task; grabCount: number }>(
       `/worker/grab/${jobId}/accept`,
     );

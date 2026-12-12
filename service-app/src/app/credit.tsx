@@ -3,10 +3,10 @@ import { router } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ProHeader } from '@/components/ui/pro-surface';
 import { getTechnicianCredit } from '@/lib/api/worker';
 import { formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
@@ -17,14 +17,14 @@ export default function CreditScreen() {
   const credit = query.data;
 
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['top', 'bottom']}>
-      <View className="flex-row items-center gap-3 px-5 py-2">
-        <AppButton label={t('common.back')} variant="ghost" fullWidth={false}
-          onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-        <AppText variant="title" className="flex-1">{t('credit.title')}</AppText>
-      </View>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom']}>
+      <ProHeader
+        title={t('credit.title')}
+        back={() => router.canGoBack() ? router.back() : router.replace('/')}
+        showSupport={false}
+      />
       <ScrollView
-        contentContainerClassName="gap-4 px-5 pb-8"
+        contentContainerClassName="gap-4 px-5 pb-8 pt-4"
         refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} />}
       >
         {credit ? (

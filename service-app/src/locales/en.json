@@ -367,6 +367,7 @@
     "declined": "Task declined."
   },
   "status": {
+    "cancelled": "Cancelled",
     "waiting_acceptance": "Awaiting customer acceptance",
     "unable_review": "Unable-to-repair report under review",
     "waiting_payment": "Awaiting customer payment",
@@ -827,6 +828,9 @@
     "location": "Location access",
     "locationHint": "Needed for on-site check-in",
     "about": "About",
+    "aboutApp": "About {{name}}",
+    "switchAccount": "Switch account",
+    "switchAccountHint": "Sign out of this account to sign in with another mobile number.",
     "version": "Version {{version}}",
     "demoMode": "Demo mode",
     "demoModeHint": "Using local mock data. Set EXPO_PUBLIC_USE_MOCK=false to connect the API.",

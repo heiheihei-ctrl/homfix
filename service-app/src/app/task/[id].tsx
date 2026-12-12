@@ -211,8 +211,10 @@ export default function TaskDetailScreen() {
         <View className="gap-4 px-5 pt-5">
           {task ? (
             <>
-              <JobSteps current={task.status === 'todo' ? 1 : stage === 'visit' ? 2
-                : ['waiting_acceptance', 'done'].includes(stage ?? '') ? 4 : 3} />
+              {stage !== 'cancelled' ? (
+                <JobSteps current={task.status === 'todo' ? 1 : stage === 'visit' ? 2
+                  : ['waiting_acceptance', 'done'].includes(stage ?? '') ? 4 : 3} />
+              ) : null}
               <TaskCard task={task} />
               <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
                 <AppText variant="caption" tone="muted">{formatDateTime(task.scheduledAt, locale)}</AppText>

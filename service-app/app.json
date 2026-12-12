@@ -2,7 +2,7 @@
   "expo": {
     "name": "HomFix Staff",
     "slug": "service-app",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "serviceapp",
@@ -76,9 +76,8 @@
         }
       },
       "eas": {
-        "projectId": "459ae37c-9ea9-44ff-9c5e-c471817db047"
+        "projectId": "4b36dfd1-4466-47b2-80c1-5115d24b42aa"
       }
-    },
-    "owner": "elevenyy"
+    }
   }
 }

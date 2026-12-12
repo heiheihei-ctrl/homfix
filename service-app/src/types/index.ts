@@ -18,7 +18,7 @@ export interface LocalizedText {
 export type WorkerRole = 'tech' | 'designer';
 
 export type TaskStatus =
-  'todo' | 'doing' | 'waiting_confirm' | 'waiting_payment' | 'done' | 'rejected' | 'unable';
+  'todo' | 'doing' | 'waiting_confirm' | 'waiting_payment' | 'done' | 'rejected' | 'unable' | 'cancelled';
 
 export type TaskKind = 'repair' | 'construction' | 'survey' | 'design' | 'delivery';
 

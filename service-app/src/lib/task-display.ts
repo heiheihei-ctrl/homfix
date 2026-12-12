@@ -1,5 +1,5 @@
 import type { BadgeTone } from '@/components/ui/badge';
-import type { CertStatus, Task, TaskCategory, TaskKind } from '@/types';
+import type { CertStatus, Task, TaskKind } from '@/types';
 
 export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 'waiting_acceptance';
 
@@ -7,6 +7,7 @@ export function taskStage(task: Pick<Task,
   'status' | 'checkin' | 'kind' | 'taskCategory' |
   'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState'
 >): TaskStage {
+  if (task.status === 'cancelled') return 'cancelled';
   if (task.unableReview?.status === 'pending') return 'unable_review';
   if (task.status === 'waiting_confirm' &&
       (task.orderState === 'repair_acceptance' || task.orderState === 'acceptance')) {
@@ -33,6 +34,7 @@ export const STATUS_TONE: Record<TaskStage, BadgeTone> = {
   waiting_acceptance: 'sun',
   done: 'brand',
   rejected: 'muted',
+  cancelled: 'muted',
   unable: 'danger',
   unable_review: 'sun',
 };
@@ -47,6 +49,7 @@ export const STATUS_DOT: Record<TaskStage, string> = {
   waiting_acceptance: 'bg-sun-500',
   done: 'bg-brand-500',
   rejected: 'bg-ink-300',
+  cancelled: 'bg-ink-300',
   unable: 'bg-danger-500',
   unable_review: 'bg-sun-500',
 };
@@ -59,23 +62,9 @@ export const KIND_ICON: Record<TaskKind, string> = {
   delivery: 'truck-delivery-outline',
 };
 
-export const CATEGORY_TABS: { key: TaskCategory; labelKey: string }[] = [
-  { key: 'survey', labelKey: 'tasks.tabSurvey' },
-  { key: 'delivery', labelKey: 'tasks.tabDelivery' },
-  { key: 'construction', labelKey: 'tasks.tabConstruction' },
-];
-
 export const CERT_TONE: Record<CertStatus, BadgeTone> = {
   approved: 'brand',
   pending: 'sun',
   expiring: 'sun',
   rejected: 'danger',
 };
-
-/** Tech tasks without an explicit category fall back by kind. */
-export function categoryOf(kind: TaskKind, category?: TaskCategory): TaskCategory {
-  if (category) return category;
-  if (kind === 'survey') return 'survey';
-  if (kind === 'delivery') return 'delivery';
-  return 'construction';
-}
