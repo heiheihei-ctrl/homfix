@@ -88,17 +88,31 @@ export default function HousesScreen() {
                     <AccountPill label={t('houses.default')} tone="success" />
                   ) : null}
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('houses.edit')}
-                  onPress={() => router.push(routes.editHouse(house.id))}
-                  className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-1"
-                >
-                  <AppIcon name="pencil-outline" size={17} color={authColors.teal} />
-                  <AppText variant="caption" weight="bold" style={{ color: authColors.teal }}>
-                    {t('common.edit')}
-                  </AppText>
-                </Pressable>
+                <View className="shrink-0 flex-row items-center gap-3">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('houses.edit')}
+                    onPress={() => router.push(routes.editHouse(house.id))}
+                    className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-1"
+                  >
+                    <AppIcon name="pencil-outline" size={17} color={authColors.teal} />
+                    <AppText variant="caption" weight="bold" style={{ color: authColors.teal }}>
+                      {t('common.edit')}
+                    </AppText>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: deleteHouse.isPending }}
+                    disabled={deleteHouse.isPending}
+                    onPress={() => remove(house)}
+                    className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-1"
+                  >
+                    <AppIcon name="trash-can-outline" size={17} color={authColors.error} />
+                    <AppText variant="caption" weight="bold" style={{ color: authColors.error }}>
+                      {t('common.delete')}
+                    </AppText>
+                  </Pressable>
+                </View>
               </View>
               <AppText variant="caption" style={{ color: authColors.muted }}>
                 {[house.contactName, house.phone].filter(Boolean).join(' · ')}
@@ -114,7 +128,13 @@ export default function HousesScreen() {
                   .filter(Boolean)
                   .join(', ')}
               </AppText>
-              <View className="flex-row flex-wrap items-center gap-2">
+              <View
+                className="flex-row flex-wrap items-center gap-2"
+                style={house.isDefault &&
+                  !(MAP_NAVIGATION_ENABLED && house.latitude != null && house.longitude != null)
+                  ? { display: 'none' }
+                  : undefined}
+              >
                 {!house.isDefault ? (
                   <Pressable
                     accessibilityRole="button"
@@ -150,17 +170,6 @@ export default function HousesScreen() {
                     </AppText>
                   </Pressable>
                 ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={deleteHouse.isPending}
-                  onPress={() => remove(house)}
-                  className="min-h-[44px] justify-center rounded-full px-5"
-                  style={{ backgroundColor: authColors.invalidSurface }}
-                >
-                  <AppText variant="caption" weight="bold" style={{ color: authColors.error }}>
-                    {t('common.delete')}
-                  </AppText>
-                </Pressable>
               </View>
             </View>
           ))

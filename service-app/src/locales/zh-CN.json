@@ -236,7 +236,7 @@
     "stop": "停止共享"
   },
   "common": {
-    "appName": "Homfix Pro",
+    "appName": "HomFix Staff",
     "cancel": "取消",
     "confirm": "确认",
     "save": "保存",
@@ -268,7 +268,7 @@
     "furniture": "家具"
   },
   "auth": {
-    "welcomeTitle": "Homfix Pro",
+    "welcomeTitle": "HomFix Staff",
     "subtitle": "技师与设计师的任务、报价与培训工作台。",
     "phonePlaceholder": "手机号码",
     "codePlaceholder": "验证码",
@@ -336,6 +336,7 @@
     "accept": "抢单",
     "reject": "拒单",
     "distance": "{{distance}} 公里",
+    "distanceUnavailable": "距离暂不可用",
     "accepted": "抢单成功，请查看任务列表。",
     "rejected": "已拒单，信用分已扣除。",
     "blockedTraining": "请先完成必修课程并通过考试。",
@@ -848,5 +849,49 @@
     "unauthorized": "登录已过期，请重新登录。",
     "notFound": "找不到该页面。",
     "timeout": "请求超时，请重试。"
+  },
+  "pro": {
+    "available": "可接单",
+    "viewJob": "查看工单",
+    "upcoming": "即将上门",
+    "waiting": "等待中",
+    "jobList": "工单列表",
+    "nearby": "附近可接工单",
+    "matchedJobs": "根据你的技能和服务范围匹配工单。",
+    "trainingRequired": "接单前请完成必修培训。",
+    "dashboard": "工作台",
+    "dashboardError": "工作台 · 连接错误",
+    "dashboardLoading": "工作台 · 加载中",
+    "unableToLoad": "无法加载",
+    "loadHint": "请按提示操作或联系运营。",
+    "continueTraining": "继续培训",
+    "acceptedTitle": "接单成功",
+    "acceptedHint": "工单已加入你的待上门列表。",
+    "nextTitle": "接下来",
+    "nextHint": "返回我的工单查看最新进度。",
+    "unavailableTitle": "工单不可接",
+    "unavailableHint": "返回接单大厅查找其他工单。",
+    "availableJob": "可接工单",
+    "customerVisit": "客户与上门信息",
+    "workOrder": "工作单",
+    "declineHint": "拒单将从接单大厅移除此工单，并可能扣减信用分。",
+    "keepJob": "保留工单",
+    "codeSent": "验证码已发送",
+    "invalidCodeTitle": "验证码无效",
+    "reviewTitle": "账号审核中",
+    "reviewHint": "审核完成后即可进入工作台。",
+    "mobileSignIn": "使用手机号登录",
+    "mobileNumber": "马来西亚手机号码",
+    "codePlaceholder": "6 位验证码",
+    "codeSentHint": "验证码已发送，60 秒后可重新获取。",
+    "invalidCodeHint": "验证码无效，请重试或获取新验证码。",
+    "contactOps": "联系运营",
+    "newCode": "获取新验证码",
+    "steps": {
+      "accept": "接单",
+      "arrive": "到达",
+      "work": "作业",
+      "review": "验收"
+    }
   }
 }

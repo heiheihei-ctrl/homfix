@@ -81,7 +81,6 @@ export function usePhotoPicker(
           variant="outline"
           onPress={() => void pick(false)}
         />
-        <AppButton label={t('common.cancel')} variant="ghost" onPress={() => setVisible(false)} />
       </View>
     </BottomSheet>
   );

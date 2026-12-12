@@ -1,33 +1,33 @@
-import type { ComponentProps } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import { MD3LightTheme, type MD3Theme } from 'react-native-paper';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export const colors = {
-  destructiveSurface: '#FBEDEE',
-  destructiveBorder: '#E8BEC4',
-  destructiveText: '#9C3C4B',
-  brand: '#2E8B57',
-  brandDark: '#1B5635',
-  brandLight: '#D2ECDC',
-  brandTint: '#EAF6EF',
+  destructiveSurface: '#FFDFE5',
+  destructiveBorder: '#FFC9D2',
+  destructiveText: '#AC1232',
+  brand: '#008696',
+  brandDark: '#006573',
+  brandLight: '#CAEBED',
+  brandTint: '#DDF2F3',
   sky: '#1E90FF',
   skyTint: '#EAF4FF',
   sun: '#F5A623',
   sunTint: '#FFF6E6',
-  danger: '#EF4444',
-  dangerTint: '#FFEEEE',
+  danger: '#C51B28',
+  dangerTint: '#FFF0F1',
   grape: '#9C27B0',
   grapeTint: '#F3EAFB',
-  background: '#F5F7FA',
+  background: '#F7FBFB',
   surface: '#FFFFFF',
-  surfaceMuted: '#EBEFF5',
-  ink: '#141C2B',
-  inkSecondary: '#64708A',
-  inkMuted: '#8792A8',
-  line: '#E6EBF2',
-  lineStrong: '#D8DEE8',
+  surfaceMuted: '#F3F8F8',
+  ink: '#142E39',
+  inkSecondary: '#596F7B',
+  inkMuted: '#69808A',
+  line: '#E0EFF0',
+  lineStrong: '#B6DCE0',
   white: '#FFFFFF',
   black: '#000000',
 } as const;

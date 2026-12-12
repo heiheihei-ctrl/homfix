@@ -81,6 +81,7 @@ export class MobileWorkerService {
       ...readOrderWorkflow(details, task),
       id: String(order.id),
       orderId: order.orderNo,
+      amount: Number(order.amount),
       title: text(order.serviceName),
       customerName: order.customerName,
       technicianName: order.technicianName,

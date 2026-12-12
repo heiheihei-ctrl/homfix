@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppButton } from '@/components/ui/app-button';
+import { AppBar } from '@/components/ui/app-bar';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
+import { ProButton, ProFooter, ProState } from '@/components/ui/pro-surface';
 import { workerApi } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
@@ -45,42 +46,17 @@ export default function ExamScreen() {
         />
       </SafeAreaView>
     );
+  const outcome = result.data;
+  const passed = outcome?.passed ?? course?.examPassed;
+  const title = passed ? t('learn.examPassed') : outcome ? t('exam.failed') : t('exam.title');
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
+      <AppBar title={title} />
       <ScrollView contentContainerClassName="gap-4 px-5 pb-10 pt-3">
-        <AppText variant="display">{t('exam.title')}</AppText>
-        {result.data ? (
-          <Card className="gap-2">
-            <AppText variant="title">{t('exam.resultTitle')}</AppText>
-            <AppText variant="heading">
-              {t('exam.score', { correct: result.data.correct, total: result.data.total })}
-            </AppText>
-            <AppText tone={result.data.passed ? 'brand' : 'danger'}>
-              {t(result.data.passed ? 'learn.examPassed' : 'exam.failed')}
-            </AppText>
-            <AppButton
-              label={
-                result.data.passed
-                  ? t(course?.type === 'elective' ? 'learn.applyOffline' : 'exam.backToTraining')
-                  : t('exam.retry')
-              }
-              onPress={() => {
-                if (result.data.passed) {
-                  continueAfterPass();
-                  return;
-                }
-                result.reset();
-                setAnswers([]);
-              }}
-            />
-          </Card>
-        ) : course?.examPassed ? (
-          <Card className="gap-2">
-            <AppText tone="brand">{t('learn.examPassed')}</AppText>
-            {course.type === 'elective' ? (
-              <AppButton label={t('learn.applyOffline')} onPress={continueAfterPass} />
-            ) : null}
-          </Card>
+
+        {outcome || passed ? (
+          <ProState title={title} icon={passed ? 'check' : 'information-outline'}
+            description={outcome ? t('exam.score', { correct: outcome.correct, total: outcome.total }) : undefined} />
         ) : (
           query.data?.map((question, questionIndex) => (
             <Card key={question.id} className="gap-3">
@@ -113,20 +89,27 @@ export default function ExamScreen() {
             </Card>
           ))
         )}
-        {!result.data && !course?.examPassed && query.data?.length ? (
-          <AppButton
-            label={t('exam.submit')}
-            loading={result.isPending}
-            disabled={answers.filter(Number.isInteger).length !== query.data?.length}
-            onPress={() => result.mutate()}
-          />
-        ) : null}
-        <AppButton
-          label={t('exam.backToTraining')}
-          variant="outline"
-          onPress={() => router.replace(routes.learn())}
-        />
       </ScrollView>
+      <ProFooter>
+        <View className="flex-1">
+          {passed ? (
+            <ProButton label={t(course?.type === 'elective' ? 'learn.applyOffline' : 'exam.backToTraining')}
+              onPress={continueAfterPass} />
+          ) : outcome ? (
+            <ProButton label={t('exam.retry')} onPress={() => { result.reset(); setAnswers([]); }} />
+          ) : query.data?.length ? (
+            <ProButton label={t('exam.submit')} loading={result.isPending}
+              disabled={answers.filter(Number.isInteger).length !== query.data.length} onPress={() => result.mutate()} />
+          ) : (
+            <ProButton outline label={t('exam.backToTraining')} onPress={() => router.replace(routes.learn())} />
+          )}
+        </View>
+        {(passed && course?.type === 'elective') || (!passed && (outcome || query.data?.length)) ? (
+          <View className="flex-1">
+            <ProButton outline label={t('exam.backToTraining')} onPress={() => router.replace(routes.learn())} />
+          </View>
+        ) : null}
+      </ProFooter>
     </SafeAreaView>
   );
 }

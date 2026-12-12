@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
@@ -36,9 +37,10 @@ export default function CertificationApplyScreen() {
     onError: (error) => toast(getApiErrorMessage(error)),
   });
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom']}>
+      <AppBar title={t('cert.applyTitle')} />
       <ScrollView contentContainerClassName="gap-4 px-5 pb-10 pt-3">
-        <AppText variant="display">{t('cert.applyTitle')}</AppText>
+
         <AppText variant="body" tone="muted">
           {t('cert.applyHint')}
         </AppText>

@@ -1,139 +1,53 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/ui/app-bar';
-import { AppButton } from '@/components/ui/app-button';
-import { AppIcon } from '@/components/ui/app-icon';
+import { JobBoardTabs } from '@/components/app-tabs';
+import { GrabCard } from '@/components/task-card';
 import { AppText } from '@/components/ui/app-text';
-import { EmptyState, ErrorState } from '@/components/ui/empty-state';
-import { Avatar } from '@/components/ui/remote-image';
+import { ProButton, ProFooter, ProHeader, ProNotice, ProState, proColors } from '@/components/ui/pro-surface';
 import { SkeletonList } from '@/components/ui/skeleton';
-import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
-import { formatCurrency, formatSlot } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { routes } from '@/lib/routes';
 import { usePreferencesStore } from '@/stores/preferences';
-import { toast } from '@/stores/toast';
-import type { GrabJob } from '@/types';
 
-export default function GrabScreen() {
-  const role = usePreferencesStore((state) => state.activeRole);
+export default function GrabBoardScreen() {
   const { t } = useLocalized();
-  const queryClient = useQueryClient();
-  const boardQuery = useQuery({
-    queryKey: ['grab', role],
-    queryFn: () => workerApi.grabJobs(role),
-  });
-
-  const accept = useMutation({
-    mutationFn: (jobId: string) => workerApi.acceptGrab(jobId),
-    onSuccess: () => {
-      toast(t('grab.accepted'));
-      void queryClient.invalidateQueries({ queryKey: ['grab'] });
-      void queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      void queryClient.invalidateQueries({ queryKey: ['workboard'] });
-    },
-    onError: (error) => toast(getApiErrorMessage(error)),
-  });
+  const role = usePreferencesStore((state) => state.activeRole);
+  const board = useQuery({ queryKey: ['grab', role], queryFn: () => workerApi.grabJobs(role) });
+  const training = useQuery({ queryKey: ['workboard', role], queryFn: () => workerApi.workboard(role), enabled: role === 'tech' });
+  const jobs = useMemo(() => board.data ?? [], [board.data]);
+  const empty = board.isSuccess && !jobs.length;
 
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom']}>
-      <AppBar title={t('workbench.grabTitle')} subtitle={t('workbench.boardHint')} />
-      <ScrollView
-        contentContainerClassName="gap-4 px-5 pb-5 pt-4"
-        refreshControl={
-          <RefreshControl
-            refreshing={boardQuery.isRefetching}
-            onRefresh={() => void boardQuery.refetch()}
-            tintColor={colors.brand}
-            colors={[colors.brand]}
-            progressBackgroundColor={colors.surface}
-          />
-        }
-      >
-        <GrabBoard
-          jobs={boardQuery.data ?? []}
-          loading={boardQuery.isLoading}
-          error={boardQuery.isError ? getApiErrorMessage(boardQuery.error) : null}
-          onRetry={() => void boardQuery.refetch()}
-          onAccept={(id) => accept.mutate(id)}
-          acceptingId={accept.isPending ? accept.variables : undefined}
-        />
+    <View className="flex-1" style={{ backgroundColor: proColors.background }}>
+      <ProHeader title={t('workbench.grabTitle')} back={() => router.canGoBack() ? router.back() : router.replace(routes.workbench)} />
+      <ScrollView contentContainerClassName="gap-5 p-5"
+        refreshControl={<RefreshControl refreshing={board.isRefetching} tintColor={proColors.brand}
+          onRefresh={() => { void board.refetch(); if (role === 'tech') void training.refetch(); }} />}>
+        {board.isPending ? <SkeletonList /> : null}
+        {board.isError && !board.data ? <ProNotice>{getApiErrorMessage(board.error)}</ProNotice> : null}
+        {empty ? <ProState title={t('tasks.grabEmptyTitle')} description={t('tasks.grabEmptyHint')} /> : null}
+        {jobs.length ? (
+          <View className="gap-4 rounded-[22px] bg-white p-4">
+            <AppText variant="subtitle">{t('pro.nearby')}</AppText>
+            <AppText tone="muted">{t('pro.matchedJobs')}</AppText>
+            {role === 'tech' && training.data?.trainingComplete === false ? <ProNotice>{t('pro.trainingRequired')}</ProNotice> : null}
+          </View>
+        ) : null}
+        {jobs.map((job) => <GrabCard key={job.id} job={job} onPress={() => router.push(routes.grab(job.id))} />)}
       </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-interface GrabBoardProps {
-  jobs: GrabJob[];
-  loading: boolean;
-  error: string | null;
-  onRetry: () => void;
-  onAccept: (id: string) => void;
-  acceptingId?: string;
-}
-
-function GrabBoard({ jobs, loading, error, onRetry, onAccept, acceptingId }: GrabBoardProps) {
-  const { t, tl, locale } = useLocalized();
-
-  if (loading) return <SkeletonList count={3} />;
-  if (error) return <ErrorState message={error} retryLabel={t('common.retry')} onRetry={onRetry} />;
-  if (jobs.length === 0) {
-    return (
-      <EmptyState
-        icon="briefcase-search-outline"
-        title={t('tasks.grabEmptyTitle')}
-        description={t('tasks.grabEmptyHint')}
-      />
-    );
-  }
-
-  return (
-    <View className="gap-3">
-      {jobs.map((job) => (
-        <View key={job.id} className="gap-3 rounded-2xl border border-ink-100 bg-white p-4">
-          <View className="flex-row items-start gap-3">
-            <Avatar size={40} />
-            <View className="flex-1 gap-1">
-              <AppText variant="heading" numberOfLines={2}>
-                {tl(job.title)}
-              </AppText>
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
-                {job.customerName} · {job.address}
-              </AppText>
-            </View>
+      {empty || (board.isError && !board.data) ? (
+        <ProFooter>
+          <View className="flex-1">
+            {empty ? <ProButton label={t('pro.dashboard')} onPress={() => router.replace(routes.workbench)} />
+              : <ProButton label={t('common.retry')} onPress={() => void board.refetch()} />}
           </View>
-
-          <View className="flex-row items-center gap-4">
-            {job.distanceKm == null ? null : (
-              <View className="flex-row items-center gap-1.5">
-                <AppIcon name="map-marker-distance" size={15} color={colors.sky} />
-                <AppText variant="caption">
-                  {t('grab.distance', { distance: job.distanceKm })}
-                </AppText>
-              </View>
-            )}
-            <View className="flex-row items-center gap-1.5">
-              <AppIcon name="clock-outline" size={15} color={colors.inkMuted} />
-              <AppText variant="caption" tone="muted">
-                {formatSlot(job.createdAt, locale)}
-              </AppText>
-            </View>
-            <AppText variant="subtitle" tone="brand" className="ml-auto">
-              {formatCurrency(job.amount, locale)}
-            </AppText>
-          </View>
-
-          <AppButton
-            label={t('grab.accept')}
-            onPress={() => onAccept(job.id)}
-            loading={acceptingId === job.id}
-            compact
-          />
-        </View>
-      ))}
+        </ProFooter>
+      ) : <JobBoardTabs />}
     </View>
   );
 }

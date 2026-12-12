@@ -12,7 +12,7 @@ export function BootScreen() {
       </View>
       <ActivityIndicator color={colors.brand} />
       <AppText variant="caption" tone="muted">
-        Homfix Pro
+        HomFix Staff
       </AppText>
     </View>
   );

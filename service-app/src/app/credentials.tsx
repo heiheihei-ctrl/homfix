@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
@@ -177,7 +178,8 @@ export default function CredentialsScreen() {
           : 'muted';
 
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom']}>
+      <AppBar title={t('credentials.title')} />
       <ScrollView
         contentContainerClassName="gap-4 px-5 pb-10 pt-3"
         refreshControl={
@@ -187,7 +189,7 @@ export default function CredentialsScreen() {
           />
         }
       >
-        <AppText variant="display">{t('credentials.title')}</AppText>
+
         <AppText variant="body" tone="muted">
           {t('credentials.hint')}
         </AppText>

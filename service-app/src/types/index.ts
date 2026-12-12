@@ -181,6 +181,7 @@ export interface RepairLog {
 }
 
 export interface Task {
+  amount?: number;
   payments?: { id: string; name: LocalizedText; amount: number; paidAt?: string }[];
   unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };
   urgentCalloutFee?: number;

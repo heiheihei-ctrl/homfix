@@ -112,7 +112,7 @@ export function BottomSheet({
       >
         <Animated.View
           style={{
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
             maxHeight: frame.height - overlap - insets.top - 12,
@@ -120,7 +120,7 @@ export function BottomSheet({
             transform: [{ translateY: offset }],
           }}
         >
-          <View {...drag.panHandlers} className="web:touch-none">
+          <View {...drag.panHandlers} className="rounded-t-[26px] bg-white web:touch-none">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('common.cancel')}
@@ -131,7 +131,7 @@ export function BottomSheet({
             </Pressable>
           </View>
           {title ? (
-            <View className="px-5 pb-2">
+            <View className="bg-white px-5 pb-3">
               <AppText variant="heading">{title}</AppText>
               {subtitle ? (
                 <AppText variant="caption" tone="muted" className="mt-1">
@@ -143,12 +143,12 @@ export function BottomSheet({
           <ScrollView
             keyboardShouldPersistTaps="handled"
             style={{ flexGrow: 0, flexShrink: 1 }}
-            contentContainerClassName="px-5 pt-2"
+            contentContainerClassName="px-5 pt-4"
           >
             {children}
           </ScrollView>
           {footer ? (
-            <View style={{ flexShrink: 0, paddingHorizontal: 20, paddingTop: 16 }}>{footer}</View>
+            <View className="shrink-0 bg-white px-5 pt-4">{footer}</View>
           ) : null}
         </Animated.View>
       </Modal>

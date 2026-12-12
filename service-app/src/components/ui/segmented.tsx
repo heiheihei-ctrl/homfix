@@ -38,19 +38,19 @@ export function Segmented<T extends string>({
         onPress={() => onChange(option.value)}
         hitSlop={6}
         className={`min-h-[40px] flex-row items-center justify-center gap-1.5 rounded-full border px-4 py-2 active:opacity-80 ${
-          selected ? 'border-brand-500 bg-brand-500' : 'border-ink-200 bg-white'
+          selected ? 'border-brand-500 bg-brand-50' : 'border-ink-200 bg-white'
         }`}
       >
         <AppText
           variant="label"
-          className={selected ? 'text-white' : 'text-ink-700'}
+          className={selected ? 'text-brand-700' : 'text-ink-700'}
           numberOfLines={1}
         >
           {option.label}
         </AppText>
         {typeof option.count === 'number' ? (
           <AppText
-            className={`text-[11px] font-bold ${selected ? 'text-white/80' : 'text-ink-400'}`}
+            className={`text-[11px] font-bold ${selected ? 'text-brand-700' : 'text-ink-400'}`}
           >
             {option.count}
           </AppText>

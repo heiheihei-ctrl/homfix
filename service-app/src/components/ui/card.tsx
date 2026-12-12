@@ -1,13 +1,5 @@
 import { Pressable, View, type PressableProps, type ViewProps } from 'react-native';
 
-const cardShadow = {
-  shadowColor: '#141C2B',
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.05,
-  shadowRadius: 12,
-  elevation: 2,
-} as const;
-
 interface CardProps extends ViewProps {
   padded?: boolean;
   className?: string;
@@ -16,8 +8,7 @@ interface CardProps extends ViewProps {
 export function Card({ padded = true, className = '', children, ...rest }: CardProps) {
   return (
     <View
-      className={`rounded-[20px] border border-ink-100 bg-white ${padded ? 'p-4' : ''} ${className}`}
-      style={cardShadow}
+      className={`rounded-[22px] bg-white ${padded ? 'p-4' : ''} ${className}`}
       {...rest}
     >
       {children}
@@ -38,8 +29,8 @@ export function PressableCard({
 }: PressableCardProps) {
   return (
     <Pressable
-      className={`rounded-[20px] border border-ink-100 bg-white ${padded ? 'p-4' : ''} ${className}`}
-      style={({ pressed }) => [cardShadow, { opacity: pressed ? 0.94 : 1 }]}
+      className={`rounded-[22px] bg-white ${padded ? 'p-4' : ''} ${className}`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       {...rest}
     >
       {children}

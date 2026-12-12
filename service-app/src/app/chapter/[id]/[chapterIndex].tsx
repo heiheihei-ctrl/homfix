@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { Linking, ScrollView } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/ui/app-bar';
@@ -8,6 +8,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
+import { ProButton, ProFooter } from '@/components/ui/pro-surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getApiErrorMessage, resolveMediaUrl } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
@@ -41,7 +42,7 @@ export default function ChapterScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom', 'left', 'right']}>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={['left', 'right']}>
       <AppBar title={course ? tl(course.name) : t('learn.chapters')} />
       <ScrollView contentContainerClassName="gap-4 p-4 pb-8">
         {courseQuery.isPending ? (
@@ -76,17 +77,15 @@ export default function ChapterScreen() {
                 />
               ) : null}
             </Card>
-            <AppButton
-              label={t(completed ? 'learn.chapterCompleted' : 'learn.completeChapter')}
-              disabled={completed}
-              loading={progress.isPending}
-              onPress={() => progress.mutate()}
-            />
           </>
         ) : (
           <AppText tone="muted">{t('errors.notFound')}</AppText>
         )}
       </ScrollView>
+      {chapter ? <ProFooter><View className="flex-1">
+        <ProButton label={t(completed ? 'learn.chapterCompleted' : 'learn.completeChapter')}
+          disabled={completed} loading={progress.isPending} onPress={() => progress.mutate()} />
+      </View></ProFooter> : null}
     </SafeAreaView>
   );
 }

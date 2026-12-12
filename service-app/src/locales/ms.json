@@ -236,7 +236,7 @@
     "stop": "Berhenti berkongsi"
   },
   "common": {
-    "appName": "Homfix Pro",
+    "appName": "HomFix Staff",
     "cancel": "Batal",
     "confirm": "Sahkan",
     "save": "Simpan",
@@ -268,7 +268,7 @@
     "furniture": "Perabot"
   },
   "auth": {
-    "welcomeTitle": "Homfix Pro",
+    "welcomeTitle": "HomFix Staff",
     "subtitle": "Kerja, sebut harga dan latihan untuk juruteknik serta pereka bentuk.",
     "phonePlaceholder": "Nombor telefon",
     "codePlaceholder": "Kod pengesahan",
@@ -334,6 +334,7 @@
     "accept": "Rebut tugasan",
     "reject": "Tolak",
     "distance": "{{distance}} km",
+    "distanceUnavailable": "Jarak tidak tersedia",
     "accepted": "Tugasan direbut. Semak senarai tugasan anda.",
     "rejected": "Tugasan ditolak. Skor kredit dikurangkan.",
     "blockedTraining": "Selesaikan kursus wajib dan lulus peperiksaannya terlebih dahulu.",
@@ -846,5 +847,49 @@
     "unauthorized": "Sesi anda tamat. Sila log masuk semula.",
     "notFound": "Kami tidak menemui halaman itu.",
     "timeout": "Permintaan tamat masa. Sila cuba lagi."
+  },
+  "pro": {
+    "available": "Tersedia",
+    "viewJob": "Lihat tugasan",
+    "upcoming": "Akan datang",
+    "waiting": "Menunggu",
+    "jobList": "Senarai tugasan",
+    "nearby": "Tugasan terbuka berdekatan",
+    "matchedJobs": "Tugasan sepadan dengan kemahiran dan kawasan perkhidmatan anda.",
+    "trainingRequired": "Lengkapkan latihan yang diwajibkan sebelum menerima tugasan.",
+    "dashboard": "Papan pemuka",
+    "dashboardError": "Papan pemuka · Ralat sambungan",
+    "dashboardLoading": "Papan pemuka · Memuatkan",
+    "unableToLoad": "Gagal dimuatkan",
+    "loadHint": "Ikut panduan atau hubungi pihak operasi.",
+    "continueTraining": "Teruskan latihan",
+    "acceptedTitle": "Tugasan diterima",
+    "acceptedHint": "Tugasan kini dalam senarai lawatan akan datang.",
+    "nextTitle": "Langkah seterusnya",
+    "nextHint": "Kembali ke tugasan anda untuk melihat perkembangan terkini.",
+    "unavailableTitle": "Tugasan tidak tersedia",
+    "unavailableHint": "Kembali ke papan tugasan untuk mencari tugasan lain.",
+    "availableJob": "Tugasan tersedia",
+    "customerVisit": "Pelanggan dan lawatan",
+    "workOrder": "Arahan kerja",
+    "declineHint": "Penolakan akan membuang tugasan ini daripada papan dan mungkin mengurangkan skor kredit anda.",
+    "keepJob": "Kekalkan tugasan",
+    "codeSent": "Kod dihantar",
+    "invalidCodeTitle": "Kod tidak sah",
+    "reviewTitle": "Akaun dalam semakan",
+    "reviewHint": "Anda boleh mengakses papan pemuka selepas semakan selesai.",
+    "mobileSignIn": "Log masuk dengan telefon bimbit",
+    "mobileNumber": "Nombor telefon bimbit Malaysia",
+    "codePlaceholder": "Kod 6 digit",
+    "codeSentHint": "Kod dihantar. Anda boleh meminta kod baharu dalam 60 saat.",
+    "invalidCodeHint": "Kod tidak sah. Cuba lagi atau minta kod baharu.",
+    "contactOps": "Hubungi operasi",
+    "newCode": "Dapatkan kod baharu",
+    "steps": {
+      "accept": "Terima",
+      "arrive": "Tiba",
+      "work": "Kerja",
+      "review": "Semak"
+    }
   }
 }

@@ -1,3 +1,5 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button } from 'react-native-paper';
 
 import { colors } from '@/constants/theme';
@@ -27,7 +29,7 @@ const variantStyles: Record<
 > = {
   primary: { mode: 'contained', buttonColor: colors.brand, textColor: colors.white },
   secondary: { mode: 'contained', buttonColor: colors.brandTint, textColor: colors.brandDark },
-  outline: { mode: 'outlined', textColor: colors.brandDark, border: colors.brand },
+  outline: { mode: 'outlined', textColor: colors.brandDark, border: colors.lineStrong },
   ghost: { mode: 'text', textColor: colors.brandDark },
   danger: {
     mode: 'outlined',
@@ -52,7 +54,8 @@ export function AppButton({
   const style = variantStyles[variant];
   const isDisabled = disabled || loading;
 
-  return (
+  const gradient = variant === 'primary' && !isDisabled;
+  const button = (
     <Button
       mode={style.mode}
       onPress={onPress}
@@ -77,10 +80,18 @@ export function AppButton({
         letterSpacing: 0,
         ...(tight ? { marginHorizontal: 10 } : {}),
       }}
-      buttonColor={style.mode === 'contained' ? style.buttonColor : undefined}
+      buttonColor={gradient ? 'transparent' : style.mode === 'contained' ? style.buttonColor : undefined}
       textColor={style.textColor}
     >
       {loading ? <ActivityIndicator size={18} color={style.textColor} /> : label}
     </Button>
+  );
+  if (!gradient) return button;
+  return (
+    <View style={{ width: fullWidth ? '100%' : undefined, borderRadius: 999, overflow: 'hidden' }}>
+      <LinearGradient colors={['#00B4BA', '#007989']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+        style={StyleSheet.absoluteFill} />
+      {button}
+    </View>
   );
 }

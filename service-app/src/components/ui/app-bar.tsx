@@ -7,6 +7,7 @@ import { colors } from '@/constants/theme';
 
 import { AppIcon } from './app-icon';
 import { AppText } from './app-text';
+import { ProHeader } from './pro-surface';
 
 interface AppBarProps {
   title?: string;
@@ -25,6 +26,13 @@ export function AppBar({
 }: AppBarProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  if (title && !subtitle && !transparent) {
+    return <ProHeader title={title} accessory={right} back={showBack ? () => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    } : undefined} />;
+  }
 
   return (
     <View

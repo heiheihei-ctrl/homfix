@@ -50,7 +50,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Homfix Staff to use your location to accept and match nearby jobs, check in, and share your arrival when you choose.",
+          "locationWhenInUsePermission": "Allow HomFix Staff to use your location to accept and match nearby jobs, check in, and share your arrival when you choose.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }
@@ -58,8 +58,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Homfix Staff uses your photos for profile pictures and work records.",
-          "cameraPermission": "Homfix Staff uses your camera for profile pictures and work records."
+          "photosPermission": "HomFix Staff uses your photos for profile pictures and work records.",
+          "cameraPermission": "HomFix Staff uses your camera for profile pictures and work records."
         }
       ],
       "expo-secure-store",

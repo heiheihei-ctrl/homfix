@@ -10,11 +10,13 @@ import { useArrivalSharing } from '@/components/arrival-sharing';
 import { MaterialSelectionSheet } from '@/components/material-selection-sheet';
 import { SurveyQuoteSheet } from '@/components/survey-quote-sheet';
 import { TaskActionSheet } from '@/components/task-action-sheet';
+import { TaskCard } from '@/components/task-card';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/empty-state';
+import { JobSteps, ProButton, ProHeader, ProNotice } from '@/components/ui/pro-surface';
 import { RemoteImage, Avatar } from '@/components/ui/remote-image';
 import { Skeleton } from '@/components/ui/skeleton';
 import { colors } from '@/constants/theme';
@@ -23,7 +25,7 @@ import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
-import { STATUS_TONE, taskStage } from '@/lib/task-display';
+import { taskStage } from '@/lib/task-display';
 import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -165,7 +167,6 @@ export default function TaskDetailScreen() {
     task.quote?.status !== 'confirmed';
   useArrivalSharing(actions.includes('checkin') ? id : null);
 
-  // Accept/decline is a binary decision: put decline on the left and accept on the right.
   const binaryDecision =
     actions.length === 2 && actions.includes('accept') && actions.includes('reject');
   const canCancelAccepted = task?.kind === 'repair' && task.status === 'doing' &&
@@ -188,7 +189,8 @@ export default function TaskDetailScreen() {
 
   if (taskQuery.isError) {
     return (
-      <SafeAreaView className="flex-1 bg-steel-100">
+      <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom']}>
+        <ProHeader title={t('grab.details')} back={goBack} />
         <ErrorState
           message={getApiErrorMessage(taskQuery.error)}
           retryLabel={t('common.retry')}
@@ -199,63 +201,25 @@ export default function TaskDetailScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
+      <ProHeader title={stage ? t(`status.${stage}`) : t('grab.details')} back={goBack} />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 44 + (actions.length ? 0 : insets.bottom) }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="bg-white px-5 pb-5 pt-4">
-          <View className="flex-row items-center gap-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('common.back')}
-              onPress={goBack}
-              hitSlop={8}
-              className="h-11 w-11 items-center justify-center rounded-full bg-steel-100"
-            >
-              <AppIcon name="chevron-left" size={24} color={colors.ink} />
-            </Pressable>
-            <View className="flex-1">
-              {task ? (
-                <AppText variant="caption" tone="muted" numberOfLines={1}>
-                  {t('taskDetail.orderNo', { id: task.orderId })}
-                </AppText>
-              ) : (
-                <Skeleton height={11} width={110} />
-              )}
-            </View>
-            {stage ? <Badge label={t(`status.${stage}`)} tone={STATUS_TONE[stage]} size="md" /> : null}
-          </View>
-
-          <View className="mt-4 gap-2">
-            {task ? (
-              <AppText variant="display" numberOfLines={3}>
-                {tl(task.title)}
-              </AppText>
-            ) : (
-              <Skeleton height={26} width="85%" />
-            )}
-            <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
-              <View className="flex-row items-center gap-1.5">
-                <AppIcon name="calendar-clock" size={15} color={colors.inkMuted} />
-                <AppText variant="caption" tone="muted">
-                  {task ? formatDateTime(task.scheduledAt, locale) : '—'}
-                </AppText>
+        <View className="gap-4 px-5 pt-5">
+          {task ? (
+            <>
+              <JobSteps current={task.status === 'todo' ? 1 : stage === 'visit' ? 2
+                : ['waiting_acceptance', 'done'].includes(stage ?? '') ? 4 : 3} />
+              <TaskCard task={task} />
+              <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
+                <AppText variant="caption" tone="muted">{formatDateTime(task.scheduledAt, locale)}</AppText>
+                <AppText variant="caption" tone="muted">{t(`kind.${task.kind}`)}</AppText>
               </View>
-              {task ? (
-                <View className="flex-row items-center gap-1.5">
-                  <AppIcon name="tag-outline" size={15} color={colors.inkMuted} />
-                  <AppText variant="caption" tone="muted">
-                    {t(`kind.${task.kind}`)}
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
-          </View>
-        </View>
-
-        <View className="gap-4 px-5 pt-4">
+            </>
+          ) : <Skeleton height={110} />}
           {/* Contact + navigation: 44pt targets, the three things done on arrival. */}
           <View className="flex-row gap-2">
             <QuickAction
@@ -623,19 +587,14 @@ export default function TaskDetailScreen() {
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <PrimaryAction
-                  action="reject"
-                  busy={decide.isPending}
-                  label={t('actions.reject')}
-                  onPress={() => handleAction('reject')}
-                />
-              </View>
-              <View className="flex-1">
-                <PrimaryAction
                   action="accept"
                   busy={decide.isPending}
                   label={t('actions.accept')}
                   onPress={() => handleAction('accept')}
                 />
+              </View>
+              <View className="flex-1">
+                <ProButton outline label={t('actions.reject')} disabled={decide.isPending} onPress={() => handleAction('reject')} />
               </View>
             </View>
           ) : (
@@ -692,31 +651,20 @@ export default function TaskDetailScreen() {
         </View>
       ) : null}
       <Portal>
-        <Dialog visible={declineOpen} onDismiss={dismissDecline} dismissable={!decide.isPending}>
-          <Dialog.Title>{t(cancellingAccepted ? 'credit.cancelAccepted' : 'actions.rejectConfirmTitle')}</Dialog.Title>
+        <Dialog visible={declineOpen} onDismiss={dismissDecline} dismissable={!decide.isPending}
+          dismissableBackButton={!decide.isPending} style={{ backgroundColor: '#FFFFFF', borderRadius: 24 }}>
           <Dialog.Content>
-            <AppText>{t(cancellingAccepted ? 'credit.cancelAcceptedMessage' : 'actions.rejectConfirmMessage')}</AppText>
+            <View className="gap-4">
+              <AppText variant="heading">{t(cancellingAccepted ? 'credit.cancelAccepted' : 'actions.rejectConfirmTitle')}</AppText>
+              <ProNotice>{t(cancellingAccepted ? 'credit.cancelAcceptedMessage' : 'actions.rejectConfirmMessage')}</ProNotice>
+              <ProButton outline label={t(cancellingAccepted ? 'common.cancel' : 'pro.keepJob')}
+                disabled={decide.isPending} onPress={dismissDecline} />
+              <ProButton danger label={t(cancellingAccepted ? 'credit.cancelAccepted' : 'actions.rejectConfirm')}
+                loading={decide.isPending} onPress={() => {
+                  if (declineOpen && declineAction && !decide.isPending) decide.mutate(declineAction);
+                }} />
+            </View>
           </Dialog.Content>
-          <Dialog.Actions>
-            <AppButton
-              label={t('common.cancel')}
-              variant="ghost"
-              fullWidth={false}
-              compact
-              disabled={decide.isPending}
-              onPress={dismissDecline}
-            />
-            <AppButton
-              label={t(cancellingAccepted ? 'credit.cancelAccepted' : 'actions.rejectConfirm')}
-              variant="danger"
-              fullWidth={false}
-              compact
-              loading={decide.isPending}
-              onPress={() => {
-                if (declineOpen && declineAction && !decide.isPending) decide.mutate(declineAction);
-              }}
-            />
-          </Dialog.Actions>
         </Dialog>
       </Portal>
 

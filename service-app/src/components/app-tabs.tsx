@@ -1,78 +1,67 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/constants/theme';
+import { AppText } from '@/components/ui/app-text';
+import { proColors } from '@/components/ui/pro-surface';
+import { routes } from '@/lib/routes';
 import { usePreferencesStore } from '@/stores/preferences';
+
+const destinations = [
+  { name: 'index', title: 'tabs.workbench', icon: 'home-outline', href: routes.workbench },
+  { name: 'tasks', title: 'tabs.tasks', icon: 'file-document-outline', href: routes.tasks() },
+  { name: 'learn', title: 'tabs.learn', icon: 'shield-check-outline', href: routes.learn() },
+  { name: 'mine', title: 'tabs.mine', icon: 'account-outline', href: routes.mine },
+] as const;
+
+type Destination = (typeof destinations)[number];
 
 export default function AppTabs() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const bottomPadding = Math.max(insets.bottom, 8);
-  // Training only applies to technicians, so designers get no learning tab.
-  const role = usePreferencesStore((state) => state.activeRole);
-  const isDesigner = role === 'designer';
+  const { bottom } = useSafeAreaInsets();
+  const isDesigner = usePreferencesStore((state) => state.activeRole === 'designer');
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.inkMuted,
-        tabBarStyle: {
-          height: 60 + bottomPadding,
-          paddingTop: 5,
-          paddingBottom: bottomPadding,
-          borderTopColor: colors.line,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t('tabs.workbench'),
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="view-dashboard-outline"
-              color={String(color)}
-              size={size}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="tasks"
-        options={{
-          title: t('tabs.tasks'),
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="clipboard-text-outline"
-              color={String(color)}
-              size={size}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="learn"
-        options={{
-          title: t('tabs.learn'),
-          href: isDesigner ? null : undefined,
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="school-outline" color={String(color)} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="mine"
-        options={{
-          title: t('tabs.mine'),
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-outline" color={String(color)} size={size} />
-          ),
-        }}
-      />
+    <Tabs screenOptions={{
+      headerShown: false,
+      tabBarShowLabel: false,
+      tabBarStyle: { height: 70 + bottom, paddingBottom: bottom, backgroundColor: '#FFFFFF', borderTopWidth: 0 },
+      tabBarIconStyle: { width: 76, height: 58 },
+    }}>
+      {destinations.map((item) => (
+        <Tabs.Screen key={item.name} name={item.name} options={{
+          title: t(item.title),
+          href: isDesigner && item.name === 'learn' ? null : undefined,
+          tabBarIcon: ({ focused }) => <TabFace icon={item.icon} title={t(item.title)} focused={focused} />,
+        }} />
+      ))}
     </Tabs>
   );
+}
+
+export function JobBoardTabs() {
+  const { t } = useTranslation();
+  const { bottom } = useSafeAreaInsets();
+  const isDesigner = usePreferencesStore((state) => state.activeRole === 'designer');
+  return (
+    <View className="flex-row bg-white" style={{ paddingBottom: bottom }}>
+      {destinations.filter((item) => !isDesigner || item.name !== 'learn').map((item) => (
+        <Pressable key={item.name} accessibilityRole="tab" accessibilityState={{ selected: item.name === 'tasks' }}
+          className="h-[70px] flex-1 items-center justify-center" onPress={() => router.navigate(item.href)}>
+          <TabFace icon={item.icon} title={t(item.title)} focused={item.name === 'tasks'} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function TabFace({ icon, title, focused }: { icon: Destination['icon']; title: string; focused: boolean }) {
+  const color = focused ? proColors.brand : proColors.muted;
+  return <View className="h-[58px] w-[76px] items-center justify-center gap-1 rounded-[21px]"
+    style={{ backgroundColor: focused ? proColors.tint : 'transparent' }}>
+    <MaterialCommunityIcons name={icon} size={21} color={color} />
+    <AppText variant="caption" numberOfLines={1} style={{ color }}>{title}</AppText>
+  </View>;
 }

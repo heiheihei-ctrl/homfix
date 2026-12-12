@@ -22,15 +22,15 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <View className="items-center justify-center px-8 py-12">
-      <View className="mb-4 h-16 w-16 items-center justify-center rounded-3xl bg-brand-50">
+    <View className="rounded-[22px] bg-white px-4 py-6">
+      <View className="mb-4 h-16 w-16 items-center justify-center rounded-[20px] bg-brand-50">
         <AppIcon name={icon} size={30} color={colors.brand} />
       </View>
-      <AppText variant="subtitle" className="text-center">
+      <AppText variant="subtitle" >
         {title}
       </AppText>
       {description ? (
-        <AppText variant="body" tone="muted" className="mt-1.5 text-center">
+        <AppText variant="body" tone="muted" className="mt-2">
           {description}
         </AppText>
       ) : null}
@@ -51,11 +51,11 @@ interface ErrorStateProps {
 
 export function ErrorState({ message, onRetry, retryLabel }: ErrorStateProps) {
   return (
-    <View className="items-center justify-center px-8 py-12">
-      <View className="mb-4 h-16 w-16 items-center justify-center rounded-3xl bg-danger-50">
+    <View className="rounded-[22px] bg-white px-4 py-6">
+      <View className="mb-4 h-16 w-16 items-center justify-center rounded-[20px] bg-danger-50">
         <AppIcon name="cloud-alert" size={30} color={colors.danger} />
       </View>
-      <AppText variant="body" tone="muted" className="text-center">
+      <AppText variant="body" tone="muted" >
         {message}
       </AppText>
       {onRetry ? (

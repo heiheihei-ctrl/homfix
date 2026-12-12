@@ -236,7 +236,7 @@
     "stop": "Stop sharing"
   },
   "common": {
-    "appName": "Homfix Pro",
+    "appName": "HomFix Staff",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "save": "Save",
@@ -268,8 +268,8 @@
     "furniture": "Furniture"
   },
   "auth": {
-    "welcomeTitle": "Homfix Pro",
-    "subtitle": "Jobs, quotes and training for field technicians and designers.",
+    "welcomeTitle": "HomFix Staff",
+    "subtitle": "Jobs, quotes and training for technicians.",
     "phonePlaceholder": "Phone number",
     "codePlaceholder": "Verification code",
     "getCode": "Get code",
@@ -298,8 +298,8 @@
     "current": "Current"
   },
   "tabs": {
-    "workbench": "Workbench",
-    "tasks": "Tasks",
+    "workbench": "Home",
+    "tasks": "Jobs",
     "learn": "Training",
     "mine": "Profile"
   },
@@ -309,7 +309,7 @@
     "overviewTitle": "Today's overview",
     "points": "{{value}} pts",
     "boardHint": "Pick up extra work near you",
-    "trainingTitle": "Required training unfinished",
+    "trainingTitle": "Training to finish",
     "creditScore": "Credit score",
     "todayEarnings": "Est. earnings today",
     "statsTodayTasks": "Today's jobs",
@@ -336,6 +336,7 @@
     "accept": "Grab job",
     "reject": "Decline",
     "distance": "{{distance}} km",
+    "distanceUnavailable": "Distance unavailable",
     "accepted": "Job grabbed. Check your task list.",
     "rejected": "Job declined. Credit score reduced.",
     "blockedTraining": "Complete the required courses and pass their exams first.",
@@ -343,11 +344,11 @@
     "confirmRejectBody": "Declining costs {{points}} credit points and removes the job from your board."
   },
   "tasks": {
-    "title": "My tasks",
+    "title": "My jobs",
     "empty": "No tasks in this list.",
     "emptyHint": "Accepted jobs and assignments show up here.",
-    "tabSurvey": "Inspection",
-    "tabDelivery": "Materials",
+    "tabSurvey": "Inspect",
+    "tabDelivery": "Delivery",
     "tabConstruction": "Work",
     "groupPending": "To start",
     "groupDoing": "In progress",
@@ -360,7 +361,7 @@
     "filterWaiting": "Awaiting customer",
     "filterDone": "Completed",
     "emptyTitle": "Nothing here yet",
-    "grabEmptyTitle": "No open jobs",
+    "grabEmptyTitle": "No open jobs nearby",
     "grabEmptyHint": "New jobs near you will show up on the board.",
     "accepted": "Job accepted.",
     "declined": "Task declined."
@@ -848,5 +849,49 @@
     "unauthorized": "Your session expired. Please sign in again.",
     "notFound": "We couldn't find that page.",
     "timeout": "The request timed out. Please try again."
+  },
+  "pro": {
+    "available": "Available",
+    "viewJob": "View job",
+    "upcoming": "Upcoming",
+    "waiting": "Waiting",
+    "jobList": "Job list",
+    "nearby": "Open jobs nearby",
+    "matchedJobs": "Jobs matched to your skills and service area.",
+    "trainingRequired": "Complete your required training before accepting jobs.",
+    "dashboard": "Dashboard",
+    "dashboardError": "Dashboard · Connection error",
+    "dashboardLoading": "Dashboard · Loading",
+    "unableToLoad": "Unable to load",
+    "loadHint": "Follow the guidance or contact operations.",
+    "continueTraining": "Continue training",
+    "acceptedTitle": "Job accepted",
+    "acceptedHint": "The job is now in your upcoming visits.",
+    "nextTitle": "What happens next",
+    "nextHint": "Return to your jobs to follow the latest progress.",
+    "unavailableTitle": "Job unavailable",
+    "unavailableHint": "Return to the board to find other work.",
+    "availableJob": "Available job",
+    "customerVisit": "Customer & visit",
+    "workOrder": "Work order",
+    "declineHint": "Declining removes the job from your board and may reduce your credit score.",
+    "keepJob": "Keep job",
+    "codeSent": "Code sent",
+    "invalidCodeTitle": "Invalid code",
+    "reviewTitle": "Account under review",
+    "reviewHint": "You can access your dashboard once the review is complete.",
+    "mobileSignIn": "Sign in with your mobile",
+    "mobileNumber": "Malaysian mobile number",
+    "codePlaceholder": "6-digit code",
+    "codeSentHint": "Code sent. You can request a new one in 60 seconds.",
+    "invalidCodeHint": "The code is invalid. Try again or request a new code.",
+    "contactOps": "Contact operations",
+    "newCode": "Get new code",
+    "steps": {
+      "accept": "Accept",
+      "arrive": "Arrive",
+      "work": "Work",
+      "review": "Review"
+    }
   }
 }

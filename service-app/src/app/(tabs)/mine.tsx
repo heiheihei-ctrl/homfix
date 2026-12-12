@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
@@ -8,6 +9,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ListGroup, ListRow } from '@/components/ui/list-row';
+import { ProHeader } from '@/components/ui/pro-surface';
 import { Avatar } from '@/components/ui/remote-image';
 import { formatCurrency, formatRating } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
@@ -23,25 +25,27 @@ export default function MineScreen() {
   const [languageOpen, setLanguageOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   if (!worker) return null;
-  return <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}><ScrollView contentContainerClassName="gap-4 px-5 pb-28 pt-3">
-    <AppText variant="display">{t('mine.title')}</AppText>
+  return <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
+      <ProHeader title={t('mine.title')} /><ScrollView contentContainerClassName="gap-4 px-5 pb-28 pt-3">
+
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('profileEditor.title')}
       onPress={() => router.push(routes.personalProfile)}
     >
-      <Card className="flex-row items-center gap-3">
+      <LinearGradient colors={['#004C60', '#00A2AD']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 20, borderRadius: 24 }}>
         <Avatar uri={worker.avatar} size={58} />
         <View className="flex-1 gap-1">
-          <AppText variant="title">{worker.nickname ?? tl(worker.name)}</AppText>
-          <AppText variant="caption" tone="muted">
+          <AppText variant="title" tone="inverse">{worker.nickname ?? tl(worker.name)}</AppText>
+          <AppText variant="caption" tone="inverse">
             {t('mine.roleLine', { role: t(`roles.${role}`) })}
           </AppText>
-          <AppText variant="caption" tone="brand">
+          <AppText variant="caption" tone="inverse">
             {t('mine.credit', { score: worker.creditScore })}
           </AppText>
         </View>
-      </Card>
+      </LinearGradient>
     </Pressable>
     <View className="flex-row gap-3"><Card className="flex-1"><AppText variant="caption" tone="muted">{t('mine.earnings')}</AppText><AppText variant="title" className="mt-1">{formatCurrency(worker.stats.monthEarnings, locale)}</AppText></Card><Card className="flex-1"><AppText variant="caption" tone="muted">{t('mine.ratings')}</AppText><AppText variant="title" className="mt-1">{formatRating(worker.stats.avgRating, locale)}</AppText></Card></View>
     <ListGroup><ListRow icon="cash-multiple" tone="brand" title={t('mine.earnings')} subtitle={t('mine.viewEarnings')} onPress={() => router.push(routes.earnings)} /><ListRow icon="star-outline" tone="sun" title={t('mine.ratings')} subtitle={t('mine.viewRatings')} onPress={() => router.push(routes.ratings)} last /></ListGroup>
@@ -49,7 +53,7 @@ export default function MineScreen() {
     <ListGroup>
       <ListRow icon="chart-timeline-variant" title={t('credit.title')} onPress={() => router.push(routes.credit)} last />
     </ListGroup>
-    <ListGroup><ListRow icon="translate" tone="sky" title={t('mine.language')} onPress={() => setLanguageOpen(true)} /><ListRow icon="cog-outline" title={t('mine.preferences')} onPress={() => router.push(routes.settings)} last /></ListGroup>
+    <ListGroup><ListRow icon="translate" tone="sky" title={t('mine.language')} onPress={() => setLanguageOpen(true)} /><ListRow icon="cog-outline" title={t('mine.preferences')} onPress={() => router.push(routes.settings)} /><ListRow icon="headset" title={t('support.title')} onPress={() => router.push(routes.support)} last /></ListGroup>
     <AppButton label={t('mine.logout')} variant="danger" onPress={() => setLogoutOpen(true)} />
     <LanguageSheet visible={languageOpen} onDismiss={() => setLanguageOpen(false)} />
     <Modal

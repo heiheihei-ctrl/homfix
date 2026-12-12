@@ -236,7 +236,7 @@
     "stop": "停止共享"
   },
   "common": {
-    "appName": "Homfix Pro",
+    "appName": "HomFix Staff",
     "cancel": "取消",
     "confirm": "確認",
     "save": "儲存",
@@ -268,7 +268,7 @@
     "furniture": "家具"
   },
   "auth": {
-    "welcomeTitle": "Homfix Pro",
+    "welcomeTitle": "HomFix Staff",
     "subtitle": "技師與設計師的任務、報價與訓練工作台。",
     "phonePlaceholder": "手機號碼",
     "codePlaceholder": "驗證碼",
@@ -336,6 +336,7 @@
     "accept": "搶單",
     "reject": "拒單",
     "distance": "{{distance}} 公里",
+    "distanceUnavailable": "距離暫不可用",
     "accepted": "搶單成功，請查看任務列表。",
     "rejected": "已拒單，信用分數已扣除。",
     "blockedTraining": "請先完成必修課程並通過考試。",
@@ -848,5 +849,49 @@
     "unauthorized": "登入已逾時，請重新登入。",
     "notFound": "找不到這個頁面。",
     "timeout": "連線逾時，請再試一次。"
+  },
+  "pro": {
+    "available": "可接單",
+    "viewJob": "查看工單",
+    "upcoming": "即將上門",
+    "waiting": "等待中",
+    "jobList": "工單列表",
+    "nearby": "附近可接工單",
+    "matchedJobs": "根據你的技能和服務範圍配對工單。",
+    "trainingRequired": "接單前請完成必修培訓。",
+    "dashboard": "工作台",
+    "dashboardError": "工作台 · 連線錯誤",
+    "dashboardLoading": "工作台 · 載入中",
+    "unableToLoad": "無法載入",
+    "loadHint": "請按提示操作或聯絡營運。",
+    "continueTraining": "繼續培訓",
+    "acceptedTitle": "接單成功",
+    "acceptedHint": "工單已加入你的待上門列表。",
+    "nextTitle": "下一步",
+    "nextHint": "返回我的工單查看最新進度。",
+    "unavailableTitle": "工單不可接",
+    "unavailableHint": "返回接單大廳查找其他工單。",
+    "availableJob": "可接工單",
+    "customerVisit": "客戶與上門資訊",
+    "workOrder": "工作單",
+    "declineHint": "拒單將從接單大廳移除此工單，並可能扣減信用分。",
+    "keepJob": "保留工單",
+    "codeSent": "驗證碼已發送",
+    "invalidCodeTitle": "驗證碼無效",
+    "reviewTitle": "帳號審核中",
+    "reviewHint": "審核完成後即可進入工作台。",
+    "mobileSignIn": "使用手機號碼登入",
+    "mobileNumber": "馬來西亞手機號碼",
+    "codePlaceholder": "6 位驗證碼",
+    "codeSentHint": "驗證碼已發送，60 秒後可重新取得。",
+    "invalidCodeHint": "驗證碼無效，請重試或取得新驗證碼。",
+    "contactOps": "聯絡營運",
+    "newCode": "取得新驗證碼",
+    "steps": {
+      "accept": "接單",
+      "arrive": "到達",
+      "work": "作業",
+      "review": "驗收"
+    }
   }
 }

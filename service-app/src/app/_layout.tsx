@@ -51,7 +51,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (status === 'loading' || status === 'idle') return;
     const isLogin = pathname === '/login';
-    if (status === 'unauthenticated' && !isLogin && pathname !== '/account-recovery')
+    if (status === 'unauthenticated' && !isLogin && pathname !== '/account-recovery' && pathname !== '/support')
       router.replace('/login');
     if (status === 'authenticated' && isLogin) router.replace('/');
   }, [pathname, status]);

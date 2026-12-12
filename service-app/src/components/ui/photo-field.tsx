@@ -61,9 +61,10 @@ export function PhotoField({ photos, onChange, label, hint, max = DEFAULT_MAX }:
             accessibilityRole="button"
             accessibilityLabel={t('photoPicker.title')}
             onPress={photoPicker.open}
-            className={`${THUMB_SIZE} items-center justify-center rounded-xl border border-dashed border-brand-300 bg-brand-50`}
+            className={`${photos.length ? THUMB_SIZE : 'min-h-[88px] w-full gap-2 px-3 py-3'} items-center justify-center rounded-2xl bg-brand-50`}
           >
-            <AppIcon name="camera-plus-outline" size={22} color={colors.brand} />
+            <AppIcon name="camera-outline" size={22} color={colors.brand} />
+            {!photos.length ? <AppText variant="label" tone="brand">{t('photoPicker.title')}</AppText> : null}
           </Pressable>
         ) : null}
       </View>

@@ -8,11 +8,13 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { PressableCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ProHeader, ProNotice } from '@/components/ui/pro-surface';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Segmented } from '@/components/ui/segmented';
 import { workerApi } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
+import { isTrainingComplete } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 
 type Tab = 'required' | 'elective' | 'exams';
@@ -82,10 +84,9 @@ export default function LearnScreen() {
   );
   const [tab, setTab] = useState<Tab | null>(null);
   const [category, setCategory] = useState(ELECTIVE_CATEGORIES[0]);
-  const requiredCount =
-    query.data?.items.filter((course) => course.type === 'required').length ?? 0;
+  const requiredCourses = query.data?.items.filter((course) => course.type === 'required') ?? [];
   // 没有必修课时默认进入选修课，避免打开培训页只看到空列表
-  const activeTab: Tab = tab ?? (query.data && requiredCount === 0 ? 'elective' : 'required');
+  const activeTab: Tab = tab ?? (query.data && requiredCourses.length === 0 ? 'elective' : 'required');
   const courses =
     query.data?.items.filter((course) => {
       if (activeTab === 'required') return course.type === 'required';
@@ -99,14 +100,9 @@ export default function LearnScreen() {
   if (role === 'designer') return <Redirect href="/" />;
 
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
+      <ProHeader title={t('learn.title')} />
       <ScrollView contentContainerClassName="gap-4 px-5 pb-28 pt-3">
-        <AppText variant="display">{t('learn.title')}</AppText>
-        {requiredCount > 0 ? (
-          <AppText variant="caption" tone="muted">
-            {t('learn.requiredWarning')}
-          </AppText>
-        ) : null}
         <Segmented<Tab>
           value={activeTab}
           onChange={setTab}
@@ -116,6 +112,9 @@ export default function LearnScreen() {
             { value: 'exams', label: t('learn.tabExams') },
           ]}
         />
+        {activeTab === 'required' && !isTrainingComplete(requiredCourses) ? (
+          <ProNotice>{t('learn.requiredWarning')}</ProNotice>
+        ) : null}
         {activeTab === 'elective' ? (
           <ScrollView
             horizontal

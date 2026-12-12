@@ -2,83 +2,98 @@ import { Pressable, View } from 'react-native';
 
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { Badge } from '@/components/ui/badge';
-import { colors } from '@/constants/theme';
-import { formatSlot } from '@/lib/format';
+import { proColors } from '@/components/ui/pro-surface';
+import { formatCurrency, formatSlot } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { KIND_ICON, STATUS_DOT, STATUS_TONE, taskStage } from '@/lib/task-display';
-import type { Task } from '@/types';
+import { KIND_ICON, STATUS_TONE, taskStage } from '@/lib/task-display';
+import type { GrabJob, Task } from '@/types';
 
-interface TaskCardProps {
-  task: Task;
-  onPress: () => void;
+export function TaskCard({ task, onPress }: { task: Task; onPress?: () => void }) {
+  const { t, tSkill } = useLocalized();
+  const stage = taskStage(task);
+  return (
+    <JobCard id={task.orderId} title={task.title} address={task.address} time={task.scheduledAt} customer={task.customerName}
+      details={task.requiredSkills.slice(0, 3).map(tSkill)} statusTone={STATUS_TONE[stage]}
+      amount={task.amount} icon={KIND_ICON[task.kind]} status={t(`status.${stage}`)} onPress={onPress} />
+  );
 }
 
-/**
- * One job row. The status chip sits top-right so a technician scanning the list
- * can sort by state without reading the title; the address is the last line
- * because that is what they act on when they tap in.
- */
-export function TaskCard({ task, onPress }: TaskCardProps) {
-  const { t, tl, locale, tSkill } = useLocalized();
-  const stage = taskStage(task);
+export function GrabCard({ job, onPress }: { job: GrabJob; onPress?: () => void }) {
+  const { t } = useLocalized();
+  const distance = job.distanceKm == null
+    ? t('grab.distanceUnavailable')
+    : t('grab.distance', { distance: job.distanceKm });
+  const location = [job.address, distance].filter(Boolean).join(' · ');
 
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${tl(task.title)}, ${t(`status.${stage}`)}`}
-      onPress={onPress}
-      className="gap-2.5 rounded-2xl border border-ink-100 bg-white p-4 active:opacity-95"
-      style={{
-        shadowColor: '#101828',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-        elevation: 1,
-      }}
-    >
-      <View className="flex-row items-start gap-3">
-        <View className={`mt-1.5 h-2 w-2 rounded-full ${STATUS_DOT[stage]}`} />
+  return <JobCard id={job.id} title={job.title} address={location}
+    time={job.scheduledAt ?? job.createdAt} amount={job.amount} customer={job.customerName}
+    status={t('pro.available')}
+    icon={job.orderType === 'renovation' ? 'home-city-outline' : 'washing-machine'} onPress={onPress} />;
+}
 
-        <View className="flex-1 gap-1">
-          <AppText variant="heading" numberOfLines={2}>
-            {tl(task.title)}
-          </AppText>
-          <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
-            <View className="flex-row items-center gap-1">
-              <AppIcon name="clock-outline" size={13} color={colors.inkMuted} />
-              <AppText variant="caption" tone="muted">
-                {formatSlot(task.scheduledAt, locale)}
-              </AppText>
-            </View>
-            <View className="flex-row items-center gap-1">
-              <AppIcon name="account-outline" size={13} color={colors.inkMuted} />
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
-                {task.customerName}
-              </AppText>
-            </View>
-          </View>
+const badgeColors = {
+  sun: ['#FFEDCF', '#EEB05F', '#984500'],
+  sky: ['#E0ECFF', '#A1BFF3', '#245AAA'],
+  brand: ['#DDF2E6', '#A5DDC0', '#226142'],
+  danger: ['#FFF0F1', '#FFABB1', '#AC1232'],
+  muted: ['#F1F6F6', '#CBDDE0', '#596F7B'],
+  grape: ['#F3EAFB', '#DEC8F1', '#712B92'],
+} as const;
+
+function JobCard({ id, title, address, time, amount, status, icon, onPress, customer, details, statusTone = 'sun' }: {
+  id: string;
+  title: Task['title'];
+  address: string;
+  time?: string;
+  amount?: number;
+  status: string;
+  statusTone?: keyof typeof badgeColors;
+  customer?: string;
+  details?: string[];
+  icon: string;
+  onPress?: () => void;
+}) {
+  const { t, tl, locale } = useLocalized();
+  const [backgroundColor, borderColor, badgeText] = badgeColors[statusTone];
+  const content = (
+    <View className="gap-3 rounded-[22px] bg-white p-4">
+      <View className="flex-row items-center justify-between gap-2">
+        <AppText variant="caption" tone="muted" className="flex-1">{id}</AppText>
+        <View className="max-w-[65%] flex-row items-center gap-1.5 rounded-full border px-2 py-1"
+          style={{ borderColor, backgroundColor }}>
+          <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badgeText }} />
+          <AppText variant="caption" style={{ color: badgeText }}>{status}</AppText>
         </View>
-
-        <Badge label={t(`status.${stage}`)} tone={STATUS_TONE[stage]} />
       </View>
-
-      <View className="flex-row items-center gap-1.5">
-        <AppIcon name={KIND_ICON[task.kind]} size={14} color={colors.inkSecondary} />
-        <AppText variant="caption" className="flex-1" numberOfLines={2}>
-          {task.address}
-        </AppText>
+      <View className="flex-row items-center gap-3">
+        <AppIcon name={icon} size={26} color={icon === 'washing-machine' ? '#2F6FDA' : proColors.brand} />
+        <AppText variant="subtitle" className="flex-1" style={{ color: proColors.ink }}>{tl(title)}</AppText>
       </View>
-
-      {task.requiredSkills.length > 0 ? (
-        <View className="flex-row flex-wrap gap-1.5">
-          {task.requiredSkills.slice(0, 3).map((skill) => (
-            <View key={skill.en} className="rounded-full bg-steel-100 px-2.5 py-1">
-              <AppText className="text-[11px] font-semibold text-ink-700">{tSkill(skill)}</AppText>
-            </View>
-          ))}
+      {time ? <JobMeta icon="clock-outline" text={formatSlot(time, locale)} /> : null}
+      <JobMeta icon="map-marker-outline" text={address} />
+      {customer ? <JobMeta icon="account-outline" text={customer} /> : null}
+      {details?.length ? <AppText variant="caption" tone="muted">{details.join(' · ')}</AppText> : null}
+      {amount != null || onPress ? (
+        <View className="flex-row items-center justify-between gap-2">
+          <AppText variant="heading" className="flex-1" style={{ color: proColors.price }}>
+            {amount != null ? formatCurrency(amount, locale) : ''}
+          </AppText>
+          {onPress ? <AppText variant="label" style={{ color: proColors.brand }}>{t('pro.viewJob')}</AppText> : null}
         </View>
       ) : null}
-    </Pressable>
+    </View>
   );
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={[tl(title), status, address, t('pro.viewJob')].filter(Boolean).join(', ')}
+      onPress={onPress} className="active:opacity-80">
+      {content}
+    </Pressable>
+  ) : content;
+}
+
+function JobMeta({ icon, text }: { icon: string; text: string }) {
+  return <View className="flex-row items-center gap-2">
+    <AppIcon name={icon} size={16} color={proColors.brand} />
+    <AppText variant="caption" className="flex-1" style={{ color: proColors.muted }}>{text}</AppText>
+  </View>;
 }

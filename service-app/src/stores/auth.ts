@@ -60,7 +60,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signIn: async (input) => {
-    set({ status: 'loading' });
     try {
       const session = await workerApi.login(input);
       await Promise.all([

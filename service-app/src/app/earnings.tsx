@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Dialog, Portal, TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
@@ -44,9 +46,15 @@ export default function EarningsScreen() {
   });
 
   return (
-    <SafeAreaView className="flex-1 bg-steel-100" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom']}>
+      <AppBar title={t('earnings.title')} />
       <ScrollView contentContainerClassName="gap-4 px-5 pb-10 pt-3">
-        <AppText variant="display">{t('earnings.title')}</AppText>
+
+        <LinearGradient colors={['#004C60', '#00A2AD']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+          style={{ gap: 8, padding: 20, borderRadius: 24 }}>
+          <AppText variant="caption" tone="inverse">{t('withdraw.available')}</AppText>
+          <AppText variant="title" tone="inverse">{formatCurrency(withdrawable, locale)}</AppText>
+        </LinearGradient>
         <View className="flex-row gap-3">
           <Card className="flex-1">
             <AppText variant="caption" tone="muted">
@@ -67,14 +75,6 @@ export default function EarningsScreen() {
         </View>
 
         <Card className="gap-2">
-          <View className="flex-row items-center justify-between">
-            <AppText variant="caption" tone="muted">
-              {t('withdraw.available')}
-            </AppText>
-            <AppText variant="title" tone="brand">
-              {formatCurrency(withdrawable, locale)}
-            </AppText>
-          </View>
           <AppButton
             label={t('withdraw.action')}
             disabled={withdrawable <= 0}
