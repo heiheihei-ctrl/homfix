@@ -281,6 +281,7 @@ export class ServicesService {
       storeIds: dto.storeIds ?? [],
       acceptanceItems: acceptanceItems(dto.acceptanceItems),
       acceptanceIssueOptions: acceptanceItems(dto.acceptanceIssueOptions),
+      defaultVisitFee: dto.defaultVisitFee ?? 20,
       paymentNodes: dto.paymentNodes === undefined ? [] :
         validatePaymentNodes(dto.paymentNodes, dto.businessType),
       popular: dto.popular === true,

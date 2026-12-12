@@ -1,0 +1,1 @@
+ALTER TYPE "WorkerRole" ADD VALUE 'BOTH';

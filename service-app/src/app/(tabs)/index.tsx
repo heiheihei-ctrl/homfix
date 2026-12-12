@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AutoDispatchPanel } from '@/components/auto-dispatch-panel';
@@ -51,6 +51,13 @@ export default function WorkbenchScreen() {
 
   const data = board.data;
   const worker = data?.worker ?? sessionWorker;
+  useEffect(() => {
+    if (!data?.worker || data.worker.id !== sessionWorker?.id) return;
+    const { role: primaryRole, roles } = data.worker;
+    if (primaryRole !== sessionWorker.role || roles.join() !== sessionWorker.roles.join()) {
+      useAuthStore.getState().patchWorker({ role: primaryRole, roles });
+    }
+  }, [data?.worker, sessionWorker]);
   const trainingRequired = role === 'tech' && data?.trainingComplete === false;
   const failed = board.isError && !data;
   const stats = data?.worker.stats;
@@ -145,7 +152,7 @@ export default function WorkbenchScreen() {
                 <GrabCard key={job.id} job={job} onPress={() => router.push(routes.grab(job.id))} />
               )) : <ProState title={t('workbench.grabEmpty')} />}
             </View>
-            {worker && worker.roles.length > 1 ? <View className="flex-row gap-2">
+            {worker && worker.roles.length > 0 ? <View className="flex-row gap-2">
               {worker.roles.map((option) => <View key={option} className="flex-1">
                 <ProButton label={t(`roles.${option}`)} outline={role !== option}
                   onPress={() => usePreferencesStore.getState().setActiveRole(option)} />

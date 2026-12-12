@@ -7,6 +7,24 @@ const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 
+test('worker profiles expose only the identities assigned in personnel management', async () => {
+  for (const [role, expected] of [
+    ['TECHNICIAN', ['tech']],
+    ['DESIGNER', ['designer']],
+    ['BOTH', ['tech', 'designer']],
+  ]) {
+    const worker = new MobileWorkerService({
+      technician: { findUnique: async () => ({ role }) },
+      managementRecord: { findUnique: async () => null },
+    });
+    const profile = await worker.profile({
+      id: 'worker', technicianId: 101, profile: { roles: ['tech', 'designer'] },
+    });
+    assert.deepEqual(profile.roles, expected);
+    assert.equal(profile.role, expected[0]);
+  }
+});
+
 test('a technician can see cancelled task details and management events from their own history', async () => {
   const oldPhoto = '/previous-worker.jpg';
   const adminAt = '2026-12-10T09:00:00.000Z';
@@ -74,7 +92,7 @@ test('cancelled assigned jobs remain visible to their technician as read-only ta
   ]);
 });
 
-test('a dispatched designer keeps the task when the center uploads a design', async () => {
+test('a dual-role worker can accept and complete design work after a center upload', async () => {
   let order = {
     id: 43, orderNo: 'DESIGN-43', technicianId: 103, status: 'PROCESSING',
     mobileData: { type: 'renovation', state: 'design_confirm', contractSigned: true },
@@ -89,7 +107,7 @@ test('a dispatched designer keeps the task when the center uploads a design', as
       update: async ({ data }) => structuredClone(order = { ...order, ...data }),
     },
     serviceItem: { findFirst: async () => null, findMany: async () => [] },
-    technician: { findUnique: async () => ({ role: 'DESIGNER' }) },
+    technician: { findUnique: async () => ({ role: 'BOTH' }) },
     mobileContent: { findUnique: async () => ({
       value: { bank: 'QA Bank', last4: '1234', encryptedAccount: 'test-record' },
     }) },

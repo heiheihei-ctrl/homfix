@@ -263,6 +263,9 @@ export default function OrderDetailDrawer({
   const paidPayments = payments.filter(
     (payment) => String(payment.status) === "paid",
   );
+  const pendingPaymentCount = payments.filter(
+    (payment) => payment.status === "pending" && Number(payment.amount) > 0,
+  ).length;
   const additions = docArray(mobile.additions).length
     ? docArray(mobile.additions)
     : docArray(task.additions);
@@ -722,9 +725,14 @@ export default function OrderDetailDrawer({
             showIcon
             message={translate('订单已取消')}
             description={
-              payments.length
-                ? translate('已产生 {0} 笔支付记录，请财务核对待退款金额。', [payments.length])
-                : translate('客户已取消订单，未产生支付记录。')
+              [
+                pendingPaymentCount
+                  ? translate('有 {0} 笔待支付订单。', [pendingPaymentCount])
+                  : '',
+                paidPayments.length
+                  ? translate('已产生 {0} 笔支付记录，请财务核对待退款金额。', [paidPayments.length])
+                  : '',
+              ].filter(Boolean).join(' ') || translate('客户已取消订单，未产生支付记录。')
             }
           />
         )}

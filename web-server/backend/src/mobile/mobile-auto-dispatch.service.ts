@@ -124,7 +124,7 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
     if (!destination) return;
     const skills = await orderServiceSkills(this.prisma, order);
     const workers = await this.prisma.technician.findMany({
-      where: { city: order.city, role: 'TECHNICIAN', status: 'AVAILABLE' },
+      where: { city: order.city, role: { in: ['TECHNICIAN', 'BOTH'] }, status: 'AVAILABLE' },
     });
     const eligible = workers.filter((worker) =>
       skillMatched(worker.skills, skills) && !this.worker.rejectedTask(order, worker.id),

@@ -254,7 +254,7 @@ export class OrdersService {
       where: {
         ...(dto.technicianId != null ? { id: dto.technicianId } : { name: dto.technicianName }),
         city: order.city,
-        role: isDesign ? WorkerRole.DESIGNER : WorkerRole.TECHNICIAN,
+        role: { in: [isDesign ? WorkerRole.DESIGNER : WorkerRole.TECHNICIAN, WorkerRole.BOTH] },
         status: TechnicianStatus.AVAILABLE,
       },
     });
@@ -331,7 +331,7 @@ export class OrdersService {
       if (!newIds.length) return current;
       const workers = await transaction.technician.findMany({
         where: {
-          id: { in: newIds }, city: current.city, role: WorkerRole.TECHNICIAN,
+          id: { in: newIds }, city: current.city, role: { in: [WorkerRole.TECHNICIAN, WorkerRole.BOTH] },
           status: TechnicianStatus.AVAILABLE,
         },
       });

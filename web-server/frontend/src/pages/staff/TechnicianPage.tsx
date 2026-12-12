@@ -41,6 +41,8 @@ import {
   WORKER_ROLE_OPTIONS,
   type TechnicianStatus,
   type WorkerRole,
+  type WorkerIdentity,
+  workerIdentities,
 } from '@/constants/enums';
 import { useAuthStore } from '@/stores/auth';
 
@@ -77,7 +79,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
   const dictionary = useSkillDictionary();
   const skillOptions = skillChoices(dictionary.data?.items[0]?.skills,
     editing && editing !== 'new' ? editing.skills : undefined);
-  const [form] = Form.useForm<TechnicianInput>();
+  const [form] = Form.useForm<Omit<TechnicianInput, 'role'> & { roles: WorkerIdentity[] }>();
 
   const openCreate = (): void => {
     setEditing('new');
@@ -86,7 +88,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
       phone: '',
       city: '',
       skills: [],
-      role: 'TECHNICIAN',
+      roles: ['TECHNICIAN'],
       status: 'AVAILABLE',
     });
   };
@@ -98,21 +100,21 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
       phone: record.phone,
       city: record.city,
       skills: record.skills,
-      role: record.role,
+      roles: workerIdentities(record.role),
       status: record.status,
     });
   };
 
   const submitEdit = async (): Promise<void> => {
     if (!editing) return;
-    const values = await form.validateFields();
+    const { roles, ...values } = await form.validateFields();
     const isNew = editing === 'new';
     const localPhone = values.phone.replace(/[\s()-]/g, '');
     const phone = /^0[1-9]\d{7,9}$/.test(localPhone) ? '+60' + localPhone.slice(1) : values.phone;
     try {
       await saveMutation.mutateAsync({
         id: isNew ? undefined : editing.id,
-        data: { ...values, phone },
+        data: { ...values, phone, role: roles.length === 2 ? 'BOTH' : roles[0] },
       });
       message.success(isNew ? translate('已新增人员') : translate('已保存'));
       setEditing(null);
@@ -152,15 +154,12 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
     {
       title: translate('类型'),
       dataIndex: 'role',
-      width: 100,
-      render: (value: WorkerRole) => {
-        const option = WORKER_ROLE[value] ?? WORKER_ROLE.TECHNICIAN;
-        return (
-          <Tag bordered={false} color={option.color}>
-            {option.label}
-          </Tag>
-        );
-      },
+      width: 150,
+      render: (value: WorkerRole) => workerIdentities(value).map((identity) => (
+        <Tag key={identity} bordered={false} color={WORKER_ROLE[identity].color}>
+          {WORKER_ROLE[identity].label}
+        </Tag>
+      )),
     },
     {
       title: translate('技能'),
@@ -390,11 +389,11 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
       >
         <Form form={form} layout="vertical" preserve={false} style={{ marginTop: 12 }}>
           <Form.Item
-            name="role"
+            name="roles"
             label={translate('类型')}
             rules={[{ required: true, message: translate('请选择人员类型') }]}
           >
-            <Select options={WORKER_ROLE_OPTIONS} />
+            <Select mode="multiple" options={WORKER_ROLE_OPTIONS} />
           </Form.Item>
           <Form.Item
             name="name"

@@ -109,6 +109,7 @@ enum ServiceCategory {
 enum WorkerRole {
   TECHNICIAN // 技师
   DESIGNER // 设计师
+  BOTH // 技师和设计师
 }
 
 /// 师傅状态

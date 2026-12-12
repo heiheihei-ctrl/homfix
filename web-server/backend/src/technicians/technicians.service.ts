@@ -28,7 +28,7 @@ export class TechniciansService {
   async list(query: QueryTechnicianDto): Promise<PageResult<TechnicianView>> {
     const where: Prisma.TechnicianWhereInput = {
       status: query.status,
-      role: query.role,
+      role: query.role ? { in: [query.role, 'BOTH'] } : undefined,
       city: query.city,
       OR: query.keyword
         ? [

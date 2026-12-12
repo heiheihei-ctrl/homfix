@@ -4,6 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { workerIdentity } from '../technicians/worker-roles';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, MobileAccount } from '@prisma/client';
 import { createHash, randomInt } from 'node:crypto';
@@ -372,7 +373,6 @@ export class MobileAuthService {
     });
     if (bound) return null;
     const center = await this.prisma.businessCenter.findFirst({ where: { city: matched.city } });
-    const role = matched.role === 'DESIGNER' ? 'designer' : 'tech';
     const credit = await readCreditSettings(this.prisma);
     try {
       return await this.prisma.mobileAccount.create({
@@ -384,8 +384,7 @@ export class MobileAuthService {
             name: text(matched.name),
             avatarInitial: matched.name.slice(0, 1),
             phone,
-            role,
-            roles: ['tech', 'designer'],
+            ...workerIdentity(matched.role),
             creditScore: credit.initial,
             todayEarnings: 0,
             verificationLabel: text('Platform partner'),
@@ -450,7 +449,6 @@ export class MobileAuthService {
       const technician = account.technicianId
         ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })
         : null;
-      const role = technician?.role === 'DESIGNER' ? 'designer' : 'tech';
       // 登录态直接带回本月收入，服务者端「我的」页面无需额外请求
       const earnings = account.technicianId
         ? await loadWorkerEarnings(this.prisma, account)
@@ -466,7 +464,7 @@ export class MobileAuthService {
       };
       return {
         accessToken,
-        worker: { ...profile, role, roles: ['tech', 'designer'], stats },
+        worker: { ...profile, ...workerIdentity(technician?.role), stats },
       };
     }
     return { accessToken, user: profile };

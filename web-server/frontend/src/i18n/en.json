@@ -504,6 +504,7 @@
   "已上架": "Already on the shelves",
   "已下架": "Removed",
   "已产生 {0} 笔支付记录，请财务核对待退款金额。": "{0} payment records have been generated. Please check the amount to be refunded from the finance department.",
+  "有 {0} 笔待支付订单。": "There are {0} payments pending.",
   "已付": "Paid",
   "已付款": "paid",
   "已保存": "saved",

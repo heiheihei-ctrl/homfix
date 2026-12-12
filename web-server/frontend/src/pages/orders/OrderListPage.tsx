@@ -125,7 +125,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   );
 
   const eligibleWorkers = (techniciansQuery.data ?? []).filter(
-    (worker) => worker.role === (designAssignment ? 'DESIGNER' : 'TECHNICIAN') && !assignedIds.has(worker.id),
+    (worker) => (worker.role === 'BOTH' || worker.role === (designAssignment ? 'DESIGNER' : 'TECHNICIAN')) && !assignedIds.has(worker.id),
   );
 
   const patchQuery = (patch: Partial<OrderQuery>): void =>
@@ -163,7 +163,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
     if (constructionAssignment) setSelectedTeam((ids) => [...new Set([...ids, best.id])]);
     else setSelectedTech(best.id);
     message.success(
-      translate('已推荐评分最高且技能匹配的{0}：{1}', [best.role === 'DESIGNER' ? '设计师' : '技师', best.name]),
+      translate('已推荐评分最高且技能匹配的{0}：{1}', [designAssignment ? '设计师' : '技师', best.name]),
     );
   };
 
@@ -237,7 +237,9 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         width: 100,
         render: (value: OrderStatus, record: Order) => (
           <Space size={4} wrap>
-            <Tag color={ORDER_STATUS[value].color}>{ORDER_STATUS[value].label}</Tag>
+            {(value !== 'PROCESSING' || record.mobileData?.unableReview?.status !== 'pending') && (
+              <Tag color={ORDER_STATUS[value].color}>{ORDER_STATUS[value].label}</Tag>
+            )}
             {record.mobileData?.refundRequest?.status === 'pending' && (
               <Tag color="orange">{translate('退款申请')}</Tag>
             )}
@@ -463,7 +465,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
               }
               options={eligibleWorkers.map((tech) => ({
                 value: tech.id,
-                label: `[${tech.role === 'DESIGNER' ? translate('设计师') : translate('技师')}] ${tech.name}  ★${tech.rating.toFixed(1)}${
+                label: `[${designAssignment ? translate('设计师') : translate('技师')}] ${tech.name}  ★${tech.rating.toFixed(1)}${
                   tech.skills.length ? `  ${tech.skills.join(' / ')}` : ''
                 }`,
               }))}

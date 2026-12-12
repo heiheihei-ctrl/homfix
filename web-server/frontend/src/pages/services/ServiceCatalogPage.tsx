@@ -458,7 +458,7 @@ export default function ServiceCatalogPage({
             basePrice: 100,
             durationMin: 60,
             originalPrice: undefined,
-            defaultVisitFee: 0,
+            defaultVisitFee: 20,
             urgentCalloutFee: 50,
             inspectionItems: [],
             possibleProblems: [],

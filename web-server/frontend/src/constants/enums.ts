@@ -46,12 +46,17 @@ export const SERVICE_CATEGORY_OPTIONS: EnumOption<ServiceCategory>[] = [
 export const SERVICE_CATEGORY = toMap(SERVICE_CATEGORY_OPTIONS);
 
 // ---------------- 师傅 ----------------
-export type WorkerRole = 'TECHNICIAN' | 'DESIGNER';
-export const WORKER_ROLE_OPTIONS: EnumOption<WorkerRole>[] = [
+export type WorkerIdentity = 'TECHNICIAN' | 'DESIGNER';
+export type WorkerRole = WorkerIdentity | 'BOTH';
+export const WORKER_ROLE_OPTIONS: EnumOption<WorkerIdentity>[] = [
   { value: 'TECHNICIAN', label: translate('技师'), color: 'blue' },
   { value: 'DESIGNER', label: translate('设计师'), color: 'purple' },
 ];
 export const WORKER_ROLE = toMap(WORKER_ROLE_OPTIONS);
+
+export function workerIdentities(role: WorkerRole): WorkerIdentity[] {
+  return role === 'BOTH' ? ['TECHNICIAN', 'DESIGNER'] : [role];
+}
 
 export type TechnicianStatus = 'AVAILABLE' | 'BUSY' | 'PENDING_AUDIT' | 'DISABLED';
 export const TECHNICIAN_STATUS_OPTIONS: EnumOption<TechnicianStatus>[] = [

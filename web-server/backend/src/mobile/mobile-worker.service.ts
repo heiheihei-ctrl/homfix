@@ -1,3 +1,4 @@
+import { workerIdentity } from '../technicians/worker-roles';
 import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
 import { defaultVisitFee } from './mobile-cancellation';
@@ -247,7 +248,7 @@ export class MobileWorkerService {
       where: { id: account.technicianId ?? -1 },
     });
     await this.assertNotBlacklisted(technician.name, technician.phone);
-    if (technician.status !== 'AVAILABLE') return [];
+    if (technician.status !== 'AVAILABLE' || technician.role === 'DESIGNER') return [];
     const [rows, origin] = await Promise.all([
       this.prisma.order.findMany({
         where: { id: orderId, status: 'PENDING', technicianId: null, technicianName: null, city: technician.city },
@@ -356,15 +357,18 @@ export class MobileWorkerService {
     });
   }
 
-  async requireTraining(account: MobileAccount) {
+  async requireTraining(
+    account: MobileAccount,
+    db: Pick<Prisma.TransactionClient, 'technician' | 'managementRecord'> = this.prisma,
+  ) {
     if (account.technicianId) {
-      const technician = await this.prisma.technician.findUnique({
+      const technician = await db.technician.findUnique({
         where: { id: account.technicianId },
         select: { role: true },
       });
       if (technician?.role === 'DESIGNER') return;
     }
-    const courses = (await loadCourses(this.prisma, account)).filter(
+    const courses = (await loadCourses(db, account)).filter(
       (course) => course.type === 'required',
     );
     if (!requiredTrainingPassed(courses)) {
@@ -438,7 +442,6 @@ export class MobileWorkerService {
   async action(account: MobileAccount, id: string, body: Document) {
     if (body.action === 'accept') {
       await assertWorkerPayoutAccount(this.prisma, account.id);
-      await this.requireTraining(account);
     }
     const result = await this.prisma.$transaction(async (transaction) => {
       const orderId = Number(id) || -1;
@@ -464,6 +467,7 @@ export class MobileWorkerService {
         throw new ConflictException('Only an accepted survey task before check-in can be cancelled.');
       }
       if (body.action === 'accept' && task.kind !== 'design') {
+        await this.requireTraining(account, transaction);
         await this.assertCredit(account, transaction);
       }
       if (document(details.unableReview).status === 'pending') {
@@ -480,7 +484,7 @@ export class MobileWorkerService {
           where: { id: order.technicianId ?? -1 },
           select: { role: true },
         });
-        if (assignee?.role !== 'DESIGNER' || task.phase !== 'design') {
+        if (!workerIdentity(assignee?.role).roles.includes('designer') || task.phase !== 'design') {
           throw new ConflictException('仅负责该设计任务的设计师可以上传图纸。');
         }
       }
@@ -769,9 +773,8 @@ export class MobileWorkerService {
     const technician = account.technicianId
       ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })
       : null;
-    const role = technician?.role === 'DESIGNER' ? 'designer' : 'tech';
     const settings = await readCreditSettings(this.prisma);
-    return { ...document(account.profile), id: account.id, role, roles: ['tech', 'designer'], creditScore: creditBalance(account.profile, settings) };
+    return { ...document(account.profile), id: account.id, ...workerIdentity(technician?.role), creditScore: creditBalance(account.profile, settings) };
   }
 
   async earnings(account: MobileAccount) {

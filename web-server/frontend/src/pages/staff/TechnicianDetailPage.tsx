@@ -10,7 +10,7 @@ import dayjs from 'dayjs';
 import { type Order, type TechnicianDetail, useTechnicianDetail } from '@/api/modules';
 import { request } from '@/api/request';
 import PageContainer from '@/components/PageContainer';
-import { ORDER_STATUS, TECHNICIAN_STATUS, WORKER_ROLE } from '@/constants/enums';
+import { ORDER_STATUS, TECHNICIAN_STATUS, WORKER_ROLE, workerIdentities } from '@/constants/enums';
 import { translate } from '@/i18n';
 import OrderDetailDrawer from '@/pages/orders/OrderDetailDrawer';
 import { readText } from '@/pages/training/course-utils';
@@ -67,7 +67,7 @@ function Overview({ detail }: { detail: TechnicianDetail }) {
               </Space>
               <Space wrap split={<Text type="secondary">|</Text>}>
                 <Text type="secondary">{translate('手机号')} {profile.phone}</Text>
-                <Text type="secondary">{translate('工种')} {profile.skills.join('、') || WORKER_ROLE[profile.role].label}</Text>
+                <Text type="secondary">{translate('工种')} {profile.skills.join('、') || workerIdentities(profile.role).map((role) => WORKER_ROLE[role].label).join(' / ')}</Text>
                 <Text type="secondary">{translate('合作中心')} {overview.centerName || '—'}</Text>
               </Space>
             </Space>
@@ -144,7 +144,7 @@ function Credentials({ detail }: { detail: TechnicianDetail }) {
               <Descriptions.Item label={translate('紧急联系人')}>{overview.emergencyContact || '—'}</Descriptions.Item>
               <Descriptions.Item label={translate('注册时间')}>{date(overview.registeredAt ?? profile.joinedAt)}</Descriptions.Item>
               <Descriptions.Item label={translate('城市')}>{profile.city}</Descriptions.Item>
-              <Descriptions.Item label={translate('类型')}>{WORKER_ROLE[profile.role].label}</Descriptions.Item>
+              <Descriptions.Item label={translate('类型')}>{workerIdentities(profile.role).map((role) => WORKER_ROLE[role].label).join(' / ')}</Descriptions.Item>
               <Descriptions.Item label={translate('状态')}>{TECHNICIAN_STATUS[profile.status].label}</Descriptions.Item>
             </Descriptions>
           </Card>
