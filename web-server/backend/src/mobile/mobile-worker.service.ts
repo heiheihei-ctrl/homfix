@@ -30,6 +30,7 @@ import { reviewDeadline } from './mobile-order-deadlines';
 import { constructionAssignments, constructionTeamComplete, orderForWorker, workerOrderScope } from './construction-team';
 import {
   Document,
+  chineseDisplayText,
   document,
   json,
   money,
@@ -39,6 +40,22 @@ import {
   strings,
   text,
 } from './mobile.utils';
+
+function workerTimeline(taskLogs: unknown, orderLogs: unknown) {
+  const logs = new Map(records(taskLogs).map((log) => [log.id, log]));
+  for (const log of records(orderLogs)) {
+    const label = chineseDisplayText(log.text);
+    const isManagement = log.source === 'management' ||
+      /^(派发(?:勘测|设计|施工|维修).*任务给 |上传设计图$|取消订单$|开始处理订单$|标记订单已完成$|通过退款审核$|拒绝退款申请$)/.test(label);
+    if ((!isManagement && label !== 'decline_repair') || !log.id || !(log.at ?? log.time)) continue;
+    logs.set(log.id, {
+      ...log,
+      at: log.at ?? log.time,
+      ...(isManagement ? { source: 'management' } : {}),
+    });
+  }
+  return [...logs.values()];
+}
 
 @Injectable()
 export class MobileWorkerService {
@@ -121,29 +138,29 @@ export class MobileWorkerService {
       },
       orderBy: { scheduledAt: 'desc' },
     });
-    const assigned = rows.flatMap((row) =>
-      orderForWorker(row, technicianId) ?? [],
-    );
-    const requiredSkills = await orderServiceSkillsForList(this.prisma, assigned);
-    return assigned
-        .map((row, index) => this.view(row, requiredSkills[index]))
-        .concat(activeOnly ? [] : rows.flatMap((row) => {
-          const rejected = this.rejectedTask(row, technicianId);
-          return rejected ? [rejected] : [];
-        }))
+    const requiredSkills = await orderServiceSkillsForList(this.prisma, rows);
+    return rows.flatMap((row, index) => {
+      const assigned = orderForWorker(row, technicianId);
+      const cancelled = activeOnly ? null : this.rejectedTask(row, technicianId, requiredSkills[index]);
+      return [
+        ...(assigned ? [this.view(assigned, requiredSkills[index])] : []),
+        ...(cancelled ? [cancelled] : []),
+      ];
+    })
         .filter((task) => !status || task.status === status)
         .filter((task) => role === 'designer' ? task.kind === 'design' :
           role !== 'tech' || task.kind !== 'design');
   }
 
   async taskDetail(account: MobileAccount, id: string) {
-    if (/^rejected-\d+$/.test(id)) {
-      const order = await this.prisma.order.findUnique({ where: { id: Number(id.slice(9)) } });
-      const task = order && this.rejectedTask(order, account.technicianId ?? -1);
-      if (!task) throw new NotFoundException('Task not found.');
-      return task;
+    const historical = /^rejected-\d+$/.test(id);
+    const order = historical
+      ? await this.prisma.order.findUnique({ where: { id: Number(id.slice(9)) } })
+      : await this.task(account, id);
+    const technicianId = account.technicianId ?? -1;
+    if (!order || (historical && !this.hasRejection(order, technicianId))) {
+      throw new NotFoundException('Task not found.');
     }
-    const order = await this.task(account, id);
     const [skills, configuredVisitFee, customer] = await Promise.all([
       orderServiceSkills(this.prisma, order),
       defaultVisitFee(this.prisma, order, document(order.mobileData).serviceId),
@@ -152,26 +169,42 @@ export class MobileWorkerService {
         : null,
     ]);
     const customerAvatar = document(customer?.profile).avatar;
+    const view = historical ? this.rejectedTask(order, technicianId, skills)! : this.view(order, skills);
     return {
-      ...this.view(order, skills),
+      ...view,
+      logs: workerTimeline(view.logs, document(order.mobileData).logs),
       configuredVisitFee,
       customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
     };
   }
 
-  rejectedTask(order: Order, technicianId: number): Document | null {
+  private hasRejection(order: Order, technicianId: number) {
     const details = document(order.mobileData);
     const history = document(document(details.rejectedTechnicians)[technicianId]);
-    const legacy = document(details.lastWorkerRejection).technicianId === technicianId ||
+    return history.status === 'rejected' ||
+      document(details.lastWorkerRejection).technicianId === technicianId ||
       constructionAssignments(order.taskData)[technicianId]?.status === 'rejected';
-    if (history.status !== 'rejected' && !legacy) return null;
+  }
+
+  rejectedTask(order: Order, technicianId: number, skills: string[] = []): Document | null {
+    if (!this.hasRejection(order, technicianId)) return null;
+    const details = document(order.mobileData);
+    const history = document(document(details.rejectedTechnicians)[technicianId]);
+    const assignment = constructionAssignments(order.taskData)[technicianId];
+    const snapshot = document(history.task ?? (assignment?.status === 'rejected' ? assignment : undefined));
     return {
-      id: `rejected-${order.id}`, orderId: order.orderNo, title: text(order.serviceName),
-      orderType: details.type ?? 'repair', kind: history.kind ?? 'repair',
-      status: 'rejected', taskCategory: history.taskCategory ?? 'survey',
-      scheduledAt: order.scheduledAt?.toISOString() ?? '', requiredSkills: [],
-      customerName: '', address: '', phone: '', logs: records(history.logs),
       photos: { before: [], during: [], after: [], oldPart: [] }, additions: [],
+      ...snapshot,
+      id: `rejected-${order.id}`, orderId: order.orderNo, title: text(order.serviceName),
+      orderType: details.type ?? 'repair', kind: history.kind ?? snapshot.kind ?? 'repair',
+      status: 'cancelled', orderState: 'cancelled', taskCategory: history.taskCategory ?? 'survey',
+      scheduledAt: snapshot.scheduledAt ?? order.scheduledAt?.toISOString() ?? '',
+      amount: snapshot.amount ?? Number(order.amount),
+      requiredSkills: Array.isArray(snapshot.requiredSkills) ? snapshot.requiredSkills : skills.map(text),
+      customerName: snapshot.customerName ?? order.customerName,
+      address: snapshot.address ?? order.address,
+      phone: snapshot.phone ?? order.phone,
+      logs: records(snapshot.logs ?? history.logs),
     };
   }
 
@@ -631,7 +664,7 @@ export class MobileWorkerService {
           ...document(details.rejectedTechnicians),
           [technicianId]: {
             status: 'rejected', kind: task.kind, taskCategory: task.taskCategory,
-            logs: records(task.logs).slice(0, 1),
+            task,
           },
         };
       }

@@ -12,7 +12,7 @@ import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi, type AdditionCatalogItem } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { QUOTE_LABOR_RANGE, type TaskAction } from '@/lib/tasks';
+import { QUOTE_LABOR_RANGE, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { toast } from '@/stores/toast';
 import type { Task } from '@/types';
 
@@ -70,7 +70,12 @@ interface TaskActionSheetProps {
  */
 export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskActionSheetProps) {
   const { t } = useLocalized();
+  const logDate = action === 'log' ? repairLogDate() : null;
+  const savedLog = logDate
+    ? task.repairLogs?.find((entry) => entry.date === logDate)
+    : undefined;
   const [text, setText] = useState<Record<string, string>>((): Record<string, string> => {
+    if (savedLog) return { description: savedLog.description };
     const quote = action === 'quote' ? task.quoteDraft ?? task.quote : undefined;
     return quote ? {
       repairDays: String(task.quoteDraft?.repairDays ?? task.repairDays ?? 1),
@@ -78,8 +83,8 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
       solution: task.quoteDraft?.solution ?? '',
     } : action === 'quote' ? { repairDays: '1' } : {};
   });
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [secondPhotos, setSecondPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>(() => savedLog?.beforePhotos ?? []);
+  const [secondPhotos, setSecondPhotos] = useState<string[]>(() => savedLog?.afterPhotos ?? []);
   const [checks, setChecks] = useState({ identity: false, order: false, address: false });
   const [consent, setConsent] = useState(false);
   const [detectItems, setDetectItems] = useState<string[]>([]);
@@ -174,11 +179,12 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         break;
       }
       case 'log': {
-        if (!text.description || photos.length === 0) return toast(t('log.required'));
+        const description = text.description?.trim();
+        if (!description || photos.length === 0) return toast(t('log.required'));
         if (!secondPhotos.length) {
           return toast(t('repairWork.photosRequired'));
         }
-        payload = { description: text.description, photos, afterPhotos: secondPhotos };
+        payload = { description, photos, afterPhotos: secondPhotos };
         break;
       }
       case 'addition': {

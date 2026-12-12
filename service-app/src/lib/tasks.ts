@@ -15,6 +15,11 @@
 
 export type WorkerRole = 'tech' | 'designer';
 
+export function repairLogDate(now = Date.now()): string {
+  // Repair logs follow the service day in UTC+08:00, as on the server.
+  return new Date(now + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export type TaskStatus =
   'todo' | 'doing' | 'waiting_confirm' | 'waiting_payment' | 'done' | 'rejected' | 'unable' | 'cancelled';
 

@@ -92,7 +92,7 @@ export default function AfterSaleScreen() {
       },
       {
         onSuccess: () => {
-          toast(t(isAcceptance ? 'acceptance.redispatch' : 'orderDetail.afterSaleSubmitted'));
+          toast(t(isAcceptance ? 'acceptance.reworkReturned' : 'orderDetail.afterSaleSubmitted'));
           router.back();
         },
         onError: (cause) => setError(getApiErrorMessage(cause)),

@@ -390,8 +390,10 @@
     "renovation": "Pengubahsuaian"
   },
   "taskDetail": {
+    "managementLog": "Operasi · {{event}}",
     "paymentInfo": "Bayaran pelanggan",
     "customerConfirmedQuote": "Pelanggan telah mengesahkan sebut harga",
+    "customerDeclinedRepair": "Pelanggan memilih untuk tidak meneruskan pembaikan",
     "quoteConfirmedAutomatically": "Sebut harga disahkan secara automatik",
     "customerPaid": "Pelanggan membayar {{amount}}",
     "rework": "Permintaan pembaikan pelanggan",
@@ -417,7 +419,7 @@
     "additionPending": "Menunggu pelanggan",
     "additionRejected": "Ditolak",
     "additionCrossSkill": "Memerlukan {{skill}}. Diserahkan kepada juruteknik lain.",
-    "quoteWaiting": "Sebut harga dihantar. Menunggu pelanggan meluluskan dan membayar.",
+    "quoteWaiting": "Sebut harga dihantar",
     "quoteConfirmed": "Sebut harga diluluskan pelanggan.",
     "unableReported": "Dilaporkan tidak dapat dibaiki. Operasi akan menyemak.",
     "photoArchive": "Rekod foto kerja",

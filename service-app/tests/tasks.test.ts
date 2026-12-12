@@ -15,12 +15,18 @@ import {
   quoteNeedsReview,
   quoteRepairFee,
   quoteTotal,
+  repairLogDate,
   scoreExam,
   skillMatch,
   checkinGaps,
 } from '../src/lib/tasks.ts';
 
 const courses = (flags: boolean[]) => flags.map((completed) => ({ completed, examPassed: true }));
+
+test('construction log dates switch at midnight UTC+08:00', () => {
+  assert.equal(repairLogDate(Date.parse('2026-12-11T15:59:59Z')), '2026-12-11');
+  assert.equal(repairLogDate(Date.parse('2026-12-11T16:00:00Z')), '2026-12-12');
+});
 
 test('survey confirmation, payment and construction acceptance have distinct task stages', () => {
   const task = { kind: 'repair' as const, surveyReportSubmitted: true };

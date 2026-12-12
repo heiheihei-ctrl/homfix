@@ -11,6 +11,7 @@ import {
   quoteNeedsReview,
   quoteRepairFee,
   quoteTotal,
+  repairLogDate,
   scoreExam,
   skillMatch,
 } from '@/lib/tasks';
@@ -405,11 +406,17 @@ export function setupMocks(api: AxiosInstance) {
 
       case 'log': {
         const input = payload as unknown as LogInput;
-        if (!input.description || (input.photos ?? []).length === 0) {
-          return fail(400, 'log_required', 'Describe the work and add a photo.');
+        const description = input.description?.trim();
+        if (!description || !input.photos?.length || !input.afterPhotos?.length) {
+          return fail(400, 'log_required', 'Describe the work and attach before and after photos.');
         }
-        task.photos.during = [...task.photos.during, ...(input.photos ?? [])];
-        pushLog(task, input.description, input.description, input.description, 'info');
+        const date = repairLogDate();
+        task.repairLogs = [
+          ...(task.repairLogs ?? []).filter((log) => log.date !== date),
+          { date, description, beforePhotos: input.photos, afterPhotos: input.afterPhotos },
+        ];
+        task.photos.during = [...new Set([...task.photos.during, ...input.photos])];
+        pushLog(task, 'log', 'log', 'log', 'info');
         return [200, task];
       }
 

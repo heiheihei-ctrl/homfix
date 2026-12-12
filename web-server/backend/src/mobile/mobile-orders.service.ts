@@ -60,6 +60,23 @@ function prepareConstruction(details: Document, task: Document): Document | null
   };
 }
 
+function reopenForRework(task: Document, report: Document): Document {
+  const worksheet = document(task.worksheet);
+  return {
+    ...task,
+    status: 'doing',
+    acceptanceIssue: report,
+    completedAt: undefined,
+    repairDays: 1,
+    repairLogs: [],
+    repairPhotos: undefined,
+    photos: { before: strings(document(task.photos).before), during: [], after: [], oldPart: [] },
+    ...(Object.keys(worksheet).length ? {
+      worksheet: { ...worksheet, status: 'open', signedAt: undefined, signedBy: '' },
+    } : {}),
+  };
+}
+
 const ACCEPTANCE_STATES = ['acceptance', 'repair_acceptance'];
 const ACCEPTANCE_ISSUES = ['unresolved', 'material', 'cleanup', 'damage', 'other'];
 
@@ -270,7 +287,6 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const serviceIcons = await this.catalog.orderServiceIcons(rows);
     const items = await Promise.all(rows.map((row) => this.view(row, accountState, serviceIcons)));
     const groups: Record<string, string[]> = {
-      todo: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote', 'repair_pending'],
       confirmation: ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote'],
       pay: ['pay_first'],
       service: [
@@ -286,10 +302,21 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     };
     return page(
       items.filter(
-        (item) => !filter || !groups[filter] || groups[filter].includes(String(item.state)) ||
-          (ACCEPTANCE_STATES.includes(String(item.state)) &&
-            ((filter === 'pay' && Boolean(item.acceptedAt) && hasPendingPayment(item)) ||
-             ((filter === 'todo' || filter === 'confirmation') && !item.acceptedAt))),
+        (item) => {
+          const awaitingAddition = (item.state === 'repairing' || item.state === 'construction') &&
+            records(item.additions).some((addition) => addition.status === 'pending');
+          if (awaitingAddition && (filter === 'confirmation' || filter === 'service')) {
+            return filter === 'confirmation';
+          }
+          const awaitingDispatch = item.state === 'repair_pending' &&
+            item.status !== OrderStatus.PROCESSING && !item.technician;
+          if (filter === 'todo') return awaitingDispatch;
+          if (filter === 'service' && item.state === 'repair_pending') return !awaitingDispatch;
+          return !filter || !groups[filter] || groups[filter].includes(String(item.state)) ||
+            (ACCEPTANCE_STATES.includes(String(item.state)) &&
+              ((filter === 'pay' && Boolean(item.acceptedAt) && hasPendingPayment(item)) ||
+               (filter === 'confirmation' && !item.acceptedAt)));
+        },
       ),
     );
   }
@@ -533,7 +560,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         : null;
       const needsDesign = actionBody.action === 'sign_contract' && details.type === 'renovation' &&
         details.designConfirmed !== true && !strings(details.designFiles).length;
-      const needsDispatch = actionBody.action === 'reject_work' || needsDesign || Boolean(nextTask && details.type === 'renovation');
+      const needsDispatch = needsDesign || Boolean(nextTask && details.type === 'renovation');
       const designTask = needsDesign ? {
         phase: 'design',
         status: 'todo',
@@ -553,11 +580,6 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       });
       if (actionBody.action === 'reject_work') {
         await clearArrival(transaction, order);
-        const previousWorkers = Object.keys(constructionAssignments(order.taskData)).map(Number);
-        const workerIds = new Set([...previousWorkers, order.technicianId]);
-        for (const workerId of workerIds) {
-          if (workerId) await syncTechnicianStats(transaction, workerId);
-        }
       } else if (needsDispatch && order.technicianId) {
         await syncTechnicianStats(transaction, order.technicianId);
       }
@@ -762,6 +784,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     }
     details.logs = [{
       id: randomUUID(), time: paidAt.toISOString(),
+      code: 'payment_received', receiptNo,
       actor: 'Assure Pay', text: text(`Payment received (${receiptNo})`), type: 'success',
     }, ...records(details.logs)];
     const completingAcceptance = !cancellationPaid && Boolean(details.acceptedAt) &&
@@ -1081,16 +1104,14 @@ function customerAction(input: {
       };
       details.acceptanceRejections = [report, ...records(details.acceptanceRejections)];
       details.state = details.type === 'renovation' ? 'construction' : 'repairing';
-      const previousCycle = { ...task };
+      const previousCycle: Document = { ...task, technicianId: order.technicianId, technicianName: order.technicianName };
       delete previousCycle.previousAcceptanceWork;
       task.previousAcceptanceWork = [...records(task.previousAcceptanceWork), previousCycle];
-      task.phase = 'construction';
-      task.status = 'todo';
-      task.acceptanceIssue = report;
-      task.repairDays = 1;
-      for (const key of ['constructionAssignments', 'checkin', 'verification', 'completedAt', 'worksheet',
-        'repairLogs', 'pickedMaterials', 'repairPhotos', 'photos']) {
-        delete task[key];
+      Object.assign(task, reopenForRework(task, report), { phase: 'construction' });
+      if (Object.keys(team).length) {
+        task.constructionAssignments = Object.fromEntries(
+          Object.entries(team).map(([id, assignment]) => [id, reopenForRework(assignment, report)]),
+        );
       }
     } else {
       const checked = new Set(strings(payload.checkedItems));

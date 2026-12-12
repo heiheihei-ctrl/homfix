@@ -126,6 +126,7 @@ export interface TaskLog {
   at: string;
   text: LocalizedText;
   type: TaskLogType;
+  source?: 'management';
 }
 
 export interface TaskWorksheet {
@@ -429,6 +430,7 @@ export interface LogInput {
   taskId: string;
   description: string;
   photos: string[];
+  afterPhotos: string[];
 }
 
 export interface ExamSubmission {

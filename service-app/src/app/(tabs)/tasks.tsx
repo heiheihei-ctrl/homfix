@@ -45,7 +45,7 @@ export default function TasksScreen() {
   return (
     <View className="flex-1" style={{ backgroundColor: proColors.background }}>
       <ProHeader title={title} />
-      <View className="shrink-0 pt-5">
+      <View className="shrink-0 pb-4 pt-5">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
           {statusFilters.map(({ key, label }) => (

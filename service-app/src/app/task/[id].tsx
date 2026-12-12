@@ -59,6 +59,7 @@ export default function TaskDetailScreen() {
     const raw = typeof text === 'string' ? text : (text?.en ?? '');
     if (raw === 'submit-survey-quote') return t('surveyQuote.sent');
     if (raw === 'cancel_after_accept') return t('credit.cancelAccepted');
+    if (raw === 'decline_repair') return t('taskDetail.customerDeclinedRepair');
     return raw && LOG_ACTIONS.has(raw) ? t(`actions.${raw}`) : tl(text);
   };
   const queryClient = useQueryClient();
@@ -97,7 +98,12 @@ export default function TaskDetailScreen() {
   const payments = task?.payments?.filter((payment) => payment.amount > 0) ?? [];
   const confirmedAt = task?.quote?.status === 'confirmed' ? task.quote.confirmedAt : undefined;
   const timeline = [
-    ...(task?.logs ?? []).map((log) => ({ ...log, label: tLog(log.text) })),
+    ...(task?.logs ?? []).map((log) => ({
+      ...log,
+      label: log.source === 'management'
+        ? t('taskDetail.managementLog', { event: tl(log.text) })
+        : tLog(log.text),
+    })),
     ...(confirmedAt ? [{
       id: 'quote-confirmed',
       at: confirmedAt,

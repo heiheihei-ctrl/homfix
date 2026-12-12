@@ -998,6 +998,9 @@ export function useSaveManagementRecord(module: string) {
       if (module === 'material-categories') {
         void client.invalidateQueries({ queryKey: ['management', 'materials'] });
       }
+      if (module === 'after-sales') {
+        void client.invalidateQueries({ queryKey: ['orders'] });
+      }
     },
   });
 }

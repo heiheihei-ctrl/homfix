@@ -7,10 +7,50 @@ const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 
+test('a technician can see cancelled task details and management events from their own history', async () => {
+  const oldPhoto = '/previous-worker.jpg';
+  const adminAt = '2026-12-10T09:00:00.000Z';
+  const order = {
+    id: 45, orderNo: 'QA-45', status: 'PROCESSING', technicianId: 102,
+    serviceName: 'Pipe repair', customerName: 'QA Customer', address: 'QA Road',
+    phone: '0123456789', amount: 120, scheduledAt: new Date(adminAt),
+    taskData: { status: 'doing', photos: { before: ['/current-worker.jpg'] } },
+    mobileData: {
+      state: 'repairing',
+      logs: [{ id: 'dispatch', time: adminAt, text: { zh: '派发勘测任务给 QA Worker' } }],
+      rejectedTechnicians: {
+        101: { status: 'rejected', kind: 'repair', task: { photos: { before: [oldPhoto] } } },
+      },
+    },
+  };
+  const worker = new MobileWorkerService({
+    order: { findMany: async () => [order], findUnique: async () => order },
+    serviceItem: { findMany: async () => [] },
+  });
+  const account = { technicianId: 101 };
+  const [listed] = (await worker.list(account, 'cancelled', 'tech')).items;
+  assert.equal(listed.status, 'cancelled');
+  assert.equal(listed.address, order.address);
+  assert.equal(listed.amount, order.amount);
+  const detail = await worker.taskDetail(account, listed.id);
+  assert.equal(detail.customerName, order.customerName);
+  assert.equal(detail.phone, order.phone);
+  assert.deepEqual(detail.photos.before, [oldPhoto]);
+  assert.equal(detail.logs[0].at, adminAt);
+  assert.equal(detail.logs[0].source, 'management');
+  await assert.rejects(worker.taskDetail({ technicianId: 103 }, listed.id), { status: 404 });
+});
+
 test('cancelled assigned jobs remain visible to their technician as read-only tasks', async () => {
   const order = {
     id: 44, orderNo: 'QA-44', technicianId: 101, status: 'CANCELLED',
-    mobileData: { type: 'repair', state: 'refund_pending' },
+    mobileData: {
+      type: 'repair', state: 'cancelled',
+      logs: [
+        { id: 'payment', time: '2026-12-12T07:37:00.000Z', text: { en: 'Payment received' } },
+        { id: 'decline', time: '2026-12-12T07:36:00.000Z', text: { en: 'decline_repair' } },
+      ],
+    },
     taskData: { status: 'rejected' },
   };
   const prisma = {
@@ -27,7 +67,11 @@ test('cancelled assigned jobs remain visible to their technician as read-only ta
   const account = { technicianId: 101 };
   const result = await worker.list(account, 'cancelled', 'tech');
   assert.deepEqual(result.items.map(({ id, status }) => ({ id, status })), [{ id: '44', status: 'cancelled' }]);
-  assert.equal((await worker.taskDetail(account, '44')).status, 'cancelled');
+  const detail = await worker.taskDetail(account, '44');
+  assert.equal(detail.status, 'cancelled');
+  assert.deepEqual(detail.logs.map(({ id, at, source }) => ({ id, at, source })), [
+    { id: 'decline', at: '2026-12-12T07:36:00.000Z', source: undefined },
+  ]);
 });
 
 test('a dispatched designer keeps the task when the center uploads a design', async () => {
@@ -213,6 +257,22 @@ test('dispatches independent construction tasks and opens acceptance only after 
   }
   assert.equal(order.taskData.repairLogs.length, 2);
   assert.equal(order.taskData.repairLogs[0].date, date);
+  const existing = (await workers.taskDetail({ technicianId: 101 }, '41')).repairLogs[0];
+  const revised = await workers.action({ technicianId: 101 }, '41', {
+    action: 'log',
+    payload: {
+      description: 'Updated work notes',
+      photos: [...existing.beforePhotos, '/extra-before.jpg'],
+      afterPhotos: existing.afterPhotos,
+    },
+  });
+  assert.deepEqual(revised.repairLogs, [{
+    ...existing,
+    description: 'Updated work notes',
+    beforePhotos: ['/before.jpg', '/extra-before.jpg'],
+  }]);
+  assert.equal(order.taskData.repairLogs.length, 2);
+  assert.equal((await workers.taskDetail({ technicianId: 102 }, '41')).repairLogs[0].description, 'Work by 102');
   const complete = { action: 'complete', payload: { photos: ['/after.jpg'], oldPartPhotos: ['/part.jpg'] } };
   for (const id of [101, 102]) {
     await workers.action({ technicianId: id }, '41', {
@@ -237,13 +297,26 @@ test('dispatches independent construction tasks and opens acceptance only after 
   await assert.rejects(customer.action(account, order.orderNo, {
     action: 'reject_work', payload: { type: 'cleanup', reason: 'Incorrect category' },
   }), { status: 400 });
-  const awaitingAcceptance = structuredClone(order);
+  const originalTechnician = order.technicianId;
   await customer.action(account, order.orderNo, {
     action: 'reject_work', payload: { type: 'Surface blemish', reason: 'Marked wall' },
   });
   assert.equal(order.mobileData.acceptanceRejections[0].type, 'Surface blemish');
-  assert.equal(order.status, 'PENDING');
-  order = awaitingAcceptance;
+  assert.equal(order.status, 'PROCESSING');
+  assert.equal(order.technicianId, originalTechnician);
+  assert.equal(order.taskData.status, 'doing');
+  assert.equal(order.mobileData.state, 'construction');
+  for (const id of [101, 102]) {
+    const rework = await workers.taskDetail({ technicianId: id }, '41');
+    assert.equal(rework.status, 'doing');
+    assert.ok(rework.checkin);
+    assert.deepEqual(rework.repairLogs, []);
+    await workers.action({ technicianId: id }, '41', {
+      action: 'log',
+      payload: { description: 'Rework by ' + id, photos: ['/before.jpg'], afterPhotos: ['/after.jpg'] },
+    });
+    await workers.action({ technicianId: id }, '41', complete);
+  }
   await assert.rejects(customer.action(account, order.orderNo, { action: 'accept_work' }), { status: 400 });
   const accepted = await customer.action(account, order.orderNo, {
     action: 'accept_work', payload: { checkedItems: ['Final inspection'] },

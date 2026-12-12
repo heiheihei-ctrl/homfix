@@ -15,10 +15,10 @@ import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
 import { colors } from '@/constants/theme';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { confirmedRepairQuoteAmount } from '@/lib/orders';
+import { confirmedRepairQuoteAmount, orderAwaitsAdditionConfirmation, orderAwaitsContractSignature } from '@/lib/orders';
 import type { Order, OrderAddition, OrderState, RepairQuote } from '@/types';
 
-export function HighlightBanner({ state, amount }: { state: OrderState; amount?: number }) {
+export function HighlightBanner({ order, amount }: { order: Order; amount?: number }) {
   const { t } = useTranslation();
   const copy: Partial<
     Record<OrderState, { key: string; icon: string; tone: string; value?: { amount: number } }>
@@ -29,10 +29,14 @@ export function HighlightBanner({ state, amount }: { state: OrderState; amount?:
       tone: 'bg-sky-50 border-sky-100',
     },
     pay_first: {
-      key: 'orderDetail.highlightPay',
-      icon: 'credit-card-clock-outline',
-      tone: 'bg-danger-50 border-danger-50',
-      value: { amount: amount ?? 0 },
+      ...(orderAwaitsContractSignature(order)
+        ? { key: 'orderDetail.signContract', icon: 'file-sign', tone: 'bg-sun-50 border-sun-100' }
+        : {
+            key: 'orderDetail.highlightPay',
+            icon: 'credit-card-clock-outline',
+            tone: 'bg-danger-50 border-danger-50',
+            value: { amount: amount ?? 0 },
+          }),
     },
     repair_quote: {
       key: 'orderDetail.highlightQuote',
@@ -81,7 +85,9 @@ export function HighlightBanner({ state, amount }: { state: OrderState; amount?:
     },
   };
 
-  const entry = copy[state];
+  const entry = orderAwaitsAdditionConfirmation(order)
+    ? { key: 'orderDetail.highlightAdditionConfirmation', icon: 'clipboard-check-outline', tone: 'bg-sun-50 border-sun-100' }
+    : copy[order.state];
   if (!entry) return null;
 
   return (
@@ -519,6 +525,12 @@ export function TimelineCard({ order }: { order: Order }) {
   // 后台部分动态只存了动作名（如 approve_quote），这里映射成可读文案
   const logLabel = (log: Order['logs'][number]) => {
     const raw = tl(log.text);
+    const receipt = log.receiptNo ?? /^Payment received \(([^)]+)\)$/.exec(raw)?.[1];
+    if (log.code === 'payment_received' || receipt) {
+      return receipt
+        ? t('orderDetail.logs.payment_received_with_receipt', { receipt })
+        : t('orderDetail.logs.payment_received');
+    }
     const key = raw === 'approve_quote' && log.actor === 'System' ? 'quote_auto_confirmed' : raw;
     return t(`orderDetail.logs.${key}`, { defaultValue: raw });
   };

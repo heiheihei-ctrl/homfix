@@ -2,7 +2,7 @@ import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 
 import { MOCK_OTP_CODE } from '@/constants/auth';
-import { canRequestOrderAfterSale } from '@/lib/orders';
+import { canRequestOrderAfterSale, orderAwaitsAdditionConfirmation } from '@/lib/orders';
 import type {
   AppNotification,
   AuthSession,
@@ -85,29 +85,25 @@ const filterOrders = (filter: OrderFilter): Order[] => {
   switch (filter) {
     case 'todo':
       return sorted.filter((order) =>
-        [
-          'plan_confirm',
-          'design_confirm',
-          'material_confirm',
-          'repair_quote',
-          'repair_pending',
-        ].includes(order.state),
+        order.state === 'repair_pending' && order.status !== 'PROCESSING' && !order.technician,
       );
     case 'confirmation':
       return sorted.filter((order) =>
+        orderAwaitsAdditionConfirmation(order) ||
         ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote'].includes(order.state),
       );
     case 'pay':
       return sorted.filter((order) => order.state === 'pay_first');
     case 'service':
-      return sorted.filter((order) =>
+      return sorted.filter((order) => !orderAwaitsAdditionConfirmation(order) && (
+        (order.state === 'repair_pending' && (order.status === 'PROCESSING' || Boolean(order.technician))) ||
         [
           'construction',
           'repairing',
           'repair_dispatched',
           'acceptance',
           'repair_acceptance',
-        ].includes(order.state),
+        ].includes(order.state)),
       );
     case 'completed':
       return sorted.filter((order) => order.state === 'completed');
@@ -587,8 +583,7 @@ export function setupMocks(api: AxiosInstance) {
           ...(order.acceptanceRejections ?? []),
         ];
         order.state = order.type === 'renovation' ? 'construction' : 'repairing';
-        order.technician = undefined;
-        order.status = 'PENDING';
+        order.status = 'PROCESSING';
         break;
       }
       case 'accept_work': {

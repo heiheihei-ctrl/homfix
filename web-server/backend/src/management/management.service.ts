@@ -9,6 +9,7 @@ import {
   SKILL_DICTIONARY_MODULE, validateSkillSelection,
 } from '../common/utils/skills';
 import { chineseDisplayText, Document, document, json, records, strings } from '../mobile/mobile.utils';
+import { applyAfterSalesStatus } from '../mobile/after-sales-status';
 
 function examText(value: unknown): string {
   if (typeof value === 'string') return value.trim();
@@ -689,10 +690,24 @@ export class ManagementService {
         merged.createdAt = previous.createdAt ?? existing.createdAt.toISOString();
         validatePracticalReview(merged, previous, id);
       }
-      const updated = await this.prisma.managementRecord.update({
-        where: module === 'cert-applications' ? { id, updatedAt: existing.updatedAt } : { id },
-        data: { data: json(merged) },
-      });
+      const updated = module === 'after-sales'
+        ? await this.prisma.$transaction(async (transaction) => {
+          const orderNo = document(existing.data).orderNo;
+          if (typeof orderNo === 'string' && orderNo) {
+            await transaction.$queryRaw`SELECT id FROM orders WHERE order_no = ${orderNo} FOR UPDATE`;
+            const order = await transaction.order.findUnique({ where: { orderNo } });
+            const change = order && applyAfterSalesStatus(order, id, merged.status);
+            if (order && change) await transaction.order.update({ where: { id: order.id }, data: change });
+          }
+          return transaction.managementRecord.update({
+            where: { id, updatedAt: existing.updatedAt },
+            data: { data: json(merged) },
+          });
+        })
+        : await this.prisma.managementRecord.update({
+          where: module === 'cert-applications' ? { id, updatedAt: existing.updatedAt } : { id },
+          data: { data: json(merged) },
+        });
       return { ...document(updated.data), id: updated.id, createdAt: updated.createdAt.toISOString() };
     }
 

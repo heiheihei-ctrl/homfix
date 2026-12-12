@@ -3,6 +3,7 @@ import { document, json, records, strings, text, type Document } from '../mobile
 import { androidPushConfigured } from '../mobile/mobile-android-push';
 import { pushOrderNotification } from '../mobile/mobile-notification';
 import { mobileOrderState } from '../mobile/mobile-order-state';
+import { applyAfterSalesStatus } from '../mobile/after-sales-status';
 import { reviewUnableOrder } from '../mobile/mobile-order-deadlines';
 import { quotePaymentSchedule, quotePricing, refreshCouponValidity } from '../mobile/mobile-quote-pricing';
 import { constructionAssignments } from '../mobile/construction-team';
@@ -34,6 +35,7 @@ function recordCenterAction(details: Document, actor: string, label: string) {
     id: randomUUID(),
     time: new Date().toISOString(),
     actor,
+    source: 'management',
     text: text(label),
     type: 'info',
   }, ...records(details.logs)];
@@ -97,8 +99,9 @@ export class OrdersService {
       return skillsByName.get(order.serviceName) ?? [];
     };
 
+    const resolvedOrders = await this.withAfterSalesStatus(rows);
     return toPage(
-      rows.map((order) => toView(order, requiredSkills(order))),
+      resolvedOrders.map((order) => toView(order, requiredSkills(order))),
       total,
       query,
     );
@@ -136,7 +139,8 @@ export class OrdersService {
     if (!order || (scopedCity && order.city !== scopedCity)) {
       throw new NotFoundException('订单不存在');
     }
-    const view = toView(order, await this.requiredSkillsOf(order));
+    const [resolvedOrder] = await this.withAfterSalesStatus([order]);
+    const view = toView(resolvedOrder, await this.requiredSkillsOf(order));
     const quote = document(order.taskData).quote;
     const details = document(order.mobileData);
     if (mobileOrderState(order) === 'repair_quote' && quote && details.cancellationFeePending !== true) {
@@ -149,6 +153,27 @@ export class OrdersService {
       view.quotePreview = { discount, payable, payments: quotePaymentSchedule(details, payable) };
     }
     return view;
+  }
+
+  private async withAfterSalesStatus(orders: Order[]): Promise<Order[]> {
+    const ticketId = (order: Order) => {
+      const mobile = document(order.mobileData);
+      return mobile.state === 'after_sale' ? String(document(mobile.afterSale).ticketId ?? '') : '';
+    };
+    const ids = [...new Set(orders.map(ticketId).filter(Boolean))];
+    if (!ids.length) return orders;
+    const tickets = await this.prisma.managementRecord.findMany({
+      where: { module: 'after-sales', id: { in: ids } },
+      select: { id: true, data: true },
+    });
+    const byId = new Map(tickets.map((ticket) => [ticket.id, document(ticket.data)]));
+    return orders.map((order) => {
+      const id = ticketId(order);
+      const ticket = byId.get(id);
+      if (!ticket || ticket.orderNo !== order.orderNo) return order;
+      const patch = applyAfterSalesStatus(order, id, ticket.status);
+      return patch ? { ...order, ...patch, mobileData: patch.mobileData as Prisma.JsonValue } : order;
+    });
   }
 
   async updateStatus(

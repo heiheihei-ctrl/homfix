@@ -138,6 +138,8 @@ test('repair is only completed after payment, construction logs and customer acc
   assert.equal(paid.taskData.status, 'doing');
   assert.deepEqual(paid.taskData.checkin, checkin);
   assert.ok(paid.mobileData.payments[0].paidAt);
+  assert.equal(paid.mobileData.logs[0].code, 'payment_received');
+  assert.equal(paid.mobileData.logs[0].receiptNo, 'HF-TEST');
 
   let current = { ...paid, technicianId: 101, customerId: 'customer' };
   const prisma = {
@@ -171,9 +173,43 @@ test('repair is only completed after payment, construction logs and customer acc
   await worker.action(technician, '41', complete);
   assert.equal(current.mobileData.state, 'repair_acceptance');
   assert.equal(current.status, 'PROCESSING');
+  await customer.action(account, current.orderNo, {
+    action: 'reject_work', payload: { type: 'unresolved', reason: 'Still leaking' },
+  });
+  assert.equal(current.status, 'PROCESSING');
+  assert.equal(current.technicianId, 101);
+  assert.equal(current.mobileData.state, 'repairing');
+  const rework = await worker.taskDetail(technician, '41');
+  assert.equal(rework.status, 'doing');
+  assert.deepEqual(rework.checkin, checkin);
+  assert.deepEqual(rework.repairLogs, []);
+  await worker.action(technician, '41', {
+    action: 'log',
+    payload: { description: 'Reworked the repair', photos: ['/before.jpg'], afterPhotos: ['/finished.jpg'] },
+  });
+  await worker.action(technician, '41', complete);
   await customer.action(account, current.orderNo, { action: 'accept_work' });
   assert.equal(current.status, 'COMPLETED');
   assert.equal(current.taskData.status, 'done');
+});
+
+test('repair with a pending addition appears under confirmation until it is decided', async () => {
+  const rows = [
+    { id: 'repair', state: 'repairing', additions: [{ status: 'pending' }] },
+    { id: 'construction', state: 'construction', additions: [{ status: 'approved' }] },
+    { id: 'cancelled', state: 'cancelled', additions: [{ status: 'pending' }] },
+  ];
+  const service = new MobileOrdersService({ order: { findMany: async () => rows } });
+  service.catalog = { orderServiceIcons: async () => new Map() };
+  service.view = async (row) => row;
+  const ids = async (filter) => (await service.list({ id: 'customer' }, filter)).items.map((item) => item.id);
+  assert.deepEqual(await ids('confirmation'), ['repair']);
+  assert.deepEqual(await ids('service'), ['construction']);
+  assert.deepEqual(await ids('cancelled'), ['cancelled']);
+
+  rows[0].additions[0].status = 'rejected';
+  assert.deepEqual(await ids('confirmation'), []);
+  assert.deepEqual(await ids('service'), ['repair', 'construction']);
 });
 
 for (const type of ['repair', 'renovation']) {

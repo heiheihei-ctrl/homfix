@@ -392,8 +392,10 @@
     "renovation": "局改"
   },
   "taskDetail": {
+    "managementLog": "后台管理 · {{event}}",
     "paymentInfo": "用户付款信息",
     "customerConfirmedQuote": "用户已确认报价",
+    "customerDeclinedRepair": "客户已放弃维修",
     "quoteConfirmedAutomatically": "系统已自动确认报价",
     "customerPaid": "用户已付款 {{amount}}",
     "rework": "用户返工要求",
@@ -419,7 +421,7 @@
     "additionPending": "等待用户确认",
     "additionRejected": "已拒绝",
     "additionCrossSkill": "需要{{skill}}技能，已转交其他技师处理。",
-    "quoteWaiting": "报价已提交，等待用户确认付款。",
+    "quoteWaiting": "报价已提交",
     "quoteConfirmed": "用户已确认报价。",
     "unableReported": "已提报无法维修，等待业务中心审核。",
     "photoArchive": "作业照片档案",

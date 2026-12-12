@@ -96,6 +96,7 @@ const ACTION_LABEL: Record<string, string> = {
   decline_repair: translate('客户拒绝维修'),
   sign_contract: translate('客户签署合同'),
   accept_work: translate('客户验收并确认尾款'),
+  reject_work: translate('客户验收未通过，原技师返工'),
   confirm_design: translate('客户确认设计图'),
   confirm_material: translate('客户完成材料验收'),
   approve_addition: translate('客户确认增项'),
@@ -280,6 +281,8 @@ export default function OrderDetailDrawer({
   const checkin = asDoc(surveyTask.checkin ?? task.checkin);
   const worksheet = asDoc(task.worksheet);
   const afterSale = asDoc(mobile.afterSale);
+  const afterSaleClosed = ['RESOLVED', 'CLOSED', 'DONE'].includes(String(afterSale.status));
+  const afterSaleCancelled = afterSale.status === 'CANCELLED';
   const category = SERVICE_CATEGORY[order.category];
 
   // ---------------- 流程节点 ----------------
@@ -727,9 +730,9 @@ export default function OrderDetailDrawer({
         )}
         {Object.keys(afterSale).length > 0 && (
           <Alert
-            type="error"
+            type={afterSaleClosed ? 'success' : afterSaleCancelled ? 'info' : 'error'}
             showIcon
-            message={translate('售后处理中 · {0}', [String(afterSale.status ?? "OPEN")])}
+            message={afterSaleClosed ? translate('已结案') : afterSaleCancelled ? translate('已取消') : translate('售后处理中')}
             description={translate('原因：{0}；申请时间：{1}', [readText(afterSale.reason) || "-", dateText(afterSale.requestedAt)])}
           />
         )}

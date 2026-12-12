@@ -392,8 +392,10 @@
     "renovation": "Renovation"
   },
   "taskDetail": {
+    "managementLog": "Operations · {{event}}",
     "paymentInfo": "Customer payments",
     "customerConfirmedQuote": "Customer confirmed the quote",
+    "customerDeclinedRepair": "Customer chose not to proceed with the repair",
     "quoteConfirmedAutomatically": "Quote confirmed automatically",
     "customerPaid": "Customer paid {{amount}}",
     "rework": "Customer rework request",
@@ -419,7 +421,7 @@
     "additionPending": "Waiting for customer",
     "additionRejected": "Declined",
     "additionCrossSkill": "Needs {{skill}}. Handed to another technician.",
-    "quoteWaiting": "Quote submitted. Waiting for the customer to approve and pay.",
+    "quoteWaiting": "Quote submitted",
     "quoteConfirmed": "Quote approved by the customer.",
     "unableReported": "Reported as unrepairable. Operations will review.",
     "photoArchive": "Work photo record",

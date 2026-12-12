@@ -392,8 +392,10 @@
     "renovation": "裝修"
   },
   "taskDetail": {
+    "managementLog": "後台管理 · {{event}}",
     "paymentInfo": "用戶付款資訊",
     "customerConfirmedQuote": "用戶已確認報價",
+    "customerDeclinedRepair": "客戶已放棄維修",
     "quoteConfirmedAutomatically": "系統已自動確認報價",
     "customerPaid": "用戶已付款 {{amount}}",
     "rework": "用戶返工要求",
@@ -419,7 +421,7 @@
     "additionPending": "等待客戶確認",
     "additionRejected": "已拒絕",
     "additionCrossSkill": "需要{{skill}}技能，已轉交其他技師。",
-    "quoteWaiting": "報價已送出，等待客戶確認並付款。",
+    "quoteWaiting": "報價已送出",
     "quoteConfirmed": "客戶已核准報價。",
     "unableReported": "已回報無法維修，營運團隊將進行審核。",
     "photoArchive": "施工照片紀錄",

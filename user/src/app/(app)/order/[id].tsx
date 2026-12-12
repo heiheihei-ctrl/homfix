@@ -12,7 +12,7 @@ import { AcceptanceCard } from '@/components/order/acceptance-card';
 import { ArrivalCard } from '@/components/order/arrival-card';
 import { DesignFilesCard } from '@/components/order/design-files-card';
 import { MaterialSelectionCard } from '@/components/order/material-selection-card';
-import { ContractRow, PaymentsCard } from '@/components/order/order-payments';
+import { ContractRow } from '@/components/order/order-payments';
 import {
   AdditionsCard,
   AfterSaleCard,
@@ -45,6 +45,7 @@ import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl } from '@/lib/navigation/maps';
 import {
   confirmedRepairQuoteAmount,
+  orderAwaitsContractSignature,
   orderStageIndex,
   orderStageKeys,
   pendingPaymentAmount,
@@ -105,7 +106,7 @@ export default function OrderDetailScreen() {
   }
 
   const stages = orderStageKeys(order).map((key) => t(`orders.stage.${key}`));
-  const currentStage = orderStageIndex(order.state, order.type);
+  const currentStage = orderStageIndex(order);
   const pending = pendingPaymentAmount(order);
   const busy = action.isPending || checkout.isPending || openingCheckout;
 
@@ -178,7 +179,7 @@ export default function OrderDetailScreen() {
       };
     }
     if (order.state === 'pay_first') {
-      if (order.contractNo && !order.contractSigned) {
+      if (orderAwaitsContractSignature(order)) {
         return {
           label: t('orderDetail.signContract'),
           onPress: () =>
@@ -388,7 +389,7 @@ export default function OrderDetailScreen() {
             <AppText>{t('acceptance.accepted')}</AppText>
           </Card>
         ) : (
-          <HighlightBanner state={order.state} amount={pending} />
+          <HighlightBanner order={order} amount={pending} />
         )}
 
         <Card>
@@ -450,6 +451,12 @@ export default function OrderDetailScreen() {
             <AppText>{t('acceptance.redispatch')}</AppText>
           </Card>
         ) : null}
+        {order.status === 'PROCESSING' && ['repairing', 'construction'].includes(order.state) &&
+          order.acceptanceRejections?.length ? (
+            <Card>
+              <AppText>{t('acceptance.reworkReturned')}</AppText>
+            </Card>
+          ) : null}
 
         {!awaitingAssignment ? <TechnicianCard order={order} onCall={handleCall} /> : null}
         <MaterialSelectionCard
@@ -502,7 +509,6 @@ export default function OrderDetailScreen() {
           }
         />
 
-        <PaymentsCard order={order} />
         <ContractRow
           order={order}
           onOpen={(contractNo) => router.push(routes.contract(contractNo))}

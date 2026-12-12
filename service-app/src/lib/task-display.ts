@@ -7,7 +7,7 @@ export function taskStage(task: Pick<Task,
   'status' | 'checkin' | 'kind' | 'taskCategory' |
   'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState'
 >): TaskStage {
-  if (task.status === 'cancelled') return 'cancelled';
+  if (task.status === 'cancelled' || task.status === 'rejected') return 'cancelled';
   if (task.unableReview?.status === 'pending') return 'unable_review';
   if (task.status === 'waiting_confirm' &&
       (task.orderState === 'repair_acceptance' || task.orderState === 'acceptance')) {

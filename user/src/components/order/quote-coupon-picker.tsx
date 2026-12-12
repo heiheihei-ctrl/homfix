@@ -71,7 +71,7 @@ export function QuoteCouponPicker({ quote, disabled, onSelect }: QuoteCouponPick
               onPress={() => select(null)}
             />
           )}
-          {options.filter((option) => option.unavailable).map((option) => (
+          {options.filter((option) => option.unavailable && option.unavailable !== 'used').map((option) => (
             <CouponChoice
               key={option.id}
               title={tl(option.title)}
