@@ -114,7 +114,7 @@ export default function WorkbenchScreen() {
           </AppText>
         </View>
 
-        <View className="mx-5 mt-4 overflow-hidden rounded-[24px] bg-brand-700 p-5">
+        <View className="mx-5 mt-4 overflow-hidden rounded-[24px] bg-brand-700 px-3 py-5">
           <View className="flex-row items-start justify-between">
             <View className="flex-1">
               <AppText variant="title" className="text-white">
@@ -146,7 +146,7 @@ export default function WorkbenchScreen() {
         {/* Earnings hero — the single saturated block on the screen. */}
         <View className="px-5 pt-4">
           <View
-            className="rounded-3xl bg-brand-700 p-5"
+            className="rounded-3xl bg-brand-700 px-3 py-5"
             style={{
               // Soft lift instead of a border; Android needs elevation to show it.
               shadowColor: '#0E2C1B',
@@ -179,22 +179,22 @@ export default function WorkbenchScreen() {
               </View>
             )}
 
-            <View className="mt-4 flex-row flex-wrap items-center gap-x-4 gap-y-2">
-              <View className="flex-row items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
-                <AppIcon name="shield-star-outline" size={14} color={colors.white} />
-                <AppText className="text-[12px] font-semibold text-white">
+            <View className="mt-4 flex-row flex-wrap items-center gap-x-2 gap-y-2">
+              <View className="flex-row items-center gap-1 rounded-full bg-white/15 px-1.5 py-1">
+                <AppIcon name="shield-star-outline" size={12} color={colors.white} />
+                <AppText variant="caption" weight="semibold" tone="inverse" style={{ fontSize: 12 }}>
                   {t('workbench.creditScore')} {data?.worker.creditScore ?? '—'}
                 </AppText>
               </View>
-              <View className="flex-row items-center gap-1.5">
-                <AppIcon name="star" size={14} color={colors.sun} />
-                <AppText className="text-[12px] font-semibold text-white">
+              <View className="flex-row items-center gap-1">
+                <AppIcon name="star" size={12} color={colors.sun} />
+                <AppText variant="caption" weight="semibold" tone="inverse" style={{ fontSize: 12 }}>
                   {formatRating(data?.worker.stats.avgRating ?? 0, locale)}
                 </AppText>
               </View>
-              <View className="flex-row items-center gap-1.5">
-                <AppIcon name="briefcase-outline" size={14} color={colors.white} />
-                <AppText className="text-[12px] font-semibold text-white">
+              <View className="flex-row items-center gap-1">
+                <AppIcon name="briefcase-outline" size={12} color={colors.white} />
+                <AppText variant="caption" weight="semibold" tone="inverse" style={{ fontSize: 12 }}>
                   {t('workbench.statsTodayTasks')} {data?.worker.stats.todayTasks ?? '—'}
                 </AppText>
               </View>

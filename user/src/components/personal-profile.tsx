@@ -209,9 +209,9 @@ export function PersonalProfile({
       {photoPicker.sheet}
       {panel === 'saved' && (
         <PanelDialog title={copy('saved')} onClose={close}>
-          <View style={styles.noticeRow}>
-            <MaterialCommunityIcons name="information-outline" size={18} color={palette.red} />
-            <Text style={styles.noticeText}>{copy('savedHint')}</Text>
+          <View style={[styles.noticeRow, styles.successRow]}>
+            <MaterialCommunityIcons name="check-circle-outline" size={18} color={palette.success} />
+            <Text style={[styles.noticeText, styles.successText]}>{copy('savedHint')}</Text>
           </View>
           <Button label={copy('return')} onPress={close} />
         </PanelDialog>

@@ -12,6 +12,7 @@ import {
 import { Request } from 'express';
 import { Public } from '../common/decorators/public.decorator';
 import { MobileAutoDispatchService } from './mobile-auto-dispatch.service';
+import { MobileAndroidPush } from './mobile-android-push';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobileOrdersService } from './mobile-orders.service';
@@ -27,6 +28,7 @@ import { Document, document, records } from './mobile.utils';
 export class MobileController {
   constructor(
     private readonly auth: MobileAuthService,
+    private readonly androidPush: MobileAndroidPush,
     private readonly catalog: MobileCatalogService,
     private readonly orders: MobileOrdersService,
     private readonly worker: MobileWorkerService,
@@ -57,6 +59,9 @@ export class MobileController {
       if (route === 'auth/account-recovery') return this.personal.requestRecovery(body, request.ip);
     }
     const account = await this.auth.authenticate(authorization);
+    if (route === 'notification-device' && (method === 'PUT' || method === 'DELETE')) {
+      return this.androidPush.device(account, body, method === 'DELETE');
+    }
     if (method === 'GET' && route === 'auth/email-change/status')
       return this.auth.emailChangeStatus(account);
     if (method === 'POST') {

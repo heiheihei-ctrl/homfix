@@ -10,10 +10,12 @@ import { AppUpdatePrompt } from '@/components/app-update-prompt';
 import { BootScreen } from '@/components/ui/boot-screen';
 import { colors } from '@/constants/theme';
 import { setUnauthorizedHandler } from '@/lib/api/client';
+import { startAndroidPush, unregisterAndroidPush } from '@/lib/device/android-push';
 import {
   addNotificationResponseListener,
   configureNotificationHandler,
 } from '@/lib/device/notifications';
+import { routes } from '@/lib/routes';
 import { AppProviders } from '@/providers/app-providers';
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
@@ -46,7 +48,17 @@ export default function RootLayout() {
   const language = usePreferencesStore((state) => state.language);
   const router = useRouter();
 
+  const pushEnabled = usePreferencesStore((state) => state.pushEnabled);
   const ready = status === 'authenticated' || status === 'unauthenticated';
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (!pushEnabled) {
+      void unregisterAndroidPush();
+      return;
+    }
+    return startAndroidPush((target) => router.navigate(routes.order(target)));
+  }, [pushEnabled, router, status]);
 
   useEffect(() => {
     void hydrate();

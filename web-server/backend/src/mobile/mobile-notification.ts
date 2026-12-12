@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { enqueueAndroidPush } from './mobile-android-push';
 import { Document, document, json, records, text } from './mobile.utils';
 
 export async function pushOrderNotification(
@@ -37,8 +38,9 @@ export async function pushOrderNotification(
     return Number.isFinite(createdAt) && Date.now() - createdAt < 2 * 60 * 1000;
   });
   if (duplicated) return;
+  const id = randomUUID();
   notifications.unshift({
-    id: randomUUID(),
+    id,
     code: input.code,
     params: input.params ?? {},
     title: text(input.title),
@@ -53,4 +55,5 @@ export async function pushOrderNotification(
     where: { id: accountId },
     data: { state: json(state) },
   });
+  await enqueueAndroidPush(transaction, account, { id, orderId: orderNo, params: input.params ?? {} });
 }

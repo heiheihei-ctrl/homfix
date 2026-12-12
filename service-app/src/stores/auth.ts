@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios';
 import { create } from 'zustand';
 
 import { workerApi } from '@/lib/api/worker';
+import { unregisterAndroidPush } from '@/lib/device/android-push';
 import { queryClient } from '@/lib/query/client';
 import {
   clearSessionTokens,
@@ -79,6 +80,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
+    await unregisterAndroidPush();
     await clearSessionTokens();
     queryClient.clear();
     set({ status: 'unauthenticated', token: null, worker: null });

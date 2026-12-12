@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { document, json, records, strings, text, type Document } from '../mobile/mobile.utils';
+import { androidPushConfigured } from '../mobile/mobile-android-push';
 import { pushOrderNotification } from '../mobile/mobile-notification';
 import { mobileOrderState } from '../mobile/mobile-order-state';
 import { reviewUnableOrder } from '../mobile/mobile-order-deadlines';
@@ -254,7 +255,7 @@ export class OrdersService {
       const details = document(current.mobileData);
       const phase = isDesign ? '设计' : task.phase === 'construction' ? '施工' : '勘测';
       recordCenterAction(details, actor, `派发${phase}任务给 ${technician.name}`);
-      return transaction.order.update({
+      const assigned = await transaction.order.update({
         where: { id },
         data: {
           mobileData: json(details),
@@ -264,6 +265,8 @@ export class OrdersService {
           status: OrderStatus.PROCESSING,
         },
       });
+      await this.notifyAssignedWorker(transaction, technician.id, assigned);
+      return assigned;
     });
     await syncTechnicianStats(this.prisma, technician.id);
     return toView(updated, requiredSkills);
@@ -311,6 +314,8 @@ export class OrdersService {
           workers.some((worker) => !skillMatched(worker.skills, order.requiredSkills))) {
         throw new BadRequestException('请选择订单所在城市、技能匹配且可接单的技师。');
       }
+      const previouslyAssigned = new Set(Object.entries(assignments)
+        .filter(([, member]) => member.status !== 'rejected').map(([id]) => Number(id)));
       const replaced = Object.keys(assignments).filter((key) =>
         assignments[key].status === 'rejected' && !newIds.includes(Number(key)),
       );
@@ -325,7 +330,7 @@ export class OrdersService {
       const stillAssigned = current.technicianId != null &&
         assignments[current.technicianId]?.status !== 'rejected' && assignments[current.technicianId];
       recordCenterAction(details, actor, `派发施工任务给 ${workers.map((worker) => worker.name).join('、')}`);
-      return transaction.order.update({
+      const assigned = await transaction.order.update({
         where: { id: current.id },
         data: {
           technicianId: stillAssigned ? current.technicianId : workers[0].id,
@@ -335,9 +340,28 @@ export class OrdersService {
           mobileData: json(details),
         },
       });
+      for (const worker of workers) {
+        if (assignments[worker.id] && !previouslyAssigned.has(worker.id)) {
+          await this.notifyAssignedWorker(transaction, worker.id, assigned);
+        }
+      }
+      return assigned;
     });
     if (updated.technicianId) await syncTechnicianStats(this.prisma, updated.technicianId);
     return toView(updated, order.requiredSkills);
+  }
+
+  private async notifyAssignedWorker(transaction: Prisma.TransactionClient, technicianId: number, order: Order) {
+    if (!androidPushConfigured('worker')) return;
+    const account = await transaction.mobileAccount.findUnique({ where: { technicianId } });
+    if (!account || account.kind !== 'worker' || account.blocked) return;
+    await pushOrderNotification(account.id, {
+      code: 'auto_dispatched',
+      orderNo: order.orderNo,
+      params: { taskId: String(order.id) },
+      title: 'New assigned job',
+      body: order.serviceName,
+    }, transaction);
   }
 
   async uploadDesign(id: number, dataUrl: unknown, user: { city?: string; centerId?: number | null; name?: string }) {

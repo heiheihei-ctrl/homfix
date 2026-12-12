@@ -12,8 +12,10 @@ import { DispatchLocation } from '@/components/dispatch-location';
 import { BootScreen } from '@/components/ui/boot-screen';
 import { ToastHost } from '@/components/ui/toast-host';
 import { paperTheme } from '@/constants/theme';
+import { startAndroidPush, unregisterAndroidPush } from '@/lib/device/android-push';
 import { configureNotificationHandler, ensureAndroidChannel } from '@/lib/device/notifications';
 import { queryClient } from '@/lib/query/client';
+import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 
@@ -21,8 +23,18 @@ export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
   const hydrate = useAuthStore((state) => state.hydrate);
   const worker = useAuthStore((state) => state.worker);
+  const pushEnabled = usePreferencesStore((state) => state.pushEnabled);
   const activeRole = usePreferencesStore((state) => state.activeRole);
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (!pushEnabled) {
+      void unregisterAndroidPush();
+      return;
+    }
+    return startAndroidPush((target) => router.navigate(routes.task(target)));
+  }, [pushEnabled, status]);
 
   useEffect(() => {
     if (worker && !worker.roles.includes(activeRole)) {

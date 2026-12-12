@@ -5,6 +5,7 @@ import { AssurePayClient } from './assure-pay-client';
 import { PaymentCallbackController } from './payment-callback.controller';
 import { MobileAutoDispatchService } from './mobile-auto-dispatch.service';
 import { MobileAutoDispatchController } from './mobile-auto-dispatch.controller';
+import { MobileAndroidPush } from './mobile-android-push';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileController } from './mobile.controller';
 import { MobileCatalogService } from './mobile-catalog.service';
@@ -28,6 +29,7 @@ import { MobileDiagnosisService } from './mobile-diagnosis.service';
   providers: [
     AssurePayClient,
     MobileAuthService,
+    MobileAndroidPush,
     MobileCatalogService,
     MobileOrdersService,
     MobileWorkerService,

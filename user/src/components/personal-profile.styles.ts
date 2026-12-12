@@ -12,6 +12,9 @@ export const palette = {
   red: '#B4233A',
   redLine: '#EFB8C0',
   redSurface: '#FFF1F3',
+  success: '#17633F',
+  successLine: '#A6D8BD',
+  successSurface: '#EDF9F1',
 };
 
 const pillRadius = 999;
@@ -103,4 +106,6 @@ export const styles = StyleSheet.create({
     borderRadius: 14,
   },
   noticeText: { color: palette.red, flexShrink: 1, fontSize: 13 },
+  successRow: { borderColor: palette.successLine, backgroundColor: palette.successSurface },
+  successText: { color: palette.success },
 });
