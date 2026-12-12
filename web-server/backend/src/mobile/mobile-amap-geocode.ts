@@ -1,9 +1,11 @@
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { Order } from '@prisma/client';
 import { coordinates, matchingOrderHouse, orderDestination } from './mobile-arrival';
 import { document, records, type Document } from './mobile.utils';
 
 type Coordinates = NonNullable<ReturnType<typeof coordinates>>;
 const AMAP_GEOCODE_URL = 'https://restapi.amap.com/v3/geocode/geo';
+const logger = new Logger('AmapAddressSearch');
 const REQUEST_TIMEOUT_MS = 2500;
 const SUCCESS_TTL_MS = 24 * 60 * 60 * 1000;
 const FAILURE_TTL_MS = 5 * 60 * 1000;
@@ -81,29 +83,41 @@ function parseAmapLocation(value: unknown) {
 }
 
 export async function suggestChinaAddresses(query: Document) {
-  const key = process.env.AMAP_WEBSERVICE_KEY?.trim();
   const keywords = typeof query.keywords === 'string' ? query.keywords.trim() : '';
   const city = typeof query.city === 'string' ? query.city.trim() : '';
-  if (!key || !city || city.length > 40 || keywords.length < 2 || keywords.length > 80) return [];
+  if (!city || city.length > 40 || keywords.length < 2 || keywords.length > 80) return [];
+
+  const key = process.env.AMAP_WEBSERVICE_KEY?.trim();
+  if (!key) {
+    logger.warn('AMAP_WEBSERVICE_KEY is not configured.');
+    throw new ServiceUnavailableException('Address search is unavailable.');
+  }
 
   const url = new URL('https://restapi.amap.com/v3/assistant/inputtips');
   url.search = new URLSearchParams({ key, keywords, city, citylimit: 'true', datatype: 'poi' }).toString();
+  let result: Document | undefined;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-    if (!response.ok) return [];
-    const result = document(await response.json());
-    if (result.status !== '1') return [];
-    return records(result.tips).flatMap((tip) => {
-      const point = parseAmapLocation(tip.location);
-      const name = typeof tip.name === 'string' ? tip.name.trim() : '';
-      const address = typeof tip.address === 'string' ? tip.address.trim() : '';
-      const district = typeof tip.district === 'string' ? tip.district.trim() : '';
-      if (!point || !name) return [];
-      return [{ name, address, district, ...point }];
-    }).slice(0, 6);
+    if (response.ok) result = document(await response.json());
+    else logger.warn(`Amap input tips returned HTTP ${response.status}.`);
   } catch {
-    return [];
+    logger.warn('Amap input tips request failed or returned invalid JSON.');
   }
+  if (!result) throw new ServiceUnavailableException('Address search is unavailable.');
+  if (result.status !== '1') {
+    const code = String(result.infocode ?? '');
+    logger.warn(`Amap input tips failed with code ${/^\d{5}$/.test(code) ? code : 'unknown'}.`);
+    throw new ServiceUnavailableException('Address search is unavailable.');
+  }
+
+  return records(result.tips).flatMap((tip) => {
+    const point = parseAmapLocation(tip.location);
+    const name = typeof tip.name === 'string' ? tip.name.trim() : '';
+    const address = typeof tip.address === 'string' ? tip.address.trim() : '';
+    const district = typeof tip.district === 'string' ? tip.district.trim() : '';
+    if (!point || !name) return [];
+    return [{ name, address, district, ...point }];
+  }).slice(0, 6);
 }
 
 async function requestCoordinates(key: string, address: string, city: string) {
