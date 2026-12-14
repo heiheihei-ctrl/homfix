@@ -15,7 +15,7 @@ import { archiveSurvey, constructionAssignments, constructionTeamComplete, order
 import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { parseReview, reviewTargets } from './order-reviews';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
-import { isWithinWarranty } from './mobile-warranty';
+import { effectiveWarrantyUntil, isWithinWarranty } from './mobile-warranty';
 import { scheduleRework } from './after-sales-rework';
 import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
@@ -182,6 +182,9 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     } = document(order.mobileData);
     const task = document(order.taskData);
     const state = mobileOrderState(order);
+    const warrantyUntil = state === 'completed' && details.acceptedAt && details.warrantyUntil
+      ? effectiveWarrantyUntil(details, await this.catalog.warranty(String(details.serviceId ?? ''), order.category))
+      : details.warrantyUntil;
     let pricing: ReturnType<typeof quotePricing> | undefined;
     if (state === 'repair_quote' && task.quote) {
       if (!accountState && order.customerId) {
@@ -204,6 +207,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      warrantyUntil,
       serviceIcon: serviceIcons?.get(order.id),
       reviewTargets: reviewTargets(order),
       ...(pricing ? {
@@ -437,7 +441,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
 
     const preview = await this.find(id, account.id);
     if (body.action === 'request_after_sale') {
-      assertAfterSaleAvailable(preview, document(preview.mobileData));
+      const details = document(preview.mobileData);
+      assertAfterSaleAvailable(preview, details);
+      const policy = await this.catalog.warranty(String(details.serviceId ?? ''), preview.category);
+      assertAfterSaleAvailable(preview, { ...details, warrantyUntil: effectiveWarrantyUntil(details, policy) });
     }
     // 售后照片统一落盘，数据库只保存 /uploads/... 相对路径
     const actionBody =
@@ -467,6 +474,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       if (!order) throw new NotFoundException('Order not found.');
       const previousState = mobileOrderState(order);
       const details = document(order.mobileData);
+      if (actionBody.action === 'request_after_sale') {
+        const policy = await this.catalog.warranty(String(details.serviceId ?? ''), order.category);
+        details.warrantyUntil = effectiveWarrantyUntil(details, policy);
+      }
       const task = document(order.taskData);
       if (details.state === 'after_sale' &&
           !['schedule_after_sale', 'cancel_after_sale', 'resolve_after_sale'].includes(String(actionBody.action))) {

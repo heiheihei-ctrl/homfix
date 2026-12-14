@@ -1,5 +1,20 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { effectiveWarrantyUntil, isWithinWarranty, resolveWarranty } = require('../dist/mobile/mobile-warranty');
+
+test('the latest explicit service rule caps a historical warranty from acceptance time', () => {
+  const details = {
+    acceptedAt: '2026-12-09T07:44:59.444Z',
+    warrantyUntil: '2027-01-08T07:44:59.444Z',
+  };
+  const rule = (days) => ({ days, serviceIds: ['1'] });
+  const policy = resolveWarranty([rule(1), rule(2)], 30, { id: '1' });
+  const cutoff = effectiveWarrantyUntil(details, policy);
+  assert.equal(cutoff, '2026-12-11T07:44:59.444Z');
+  assert.equal(isWithinWarranty(cutoff, Date.parse(cutoff) - 1), true);
+  assert.equal(isWithinWarranty(cutoff, Date.parse(cutoff)), false);
+  assert.equal(effectiveWarrantyUntil(details, resolveWarranty([], 1, { id: '1' })), details.warrantyUntil);
+});
 const { AfterSalesService } = require('../dist/management/after-sales.service');
 const { AssurePayClient } = require('../dist/mobile/assure-pay-client');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
