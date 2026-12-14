@@ -26,27 +26,10 @@ import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
 import { taskStage, taskStatusDisplay } from '@/lib/task-display';
+import { taskTimeline } from '@/lib/task-timeline';
 import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
-import type { LocalizedText } from '@/types';
-
-/** Actions the backend writes into a task's timeline log. */
-const LOG_ACTIONS = new Set<string>([
-  'accept',
-  'reject',
-  'checkin',
-  'verify',
-  'detect',
-  'quote',
-  'submit-survey-quote',
-  'survey',
-  'design',
-  'log',
-  'addition',
-  'unable',
-  'complete',
-]);
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,15 +37,6 @@ export default function TaskDetailScreen() {
   const role = usePreferencesStore((state) => state.activeRole);
   const insets = useSafeAreaInsets();
 
-  // The backend stores the raw action code ('accept') in task logs; show it in the UI language.
-  const tLog = (text: LocalizedText | string | undefined) => {
-    const raw = typeof text === 'string' ? text : (text?.en ?? '');
-    if (raw === 'submit-survey-quote') return t('surveyQuote.sent');
-    if (raw === 'rework_scheduled') return t('taskDetail.reworkScheduled');
-    if (raw === 'cancel_after_accept') return t('credit.cancelAccepted');
-    if (raw === 'decline_repair') return t('taskDetail.customerDeclinedRepair');
-    return raw && LOG_ACTIONS.has(raw) ? t(`actions.${raw}`) : tl(text);
-  };
   const queryClient = useQueryClient();
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [surveyQuoteOpen, setSurveyQuoteOpen] = useState(false);
@@ -77,6 +51,9 @@ export default function TaskDetailScreen() {
       return (task?.warrantyRework && task.status === 'doing') ||
         task?.materialSelection?.status === 'pending' ||
         task?.status === 'waiting_confirm' || task?.status === 'waiting_payment' ||
+        (task?.status === 'doing' && task.additions?.some((addition) =>
+          addition.status === 'pending' || (addition.status === 'approved' &&
+            !task.payments?.some((payment) => payment.id === `addition-${addition.id}`)))) ||
         task?.unableReview?.status === 'pending' || task?.cancellationFeePending
         ? 5_000
         : false;
@@ -99,35 +76,8 @@ export default function TaskDetailScreen() {
   const stage = task ? taskStage(task) : null;
   const displayStatus = task && stage ? taskStatusDisplay(task, stage) : null;
   const payments = task?.payments?.filter((payment) => payment.amount > 0) ?? [];
-  const confirmedAt = task?.quote?.status === 'confirmed' ? task.quote.confirmedAt : undefined;
-  const timeline = [
-    ...(task?.logs ?? []).map((log) => ({
-      ...log,
-      label: log.source === 'management'
-        ? t('taskDetail.managementLog', { event: tl(log.text) })
-        : tLog(log.text),
-    })),
-    ...(confirmedAt ? [{
-      id: 'quote-confirmed',
-      at: confirmedAt,
-      type: 'info',
-      label: t(task?.quoteConfirmedAutomatically
-        ? 'taskDetail.quoteConfirmedAutomatically'
-        : 'taskDetail.customerConfirmedQuote'),
-    }] : []),
-    ...[...new Set(task?.acceptanceRejectedAt ?? [])].filter((at) => Number.isFinite(Date.parse(at))).map((at) => ({
-      id: `acceptance-rejected-${at}`,
-      at,
-      type: 'warning',
-      label: t('taskDetail.customerRejectedAcceptance'),
-    })),
-    ...payments.flatMap((payment) => payment.paidAt ? [{
-      id: `payment-${payment.id}`,
-      at: payment.paidAt,
-      type: 'success',
-      label: t('taskDetail.customerPaid', { amount: formatCurrency(payment.amount, locale) }),
-    }] : []),
-  ].sort((first, second) => Date.parse(second.at) - Date.parse(first.at));
+  const timeline = taskTimeline(task, (key, values) => t(key, values ?? {}), tl,
+    (amount) => formatCurrency(amount, locale));
 
   const refreshAll = () => {
     void queryClient.invalidateQueries({ queryKey: ['task', id] });
@@ -576,7 +526,8 @@ export default function TaskDetailScreen() {
                     <View className="items-center">
                       <View
                         className={`mt-1.5 h-2 w-2 rounded-full ${
-                          index === 0 ? 'bg-brand-500' : 'bg-ink-300'
+                          log.type === 'warning' ? 'bg-danger-500' :
+                            log.type === 'success' || index === 0 ? 'bg-brand-500' : 'bg-ink-300'
                         }`}
                       />
                       {index < timeline.length - 1 ? (

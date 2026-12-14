@@ -391,6 +391,26 @@
     "repair": "Repair",
     "renovation": "Renovation"
   },
+  "timelineEvents": {
+    "accepted": "【Job accepted】You accepted this job",
+    "claimed": "【Job accepted】You claimed this job",
+    "assigned": "【Job assigned】This job was assigned to you",
+    "checkin": "【On-site check-in】You arrived and checked in",
+    "quoteSubmitted": "【Quote submitted】You submitted the repair quote",
+    "quoteConfirmed": "【Repair confirmed】The customer approved the repair quote",
+    "quoteConfirmedAutomatically": "【Repair confirmed】The repair quote was approved automatically",
+    "workPaid": "【Payment received】The customer paid {{amount}} toward the repair",
+    "paymentReceived": "【Payment received】The customer paid {{amount}}",
+    "additionSubmitted": "【Extra work requested】You submitted an extra-work request ({{name}}, +{{amount}})",
+    "additionSubmittedGeneric": "【Extra work requested】You submitted an extra-work request",
+    "additionPaid": "【Extra-work payment received】The customer approved and paid {{amount}} for the extra work",
+    "finalPaid": "【Final payment received】The customer paid the final balance of {{amount}}",
+    "workLog": "【Work log submitted】You uploaded a work log and before and after photos",
+    "awaitingAcceptance": "【Awaiting acceptance】You submitted the work for customer acceptance",
+    "workSubmitted": "【Work submitted】You submitted the completed work",
+    "acceptanceRejected": "【Acceptance rejected】The customer rejected the work. Reason: {{reason}}. Please rework.",
+    "acceptanceRejectedGeneric": "【Acceptance rejected】The customer rejected the work. Please rework."
+  },
   "taskDetail": {
     "managementLog": "Operations · {{event}}",
     "paymentInfo": "Customer payments",

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { MobileAccount, Order, Prisma } from '@prisma/client';
 
@@ -14,7 +15,7 @@ import { resolveOrderDestination } from './mobile-amap-geocode';
 import { coordinates, orderDestination } from './mobile-arrival';
 import { pushOrderNotification } from './mobile-notification';
 import { MobileWorkerService } from './mobile-worker.service';
-import { document, json, records } from './mobile.utils';
+import { document, json, records, text } from './mobile.utils';
 
 const SETTINGS_KEY = 'auto_dispatch';
 const SCAN_INTERVAL_MS = 15_000;
@@ -162,13 +163,21 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
 
   private async claim(order: Order, account: MobileAccount, name: string, cutoff: Date) {
     await this.prisma.$transaction(async (db) => {
+      const task = document(order.taskData);
       const updated = await db.order.updateMany({
         where: { ...MARKET_ORDERS, id: order.id, updatedAt: { equals: order.updatedAt, lte: cutoff } },
         data: {
           status: 'PROCESSING',
           technicianId: account.technicianId,
           technicianName: name,
-          taskData: json({ ...document(order.taskData), status: 'todo' }),
+          taskData: json({
+            ...task,
+            status: 'todo',
+            logs: [{
+              id: randomUUID(), at: new Date().toISOString(), assigned: true,
+              text: text('auto_dispatched'), type: 'info',
+            }, ...records(task.logs)],
+          }),
         },
       });
       if (!updated.count) return;

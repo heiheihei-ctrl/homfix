@@ -198,10 +198,11 @@ export class MobileWorkerService {
     const view = historical ? this.rejectedTask(order, technicianId, skills)! :
       survey ? this.surveyView(survey, skills) : this.view(order, skills);
     const details = document(order.mobileData);
-    const archivedSurvey = original && assigned ? archivedSurveyForWorker(original, technicianId) : null;
+    const archivedSurvey = document(document(original?.taskData).surveyArchive);
+    const surveyLogs = assigned && archivedSurvey.assigneeId === technicianId ? archivedSurvey.logs : undefined;
     return {
       ...view,
-      logs: workerTimeline(view.logs, details.logs, document(archivedSurvey?.taskData).logs, order.technicianName),
+      logs: workerTimeline(view.logs, details.logs, surveyLogs, order.technicianName),
       acceptanceRejections: records(details.acceptanceRejections).map(({ submittedAt, reason }) => ({ submittedAt, reason })),
       configuredVisitFee,
       customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
@@ -353,7 +354,9 @@ export class MobileWorkerService {
     if (!order) throw new ConflictException('Job already assigned.');
     const task = this.view(order);
     workerAction({ task, details: document(order.mobileData), body: { action: 'accept' } });
-    const { status, worksheet, logs } = task;
+    const { status, worksheet } = task;
+    const [acceptLog, ...previousLogs] = records(task.logs);
+    const logs = [{ ...acceptLog, claimed: true }, ...previousLogs];
     await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
       await this.assertCredit(account, transaction);

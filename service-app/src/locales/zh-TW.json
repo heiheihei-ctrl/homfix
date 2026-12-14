@@ -391,6 +391,26 @@
     "repair": "維修",
     "renovation": "裝修"
   },
+  "timelineEvents": {
+    "accepted": "【接單】已確認接單",
+    "claimed": "【接單】成功搶單",
+    "assigned": "【接單】已被指派至本單",
+    "checkin": "【上門打卡】已到達現場並完成打卡",
+    "quoteSubmitted": "【提交報價】已提交維修報價單",
+    "quoteConfirmed": "【確認維修】用戶已確認維修報價單",
+    "quoteConfirmedAutomatically": "【確認維修】維修報價單已自動確認",
+    "workPaid": "【收到付款】用戶已支付維修費 {{amount}}",
+    "paymentReceived": "【收到付款】用戶已支付 {{amount}}",
+    "additionSubmitted": "【發起增項】已提交增項申請（{{name}}，+{{amount}}）",
+    "additionSubmittedGeneric": "【發起增項】已提交增項申請",
+    "additionPaid": "【收到增項款】用戶已確認並支付增項費用 {{amount}}",
+    "finalPaid": "【收到尾款】用戶已支付尾款 {{amount}}",
+    "workLog": "【提交日誌】已上傳施工日誌與前後對比照",
+    "awaitingAcceptance": "【待驗收】已申請完工，等待用戶驗收",
+    "workSubmitted": "【提交完工】已提交完工資料",
+    "acceptanceRejected": "【驗收駁回】用戶駁回驗收。原因：{{reason}}，請返工。",
+    "acceptanceRejectedGeneric": "【驗收駁回】用戶駁回驗收，請返工。"
+  },
   "taskDetail": {
     "managementLog": "後台管理 · {{event}}",
     "paymentInfo": "用戶付款資訊",

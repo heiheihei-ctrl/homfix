@@ -12,9 +12,7 @@ export function surveyArchiveScope(technicianId: number): Prisma.OrderWhereInput
 export function archiveSurvey(task: Document, technicianId: number | null): Document | undefined {
   if (task.surveyArchive) return document(task.surveyArchive);
   if (task.phase === 'design' || task.phase === 'construction') return undefined;
-  return task.surveyReportSubmitted === true && technicianId
-    ? { ...task, assigneeId: technicianId }
-    : task;
+  return technicianId ? { ...task, assigneeId: technicianId } : task;
 }
 
 export function archivedSurveyForWorker(order: Order, technicianId: number): Order | null {

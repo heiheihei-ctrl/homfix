@@ -128,6 +128,7 @@ export interface TaskLog {
   type: TaskLogType;
   source?: 'management';
   assigned?: boolean;
+  claimed?: boolean;
   additionId?: string;
   awaitingAcceptance?: boolean;
 }

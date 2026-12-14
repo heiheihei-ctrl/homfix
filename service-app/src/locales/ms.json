@@ -389,6 +389,26 @@
     "repair": "Pembaikan",
     "renovation": "Pengubahsuaian"
   },
+  "timelineEvents": {
+    "accepted": "【Tugasan diterima】Anda menerima tugasan ini",
+    "claimed": "【Tugasan diterima】Anda mengambil tugasan ini",
+    "assigned": "【Tugasan diberikan】Tugasan ini diberikan kepada anda",
+    "checkin": "【Daftar masuk】Anda tiba dan mendaftar masuk",
+    "quoteSubmitted": "【Sebut harga dihantar】Anda menghantar sebut harga pembaikan",
+    "quoteConfirmed": "【Pembaikan disahkan】Pelanggan meluluskan sebut harga pembaikan",
+    "quoteConfirmedAutomatically": "【Pembaikan disahkan】Sebut harga pembaikan diluluskan secara automatik",
+    "workPaid": "【Bayaran diterima】Pelanggan membayar {{amount}} untuk pembaikan",
+    "paymentReceived": "【Bayaran diterima】Pelanggan membayar {{amount}}",
+    "additionSubmitted": "【Kerja tambahan dimohon】Anda menghantar permohonan kerja tambahan ({{name}}, +{{amount}})",
+    "additionSubmittedGeneric": "【Kerja tambahan dimohon】Anda menghantar permohonan kerja tambahan",
+    "additionPaid": "【Bayaran kerja tambahan diterima】Pelanggan meluluskan dan membayar {{amount}} untuk kerja tambahan",
+    "finalPaid": "【Bayaran akhir diterima】Pelanggan membayar baki akhir {{amount}}",
+    "workLog": "【Log kerja dihantar】Anda memuat naik log kerja serta foto sebelum dan selepas",
+    "awaitingAcceptance": "【Menunggu penerimaan】Anda menghantar kerja untuk penerimaan pelanggan",
+    "workSubmitted": "【Kerja dihantar】Anda menghantar kerja yang telah disiapkan",
+    "acceptanceRejected": "【Penerimaan ditolak】Pelanggan menolak kerja. Sebab: {{reason}}. Sila baiki semula.",
+    "acceptanceRejectedGeneric": "【Penerimaan ditolak】Pelanggan menolak kerja. Sila baiki semula."
+  },
   "taskDetail": {
     "managementLog": "Operasi · {{event}}",
     "paymentInfo": "Bayaran pelanggan",
