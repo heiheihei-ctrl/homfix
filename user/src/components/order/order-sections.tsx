@@ -44,11 +44,6 @@ export function HighlightBanner({ order, amount }: { order: Order; amount?: numb
       icon: 'receipt-text-outline',
       tone: 'bg-sun-50 border-sun-100',
     },
-    material_confirm: {
-      key: 'orderDetail.highlightMaterial',
-      icon: 'package-variant-closed',
-      tone: 'bg-sky-50 border-sky-100',
-    },
     construction: {
       key: 'orderDetail.highlightConstruction',
       icon: 'hammer-wrench',
