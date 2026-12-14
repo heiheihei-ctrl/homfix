@@ -88,14 +88,16 @@ export function AfterSaleDialog({ record, mode, onClose }: {
   const editing = mode === 'handle' && canHandleAfterSale(record);
   const hasOrder = Boolean(String(record.orderNo ?? '').trim());
   const refundId = typeof record.refundId === 'string' ? record.refundId : undefined;
-  const refundable = Number(record.refundableAmount ?? 0);
-  const canRework = hasOrder && record.hasVisitSlot !== false && !!record.technicianName && !!record.warrantyUntil &&
-    dayjs(String(record.warrantyUntil)).isAfter(dayjs());
-  const canRefund = hasOrder && mayRefund && refundable > 0;
-  const restrictions = !hasOrder ? translate('未关联订单，无法派工或退款。') : [
-    !canRework && translate('返工需要原技师，且质保期内须有可预约时段。'),
-    !mayRefund ? translate('当前账号无退款权限。') : !canRefund && translate('原订单暂无可退金额。'),
-  ].filter(Boolean).join(' ');
+  const refundable = typeof record.refundableAmount === 'number' ? record.refundableAmount : undefined;
+  const reworkRestriction = !hasOrder ? translate('未关联订单，无法派工或退款。') :
+    record.hasVisitSlot === false || (typeof record.warrantyUntil === 'string' &&
+      !dayjs(record.warrantyUntil).isAfter(dayjs()))
+      ? translate('返工需要原技师，且质保期内须有可预约时段。') : undefined;
+  const refundRestriction = !hasOrder ? translate('未关联订单，无法派工或退款。') :
+    !mayRefund ? translate('当前账号无退款权限。') :
+      refundable === 0 ? translate('原订单暂无可退金额。') : undefined;
+  const restriction = decision === 'REWORK' ? reworkRestriction :
+    decision === 'COMPENSATE' ? refundRestriction : undefined;
   const checkin = record.reworkCheckin as { at?: string; photos?: string[] } | undefined;
   const work = record.reworkCompletion as {
     at?: string; note?: string; photos?: string[]; oldPartPhotos?: string[];
@@ -142,12 +144,12 @@ export function AfterSaleDialog({ record, mode, onClose }: {
   }
 
   function confirm(data: AfterSaleDecision) {
-    if (!editing) return;
+    if (!editing || restriction) return;
     if (data.decision === 'DECLINE') {
       submit({ decision: 'DECLINE', reason: data.reason.trim() });
-    } else if (data.decision === 'REWORK' && canRework) {
+    } else if (data.decision === 'REWORK') {
       submit({ decision: 'REWORK' });
-    } else if (data.decision === 'COMPENSATE' && canRefund && data.amount <= refundable) {
+    } else if (data.decision === 'COMPENSATE' && (refundable === undefined || data.amount <= refundable)) {
       modal.confirm({
         title: translate('确认原路退款？'),
         content: translate('将从订单 {0} 原路退回 {1} 给客户。', [record.orderNo, formatCurrency(data.amount, 2)]),
@@ -170,7 +172,7 @@ export function AfterSaleDialog({ record, mode, onClose }: {
       closable={!handle.isPending} maskClosable={!handle.isPending} keyboard={!handle.isPending}
       cancelButtonProps={{ disabled: handle.isPending }}
       okText={translate('确认处理')} cancelText={translate('取消')}
-      okButtonProps={{ disabled: (decision === 'REWORK' && !canRework) || (decision === 'COMPENSATE' && !canRefund) }}
+      okButtonProps={{ disabled: !decision || !!restriction }}
       onOk={() => form.submit()} confirmLoading={handle.isPending}
       footer={editing ? undefined : null}
     >
@@ -187,13 +189,13 @@ export function AfterSaleDialog({ record, mode, onClose }: {
       )}
       <Form form={form} layout="vertical" preserve={false} onFinish={confirm} disabled={handle.isPending}>
         {editing && <>
-          <Form.Item name="decision" label={translate('处理方式')} style={{ marginTop: 16 }} extra={restrictions}
+          <Form.Item name="decision" label={translate('处理方式')} style={{ marginTop: 16 }}
             rules={[{ required: true, message: translate('请选择处理方式') }]}>
             <Radio.Group>
               <Space wrap>
                 <Radio value="DECLINE">{decisions.DECLINE}</Radio>
-                <Radio value="REWORK" disabled={!canRework}>{decisions.REWORK}</Radio>
-                <Radio value="COMPENSATE" disabled={!canRefund}>{decisions.COMPENSATE}</Radio>
+                <Radio value="REWORK">{decisions.REWORK}</Radio>
+                <Radio value="COMPENSATE">{decisions.COMPENSATE}</Radio>
               </Space>
             </Radio.Group>
           </Form.Item>
@@ -204,14 +206,17 @@ export function AfterSaleDialog({ record, mode, onClose }: {
               <Input.TextArea maxLength={1000} showCount rows={3} />
             </Form.Item>
           )}
-          {decision === 'REWORK' && <Alert type="info" showIcon
+          {restriction && <Alert type="warning" showIcon message={restriction} />}
+          {decision === 'REWORK' && !restriction && <Alert type="info" showIcon
             message={translate('售后保持处理中。客户在质保期内预约上门时间，系统自动派原技师返工。')} />}
-          {decision === 'COMPENSATE' && (
+          {decision === 'COMPENSATE' && !restriction && (
             <Form.Item name="amount" label={translate('赔偿金额')}
-              extra={translate('从原订单原路退款，单笔最高可退 {0}。', [formatCurrency(refundable, 2)])}
+              extra={refundable === undefined ? undefined :
+                translate('从原订单原路退款，单笔最高可退 {0}。', [formatCurrency(refundable, 2)])}
               rules={[{
                 required: true, type: 'number', min: 0.01, max: refundable,
-                message: translate('请输入 0.01 至 {0} 之间的金额', [refundable.toFixed(2)]),
+                message: refundable === undefined ? undefined :
+                  translate('请输入 0.01 至 {0} 之间的金额', [refundable.toFixed(2)]),
               }]}>
               <InputNumber prefix="RM" style={{ width: '100%' }} step={0.01} precision={2} />
             </Form.Item>
