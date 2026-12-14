@@ -3,6 +3,8 @@ import type { CertStatus, Task, TaskKind } from '@/types';
 
 export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 'waiting_acceptance';
 
+const CONSTRUCTION_ORDER_STATES = ['repairing', 'construction', 'repair_acceptance', 'acceptance'];
+
 export function taskStage(task: Pick<Task,
   'status' | 'checkin' | 'kind' | 'taskCategory' |
   'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState' | 'archivedSurvey'
@@ -10,9 +12,12 @@ export function taskStage(task: Pick<Task,
   if (task.status === 'cancelled' || task.status === 'rejected') return 'cancelled';
   if (task.archivedSurvey) return 'done';
   if (task.unableReview?.status === 'pending') return 'unable_review';
-  if (task.status === 'waiting_confirm' &&
-      (task.orderState === 'repair_acceptance' || task.orderState === 'acceptance')) {
+  const awaitingAcceptance = task.orderState === 'repair_acceptance' || task.orderState === 'acceptance';
+  if (awaitingAcceptance && (task.status === 'waiting_confirm' || task.status === 'done')) {
     return 'waiting_acceptance';
+  }
+  if (task.status === 'done' && CONSTRUCTION_ORDER_STATES.includes(task.orderState ?? '')) {
+    return 'doing';
   }
   if (task.kind === 'repair' && !task.constructionWork && task.surveyReportSubmitted &&
       ['doing', 'done'].includes(task.status)) {
@@ -23,6 +28,15 @@ export function taskStage(task: Pick<Task,
   if (task.status !== 'doing') return task.status;
   if (!task.checkin) return 'visit';
   return task.kind === 'survey' || task.taskCategory === 'survey' ? 'survey' : 'doing';
+}
+
+export function taskStatusDisplay(task: Pick<Task, 'orderState' | 'archivedSurvey' | 'warrantyRework'>, stage: TaskStage): TaskStage {
+  if (!task.archivedSurvey && !task.warrantyRework &&
+      CONSTRUCTION_ORDER_STATES.includes(task.orderState ?? '') &&
+      !['cancelled', 'unable', 'unable_review'].includes(stage)) {
+    return 'doing';
+  }
+  return stage;
 }
 
 export const STATUS_TONE: Record<TaskStage, BadgeTone> = {

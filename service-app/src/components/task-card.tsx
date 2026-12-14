@@ -5,12 +5,12 @@ import { AppText } from '@/components/ui/app-text';
 import { proColors } from '@/components/ui/pro-surface';
 import { formatCurrency, formatSlot } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { KIND_ICON, STATUS_TONE, taskStage } from '@/lib/task-display';
+import { KIND_ICON, STATUS_TONE, taskStage, taskStatusDisplay } from '@/lib/task-display';
 import type { GrabJob, Task } from '@/types';
 
 export function TaskCard({ task, onPress }: { task: Task; onPress?: () => void }) {
   const { t, tSkill } = useLocalized();
-  const stage = taskStage(task);
+  const stage = taskStatusDisplay(task, taskStage(task));
   return (
     <JobCard id={task.orderId} title={task.title} address={task.address} time={task.scheduledAt} customer={task.customerName}
       details={task.requiredSkills.slice(0, 3).map(tSkill)} statusTone={STATUS_TONE[stage]}

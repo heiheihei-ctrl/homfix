@@ -25,7 +25,7 @@ import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
-import { taskStage } from '@/lib/task-display';
+import { taskStage, taskStatusDisplay } from '@/lib/task-display';
 import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -97,6 +97,7 @@ export default function TaskDetailScreen() {
     ? { ...phaseTask, status: 'done' as const, completedAt: phaseTask.completedAt ?? phaseTask.quote?.submittedAt }
     : phaseTask;
   const stage = task ? taskStage(task) : null;
+  const displayStatus = task && stage ? taskStatusDisplay(task, stage) : null;
   const payments = task?.payments?.filter((payment) => payment.amount > 0) ?? [];
   const confirmedAt = task?.quote?.status === 'confirmed' ? task.quote.confirmedAt : undefined;
   const timeline = [
@@ -217,7 +218,7 @@ export default function TaskDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
-      <ProHeader title={stage ? t(`status.${stage}`) : t('grab.details')} back={goBack} />
+      <ProHeader title={displayStatus ? t(`status.${displayStatus}`) : t('grab.details')} back={goBack} />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 44 + (actions.length ? 0 : insets.bottom) }}

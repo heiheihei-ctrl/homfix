@@ -1190,7 +1190,7 @@ function constructionWork(details: Document, task: Document, state: unknown): bo
     return task.phase === 'construction' && details.contractSigned === true &&
       details.designConfirmed === true && ['construction', 'acceptance', 'completed'].includes(String(state));
   }
-  return document(task.quote).status === 'confirmed' &&
+  return (task.phase === 'construction' || document(task.quote).status === 'confirmed') &&
     ['repairing', 'repair_acceptance', 'completed'].includes(String(state));
 }
 

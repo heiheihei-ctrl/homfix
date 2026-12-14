@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { taskStage } from '../src/lib/task-display.ts';
+import { taskStage, taskStatusDisplay } from '../src/lib/task-display.ts';
 import {
   EXAM_PASS_RATIO,
   QUOTE_LABOR_RANGE,
@@ -50,6 +50,18 @@ test('survey confirmation, payment and construction acceptance have distinct tas
     ...task, status: 'waiting_confirm', orderState: 'repair_acceptance', constructionWork: true,
   }), 'waiting_acceptance');
   assert.equal(taskStage({ ...task, status: 'done', orderState: 'completed' }), 'done');
+});
+
+test('construction order status stays in progress through rework, acceptance and final payment', () => {
+  const stale = { kind: 'repair', status: 'done', surveyReportSubmitted: true } as const;
+  assert.equal(taskStage({ ...stale, orderState: 'repairing' }), 'doing');
+  assert.equal(taskStage({ ...stale, orderState: 'repair_acceptance' }), 'waiting_acceptance');
+  assert.equal(taskStatusDisplay({ orderState: 'repairing' }, 'done'), 'doing');
+  assert.equal(taskStatusDisplay({ orderState: 'construction' }, 'doing'), 'doing');
+  assert.equal(taskStatusDisplay({ orderState: 'repair_acceptance' }, 'waiting_acceptance'), 'doing');
+  assert.equal(taskStatusDisplay({ orderState: 'acceptance' }, 'waiting_payment'), 'doing');
+  assert.equal(taskStatusDisplay({ orderState: 'completed' }, 'done'), 'done');
+  assert.equal(taskStatusDisplay({ orderState: 'construction', archivedSurvey: true }, 'done'), 'done');
 });
 
 test('required training is complete when every course is done or none is required', () => {

@@ -318,6 +318,10 @@ export default function OrderDetailDrawer({
   const firstPayment = payments.find((payment) => payment.id === "first");
   const materialPayment = payments.find((payment) => payment.id === "material");
   const finalPayment = payments.find((payment) => payment.id === "final");
+  const finalSettled = !finalPayment || ["paid", "skipped"].includes(String(finalPayment.status));
+  const inConstruction = ["construction", "repairing", "acceptance", "repair_acceptance"].includes(state);
+  const acceptanceFailed = order.status !== "CANCELLED" && Boolean(rejection) &&
+    !mobile.acceptedAt && ["construction", "repairing"].includes(state);
   const paidFirst = payments.some(
     (payment) =>
       String(payment.status) === "paid" &&
@@ -343,7 +347,10 @@ export default function OrderDetailDrawer({
   const acceptanceDone =
     order.status === "COMPLETED" ||
     Boolean(mobile.acceptedAt);
-  const completed = order.status === "COMPLETED" || state === "completed";
+  const completed = !acceptanceFailed && finalSettled &&
+    (state === "completed" || (order.status === "COMPLETED" && !inConstruction));
+  const showingConstruction = !completed && order.status !== "CANCELLED" &&
+    (inConstruction || state === "completed");
 
   const renovationSteps = [
     {
@@ -436,18 +443,17 @@ export default function OrderDetailDrawer({
     },
     {
       title: translate('验收尾款'),
-      done:
-        acceptanceDone &&
-        (!finalPayment ||
-          ["paid", "skipped"].includes(String(finalPayment.status))),
+      done: acceptanceDone && finalSettled,
       detail:
-        finalPayment?.status === "pending" && acceptanceDone
-          ? translate('待付尾款 {0}', [formatCurrency(numberValue(finalPayment.amount), 2)])
-          : mobile.acceptedAt
-            ? translate('客户验收 {0}，尾款已结清', [dateText(mobile.acceptedAt)])
-            : state === "acceptance"
-              ? translate('师傅已完工，等待客户验收')
-              : translate('等待完工验收与尾款'),
+        acceptanceFailed
+          ? translate('验收不通过')
+          : finalPayment && !finalSettled && acceptanceDone
+            ? translate('待付尾款 {0}', [formatCurrency(numberValue(finalPayment.amount), 2)])
+            : mobile.acceptedAt
+              ? translate('客户验收 {0}，尾款已结清', [dateText(mobile.acceptedAt)])
+              : state === "acceptance" || state === "repair_acceptance"
+                ? translate('师傅已完工，等待客户验收')
+                : translate('等待完工验收与尾款'),
     },
     {
       title: translate('已完成'),
@@ -471,17 +477,19 @@ export default function OrderDetailDrawer({
   ];
 
   const steps = isRenovation ? renovationSteps : repairSteps;
+  const acceptanceStep = steps.length - 2;
   const currentIndex = steps.findIndex((step) => !step.done);
   const currentStep =
     completed || state === "after_sale"
       ? steps.length
       : stateRank > 0
-        ? stateRank
+        ? Math.min(stateRank, acceptanceStep)
         : Math.max(0, currentIndex);
   const statusLabel = (() => {
     if (order.status === "CANCELLED") return state === "refund_pending" ? translate('待退款') : translate('已取消');
     if (state === "after_sale") return STATE_LABEL.after_sale;
     if (completed) return translate('已完成');
+    if (showingConstruction) return translate('施工中');
     if (currentStep <= 1) {
       if (checkin.at) return translate('勘测中');
       if (order.status === "PENDING") return translate('待派勘测任务');
@@ -495,19 +503,14 @@ export default function OrderDetailDrawer({
       return order.status === "PENDING" ? translate('待上传设计图或派设计师') : translate('待上传设计图');
     }
     if (state === "material_confirm" && mobile.materialConfirmed === true) return translate('待二期付款');
-    if (state === "construction" || state === "repairing") {
-      if (order.status === "PENDING") return translate('待派施工任务');
-      if (task.phase === "construction" && !asDoc(task.checkin).at) {
-        return task.status === "doing" ? translate('待上门施工') : translate('待接施工任务');
-      }
-    }
     return STATE_LABEL[state] ?? steps[currentStep]?.title ?? ORDER_STATUS[order.status].label;
   })();
 
   const stepItems = steps.map((step, index) => ({
     title: step.title,
     status:
-      order.status === "CANCELLED" && index === currentStep
+      (acceptanceFailed && index === acceptanceStep) ||
+      (order.status === "CANCELLED" && index === currentStep)
         ? ("error" as const)
         : index < currentStep
           ? ("finish" as const)
@@ -662,7 +665,7 @@ export default function OrderDetailDrawer({
   ];
 
   const statusInfo =
-    ORDER_STATUS[order.status as OrderStatus] ?? ORDER_STATUS.PROCESSING;
+    ORDER_STATUS[completed ? "COMPLETED" : order.status as OrderStatus] ?? ORDER_STATUS.PROCESSING;
   const dispatchAction = onDispatchConstruction && canDispatchConstruction(order) ? (
     <Button type="primary" onClick={() => onDispatchConstruction(order)}>
       {translate('派施工任务')}
@@ -674,7 +677,9 @@ export default function OrderDetailDrawer({
       title={
         <Space wrap>
           <span>{translate('订单详情 ·')} {order.orderNo}</span>
-          <Tag color={statusInfo.color}>{statusInfo.label}</Tag>
+          <Tag color={showingConstruction ? "processing" : statusInfo.color}>
+            {showingConstruction ? statusLabel : statusInfo.label}
+          </Tag>
           <Tag bordered={false} color="blue">
             {isRenovation ? translate('局改（11 节点）') : translate('维修（7 节点）')}
           </Tag>
