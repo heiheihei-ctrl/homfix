@@ -36,7 +36,7 @@ export const USE_MOCK = process.env.EXPO_PUBLIC_USE_MOCK === 'true';
 
 export const api = create({
   baseURL: USE_MOCK ? API_BASE_URL : `${API_BASE_URL}/mobile`,
-  timeout: 15000,
+  timeout: 30_000,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
