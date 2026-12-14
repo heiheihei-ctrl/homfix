@@ -46,7 +46,7 @@ export async function scheduleRework(
   db: Prisma.TransactionClient, order: Order, details: Document, payload: Document,
 ) {
   const claim = document(details.afterSale);
-  if (order.status !== 'PROCESSING' || details.state !== 'after_sale' ||
+  if (!['PROCESSING', 'COMPLETED'].includes(order.status) || !['after_sale', 'completed'].includes(String(details.state)) ||
       claim.status !== 'PROCESSING' || claim.decision !== 'REWORK' ||
       claim.reworkStatus !== 'AWAITING_APPOINTMENT' || claim.appointmentAt ||
       !claim.ticketId || payload.ticketId !== claim.ticketId ||
@@ -73,7 +73,7 @@ export async function scheduleRework(
   await db.managementRecord.update({
     where: { id: ticket.id, updatedAt: ticket.updatedAt },
     data: { data: json({
-      ...data, ...visit, stage: 4,
+      ...data, ...visit, stage: 3,
       timeline: [...records(data.timeline), { at: scheduledAt, node: '返工预约', note: visit.appointmentAt }],
     }) },
   });

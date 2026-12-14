@@ -396,6 +396,9 @@
     "renovation": "裝修"
   },
   "timelineEvents": {
+    "designConfirmed": "【確認圖紙】用戶已確認設計圖",
+    "materialConfirmed": "【確認材料】用戶已確認材料清單",
+    "stagePaid": "【收到付款】用戶已支付{{name}} {{amount}}",
     "unknown": "工單進度已更新",
     "acceptancePassed": "用戶已通過驗收",
     "additionApproved": "用戶已確認增項",

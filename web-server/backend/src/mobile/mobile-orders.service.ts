@@ -18,6 +18,7 @@ import { parseReview, reviewTargets } from './order-reviews';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
 import { effectiveWarrantyUntil, isWithinWarranty } from './mobile-warranty';
 import { scheduleRework } from './after-sales-rework';
+import { activeClaim, customerTicket } from './after-sale-tickets';
 import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
 import { isReviewDue, reviewUnableOrder } from './mobile-order-deadlines';
@@ -265,6 +266,14 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
   }
 
   async detail(id: string, customerId: string) {
+    if (id.startsWith('ticket-')) {
+      const row = await this.prisma.managementRecord.findFirst({
+        where: { module: 'after-sales', id: id.slice(7) },
+      });
+      const ticket = row && customerTicket(row, await this.find(String(document(row.data).orderNo), customerId));
+      if (!ticket) throw new NotFoundException('Ticket not found.');
+      return ticket;
+    }
     const order = await this.find(id, customerId);
     return this.view(order, undefined, await this.catalog.orderServiceIcons([order]));
   }
@@ -289,6 +298,24 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       where: { customerId: account.id },
       orderBy: { createdAt: 'desc' },
     });
+    if (filter === 'after_sale') {
+      const byNumber = new Map(rows.map((order) => [order.orderNo, order]));
+      const tickets = await this.prisma.managementRecord.findMany({
+        where: { module: 'after-sales', OR: rows.map(({ orderNo }) => ({
+          data: { path: ['orderNo'], equals: orderNo },
+        })) },
+        orderBy: { createdAt: 'desc' },
+      });
+      const items = tickets.flatMap((row) => {
+        const order = byNumber.get(String(document(row.data).orderNo));
+        const item = order && customerTicket(row, order);
+        return item ? [item] : [];
+      });
+      const cancelled = rows.filter((row) => row.status === 'CANCELLED');
+      const icons = await this.catalog.orderServiceIcons(cancelled);
+      const cancellations = await Promise.all(cancelled.map((row) => this.view(row, document(account.state), icons)));
+      return page([...items, ...cancellations].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    }
     const accountState = rows.some((row) => mobileOrderState(row) === 'repair_quote')
       ? await refreshCouponValidity(this.prisma, document(account.state))
       : document(account.state);
@@ -307,7 +334,6 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       ],
       completed: ['completed'],
       cancelled: ['cancelled'],
-      after_sale: ['refund_pending', 'after_sale'],
     };
     return page(
       items.filter(
@@ -438,6 +464,17 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
   }
 
   async action(account: MobileAccount, id: string, body: Document, automatic = false) {
+    if (id.startsWith('ticket-')) {
+      if (!['schedule_after_sale', 'cancel_after_sale', 'resolve_after_sale'].includes(String(body.action))) {
+        throw new BadRequestException('Invalid ticket action.');
+      }
+      const ticket = await this.prisma.managementRecord.findFirst({ where: { module: 'after-sales', id: id.slice(7) } });
+      if (!ticket) throw new NotFoundException('Ticket not found.');
+      const order = await this.find(String(document(ticket.data).orderNo), account.id);
+      if (!customerTicket(ticket, order)) throw new NotFoundException('Ticket not found.');
+      await this.action(account, order.orderNo, { ...body, payload: { ...document(body.payload), ticketId: ticket.id } });
+      return this.detail(id, account.id);
+    }
     if (body.action === 'pay') {
       return this.pay(account, id, document(body.payload).returnToApp === true);
     }
@@ -483,7 +520,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         details.warrantyUntil = effectiveWarrantyUntil(details, policy);
       }
       const task = document(order.taskData);
-      if (details.state === 'after_sale' &&
+      if (activeClaim(details) &&
           !['schedule_after_sale', 'cancel_after_sale', 'resolve_after_sale'].includes(String(actionBody.action))) {
         throw new ConflictException('An after-sales request is active.');
       }
@@ -543,6 +580,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
             module: 'after-sales',
             data: json({
               name: `售后工单 ${order.orderNo}`,
+              customerId: account.id,
               orderNo: order.orderNo,
               customerName: order.customerName,
               phone: order.phone,
@@ -560,7 +598,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
               timeline: [
                 {
                   at: new Date().toISOString(),
-                  node: '受理',
+                  node: '用户报修',
                   note: 'Customer submitted the request from the app.',
                 },
               ],
@@ -633,6 +671,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
           },
           orderBy: { createdAt: 'desc' },
         });
+        if (afterSale.decision === 'REWORK' && (!ticket || document(ticket.data).orderNo !== order.orderNo ||
+            document(ticket.data).status !== 'PROCESSING' || document(ticket.data).reworkStatus !== afterSale.reworkStatus)) {
+          throw new ConflictException('The ticket has changed.');
+        }
         if (ticket && String(document(ticket.data).status) !== 'DONE') {
           const data = document(ticket.data);
           const cancelled = afterSale.status === 'CANCELLED';
@@ -640,17 +682,17 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
           const note = cancelled ? 'Customer cancelled the request from the app.' :
             'Customer confirmed the issue was resolved.';
           await transaction.managementRecord.update({
-            where: { id: ticket.id },
+            where: { id: ticket.id, updatedAt: ticket.updatedAt },
             data: {
               data: json({
                 ...data,
                 status: 'DONE',
-                ...(cancelled ? { cancelled: true, cancelledAt: at } : { resolvedAt: at, stage: 8 }),
+                ...(cancelled ? { cancelled: true, cancelledAt: at } : { resolvedAt: at, stage: data.decision === 'REWORK' ? 5 : 8 }),
                 timeline: [
                   ...records(data.timeline),
                   {
                     at,
-                    node: cancelled ? '已取消' : '归档',
+                    node: cancelled ? '已取消' : '售后完结',
                     note,
                   },
                 ],
@@ -855,6 +897,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
   async cancel(account: MobileAccount, id: string, body: Document) {
     const updated = await this.prisma.$transaction(async (transaction) => {
       const order = await this.lockOrder(transaction, id, account.id);
+      if (activeClaim(order.mobileData)) throw new ConflictException('Withdraw the after-sales request instead.');
       if (order.status !== 'PENDING' && order.status !== 'PROCESSING') {
         throw new BadRequestException('This order can no longer be cancelled.');
       }
@@ -988,7 +1031,7 @@ function recordStatus(details: Document): string {
 
 function assertAfterSaleAvailable(order: Order, details: Document): void {
   if (order.status !== 'COMPLETED') throw new BadRequestException('Order is not completed.');
-  if (details.state === 'after_sale') {
+  if (activeClaim(details)) {
     throw new BadRequestException('An after-sales request is already in progress.');
   }
   if (!isWithinWarranty(details.warrantyUntil)) {
@@ -1225,7 +1268,7 @@ function customerAction(input: {
     assertAfterSaleAvailable(order, details);
     const reason = String(payload.reason ?? '').trim();
     if (!reason) throw new BadRequestException('Describe the issue.');
-    details.state = 'after_sale';
+    details.state = 'completed';
     details.afterSale = {
       status: 'OPEN',
       type: String(payload.type ?? 'other'),
@@ -1233,7 +1276,7 @@ function customerAction(input: {
       photos: strings(payload.photos),
       requestedAt: new Date().toISOString(),
     };
-    change.status = OrderStatus.PROCESSING;
+    change.status = OrderStatus.COMPLETED;
   } else if (body.action === 'schedule_after_sale') {
     // The appointment and assignment were saved under this order's row lock.
     if (document(details.afterSale).reworkStatus !== 'SCHEDULED') {
@@ -1241,8 +1284,12 @@ function customerAction(input: {
     }
   } else if (body.action === 'cancel_after_sale' || body.action === 'resolve_after_sale') {
     const afterSale = document(details.afterSale);
-    if (details.state !== 'after_sale' || !['OPEN', 'PROCESSING'].includes(String(afterSale.status)))
+    if (!activeClaim(details))
       throw new BadRequestException('No active after-sales request.');
+    if (afterSale.decision === 'REWORK' && (payload.ticketId !== afterSale.ticketId ||
+        (body.action === 'resolve_after_sale' && afterSale.reworkStatus !== 'COMPLETED'))) {
+      throw new ConflictException('The visit is not ready for acceptance.');
+    }
     if (afterSale.refundStatus === 'PENDING' || (payload.ticketId && payload.ticketId !== afterSale.ticketId)) {
       throw new ConflictException('The after-sales request cannot be closed at this time.');
     }

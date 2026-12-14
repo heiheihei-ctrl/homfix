@@ -394,6 +394,9 @@
     "renovation": "Pengubahsuaian"
   },
   "timelineEvents": {
+    "designConfirmed": "Pelanggan mengesahkan lukisan reka bentuk",
+    "materialConfirmed": "Pelanggan mengesahkan senarai bahan",
+    "stagePaid": "Pelanggan membayar {{amount}} untuk {{name}}",
     "unknown": "Kemajuan tugasan dikemas kini",
     "acceptancePassed": "Pelanggan menerima kerja",
     "additionApproved": "Pelanggan meluluskan kerja tambahan",

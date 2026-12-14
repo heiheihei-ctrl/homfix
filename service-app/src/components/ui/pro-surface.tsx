@@ -107,14 +107,17 @@ export function ProState({ title, description, icon = 'cube-outline' }: {
   );
 }
 
-export function JobSteps({ current = 1, completed = false, hasRectification = false, reviewFailed = false }: {
+export function JobSteps({ current = 1, completed = false, hasRectification = false, reviewFailed = false, survey = false, design = false }: {
+  design?: boolean;
+  survey?: boolean;
   current?: number;
   completed?: boolean;
   hasRectification?: boolean;
   reviewFailed?: boolean;
 }) {
   const { t } = useLocalized();
-  const steps = ['accept', 'arrive', 'work', 'review', ...(hasRectification ? ['rectification'] : []), 'finish'];
+  const steps = survey || design ? ['accept', 'arrive', design ? 'design' : 'survey', 'finish']
+    : ['accept', 'arrive', 'work', 'review', ...(hasRectification ? ['rectification'] : []), 'finish'];
   const inset = `${50 / steps.length}%` as const;
   return <View className="flex-row">
     <View pointerEvents="none" className="absolute top-3 h-px flex-row" style={{ left: inset, right: inset }}>
@@ -138,7 +141,7 @@ export function JobSteps({ current = 1, completed = false, hasRectification = fa
             }}>
             <AppText variant="caption" style={{ color: done || active || failed ? '#FFFFFF' : proColors.muted }}>{i + 1}</AppText>
           </View>
-          <AppText variant="caption" className="text-center" style={{ color }}>{t(`pro.steps.${step}`)}</AppText>
+          <AppText variant="caption" className="text-center" style={{ color }}>{t(step === 'survey' || step === 'design' ? `kind.${step}` : `pro.steps.${step}`)}</AppText>
         </View>
       );
     })}

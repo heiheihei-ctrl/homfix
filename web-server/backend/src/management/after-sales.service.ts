@@ -90,16 +90,16 @@ async function saveDecision(
   const at = new Date().toISOString();
   const fields = { ...patch, ...(done ? { resolvedAt: at } : {}) };
   if (order && claim.ticketId === ticket.id) {
-    if (mobile.state !== 'after_sale' || order.status !== 'PROCESSING' ||
+    if (!['completed', 'after_sale'].includes(String(mobile.state)) || !['PROCESSING', 'COMPLETED'].includes(order.status) ||
         !['PROCESSING', 'OPEN'].includes(String(claim.status))) {
       throw new ConflictException('该订单的售后状态已变更');
     }
-    mobile.state = done ? 'completed' : 'after_sale';
+    mobile.state = 'completed';
     mobile.afterSale = { ...claim, ...fields, status: done ? 'RESOLVED' : 'PROCESSING' };
     mobile.logs = [{ id: randomUUID(), actor, time: at, text: text(note), type: 'info' }, ...records(mobile.logs)];
     await db.order.update({
       where: { id: order.id },
-      data: { status: done ? 'COMPLETED' : 'PROCESSING', mobileData: json(mobile) },
+      data: { status: 'COMPLETED', mobileData: json(mobile) },
     });
     if (order.customerId) {
       await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${order.customerId} FOR UPDATE`;
@@ -115,7 +115,7 @@ async function saveDecision(
     data: { data: json({
       ...data, ...fields, stage, status: done ? 'DONE' : 'PROCESSING',
       handler: actor, handledAt: at,
-      timeline: [...records(data.timeline), { at, node: done ? '已解决' : '处理中', note, actor }],
+      timeline: [...records(data.timeline), { at, node: done ? '已解决' : '审核与处理', note, actor }],
     }) },
   }));
 }
@@ -194,7 +194,7 @@ export class AfterSalesService {
         if (!hasVisitSlot(mobile.warrantyUntil)) throw new BadRequestException('质保期内已无可预约的上门时段');
         const { technician } = await originalWorker(db, order);
         return saveDecision(db, current, { ...reset, decision, ...technician, reworkStatus: 'AWAITING_APPOINTMENT' },
-          '已安排原技师返工，请在质保期内选择上门时间', 3, user.username);
+          '已安排原技师返修，请在质保期内选择上门时间', 2, user.username);
       }
       if (decision !== 'COMPENSATE' || !amount) throw new BadRequestException('请选择处理方式');
       if (data.refundId !== input.previousRefundId) throw new ConflictException('退款申请已变更，请刷新');

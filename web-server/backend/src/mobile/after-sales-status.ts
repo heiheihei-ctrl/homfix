@@ -5,13 +5,13 @@ export function applyAfterSalesStatus(order: Order, ticketId: string, ticketStat
   const mobile = document(order.mobileData);
   const afterSale = document(mobile.afterSale);
   if (afterSale.ticketId !== ticketId || afterSale.status === 'CANCELLED' ||
-      (mobile.state !== 'after_sale' && afterSale.status !== 'RESOLVED') ||
+      !['completed', 'after_sale'].includes(String(mobile.state)) ||
       (order.status !== OrderStatus.PROCESSING && order.status !== OrderStatus.COMPLETED)) return null;
   if (ticketStatus !== 'OPEN' && ticketStatus !== 'PROCESSING' && ticketStatus !== 'DONE') return null;
 
   const closed = ticketStatus === 'DONE';
-  const status = closed ? OrderStatus.COMPLETED : OrderStatus.PROCESSING;
-  const state = closed ? 'completed' : 'after_sale';
+  const status = OrderStatus.COMPLETED;
+  const state = 'completed';
   const resolvedStatus = closed ? 'RESOLVED' : ticketStatus;
   if (order.status === status && mobile.state === state && afterSale.status === resolvedStatus) return null;
   return {

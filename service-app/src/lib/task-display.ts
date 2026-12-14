@@ -7,9 +7,13 @@ const CONSTRUCTION_ORDER_STATES = ['repairing', 'construction', 'repair_acceptan
 
 type SurveyContext = Partial<Pick<Task, 'archivedSurvey' | 'orderType' | 'kind' | 'constructionWork' | 'surveyReportSubmitted'>>;
 
+function renovationSurvey(task: SurveyContext) {
+  return task.orderType === 'renovation' && !task.constructionWork &&
+    (task.kind === 'repair' || task.kind === 'survey');
+}
+
 function completedSurvey(task: SurveyContext) {
-  return task.archivedSurvey || (task.orderType === 'renovation' && !task.constructionWork &&
-    (task.kind === 'repair' || task.kind === 'survey') && task.surveyReportSubmitted);
+  return task.archivedSurvey || (renovationSurvey(task) && task.surveyReportSubmitted);
 }
 
 type TaskAcceptance = SurveyContext & Pick<Task,
@@ -78,6 +82,11 @@ export function taskStatusDisplay(task: SurveyContext & Pick<Task, 'orderState' 
 }
 
 export function taskJobProgress(task: TaskAcceptance & Pick<Task, 'status'>, stage: TaskStage) {
+  if ((renovationSurvey(task) || task.kind === 'design') && !task.warrantyRework) {
+    const completed = stage === 'done';
+    const current = completed ? 4 : task.status === 'todo' ? 1 : stage === 'visit' ? 2 : 3;
+    return { survey: task.kind !== 'design', current, completed, hasRectification: false, reviewFailed: false };
+  }
   if (stage === 'done' && completedSurvey(task)) {
     return { current: 5, completed: true, hasRectification: false, reviewFailed: false };
   }

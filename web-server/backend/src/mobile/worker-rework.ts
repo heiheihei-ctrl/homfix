@@ -21,7 +21,7 @@ export function reworkTask(order: Order, skills: string[]): Document | null {
       claim.technicianId !== order.technicianId || !claim.appointmentAt ||
       !['SCHEDULED', 'IN_PROGRESS', 'COMPLETED'].includes(String(claim.reworkStatus))) return null;
 
-  const active = order.status === 'PROCESSING' && details.state === 'after_sale' && claim.status === 'PROCESSING';
+  const active = ['PROCESSING', 'COMPLETED'].includes(order.status) && claim.status === 'PROCESSING';
   const status = active ? (claim.reworkStatus === 'COMPLETED' ? 'waiting_confirm' : 'doing')
     : claim.status === 'RESOLVED' ? 'done' : 'cancelled';
   const checkin = document(claim.reworkCheckin);
@@ -31,6 +31,7 @@ export function reworkTask(order: Order, skills: string[]): Document | null {
   const oldPart = strings(completion.oldPartPhotos);
   return {
     id: `rework-${order.id}-${claim.ticketId}`,
+    ticketId: claim.ticketId,
     orderId: order.orderNo, orderType: details.type ?? 'repair', orderState: details.state,
     title: text(order.serviceName), kind: 'repair', warrantyRework: true,
     customerName: order.customerName, address: order.address, phone: order.phone,
@@ -91,8 +92,8 @@ export async function recordRework(
   await db.managementRecord.update({
     where: { id: ticket.id, updatedAt: ticket.updatedAt },
     data: { data: json({
-      ...data, ...change,
-      timeline: [...records(data.timeline), { at, node: '返工维修', note }],
+      ...data, ...change, stage: checkingIn ? 3 : 4,
+      timeline: [...records(data.timeline), { at, node: checkingIn ? '上门返修' : '用户复验', note }],
     }) },
   });
   // Only write the ticket and its evidence. Original work, fees and settlement
@@ -105,8 +106,8 @@ export async function recordRework(
   });
   if (!checkingIn && order.customerId) {
     await pushOrderNotification(order.customerId, {
-      code: 'rework_completed', title: '返工维修已完成',
-      body: '请在订单详情查看返工结果，确认问题已解决。', orderNo: order.orderNo,
+      code: 'rework_completed', title: '返修待验收',
+      body: '请在售后工单查看返修结果并复验。', orderNo: order.orderNo, params: { ticketId: ticket.id },
     }, db);
   }
   return reworkTask({ ...order, mobileData: updated.mobileData }, skills)!;

@@ -191,13 +191,13 @@ export default function TaskDetailScreen() {
           {task ? (
             <>
               {stage !== 'cancelled' && progress ? (
-                <JobSteps {...progress} />
+                <JobSteps {...progress} design={task?.kind === 'design'} />
               ) : null}
               <TaskCard task={task} />
               <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
                 <AppText variant="caption" tone="muted">{formatDateTime(task.scheduledAt, locale)}</AppText>
                 <AppText variant="caption" tone="muted">
-                  {t(task.warrantyRework ? 'taskDetail.warrantyRework' : `kind.${task.kind}`)}
+                  {t(task.warrantyRework ? 'taskDetail.warrantyRework' : progress?.survey ? 'kind.survey' : `kind.${task.kind}`)}
                 </AppText>
               </View>
             </>

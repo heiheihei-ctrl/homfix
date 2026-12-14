@@ -2,6 +2,7 @@ import { workerIdentity } from '../technicians/worker-roles';
 import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
 import { recordRework, reworkOrderId, reworkTask } from './worker-rework';
+import { ticketClaim } from './after-sale-tickets';
 import { servicePricing } from './mobile-cancellation';
 import { parseMyKad } from './mykad';
 import { activeMaterialCatalog, MATERIAL_MODULE, materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
@@ -43,12 +44,18 @@ import {
   text,
 } from './mobile.utils';
 
-function workerTimeline(taskLogs: unknown, orderLogs: unknown, surveyLogs: unknown, technicianName: string | null) {
+function workerTimeline(taskLogs: unknown, orderLogs: unknown, surveyLogs: unknown, technicianName: string | null, design = false) {
   const logs = new Map([...records(surveyLogs), ...records(taskLogs)].map((log) => [log.id, log]));
   const relevantActions = new Set(['decline_repair', 'accept_work', 'reject_work', 'approve_addition',
     'reject_addition', 'unable_approved', 'unable_rejected', 'cancel']);
   for (const log of records(orderLogs)) {
     const label = chineseDisplayText(log.text);
+    if (design && ['confirm_design', 'confirm_material'].includes(label) && (log.time ?? log.at)) {
+      const id = String(log.id ?? label);
+      logs.set(id, { id, at: log.time ?? log.at, text: text(label), type: 'success' });
+      continue;
+    }
+    if (design && !label.startsWith('派发设计') && label !== '上传设计图') continue;
     const assignees = /^派发(?:勘测|设计|施工|维修).*?任务给 (.+)$/.exec(label)?.[1].split('、');
     const isManagement = log.source === 'management' ||
       /^(派发(?:勘测|设计|施工|维修).*任务给 |上传设计图$|取消订单$|开始处理订单$|标记订单已完成$|通过退款审核$|拒绝退款申请$)/.test(label);
@@ -138,7 +145,31 @@ export class MobileWorkerService {
   }
 
   async list(account: MobileAccount, status?: string, role?: unknown) {
+    if (status === 'after_sale') {
+      const cancelled = await this.listTaskViews(account, { status: 'cancelled', role });
+      const visits = role === 'designer' || !account.technicianId ? [] : await this.visitHistory(account.technicianId);
+      return page([...visits, ...cancelled.filter((task) => !task.warrantyRework)]);
+    }
     return page(await this.listTaskViews(account, { status, role }));
+  }
+
+  private async visitHistory(technicianId: number) {
+    const tickets = await this.prisma.managementRecord.findMany({
+      where: { module: 'after-sales', data: { path: ['technicianId'], equals: technicianId } },
+      orderBy: { createdAt: 'desc' },
+    });
+    const orders = await this.prisma.order.findMany({
+      where: { orderNo: { in: tickets.map((row) => String(document(row.data).orderNo)) }, technicianId },
+    });
+    const byNumber = new Map(orders.map((row) => [row.orderNo, row]));
+    return tickets.flatMap((row) => {
+      const order = byNumber.get(String(document(row.data).orderNo));
+      const claim = ticketClaim(row);
+      if (!order || claim.technicianId !== technicianId || (claim.status === 'PROCESSING' &&
+          document(document(order.mobileData).afterSale).ticketId !== row.id)) return [];
+      const visit = reworkTask({ ...order, mobileData: json({ ...document(order.mobileData), afterSale: claim }) as Prisma.JsonObject }, []);
+      return visit ? [visit] : [];
+    });
   }
 
   private async listTaskViews(
@@ -149,7 +180,8 @@ export class MobileWorkerService {
     const technicianId = account.technicianId ?? -1;
     const assignedOrders: Prisma.OrderWhereInput = {
       ...workerOrderScope(technicianId),
-      ...(activeOnly ? { status: { in: ['PENDING', 'PROCESSING'] } } : {}),
+      ...(activeOnly ? { AND: [{ OR: [{ status: { in: ['PENDING', 'PROCESSING'] } },
+        { mobileData: { path: ['afterSale', 'status'], equals: 'PROCESSING' } }] }] } : {}),
     };
     const rows = await this.prisma.order.findMany({
       where: activeOnly ? assignedOrders : {
@@ -193,15 +225,18 @@ export class MobileWorkerService {
         task.phase === 'design') return null;
     const archive = document(task.designArchive);
     const confirmation = records(details.logs).find((log) => chineseDisplayText(log.text) === 'confirm_design');
-    // 只读设计记录不继承施工人员的日志、验收驳回或后续付款状态。
+    // 设计历史保留用户确认与实付记录，不继承施工日志或验收状态。
     const design = this.view({
       ...order, technicianId, technicianName: String(designer.name ?? ''),
       taskData: json({
-        phase: 'design', status: 'done', logs: records(archive.logs), checkin: archive.checkin,
+        phase: 'design', status: 'done', checkin: archive.checkin,
+        logs: workerTimeline(archive.logs, details.logs, [], String(designer.name ?? ''), true),
         completedAt: confirmation?.time ?? archive.completedAt,
         designFiles: details.designFiles ?? archive.designFiles ?? task.designFiles ?? [],
       }) as Prisma.JsonObject,
-      mobileData: { type: 'renovation', state: 'completed', designConfirmed: true },
+      mobileData: { type: 'renovation', state: 'completed', designConfirmed: true,
+        payments: records(details.payments).filter((line) => line.status === 'paid')
+          .map(({ id, name, amount, paidAt }) => ({ id, name, amount, paidAt, status: 'paid' })) as Prisma.JsonArray },
     }, skills);
     return { ...design, id: `design-${order.id}`, status: 'done', orderState: 'completed' };
   }
@@ -222,7 +257,11 @@ export class MobileWorkerService {
     const assigned = original && !historical && !surveyHistory ? orderForWorker(original, technicianId) : null;
     if (reworkId) {
       const task = assigned && reworkTask(assigned, await orderServiceSkills(this.prisma, assigned));
-      if (!task || task.id !== id) throw new NotFoundException('Task not found.');
+      if (!task || task.id !== id) {
+        const history = assigned && (await this.visitHistory(technicianId)).find((entry) => entry.id === id);
+        if (!history) throw new NotFoundException('Task not found.');
+        return history;
+      }
       return task;
     }
     const survey = original && !historical && !assigned ? archivedSurveyForWorker(original, technicianId) : null;
@@ -245,7 +284,8 @@ export class MobileWorkerService {
     const surveyLogs = assigned && archivedSurvey.assigneeId === technicianId ? archivedSurvey.logs : undefined;
     return {
       ...view,
-      logs: workerTimeline(view.logs, survey ? [] : details.logs, surveyLogs, order.technicianName),
+      logs: workerTimeline(view.logs, survey ? [] : details.logs, view.kind === 'design' ? [] : surveyLogs,
+        order.technicianName, view.kind === 'design'),
       acceptanceRejections: survey ? [] : records(details.acceptanceRejections).map(({ submittedAt, reason }) => ({ submittedAt, reason })),
       ...pricing,
       customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
@@ -549,7 +589,7 @@ export class MobileWorkerService {
         return { id: String(original.id), status: 'rejected' };
       }
       const resumeRepair = order && !reworkId && needsRectificationReset(order, mobileOrderState(order));
-      if (!order || (order.status !== 'PROCESSING' && !resumeRepair))
+      if (!order || (order.status !== 'PROCESSING' && !resumeRepair && !(reworkId && order.status === 'COMPLETED')))
         throw new ConflictException('Task is not active.');
       if (document(order.mobileData).state === 'after_sale' && !reworkId) {
         throw new ConflictException('The original order is already complete.');

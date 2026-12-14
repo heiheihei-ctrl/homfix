@@ -14,6 +14,7 @@ const FAILED = new Set(['reject', 'reject_work', 'work_rejected', 'reject_additi
   'cancel_after_accept', 'unable_rejected']);
 const SUCCESS = new Set(['accept', 'accept_work', 'approve_addition', 'unable_approved']);
 const CUSTOMER_EVENTS = new Map([
+  ['confirm_design', 'designConfirmed'], ['confirm_material', 'materialConfirmed'],
   ['accept_work', 'acceptancePassed'], ['approve_addition', 'additionApproved'],
   ['reject_addition', 'additionRejected'], ['unable_approved', 'unableApproved'],
   ['unable_rejected', 'unableRejected'], ['cancel', 'orderCancelled'],
@@ -108,10 +109,11 @@ export function taskTimeline(
   for (const payment of task.payments ?? []) {
     if (!(payment.amount > 0) || !payment.paidAt) continue;
     const kind = payment.id.startsWith('addition-') ? 'additionPaid' : payment.id === 'final'
-      ? 'finalPaid' : WORK_PAYMENTS.has(payment.id) ? 'workPaid' : 'paymentReceived';
+      ? 'finalPaid' : task.orderType === 'renovation' && payment.name
+        ? 'stagePaid' : WORK_PAYMENTS.has(payment.id) && task.orderType !== 'renovation' ? 'workPaid' : 'paymentReceived';
     timeline.push({
       id: `payment-${payment.id}`, at: payment.paidAt, type: 'success',
-      label: label(kind, { amount: currency(payment.amount) }),
+      label: label(kind, { ...(kind === 'stagePaid' ? { name: localize(payment.name) } : {}), amount: currency(payment.amount) }),
     });
   }
   return timeline.filter((entry) => Number.isFinite(Date.parse(entry.at)))

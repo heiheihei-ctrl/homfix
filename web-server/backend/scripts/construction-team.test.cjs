@@ -73,6 +73,11 @@ test('confirmed design stays in designer history through dispatch and constructi
   const listed = async (status) => (await service.list(worker, status, 'designer')).items;
   assert.equal((await listed('done')).length, 0);
   order.mobileData.designConfirmed = true;
+  order.mobileData.logs = [{ id: 'confirmed', text: { en: 'confirm_design' }, time: '2026-12-14T17:25:00+08:00' }];
+  order.mobileData.payments = [
+    { id: 'first', amount: 80, status: 'paid', paidAt: '2026-12-14T17:26:00+08:00' },
+    { id: 'final', amount: 120, status: 'scheduled' },
+  ];
   order.mobileData.state = 'pay_first';
   assert.deepEqual((await listed()).map(t => t.status), ['done']);
   order.technicianId = null;
@@ -89,7 +94,8 @@ test('confirmed design stays in designer history through dispatch and constructi
   assert.equal(detail.kind, 'design');
   assert.equal(detail.orderState, 'completed');
   assert.deepEqual(detail.designFiles, ['/plan.jpg']);
-  assert.deepEqual(detail.logs, [{ id: 'upload' }]);
+  assert.deepEqual(detail.logs.map(log => log.id), ['upload', 'confirmed']);
+  assert.deepEqual(detail.payments.map(payment => payment.id), ['first']);
   assert.equal(detail.acceptanceIssue, undefined);
   await assert.rejects(service.taskDetail({ technicianId: 104 }, 'design-66'), { status: 404 });
 });

@@ -72,6 +72,14 @@ test('only submissions after the first rejection are rectifications', () => {
     ['rectificationSubmitted', 'acceptanceRejectedGeneric', 'awaitingAcceptance']);
 });
 
+test('design confirmation and paid renovation instalments are shown newest first', () => {
+  const events = taskTimeline({
+    orderType: 'renovation', additions: [], logs: [log('confirm_design', '25'), log('confirm_material', '28')],
+    payments: [{ id: 'first', name: text('首付款'), amount: 80, paidAt: at('26') }],
+  }, translate, localize, String);
+  assert.deepEqual(events.map(e => e.label), ['materialConfirmed', 'stagePaid 首付款 80', 'designConfirmed']);
+});
+
 test('historical entries share a neutral marker and reject events are deduplicated', () => {
   const events = taskTimeline({
     orderType: 'repair', additions: [],

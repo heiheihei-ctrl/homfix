@@ -74,14 +74,23 @@ test('construction order status stays in progress through rework, acceptance and
   assert.equal(taskStatusDisplay({ orderState: 'completed' }, 'done'), 'done');
 });
 
+test('design uses the third step until confirmed and finishes at step four', () => {
+  assert.equal(taskJobProgress({ kind: 'design', status: 'waiting_confirm' }, 'waiting_confirm').current, 3);
+  assert.equal(taskJobProgress({ kind: 'design', status: 'done' }, 'done').current, 4);
+});
+
 test('a submitted renovation survey stays complete independently of later construction', () => {
   const task = { kind: 'repair', orderType: 'renovation', surveyReportSubmitted: true, status: 'done' } as const;
+  const active = { ...task, status: 'doing', surveyReportSubmitted: false } as const;
+  assert.equal(taskJobProgress(active, 'survey').current, 3);
+  assert.equal(taskJobProgress(active, 'survey').survey, true);
+  assert.ok(!taskJobProgress({ ...active, constructionWork: true }, 'doing').survey);
   for (const orderState of ['repair_quote', 'construction', 'acceptance', 'rectification']) {
     const survey = { ...task, archivedSurvey: orderState !== 'repair_quote', orderState };
     assert.equal(taskStage(survey), 'done');
     assert.equal(taskStatusDisplay(survey, 'done'), 'done');
     assert.deepEqual(taskJobProgress(survey, 'done'), {
-      current: 5, completed: true, hasRectification: false, reviewFailed: false,
+      survey: true, current: 4, completed: true, hasRectification: false, reviewFailed: false,
     });
   }
 });

@@ -396,6 +396,9 @@
     "renovation": "局改"
   },
   "timelineEvents": {
+    "designConfirmed": "【确认图纸】用户已确认设计图",
+    "materialConfirmed": "【确认材料】用户已确认材料清单",
+    "stagePaid": "【收到付款】用户已支付{{name}} {{amount}}",
     "unknown": "工单进度已更新",
     "acceptancePassed": "用户已通过验收",
     "additionApproved": "用户已确认增项",

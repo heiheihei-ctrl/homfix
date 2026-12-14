@@ -396,6 +396,9 @@
     "renovation": "Renovation"
   },
   "timelineEvents": {
+    "designConfirmed": "The customer confirmed the design drawings",
+    "materialConfirmed": "The customer confirmed the materials list",
+    "stagePaid": "The customer paid {{amount}} for {{name}}",
     "unknown": "Job progress updated",
     "acceptancePassed": "The customer accepted the work",
     "additionApproved": "The customer approved the extra work",
