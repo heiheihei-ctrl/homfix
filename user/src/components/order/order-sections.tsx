@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { authColors } from '@/components/auth/login-styles';
 import { catalogPriceColor } from '@/components/catalog-ui';
+import { ReworkAppointment } from '@/components/order/rework-appointment';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -354,6 +355,9 @@ export function PhotosCard({ order }: { order: Order }) {
     { key: 'before', label: t('orderDetail.photosBefore'), items: order.photoWall?.before },
     { key: 'during', label: t('orderDetail.photosDuring'), items: order.photoWall?.during },
     { key: 'after', label: t('orderDetail.photosAfter'), items: order.photoWall?.after },
+    { key: 'reworkVisit', label: t('orderDetail.reworkVisitPhotos'), items: order.afterSale?.reworkCheckin?.photos },
+    { key: 'reworkParts', label: t('orderDetail.reworkPartsPhotos'), items: order.afterSale?.reworkCompletion?.oldPartPhotos },
+    { key: 'reworkDone', label: t('orderDetail.reworkDonePhotos'), items: order.afterSale?.reworkCompletion?.photos },
   ]
     .map((group) => ({
       ...group,
@@ -419,15 +423,16 @@ const AFTER_SALE_TYPE_KEYS: Record<string, string> = {
   other: 'orderDetail.afterSaleTypeOther',
 };
 
-/** 售后进度卡片：展示提交的问题与照片，并允许取消申请 */
 export function AfterSaleCard({
   order,
   busy,
+  onSchedule,
   onCancel,
   onResolve,
 }: {
   order: Order;
   busy: boolean;
+  onSchedule: (appointmentAt: string) => void;
   onCancel: () => void;
   onResolve: () => void;
 }) {
@@ -441,6 +446,9 @@ export function AfterSaleCard({
     .filter((item): item is string => Boolean(item));
   const typeKey = AFTER_SALE_TYPE_KEYS[afterSale.type ?? ''] ?? AFTER_SALE_TYPE_KEYS.other;
   const active = order.state === 'after_sale' && ['OPEN', 'PROCESSING'].includes(afterSale.status);
+  const awaitingVisit = active && afterSale.decision === 'REWORK' &&
+    afterSale.reworkStatus === 'AWAITING_APPOINTMENT' && !afterSale.appointmentAt;
+  const refundInProgress = afterSale.decision === 'COMPENSATE' && afterSale.refundStatus !== 'FAILED';
   const statusKey = afterSale.status === 'OPEN' ? 'afterSalePending' :
     afterSale.status === 'PROCESSING' ? 'afterSaleOpen' :
     afterSale.status === 'CANCELLED' ? 'afterSaleWithdrawn' : 'resolveAfterSale';
@@ -455,6 +463,48 @@ export function AfterSaleCard({
           </AppText>
           <Badge label={t(`orderDetail.${statusKey}`)} tone={active ? 'sun' : 'muted'} size="md" />
         </View>
+
+        {afterSale.decision ? (
+          <View className="mt-3 gap-2 rounded-2xl p-3" style={{ backgroundColor: authColors.tint }}>
+            <AppText variant="subtitle" style={{ color: authColors.teal }}>
+              {t(`orderDetail.afterSaleDecision.${afterSale.decision}`)}
+            </AppText>
+            {afterSale.decisionReason ? <AppText>{afterSale.decisionReason}</AppText> : null}
+            {afterSale.decision === 'REWORK' ? (
+              <>
+                {afterSale.technicianName ? (
+                  <AppText>{t('orderDetail.reworkTechnician', { name: afterSale.technicianName })}</AppText>
+                ) : null}
+                {active && afterSale.reworkStatus ? (
+                  <AppText>{t(`orderDetail.reworkStatus.${afterSale.reworkStatus}`)}</AppText>
+                ) : null}
+                {afterSale.appointmentAt ? (
+                  <AppText variant="label">
+                    {t('orderDetail.reworkAppointment', { time: formatDateTime(afterSale.appointmentAt) })}
+                  </AppText>
+                ) : null}
+                {afterSale.reworkCompletion?.note ? <AppText>{afterSale.reworkCompletion.note}</AppText> : null}
+                {awaitingVisit ? (
+                  <ReworkAppointment
+                    warrantyUntil={order.warrantyUntil}
+                    busy={busy || !afterSale.ticketId}
+                    onSchedule={onSchedule}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {afterSale.decision === 'COMPENSATE' ? (
+              <>
+                {afterSale.amount != null ? (
+                  <AppText variant="heading">{formatCurrency(afterSale.amount, 2)}</AppText>
+                ) : null}
+                <AppText tone={afterSale.refundStatus === 'FAILED' ? 'danger' : 'default'}>
+                  {t(`orderDetail.afterSaleRefund.${afterSale.refundStatus ?? 'PENDING'}`)}
+                </AppText>
+              </>
+            ) : null}
+          </View>
+        ) : null}
 
         <View className="mt-3 gap-2.5 border-t border-ink-100 pt-3">
           <View className="flex-row items-start gap-2">
@@ -496,9 +546,14 @@ export function AfterSaleCard({
           ) : null}
         </View>
 
-        {active ? (
+        {active && !refundInProgress ? (
           <View className="mt-3 gap-2">
-            <AppButton label={t('orderDetail.resolveAfterSale')} disabled={busy} onPress={onResolve} />
+            <AppButton
+              label={t('orderDetail.resolveAfterSale')}
+              variant={awaitingVisit ? 'outline' : 'primary'}
+              disabled={busy}
+              onPress={onResolve}
+            />
             <Pressable
               onPress={onCancel}
               disabled={busy}

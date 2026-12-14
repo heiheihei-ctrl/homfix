@@ -635,15 +635,45 @@
     "resolveAfterSaleConfirm": "Confirm the issue is resolved and close the request?",
     "afterSalePending": "Pending",
     "afterSaleWithdrawn": "Withdrawn",
+    "afterSaleDecision": {
+      "DECLINE": "Request declined",
+      "REWORK": "Follow-up repair",
+      "COMPENSATE": "Compensation · Order refund"
+    },
+    "afterSaleRefund": {
+      "PENDING": "The refund for your original order is being processed.",
+      "REFUNDED": "The refund for your original order has been issued.",
+      "FAILED": "The refund failed. Please contact support."
+    },
+    "reworkStatus": {
+      "AWAITING_APPOINTMENT": "Choose a visit within the warranty period.",
+      "SCHEDULED": "Visit scheduled with your original technician.",
+      "IN_PROGRESS": "Your technician has arrived and the repair is in progress.",
+      "COMPLETED": "The repair is complete. Check the work, then tap “Resolved” if the issue is fixed."
+    },
+    "reworkTechnician": "Original technician · {{name}}",
+    "reworkAppointment": "Repair visit · {{time}}",
+    "reworkChooseTime": "Choose a repair visit",
+    "reworkConfirm": "Confirm appointment",
+    "reworkEarlier": "Previous 7 days",
+    "reworkLater": "Next 7 days",
+    "reworkWarranty": "Warranty expires · {{time}}",
+    "reworkNoSlots": "No visits are available within the warranty period. Please contact support.",
+    "reworkVisitPhotos": "Arrival photos for the follow-up repair",
+    "reworkDonePhotos": "Completed follow-up repair",
+    "reworkPartsPhotos": "Parts replaced during the follow-up repair",
     "cancelAfterSaleHint": "Cancel if the issue is resolved or you no longer need help.",
     "afterSaleCancelled": "After-sale request cancelled.",
     "logs": {
+      "技师已上门返工": "The technician arrived for the follow-up repair.",
+      "技师已提交返工结果，等待用户确认": "The follow-up repair is complete and awaiting your confirmation.",
       "confirm_selected_materials": "Selected materials confirmed.",
       "approve_quote": "Customer confirmed the quote.",
       "quote_auto_confirmed": "The quote was confirmed automatically.",
       "payment_received": "Payment received.",
       "payment_received_with_receipt": "Payment received (receipt: {{receipt}})",
       "resolve_after_sale": "Customer confirmed the after-sale issue was resolved.",
+      "schedule_after_sale": "Follow-up repair visit scheduled.",
       "unable_approved": "Unable-to-repair request approved.",
       "unable_rejected": "Unable-to-repair request declined.",
       "decline_repair": "Repair quote declined.",
@@ -1027,6 +1057,15 @@
     "permissionTitle": "Stay in the loop",
     "permissionBody": "Allow notifications to get technician arrival alerts and order updates.",
     "messages": {
+      "after_sale_handled": {
+        "title": "After-sale update",
+        "body": "Open your order to see the outcome.",
+        "body_DECLINE": "This request was declined and closed. Open your order to see why.",
+        "body_REWORK": "Your original technician will return. Open your order to choose a visit within the warranty period.",
+        "body_COMPENSATE": "A refund of {{amount}} has been requested for your original order. Check the order for updates."
+      },
+      "after_sale_refunded": { "title": "Refund issued", "body": "A refund of {{amount}} has been issued for your original order." },
+      "rework_completed": { "title": "Follow-up repair completed", "body": "Check the repair and tap “Resolved” in the order if the issue is fixed." },
       "repair_quote_submitted": { "title": "Survey report and quote awaiting confirmation", "body": "Open the order to review and confirm the survey report, materials, and repair quote." },
       "repair_quote_auto_confirmed": { "title": "Quote confirmed automatically", "body": "The confirmation period ended. Open your order to see the next step." },
       "unable_visit_fee_due": { "title": "Call-out fee due", "body": "The technician could not repair the issue. Pay the call-out fee to complete cancellation." },

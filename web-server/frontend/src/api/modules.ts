@@ -959,6 +959,29 @@ export function useManagementRecords(module: string) {
   return useQuery({
     queryKey: ['management', module],
     queryFn: () => request<ManagementList>({ url: `/management/${module}` }),
+    refetchInterval: module === 'after-sales' ? 30_000 : false,
+  });
+}
+
+export type AfterSaleDecision =
+  | { decision: 'DECLINE'; reason: string }
+  | { decision: 'REWORK' }
+  | { decision: 'COMPENSATE'; amount: number; syncRefundId?: string; previousRefundId?: string };
+
+export function useHandleAfterSale() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: AfterSaleDecision }) =>
+      request<ManagementRecord>({
+        url: `/management/after-sales/${encodeURIComponent(id)}/handle`,
+        method: 'POST',
+        data,
+      }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ['management', 'after-sales'] });
+      void client.invalidateQueries({ queryKey: ['orders'] });
+      void client.invalidateQueries({ queryKey: ['finance'] });
+    },
   });
 }
 

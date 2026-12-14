@@ -1,0 +1,231 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { AfterSalesService } = require('../dist/management/after-sales.service');
+const { AssurePayClient } = require('../dist/mobile/assure-pay-client');
+const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
+const { PaymentCallbackController } = require('../dist/mobile/payment-callback.controller');
+const { validVisit, hasVisitSlot } = require('../dist/mobile/after-sales-rework');
+
+const admin = { role: 'admin', username: 'Test' };
+const invoice = 'HF-' + '1'.repeat(29);
+const compensate = { decision: 'COMPENSATE', amount: 10.25 };
+const date = new Date(Date.now() + 3 * 86400000);
+date.setUTCHours(1, 0, 0, 0);
+const appointmentAt = date.toISOString();
+
+function setup() {
+  const order = {
+    id: 2, orderNo: 'HMF-2', status: 'PROCESSING', customerId: 'client', city: 'Shenzhen',
+    technicianId: 3, technicianName: 'Lead', customerName: 'Customer',
+    scheduledAt: new Date(0), taskData: { status: 'done', phase: 'construction' },
+    mobileData: {
+      centerId: 4, state: 'after_sale', warrantyUntil: appointmentAt,
+      payments: [{ amount: 50, status: 'paid', receiptNo: invoice }], serviceSplit: { paid: true },
+      afterSale: { status: 'PROCESSING', ticketId: 'ticket', reason: 'Leak' },
+    },
+  };
+  const ticket = { id: 'ticket', createdAt: new Date(), data: {
+    orderNo: order.orderNo, status: 'PROCESSING', issue: 'Leak',
+  } };
+  const events = [];
+  const receipts = [{ receiptNo: invoice, orderNo: order.orderNo, status: 'SUCCESS', method: 'FPX', amount: 50 }];
+  const checkout = { orderNo: order.orderNo, invoice, payUnique: 'payment', amount: 50 };
+  const db = {
+    $transaction: async (fn) => fn(db), $queryRaw: async () => [],
+    technician: { findUnique: async () => ({ role: 'BOTH', status: 'AVAILABLE' }) },
+    order: {
+      findFirst: async ({ where }) => where.customerId === order.customerId ? structuredClone(order) : null,
+      findMany: async () => [structuredClone(order)], findUnique: async () => structuredClone(order),
+      update: async ({ data }) => Object.assign(order, data),
+    },
+    managementRecord: {
+      findFirst: async () => structuredClone(ticket), findMany: async () => [structuredClone(ticket)],
+      update: async ({ data }) => Object.assign(ticket, data), create: async () => ({}),
+    },
+    mobileAccount: {
+      findUnique: async ({ where }) => where.technicianId === 3 || where.id === 'worker'
+        ? { id: 'worker', kind: 'worker', blocked: false } : { id: 'client', kind: 'customer' },
+      update: async ({ where, data }) => events.push({ target: where.id, ...data.state.notifications[0] }),
+    },
+    mobilePaymentCheckout: {
+      findMany: async () => [checkout], findUnique: async () => ({ ...checkout, order }),
+    },
+    payment: {
+      findMany: async () => receipts.filter((p) => p.status === 'SUCCESS'),
+      findUnique: async () => receipts[0], create: async ({ data }) => receipts.push(data),
+    },
+  };
+  const gateway = {
+    ensureConfigured: () => {}, verifyRefund: () => ({ invoiceNo: invoice, payUnique: 'refund' }),
+    refund: async () => ({ applyNo: 'RA1', refundStatus: 'PENDING' }),
+  };
+  const service = new AfterSalesService(db, gateway);
+  const mobile = new MobileOrdersService(db, { settings: async () => ({}) }, gateway);
+  mobile.view = async (row) => row;
+  return {
+    order, ticket, receipts, gateway, events, db, service,
+    handle: (input, actor = admin) => service.handle(ticket.id, input, actor),
+    action: (action, payload = {}) => mobile.action({ id: order.customerId }, order.orderNo, { action, payload }),
+    callback: () => new PaymentCallbackController(mobile, service).callback({ eventType: 'refund.succeeded' }),
+  };
+}
+
+test('legacy processing claim is selectable, decline requires a reason and closes the linked claim once', async () => {
+  const { order, ticket, service, handle } = setup();
+  const [item] = (await service.list(admin)).items;
+  assert.equal(item.refundableAmount, 50);
+  assert.equal(item.hasVisitSlot, true);
+  assert.equal(item.technicianName, 'Lead');
+  await assert.rejects(handle({ decision: 'DECLINE', reason: '   ' }), { status: 400 });
+  const result = await handle({ decision: 'DECLINE', reason: '  Out of scope  ' });
+  assert.equal(result.status, 'DONE');
+  assert.equal(ticket.data.stage, 8);
+  assert.equal(order.status, 'COMPLETED');
+  assert.equal(order.mobileData.afterSale.status, 'RESOLVED');
+  assert.equal(order.mobileData.afterSale.reason, 'Leak');
+  assert.equal(order.mobileData.afterSale.decisionReason, 'Out of scope');
+  await assert.rejects(handle({ decision: 'REWORK' }), { status: 409 });
+});
+
+test('branch isolation, nonparticipating technician and original transaction checks', async () => {
+  const { handle, service, order, receipts } = setup();
+  const branch = { role: 'branch', city: 'Shenzhen', businessCenterId: 5 };
+  await assert.rejects(handle({ decision: 'REWORK' }, branch), { status: 404 });
+  assert.equal((await service.list(branch)).total, 0);
+  await assert.rejects(handle(compensate, { role: 'staff' }), { status: 403 });
+  order.taskData.constructionAssignments = { 3: { status: 'rejected' } };
+  await assert.rejects(handle({ decision: 'REWORK' }), { status: 400 });
+  receipts[0].orderNo = 'OTHER';
+  await assert.rejects(handle(compensate), { status: 400 });
+});
+
+test('warranty booking enforces future UTC+8 slots, allows the exact cutoff and dispatches once', async () => {
+  const { action, order, handle, ticket, events } = setup();
+  const at = Date.parse(appointmentAt);
+  assert.ok(!hasVisitSlot(appointmentAt, at));
+  assert.ok(!validVisit(at, appointmentAt, at));
+  assert.ok(hasVisitSlot(appointmentAt, at - 1));
+  const result = await handle({ decision: 'REWORK' });
+  assert.equal(result.status, 'PROCESSING');
+  assert.equal(result.technicianId, 3);
+  assert.equal(order.mobileData.afterSale.reworkStatus, 'AWAITING_APPOINTMENT');
+  assert.deepEqual(events.map((e) => e.target), ['client']);
+  await assert.rejects(action('cancel'), { status: 409 });
+  await assert.rejects(action('schedule_after_sale', { ticketId: 'old', appointmentAt }), { status: 409 });
+  for (const when of [new Date(0), new Date(at + 4 * 3600000), new Date(at - 60000)]) {
+    await assert.rejects(action('schedule_after_sale', { ticketId: 'ticket', appointmentAt: when.toISOString() }), { status: 400 });
+  }
+  await action('schedule_after_sale', { ticketId: 'ticket', appointmentAt });
+  assert.equal(order.mobileData.afterSale.appointmentAt, appointmentAt);
+  assert.equal(order.scheduledAt.getTime(), 0);
+  assert.equal(ticket.data.reworkStatus, 'SCHEDULED');
+  assert.equal(events[1].target, 'worker');
+  assert.equal(events[1].params.taskId, 'rework-2-ticket');
+  await assert.rejects(action('schedule_after_sale', { ticketId: 'ticket', appointmentAt }), { status: 409 });
+  await action('cancel_after_sale', { ticketId: 'ticket' });
+  assert.equal(ticket.data.cancelled, true);
+  assert.equal(order.status, 'COMPLETED');
+  assert.equal(events.length, 2);
+});
+
+test('expired warranty cannot be assigned', async () => {
+  const { order, handle } = setup();
+  order.mobileData.warrantyUntil = new Date(0).toISOString();
+  await assert.rejects(handle({ decision: 'REWORK' }), { status: 400 });
+});
+
+test('disabled accounts and designer-only accounts cannot receive a warranty repair', async () => {
+  for (const profile of [{ role: 'DESIGNER', status: 'AVAILABLE' }, { role: 'TECHNICIAN', status: 'DISABLED' }]) {
+    const { handle, db } = setup();
+    db.technician.findUnique = async () => profile;
+    await assert.rejects(handle({ decision: 'REWORK' }), { status: 400 });
+  }
+});
+
+test('original-order compensation stays pending until verified and records partial refund only once', async () => {
+  const { handle, order, service, gateway, action, receipts, callback, ticket } = setup();
+  for (const amount of [-1, 0, 10.001, 50.01, NaN]) {
+    await assert.rejects(handle({ ...compensate, amount }), { status: 400 });
+  }
+  const result = await handle(compensate);
+  assert.equal(result.applyNo, 'RA1');
+  assert.equal(result.invoice, invoice);
+  assert.equal(result.refundStatus, 'PENDING');
+  assert.equal(ticket.data.status, 'PROCESSING');
+  for (const name of ['cancel_after_sale', 'resolve_after_sale']) {
+    await assert.rejects(action(name), { status: 409 });
+  }
+  await assert.rejects(handle(compensate), { status: 409 });
+  await assert.rejects(callback(), { status: 502 });
+  assert.equal(receipts.length, 1);
+  gateway.refund = async (request) => {
+    assert.equal(request.applyNo, 'RA1');
+    assert.equal(request.refundId, result.refundId);
+    return { applyNo: 'RA1', refundStatus: 'REFUNDED' };
+  };
+  assert.equal((await callback()).code, 0);
+  assert.equal((await callback()).code, 0);
+  assert.equal(receipts.length, 2);
+  assert.equal(receipts[1].amount, 10.25);
+  assert.equal(receipts[1].status, 'REFUNDED');
+  assert.equal(receipts[0].status, 'SUCCESS');
+  assert.equal(order.mobileData.afterSale.status, 'RESOLVED');
+  assert.equal(order.mobileData.afterSale.refundStatus, 'REFUNDED');
+  assert.equal(ticket.data.status, 'DONE');
+  assert.equal(order.mobileData.serviceSplit.paid, true);
+  assert.equal((await service.list(admin)).items[0].refundableAmount, 39.75);
+});
+
+test('ambiguous timeout reuses one refund number, stale sync cannot reapply after a rejection', async () => {
+  const { handle, gateway } = setup();
+  let first;
+  gateway.refund = async (request) => { first = request; throw Error('offline'); };
+  const pending = await handle(compensate);
+  assert.equal(pending.refundNeedsSync, true);
+  assert.equal(pending.refundId, first.refundId);
+  gateway.refund = async (request) => {
+    assert.deepEqual(request, first);
+    return { refundStatus: 'FAILED', applyNo: 'RA1' };
+  };
+  const sync = { ...compensate, syncRefundId: pending.refundId };
+  assert.equal((await handle(sync)).refundStatus, 'FAILED');
+  await assert.rejects(handle(sync), { status: 409 });
+  await assert.rejects(handle(compensate), { status: 409 });
+  const rework = await handle({ decision: 'REWORK' });
+  assert.equal(rework.refundStatus, undefined);
+  assert.equal(rework.decision, 'REWORK');
+});
+
+test('merchant SDK signs refund and callback, rejects tampering or wrong application', async (t) => {
+  const { MerchantClient } = await import('../../../apis/sdk/node/src/merchantClient.js');
+  const cred = { ak: 'test-ak', sk: 'test-sk', cryptoKey: 'test-key' };
+  const sdk = new MerchantClient('https://example.test', cred);
+  const config = { ASSURE_PAY_AK: cred.ak, ASSURE_PAY_SK: cred.sk, ASSURE_PAY_CRYPTO_KEY: cred.cryptoKey,
+    ASSURE_PAY_BASE_URL: 'https://example.test' };
+  const client = new AssurePayClient({ get: (key) => config[key] });
+  const original = global.fetch;
+  t.after(() => { global.fetch = original; });
+  const refundId = 'RF-' + '2'.repeat(29);
+  const request = { invoice, refundId, amount: 12.5 };
+  global.fetch = async (url, { body, method, headers }) => {
+    assert.equal(headers['X-Sign'], sdk.signRefund(headers['X-Timestamp'], headers['X-Nonce'],
+      invoice, '', refundId, 12.5, 'HomFix after-sales compensation'));
+    if (method === 'POST') assert.equal(JSON.parse(body).out_trade_no, invoice);
+    else assert.equal(url.pathname, '/api/v1/refunds/RA1');
+    return Response.json({ apply_no: 'RA1', out_refund_no: refundId, currency: 'MYR', amount: '12.50',
+      status: method === 'POST' ? 'pending' : 'succeeded' });
+  };
+  await assert.rejects(client.refund({ ...request, amount: 0 }), { status: 400 });
+  assert.equal((await client.refund(request)).refundStatus, 'PENDING');
+  assert.equal((await client.refund({ ...request, applyNo: 'RA1' })).refundStatus, 'REFUNDED');
+  global.fetch = async () => Response.json({ apply_no: 'RA2', out_refund_no: refundId, currency: 'MYR',
+    amount: '12.50', status: 'succeeded' });
+  await assert.rejects(client.refund({ ...request, applyNo: 'RA1' }), { status: 502 });
+  const notify = { invoiceNo: invoice, payMethod: 'fpx', payUnique: 'channel-refund', payCurrency: 'MYR',
+    ts: 12345678, nonce: 'abcdefgh', ak: cred.ak, eventType: 'refund.succeeded', refundNo: 'R1', refundAmount: 12.5 };
+  notify.sign = sdk.sign(String(notify.ts), notify.nonce, 'assure-callback-v1',
+    [invoice, 'fpx', 'channel-refund', 'MYR', notify.ts].join('|'));
+  assert.equal(client.verifyRefund(notify).invoiceNo, invoice);
+  assert.throws(() => client.verifyRefund({ ...notify, payUnique: 'other' }));
+  assert.throws(() => client.verifyRefund({ ...notify, eventType: 'paid' }));
+});

@@ -1,5 +1,20 @@
 [
   {
+    "id": "ntf-rework-1007",
+    "code": "after_sale_handled",
+    "params": { "decision": "REWORK" },
+    "title": { "en": "Follow-up repair", "ms": "Pembaikan semula", "zh": "返工维修" },
+    "body": {
+      "en": "Choose a visit within the warranty period.",
+      "ms": "Pilih masa lawatan dalam tempoh waranti.",
+      "zh": "请在质保期内预约上门时间。"
+    },
+    "createdAt": "2026-11-16T21:30:00+08:00",
+    "read": false,
+    "type": "order",
+    "orderId": "HMF-2026-1007"
+  },
+  {
     "id": "ntf-1",
     "title": {
       "en": "Technician on the way",

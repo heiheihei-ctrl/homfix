@@ -25,6 +25,7 @@ import type { TableColumnsType } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import PageContainer from "@/components/PageContainer";
+import { AfterSaleDialog, canHandleAfterSale } from "./AfterSaleDialog";
 import {
   useDeleteManagementRecord,
   useManagementRecords,
@@ -271,11 +272,13 @@ export default function ManagementTablePage({
   const [editing, setEditing] = useState<ManagementRecord | null>(null);
   const editingReadOnly = Boolean(editing && editable && !editable(editing));
   const [reviewId, setReviewId] = useState<string>();
+  const [ticketDialog, setTicketDialog] = useState<{ id: string; mode: 'view' | 'handle' }>();
   const [rejectReason, setRejectReason] = useState("");
   const { data, isLoading } = useManagementRecords(module);
   const save = useSaveManagementRecord(module);
   const remove = useDeleteManagementRecord(module);
   const rows = data?.items ?? [];
+  const ticket = ticketDialog && rows.find((record) => record.id === ticketDialog.id);
   const reviewRecord = rows.find((record) => record.id === reviewId);
   const canReview = Boolean(
     reviewRecord && (!reviewRecord.status || reviewRecord.status === "PENDING"),
@@ -336,14 +339,12 @@ export default function ManagementTablePage({
       render: (_: unknown, record: ManagementRecord) =>
         module === "after-sales" ? (
           <Space size={4}>
-            <Button type="link" size="small" onClick={() => setReviewId(record.id)}>
+            <Button type="link" size="small" onClick={() => setTicketDialog({ id: record.id, mode: 'view' })}>
               {translate('查看')}
             </Button>
             <Button type="link" size="small"
-              disabled={Boolean(record.status && record.status !== "OPEN") || save.isPending}
-              onClick={() => save.mutate({ id: record.id, data: { status: "PROCESSING" } }, {
-                onSuccess: () => message.success(translate('已保存')),
-              })}
+              disabled={!canHandleAfterSale(record)}
+              onClick={() => setTicketDialog({ id: record.id, mode: 'handle' })}
             >
               {translate('处理')}
             </Button>
@@ -453,29 +454,10 @@ export default function ManagementTablePage({
         />
       </Card>
 
-      {module === "after-sales" && reviewRecord ? (
-        <Modal open title={title} footer={null} onCancel={() => setReviewId(undefined)}>
-          <Descriptions column={1} bordered size="small">
-            {fields.filter((field) => ["orderNo", "customerName", "phone", "serviceName", "issue", "status"].includes(field.key))
-              .map((field) => (
-                <Descriptions.Item key={field.key} label={field.label}>
-                  {columns.find((column) => column.key === field.key)?.render?.(reviewRecord[field.key], reviewRecord) ??
-                    defaultRender(field, reviewRecord[field.key])}
-                </Descriptions.Item>
-              ))}
-            {typeof reviewRecord.address === "string" && reviewRecord.address && (
-              <Descriptions.Item label={translate('服务地址')}>{reviewRecord.address}</Descriptions.Item>
-            )}
-            {reviewPhotos.length > 0 && (
-              <Descriptions.Item label={translate('现场照片')}>
-                <Image.PreviewGroup>
-                  <Space wrap>{reviewPhotos.map((photo, index) => <Image key={index} src={photo} width={72} />)}</Space>
-                </Image.PreviewGroup>
-              </Descriptions.Item>
-            )}
-          </Descriptions>
-        </Modal>
-      ) : null}
+      {module === 'after-sales' && ticketDialog && ticket && (
+        <AfterSaleDialog key={ticket.id} record={ticket} mode={ticketDialog.mode}
+          onClose={() => setTicketDialog(undefined)} />
+      )}
 
       {review ? (
         <Modal

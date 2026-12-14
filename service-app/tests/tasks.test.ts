@@ -7,6 +7,7 @@ import {
   QUOTE_LABOR_RANGE,
   REJECT_CREDIT_PENALTY,
   acceptBlockReason,
+  availableActions,
   completionGaps,
   creditAfterReject,
   earningsSummary,
@@ -22,6 +23,19 @@ import {
 } from '../src/lib/tasks.ts';
 
 const courses = (flags: boolean[]) => flags.map((completed) => ({ completed, examPassed: true }));
+
+test('warranty rework goes straight from on-site check-in to completion without billing', () => {
+  const visit = {
+    kind: 'repair', status: 'doing', role: 'tech', warrantyRework: true,
+    verified: false, detected: false, quoteAccepted: false, checkinDone: false, trainingComplete: true,
+  } as const;
+  assert.deepEqual(availableActions(visit), ['checkin']);
+  assert.deepEqual(availableActions({ ...visit, checkinDone: true }), ['complete']);
+  assert.deepEqual(availableActions({ ...visit, role: 'designer' }), []);
+  for (const status of ['waiting_confirm', 'done', 'cancelled'] as const) {
+    assert.deepEqual(availableActions({ ...visit, status }), []);
+  }
+});
 
 test('construction log dates switch at midnight UTC+08:00', () => {
   assert.equal(repairLogDate(Date.parse('2026-12-11T15:59:59Z')), '2026-12-11');

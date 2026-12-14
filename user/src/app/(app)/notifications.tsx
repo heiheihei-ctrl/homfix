@@ -11,7 +11,7 @@ import { AppText } from '@/components/ui/app-text';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { shadow } from '@/constants/theme';
 import { useMarkAllNotificationsRead, useNotifications } from '@/hooks/queries/user';
-import { formatDateTime } from '@/lib/format';
+import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
 import type { AppNotification } from '@/types';
@@ -25,13 +25,25 @@ export default function NotificationsScreen() {
   const markAll = useMarkAllNotificationsRead();
   const items = notificationsQuery.data?.items ?? [];
   const hasUnread = items.some((item) => !item.read);
-  const message = (item: AppNotification, field: 'title' | 'body') =>
-    item.code
-      ? t(`notifications.messages.${item.code}.${field}`, {
-          ...item.params,
-          defaultValue: tl(item[field]),
-        })
-      : tl(item[field]);
+  const message = (item: AppNotification, field: 'title' | 'body') => {
+    if (!item.code) return tl(item[field]);
+    const afterSale = item.code === 'after_sale_handled' || item.code === 'after_sale_refunded';
+    const amount = Number(item.params?.amount);
+    if (afterSale && field === 'body') {
+      if (item.params?.refundStatus === 'FAILED') return t('orderDetail.afterSaleRefund.FAILED');
+      if ((item.code === 'after_sale_refunded' || item.params?.decision === 'COMPENSATE') &&
+          !Number.isFinite(amount)) {
+        return t(item.code === 'after_sale_refunded'
+          ? 'orderDetail.afterSaleRefund.REFUNDED' : 'orderDetail.afterSaleRefund.PENDING');
+      }
+    }
+    return t(`notifications.messages.${item.code}.${field}`, {
+      ...item.params,
+      ...(afterSale && Number.isFinite(amount) ? { amount: formatCurrency(amount, 2) } : {}),
+      ...(item.code === 'after_sale_handled' ? { context: String(item.params?.decision ?? '') } : {}),
+      defaultValue: tl(item[field]),
+    });
+  };
 
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>

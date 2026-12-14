@@ -9,7 +9,8 @@ import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import { MATERIAL_CATEGORY_MODULE } from '../common/utils/material-categories';
 import { MATERIAL_MODULE } from '../common/utils/material-catalog';
 import { SKILL_DICTIONARY_MODULE } from '../common/utils/skills';
-import { ManagementRecordDto } from './management.dto';
+import { HandleAfterSaleDto, ManagementRecordDto } from './management.dto';
+import { AfterSalesService } from './after-sales.service';
 import { ManagementService } from './management.service';
 
 /** 课程素材允许的 MIME 与落盘扩展名 */
@@ -30,10 +31,16 @@ const COURSE_ASSET_LIMIT = 12 * 1024 * 1024;
 @Roles(Role.admin, Role.manager, Role.staff, Role.branch)
 @Controller('management')
 export class ManagementController {
-  constructor(private readonly service: ManagementService) {}
+  constructor(private readonly service: ManagementService, private readonly afterSales: AfterSalesService) {}
+
+  @Post('after-sales/:id/handle')
+  handleAfterSale(@Param('id') id: string, @Body() input: HandleAfterSaleDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.afterSales.handle(id, input, user);
+  }
 
   @Get(':module')
   async list(@Param('module') module: string, @CurrentUser() user: AuthenticatedUser) {
+    if (module === 'after-sales') return this.afterSales.list(user);
     const result = await this.service.list(module);
     if (module !== MATERIAL_MODULE || user.role !== Role.branch) return result;
     const items = result.items.map(({ purchasePrice: _cost, ...material }) => material);

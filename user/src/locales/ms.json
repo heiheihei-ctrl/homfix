@@ -635,15 +635,45 @@
     "resolveAfterSaleConfirm": "Sahkan isu telah selesai dan tutup permohonan?",
     "afterSalePending": "Menunggu tindakan",
     "afterSaleWithdrawn": "Ditarik balik",
+    "afterSaleDecision": {
+      "DECLINE": "Permohonan ditolak",
+      "REWORK": "Pembaikan semula",
+      "COMPENSATE": "Pampasan · Bayaran balik pesanan asal"
+    },
+    "afterSaleRefund": {
+      "PENDING": "Bayaran balik pesanan asal anda sedang diproses.",
+      "REFUNDED": "Bayaran balik pesanan asal anda telah dibuat.",
+      "FAILED": "Bayaran balik gagal. Sila hubungi khidmat pelanggan."
+    },
+    "reworkStatus": {
+      "AWAITING_APPOINTMENT": "Pilih masa lawatan dalam tempoh waranti.",
+      "SCHEDULED": "Lawatan bersama juruteknik asal anda telah dijadualkan.",
+      "IN_PROGRESS": "Juruteknik anda telah tiba dan pembaikan sedang dijalankan.",
+      "COMPLETED": "Pembaikan selesai. Semak hasil kerja dan ketik “Selesai” jika masalah telah diatasi."
+    },
+    "reworkTechnician": "Juruteknik asal · {{name}}",
+    "reworkAppointment": "Lawatan pembaikan · {{time}}",
+    "reworkChooseTime": "Pilih masa lawatan pembaikan",
+    "reworkConfirm": "Sahkan janji temu",
+    "reworkEarlier": "7 hari sebelumnya",
+    "reworkLater": "7 hari seterusnya",
+    "reworkWarranty": "Waranti tamat · {{time}}",
+    "reworkNoSlots": "Tiada masa lawatan tersedia dalam tempoh waranti. Sila hubungi khidmat pelanggan.",
+    "reworkVisitPhotos": "Foto ketibaan untuk pembaikan semula",
+    "reworkDonePhotos": "Foto selepas pembaikan semula",
+    "reworkPartsPhotos": "Alat ganti lama semasa pembaikan semula",
     "cancelAfterSaleHint": "Batal jika masalah sudah selesai atau anda tidak perlukan bantuan.",
     "afterSaleCancelled": "Permohonan selepas jualan dibatalkan.",
     "logs": {
+      "技师已上门返工": "Juruteknik telah tiba untuk pembaikan semula.",
+      "技师已提交返工结果，等待用户确认": "Pembaikan semula selesai dan menunggu pengesahan anda.",
       "confirm_selected_materials": "Bahan yang dipilih telah disahkan.",
       "approve_quote": "Pelanggan telah mengesahkan sebut harga.",
       "quote_auto_confirmed": "Sebut harga disahkan secara automatik.",
       "payment_received": "Bayaran diterima.",
       "payment_received_with_receipt": "Bayaran diterima (resit: {{receipt}})",
       "resolve_after_sale": "Pelanggan mengesahkan isu selepas jualan telah selesai.",
+      "schedule_after_sale": "Lawatan pembaikan semula telah dijadualkan.",
       "unable_approved": "Permohonan tidak dapat dibaiki diluluskan.",
       "unable_rejected": "Permohonan tidak dapat dibaiki ditolak.",
       "decline_repair": "Sebut harga pembaikan ditolak.",
@@ -1027,6 +1057,15 @@
     "permissionTitle": "Kekal dimaklumkan",
     "permissionBody": "Benarkan pemberitahuan untuk menerima makluman ketibaan juruteknik dan kemas kini pesanan.",
     "messages": {
+      "after_sale_handled": {
+        "title": "Status permohonan selepas jualan",
+        "body": "Buka butiran pesanan untuk melihat keputusan.",
+        "body_DECLINE": "Permohonan ditolak dan ditutup. Lihat sebab dalam butiran pesanan.",
+        "body_REWORK": "Juruteknik asal anda akan kembali. Pilih masa lawatan dalam tempoh waranti di butiran pesanan.",
+        "body_COMPENSATE": "Bayaran balik {{amount}} telah dimohon untuk pesanan asal. Semak status di butiran pesanan."
+      },
+      "after_sale_refunded": { "title": "Bayaran balik dibuat", "body": "Bayaran balik {{amount}} telah dibuat untuk pesanan asal anda." },
+      "rework_completed": { "title": "Pembaikan semula selesai", "body": "Semak pembaikan dan ketik “Selesai” di butiran pesanan jika masalah telah diatasi." },
       "repair_quote_submitted": { "title": "Laporan tinjauan dan sebut harga menunggu pengesahan", "body": "Buka pesanan untuk menyemak dan mengesahkan laporan tinjauan, bahan dan sebut harga pembaikan." },
       "repair_quote_auto_confirmed": { "title": "Sebut harga disahkan secara automatik", "body": "Tempoh pengesahan telah tamat. Buka pesanan untuk melihat langkah seterusnya." },
       "unable_visit_fee_due": { "title": "Caj lawatan perlu dibayar", "body": "Juruteknik tidak dapat membuat pembaikan. Bayar caj lawatan untuk melengkapkan pembatalan." },

@@ -267,6 +267,15 @@ export interface Technician {
 
 export interface AfterSaleRequest {
   status: 'OPEN' | 'PROCESSING' | 'RESOLVED' | 'CLOSED' | 'CANCELLED';
+  decision?: 'DECLINE' | 'REWORK' | 'COMPENSATE';
+  decisionReason?: string;
+  amount?: number;
+  refundStatus?: 'PENDING' | 'REFUNDED' | 'FAILED';
+  technicianName?: string;
+  appointmentAt?: string;
+  reworkStatus?: 'AWAITING_APPOINTMENT' | 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED';
+  reworkCheckin?: { at: string; photos: string[] };
+  reworkCompletion?: { at: string; note: string; photos: string[]; oldPartPhotos?: string[] };
   type?: string;
   reason: string;
   photos?: string[];

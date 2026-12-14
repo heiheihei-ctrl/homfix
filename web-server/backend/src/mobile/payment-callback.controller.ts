@@ -3,10 +3,11 @@ import { Public } from '../common/decorators/public.decorator';
 import { PAYMENT_CALLBACK, PAYMENT_RETURN } from './assure-pay-client';
 import { MobileOrdersService } from './mobile-orders.service';
 import { document } from './mobile.utils';
+import { AfterSalesService } from '../management/after-sales.service';
 
 @Controller()
 export class PaymentCallbackController {
-  constructor(private readonly orders: MobileOrdersService) {}
+  constructor(private readonly orders: MobileOrdersService, private readonly afterSales: AfterSalesService) {}
 
   @Public()
   @Get(PAYMENT_RETURN)
@@ -36,6 +37,7 @@ export class PaymentCallbackController {
   @Post(PAYMENT_CALLBACK)
   @HttpCode(200)
   callback(@Body() body: unknown) {
+    if (document(body).eventType === 'refund.succeeded') return this.afterSales.confirmRefund(document(body));
     return this.orders.confirmPayment(document(body));
   }
 }

@@ -251,7 +251,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
             : action === 'detect'
               ? t('detect.hint')
               : action === 'complete'
-                ? t('complete.hint')
+                ? t(task.warrantyRework ? 'taskDetail.reworkHint' : 'complete.hint')
                 : action === 'quote'
                   ? t('quote.rangeHint', {
                       min: QUOTE_LABOR_RANGE.min,

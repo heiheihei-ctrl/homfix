@@ -16,6 +16,7 @@ import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { parseReview, reviewTargets } from './order-reviews';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
 import { isWithinWarranty } from './mobile-warranty';
+import { scheduleRework } from './after-sales-rework';
 import { pushOrderNotification } from './mobile-notification';
 import { mobileOrderState } from './mobile-order-state';
 import { isReviewDue, reviewUnableOrder } from './mobile-order-deadlines';
@@ -467,6 +468,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       const previousState = mobileOrderState(order);
       const details = document(order.mobileData);
       const task = document(order.taskData);
+      if (details.state === 'after_sale' &&
+          !['schedule_after_sale', 'cancel_after_sale', 'resolve_after_sale'].includes(String(actionBody.action))) {
+        throw new ConflictException('An after-sales request is active.');
+      }
       if (automatic && (order.status !== OrderStatus.PROCESSING || details.state !== 'repair_quote' ||
           !isReviewDue(details.quoteConfirmBy) || document(details.unableReview).status === 'pending')) {
         return { order, action: String(actionBody.action) };
@@ -495,6 +500,9 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       if (actionBody.action === 'reject_work') {
         details.acceptanceIssueOptions = await orderAcceptanceItems(transaction, details, 'acceptanceIssueOptions');
       }
+      if (actionBody.action === 'schedule_after_sale') {
+        await scheduleRework(transaction, order, details, document(actionBody.payload));
+      }
       const change = customerAction({
         order,
         details,
@@ -511,7 +519,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         await redeemQuoteCoupon(transaction, accountState, String(details.couponId), order.orderNo);
       }
 
-      // 售后申请同步生成后台客服工单（8 节点骨架），并把工单号写回订单
+      // 售后申请同步生成后台客服工单，并把工单号写回订单
       if (actionBody.action === 'request_after_sale') {
         const payload = document(actionBody.payload);
         const afterSale = document(details.afterSale);
@@ -837,6 +845,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       }
 
       const details = document(order.mobileData);
+      if (details.state === 'after_sale') throw new ConflictException('Withdraw the after-sales request instead.');
       if (details.cancellationFeePending === true) return order;
       if (document(details.unableReview).status === 'pending') {
         throw new ConflictException('The repair cancellation is awaiting review.');
@@ -1205,10 +1214,18 @@ function customerAction(input: {
       requestedAt: new Date().toISOString(),
     };
     change.status = OrderStatus.PROCESSING;
+  } else if (body.action === 'schedule_after_sale') {
+    // The appointment and assignment were saved under this order's row lock.
+    if (document(details.afterSale).reworkStatus !== 'SCHEDULED') {
+      throw new ConflictException('The visit was not scheduled.');
+    }
   } else if (body.action === 'cancel_after_sale' || body.action === 'resolve_after_sale') {
     const afterSale = document(details.afterSale);
     if (details.state !== 'after_sale' || !['OPEN', 'PROCESSING'].includes(String(afterSale.status)))
       throw new BadRequestException('No active after-sales request.');
+    if (afterSale.refundStatus === 'PENDING' || (payload.ticketId && payload.ticketId !== afterSale.ticketId)) {
+      throw new ConflictException('The after-sales request cannot be closed at this time.');
+    }
     const now = new Date().toISOString();
     details.afterSale = {
       ...afterSale,

@@ -187,6 +187,7 @@ export interface Task {
   unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };
   cancellationFeePending?: boolean;
   archivedSurvey?: boolean;
+  warrantyRework?: boolean;
   urgentCalloutFee?: number;
   configuredVisitFee?: number;
   inspectionItems?: string[];

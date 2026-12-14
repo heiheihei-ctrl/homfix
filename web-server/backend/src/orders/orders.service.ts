@@ -196,6 +196,7 @@ export class OrdersService {
         throw new BadRequestException('订单状态已变更，请刷新后重试');
       }
       const details = document(current.mobileData);
+      if (details.state === 'after_sale') throw new BadRequestException('请在售后工单中处理该订单');
       if (dto.status === OrderStatus.COMPLETED &&
           ((details.type === 'renovation' && document(current.taskData).phase === 'construction') ||
             details.state === 'repair_acceptance' || records(details.acceptanceRejections).length > 0)) {

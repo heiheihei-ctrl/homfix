@@ -2,6 +2,7 @@ import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 
 import { MOCK_OTP_CODE } from '@/constants/auth';
+import { validReworkTime } from '@/lib/appointment-slots';
 import { canRequestOrderAfterSale, orderAwaitsAdditionConfirmation } from '@/lib/orders';
 import type {
   AppNotification,
@@ -434,6 +435,11 @@ export function setupMocks(api: AxiosInstance) {
     if (!order) return [404, { message: 'Order not found.' }];
     const body = parseBody<{ action: string; payload?: Record<string, unknown> }>(config.data);
 
+    if (order.state === 'after_sale' &&
+        !['schedule_after_sale', 'resolve_after_sale', 'cancel_after_sale'].includes(body.action)) {
+      return [400, { message: 'An after-sales request is in progress.' }];
+    }
+
     switch (body.action) {
       case 'cancel': {
         const paid = order.payments
@@ -623,7 +629,9 @@ export function setupMocks(api: AxiosInstance) {
         const reason = String(payload.reason ?? '').trim();
         if (!reason) return [400, { message: 'Describe the issue.' }];
         order.state = 'after_sale';
+        order.status = 'PROCESSING';
         order.afterSale = {
+          ticketId: `mock-after-sale-${id}-${Date.now()}`,
           status: 'OPEN',
           type: String(payload.type ?? 'other'),
           reason,
@@ -640,14 +648,35 @@ export function setupMocks(api: AxiosInstance) {
         );
         break;
       }
+      case 'schedule_after_sale': {
+        const afterSale = order.afterSale;
+        const appointmentAt = String(body.payload?.appointmentAt ?? '');
+        if (order.state !== 'after_sale' || afterSale?.status !== 'PROCESSING' ||
+            afterSale.decision !== 'REWORK' || afterSale.reworkStatus !== 'AWAITING_APPOINTMENT' ||
+            afterSale.appointmentAt || !afterSale.ticketId || afterSale.ticketId !== body.payload?.ticketId) {
+          return [400, { message: 'No rework visit to schedule.' }];
+        }
+        if (!validReworkTime(appointmentAt, order.warrantyUntil)) {
+          return [400, { message: 'Choose a future appointment within the warranty period.' }];
+        }
+        order.afterSale = { ...afterSale, appointmentAt, reworkStatus: 'SCHEDULED' };
+        addLog(order, 'Rework visit scheduled.', 'Lawatan pembaikan semula dijadualkan.', '已预约返工上门时间。');
+        break;
+      }
       case 'resolve_after_sale':
       case 'cancel_after_sale': {
-        if (order.state !== 'after_sale')
-          return [400, { message: 'No after-sales request to cancel.' }];
+        const afterSale = order.afterSale;
+        if (order.state !== 'after_sale' || !afterSale ||
+            !['OPEN', 'PROCESSING'].includes(afterSale.status) ||
+            (body.payload?.ticketId && body.payload.ticketId !== afterSale.ticketId) ||
+            (afterSale.decision === 'COMPENSATE' && afterSale.refundStatus !== 'FAILED')) {
+          return [400, { message: 'No after-sales request to close.' }];
+        }
         order.state = 'completed';
+        order.status = 'COMPLETED';
         const resolved = body.action === 'resolve_after_sale';
         order.afterSale = {
-          ...(order.afterSale ?? { reason: '', requestedAt: nowIso() }),
+          ...afterSale,
           ...(resolved ? { status: 'RESOLVED', resolvedAt: nowIso() } :
             { status: 'CANCELLED', cancelledAt: nowIso() }),
         };

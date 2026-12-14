@@ -8,6 +8,9 @@ export async function pushOrderNotification(
   input: {
     code:
       | 'auto_dispatched'
+      | 'rework_completed'
+      | 'after_sale_handled'
+      | 'after_sale_refunded'
       | 'order_submitted'
       | 'payment_success'
       | 'materials_submitted'
@@ -34,6 +37,10 @@ export async function pushOrderNotification(
   const duplicated = notifications.slice(0, 5).some((item) => {
     if (String(item.code ?? '') !== input.code) return false;
     if (String(item.orderId ?? '') !== orderNo) return false;
+    const params = document(item.params);
+    if (input.code === 'after_sale_handled' &&
+        (params.decision !== input.params?.decision || params.refundStatus !== input.params?.refundStatus)) return false;
+    if (input.code === 'auto_dispatched' && params.taskId !== input.params?.taskId) return false;
     const createdAt = new Date(String(item.createdAt ?? '')).getTime();
     return Number.isFinite(createdAt) && Date.now() - createdAt < 2 * 60 * 1000;
   });

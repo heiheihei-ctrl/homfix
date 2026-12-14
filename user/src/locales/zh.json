@@ -625,15 +625,45 @@
     "resolveAfterSaleConfirm": "确认问题已解决并结案吗？",
     "afterSalePending": "待处理",
     "afterSaleWithdrawn": "已撤回",
+    "afterSaleDecision": {
+      "DECLINE": "不予处理",
+      "REWORK": "返工维修",
+      "COMPENSATE": "红包赔偿 · 原订单退款"
+    },
+    "afterSaleRefund": {
+      "PENDING": "原订单退款处理中，请等待退款结果。",
+      "REFUNDED": "原订单已退款。",
+      "FAILED": "退款未成功，请联系客服。"
+    },
+    "reworkStatus": {
+      "AWAITING_APPOINTMENT": "请选择质保期内的上门时间。",
+      "SCHEDULED": "已预约，等待原技师上门。",
+      "IN_PROGRESS": "技师已上门，正在返工维修。",
+      "COMPLETED": "技师已完成返工。请检查维修结果，确认后点击“已解决”。"
+    },
+    "reworkTechnician": "原技师 · {{name}}",
+    "reworkAppointment": "返工上门时间 · {{time}}",
+    "reworkChooseTime": "选择返工上门时间",
+    "reworkConfirm": "确认预约",
+    "reworkEarlier": "前七天",
+    "reworkLater": "后七天",
+    "reworkWarranty": "质保截止时间 · {{time}}",
+    "reworkNoSlots": "质保期内已无可选时段，请联系客服。",
+    "reworkVisitPhotos": "返工上门照片",
+    "reworkDonePhotos": "返工完成照片",
+    "reworkPartsPhotos": "返工更换的旧件",
     "cancelAfterSaleHint": "问题已解决或不再需要售后时可以取消。",
     "afterSaleCancelled": "售后申请已取消。",
     "logs": {
+      "技师已上门返工": "技师已上门返工。",
+      "技师已提交返工结果，等待用户确认": "技师已完成返工，等待客户确认。",
       "confirm_selected_materials": "已确认所选材料。",
       "approve_quote": "用户已确认报价。",
       "quote_auto_confirmed": "系统已自动确认报价。",
       "payment_received": "付款已完成。",
       "payment_received_with_receipt": "付款已完成（收据：{{receipt}}）",
       "resolve_after_sale": "客户确认售后问题已解决。",
+      "schedule_after_sale": "已预约返工上门时间。",
       "unable_approved": "无法维修审核已通过。",
       "unable_rejected": "无法维修审核未通过。",
       "decline_repair": "已放弃维修报价。",
@@ -1035,6 +1065,15 @@
     "permissionTitle": "及时收到消息",
     "permissionBody": "开启通知，接收技师到达提醒与订单进度。",
     "messages": {
+      "after_sale_handled": {
+        "title": "售后申请有新进展",
+        "body": "打开订单详情查看处理结果。",
+        "body_DECLINE": "本次申请不予处理，已结案。请在订单详情查看原因。",
+        "body_REWORK": "已安排原技师返工。请在订单详情选择质保期内的上门时间。",
+        "body_COMPENSATE": "已申请红包赔偿 {{amount}}，请在订单详情查看原订单退款进度。"
+      },
+      "after_sale_refunded": { "title": "售后已退款", "body": "原订单已退还 {{amount}}。" },
+      "rework_completed": { "title": "返工已完成", "body": "请检查返工结果，确认后在订单详情中点击“已解决”。" },
       "repair_quote_submitted": { "title": "勘测报告和报价待确认", "body": "技师已提交勘测报告、材料清单和维修报价，请在订单详情确认。" },
       "repair_quote_auto_confirmed": { "title": "报价已自动确认", "body": "确认时限已结束，请打开订单查看下一步。" },
       "unable_visit_fee_due": { "title": "待支付上门费", "body": "技师无法维修，请支付上门费以完成取消。" },

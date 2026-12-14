@@ -1,6 +1,7 @@
 import { workerIdentity } from '../technicians/worker-roles';
 import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
+import { recordRework, reworkOrderId, reworkTask } from './worker-rework';
 import { defaultVisitFee } from './mobile-cancellation';
 import { parseMyKad } from './mykad';
 import { activeMaterialCatalog, MATERIAL_MODULE, materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
@@ -109,6 +110,7 @@ export class MobileWorkerService {
       phone: order.phone,
       scheduledAt: order.scheduledAt?.toISOString() ?? '',
       status: order.status === 'CANCELLED' ? 'cancelled' :
+        orderState === 'after_sale' ? 'done' :
         awaitingSurveyConfirmation ? 'waiting_confirm' :
         !isConstruction && orderState === 'pay_first' && task.status !== 'unable' ? 'waiting_payment' :
         order.status === 'COMPLETED' ? 'done' :
@@ -144,27 +146,37 @@ export class MobileWorkerService {
     const requiredSkills = await orderServiceSkillsForList(this.prisma, rows);
     return rows.flatMap((row, index) => {
       const assigned = orderForWorker(row, technicianId);
+      const rework = assigned && reworkTask(assigned, requiredSkills[index]);
       const survey = activeOnly ? null : archivedSurveyForWorker(row, technicianId);
       const cancelled = activeOnly ? null : this.rejectedTask(row, technicianId, requiredSkills[index]);
       return [
+        ...(rework ? [rework] : []),
         ...(assigned ? [this.view(assigned, requiredSkills[index])] : []),
         ...(survey ? [this.surveyView(survey, requiredSkills[index])] : []),
         ...(cancelled ? [cancelled] : []),
       ];
     })
-        .filter((task) => !status || task.status === status)
-        .filter((task) => role === 'designer' ? task.kind === 'design' :
-          role !== 'tech' || task.kind !== 'design');
+      .filter((task) => !status || task.status === status)
+      .filter((task) => role === 'designer' ? task.kind === 'design' :
+        role !== 'tech' || task.kind !== 'design')
+      // A new warranty visit can belong to an order from months ago.
+      .sort((a, b) => String(b.scheduledAt ?? '').localeCompare(String(a.scheduledAt ?? '')));
   }
 
   async taskDetail(account: MobileAccount, id: string) {
     const historical = /^rejected-\d+$/.test(id);
     const surveyHistory = /^survey-\d+$/.test(id);
     const technicianId = account.technicianId ?? -1;
-    const orderId = Number(id.replace(/^(rejected|survey)-/, ''));
+    const reworkId = reworkOrderId(id);
+    const orderId = reworkId ?? Number(id.replace(/^(rejected|survey)-/, ''));
     const original = Number.isSafeInteger(orderId) && orderId > 0 && orderId <= 2147483647
       ? await this.prisma.order.findUnique({ where: { id: orderId } }) : null;
     const assigned = original && !historical && !surveyHistory ? orderForWorker(original, technicianId) : null;
+    if (reworkId) {
+      const task = assigned && reworkTask(assigned, await orderServiceSkills(this.prisma, assigned));
+      if (!task || task.id !== id) throw new NotFoundException('Task not found.');
+      return task;
+    }
     const survey = original && !historical && !assigned ? archivedSurveyForWorker(original, technicianId) : null;
     const order = historical ? original : assigned ?? survey;
     if (!order || (historical && !this.hasRejection(order, technicianId))) {
@@ -465,7 +477,8 @@ export class MobileWorkerService {
       await assertWorkerPayoutAccount(this.prisma, account.id);
     }
     const result = await this.prisma.$transaction(async (transaction) => {
-      const orderId = Number(id) || -1;
+      const reworkId = reworkOrderId(id);
+      const orderId = reworkId ?? (Number(id) || -1);
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
       const original = await transaction.order.findUnique({ where: { id: orderId } });
       const technicianId = account.technicianId ?? -1;
@@ -480,7 +493,11 @@ export class MobileWorkerService {
       }
       if (!order || order.status !== 'PROCESSING')
         throw new ConflictException('Task is not active.');
+      if (document(order.mobileData).state === 'after_sale' && !reworkId) {
+        throw new ConflictException('The original order is already complete.');
+      }
       const requiredSkills = await orderServiceSkills(transaction, order);
+      if (reworkId) return recordRework(transaction, order, id, body, requiredSkills);
       const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
       if (withdrawing && (task.status !== 'doing' || task.checkin || task.kind !== 'repair' ||

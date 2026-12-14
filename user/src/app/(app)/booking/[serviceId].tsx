@@ -31,6 +31,7 @@ import { useService } from '@/hooks/queries/catalog';
 import { useCreateOrder } from '@/hooks/queries/orders';
 import { useHouses } from '@/hooks/queries/user';
 import { getBookingErrorMessage } from '@/lib/api/client';
+import { TIME_SLOTS } from '@/lib/appointment-slots';
 import {
   formatCurrency,
   formatDate,
@@ -41,20 +42,6 @@ import {
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
 import type { CreateOrderInput } from '@/types';
-
-const TIME_SLOTS = [
-  { key: 'morning' as const, timeKey: 'booking.morningTime', hour: 9 },
-  {
-    key: 'afternoon' as const,
-    timeKey: 'booking.afternoonTime',
-    hour: 13,
-  },
-  {
-    key: 'evening' as const,
-    timeKey: 'booking.eveningTime',
-    hour: 18,
-  },
-];
 
 const LEGACY_URGENT_CALLOUT_FEE = 50;
 

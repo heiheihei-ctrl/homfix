@@ -598,6 +598,17 @@
       "zh": "热水器维修"
     },
     "state": "after_sale",
+    "status": "PROCESSING",
+    "afterSale": {
+      "ticketId": "mock-after-sale-1007",
+      "status": "PROCESSING",
+      "decision": "REWORK",
+      "reworkStatus": "AWAITING_APPOINTMENT",
+      "technicianName": "Lim",
+      "type": "quality",
+      "reason": "The knocking noise has returned.",
+      "requestedAt": "2026-11-16T20:10:00+08:00"
+    },
     "centerId": "pj-center",
     "centerName": {
       "en": "Petaling Jaya Service Center",
@@ -664,6 +675,6 @@
       "after": []
     },
     "rating": 4,
-    "warrantyUntil": "2027-01-30"
+    "warrantyUntil": "2027-01-30T23:59:59+08:00"
   }
 ]

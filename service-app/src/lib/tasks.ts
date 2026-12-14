@@ -171,8 +171,13 @@ export function availableActions(input: {
   detected: boolean;
   quoteAccepted: boolean;
   constructionWork?: boolean;
+  warrantyRework?: boolean;
   trainingComplete: boolean;
 }): TaskAction[] {
+  if (input.warrantyRework) {
+    if (input.status !== 'doing' || input.role !== 'tech') return [];
+    return input.checkinDone ? ['complete'] : ['checkin'];
+  }
   if (input.status === 'todo') {
     return input.trainingComplete ? ['accept', 'reject'] : ['reject'];
   }

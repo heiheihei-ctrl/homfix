@@ -1,0 +1,157 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+const { scheduleRework } = require('../dist/mobile/after-sales-rework');
+
+const worker = { technicianId: 101 };
+const rework = 'rework-42-ticket-1';
+const before = { action: 'checkin', payload: { photos: ['/visit.jpg'] } };
+const complete = { action: 'complete', payload: { photos: ['/fixed.jpg'], note: ' Fixed ' } };
+
+function fixture() {
+  const claim = {
+    status: 'PROCESSING', ticketId: 'ticket-1', technicianId: 101, decision: 'REWORK',
+    reworkStatus: 'SCHEDULED', scheduledAt: '2026-12-12T01:00:00.000Z',
+    appointmentAt: '2026-12-14T02:00:00.000Z', reason: 'Leak', photos: ['/leak.jpg'],
+  };
+  const order = {
+    id: 42, orderNo: 'QA-42', technicianId: 101, technicianName: 'Lead', status: 'PROCESSING',
+    scheduledAt: new Date('2026-12-01'), customerId: 'customer', amount: 90,
+    taskData: {
+      phase: 'construction',
+      constructionAssignments: {
+        101: { assigneeName: 'Lead', phase: 'construction', status: 'waiting_confirm' },
+        102: { assigneeName: 'Colleague', phase: 'construction', status: 'waiting_confirm' },
+      },
+    },
+    mobileData: {
+      type: 'renovation', state: 'after_sale', afterSale: claim, warrantyUntil: '2027-01-01T00:00:00.000Z',
+      payments: [{ amount: 90, status: 'paid' }], serviceSplit: { original: true },
+      photoWall: { before: ['/original.jpg'] },
+    },
+  };
+  const ticket = { id: claim.ticketId, data: { ...claim, orderNo: order.orderNo, timeline: [] } };
+  const account = { id: 'customer', kind: 'customer', state: {} };
+  const db = {
+    $transaction: async (fn) => fn(db),
+    $queryRaw: async () => [],
+    serviceItem: { findMany: async () => [] },
+    technician: { findUnique: async () => ({ role: 'TECHNICIAN', status: 'AVAILABLE' }) },
+    order: {
+      findUnique: async ({ where }) => where.id === 42 ? structuredClone(order) : null,
+      findMany: async () => [structuredClone(order)],
+      update: async ({ data }) => {
+        assert.deepEqual(Object.keys(data), ['mobileData']);
+        return structuredClone(Object.assign(order, data));
+      },
+    },
+    managementRecord: {
+      findFirst: async ({ where }) => {
+        assert.deepEqual(where, { id: ticket.id, module: 'after-sales' });
+        return structuredClone(ticket);
+      },
+      update: async ({ data }) => Object.assign(ticket, data),
+      create: async () => ({}),
+    },
+    mobileAccount: {
+      findUnique: async () => structuredClone(account),
+      update: async ({ data }) => Object.assign(account, data),
+    },
+  };
+  return { order, ticket, account, db, api: new MobileWorkerService(db) };
+}
+
+test('the appointment notification opens the assigned repair task above older orders', async () => {
+  const { order, ticket, db, api } = fixture();
+  order.taskData = { status: 'done', phase: 'construction', checkin: { at: '2026-11-01' } };
+  order.mobileData.type = 'repair';
+  const technician = { id: 'worker', kind: 'worker', state: {} };
+  db.mobileAccount.findUnique = async () => structuredClone(technician);
+  db.mobileAccount.update = async ({ data }) => Object.assign(technician, data);
+  for (const claim of [order.mobileData.afterSale, ticket.data]) {
+    claim.reworkStatus = 'AWAITING_APPOINTMENT';
+    delete claim.appointmentAt;
+    delete claim.scheduledAt;
+  }
+  const appointmentAt = new Date(Date.now() + 86400000);
+  appointmentAt.setUTCHours(1, 0, 0, 0);
+  order.mobileData.warrantyUntil = new Date(appointmentAt.getTime() + 86400000).toISOString();
+  order.scheduledAt = new Date(Date.now() - 86400000 * 7);
+  const other = { ...order, id: 43, orderNo: 'QA-43', scheduledAt: new Date(), mobileData: { type: 'repair' } };
+  db.order.findMany = async () => [other, order];
+  await scheduleRework(db, order, order.mobileData, { ticketId: ticket.id, appointmentAt: appointmentAt.toISOString() });
+  const [notice] = technician.state.notifications;
+  const [first] = (await api.list(worker, undefined, 'tech')).items;
+  assert.equal(first.id, notice.params.taskId);
+  const visit = await api.taskDetail(worker, notice.params.taskId);
+  assert.equal(visit.scheduledAt, appointmentAt.toISOString());
+  assert.equal(visit.checkin, undefined);
+  assert.equal(visit.status, 'doing');
+  assert.equal((await api.action(worker, visit.id, before)).checkin.photoCount, 1);
+});
+
+test('only the original technician receives a new visit after scheduling', async () => {
+  const { api, order } = fixture();
+  order.mobileData.afterSale.reworkStatus = 'AWAITING_APPOINTMENT';
+  assert.equal((await api.list(worker, 'doing')).total, 0);
+  await assert.rejects(api.taskDetail(worker, rework), { status: 404 });
+  order.mobileData.afterSale.reworkStatus = 'SCHEDULED';
+  assert.equal((await api.list(worker, 'doing', 'designer')).total, 0);
+  assert.equal((await api.list({ technicianId: 102 }, 'doing', 'tech')).total, 0);
+  const [visit] = (await api.list(worker, 'doing', 'tech')).items;
+  assert.equal(visit.id, rework);
+  assert.equal(visit.scheduledAt, order.mobileData.afterSale.appointmentAt);
+  assert.equal(visit.warrantyRework, true);
+  assert.equal(visit.acceptanceIssue.reason, 'Leak');
+  assert.deepEqual(visit.acceptanceIssue.photos, ['/leak.jpg']);
+  assert.equal((await api.taskDetail(worker, '42')).status, 'done');
+  await assert.rejects(api.taskDetail({ technicianId: 102 }, rework), { status: 404 });
+  await assert.rejects(api.action({ technicianId: 102 }, rework, before), { status: 404 });
+  await assert.rejects(api.action(worker, 'rework-42-ticket-0', before), { status: 404 });
+  await assert.rejects(api.action(worker, '42', before), { status: 409 });
+  await assert.rejects(api.action(worker, rework, { action: 'addition' }), { status: 409 });
+});
+
+test('warranty evidence is separate from the completed job and leaves the claim pending customer confirmation', async () => {
+  const { api, order, ticket, account } = fixture();
+  const original = structuredClone(order);
+  await assert.rejects(api.action(worker, rework, complete), { status: 409 });
+  await assert.rejects(api.action(worker, rework, { action: 'checkin' }), { status: 400 });
+  const checked = await api.action(worker, rework, before);
+  assert.equal(checked.checkin.photoCount, 1);
+  assert.equal(ticket.data.reworkStatus, 'IN_PROGRESS');
+  await assert.rejects(api.action(worker, rework, before), { status: 409 });
+  await assert.rejects(api.action(worker, rework, { action: 'complete' }), { status: 400 });
+  const submitted = await api.action(worker, rework, complete);
+  assert.equal(submitted.status, 'waiting_confirm');
+  assert.equal(order.mobileData.afterSale.reworkStatus, 'COMPLETED');
+  assert.equal(ticket.data.reworkCompletion.note, 'Fixed');
+  assert.equal(ticket.data.timeline.length, 2);
+  assert.equal(ticket.data.status, 'PROCESSING');
+  assert.equal(order.status, 'PROCESSING');
+  assert.equal(order.mobileData.state, 'after_sale');
+  assert.equal(account.state.notifications[0].code, 'rework_completed');
+  assert.deepEqual(submitted.photos.before, ['/visit.jpg']);
+  assert.deepEqual(submitted.photos.after, ['/fixed.jpg']);
+  assert.deepEqual(order.taskData, original.taskData);
+  for (const key of ['photoWall', 'payments', 'serviceSplit']) {
+    assert.deepEqual(order.mobileData[key], original.mobileData[key]);
+  }
+  await assert.rejects(api.action(worker, rework, complete), { status: 409 });
+  assert.equal(account.state.notifications.length, 1);
+});
+
+test('cancelled, resolved and superseded claims cannot be acted on', async () => {
+  for (const status of ['CANCELLED', 'RESOLVED']) {
+    const { api, order } = fixture();
+    order.mobileData.afterSale.status = status;
+    order.mobileData.state = 'completed';
+    order.status = 'COMPLETED';
+    const closed = await api.taskDetail(worker, rework);
+    assert.equal(closed.status, status === 'CANCELLED' ? 'cancelled' : 'done');
+    await assert.rejects(api.action(worker, rework, before), { status: 409 });
+  }
+  const { api, ticket } = fixture();
+  ticket.data.status = 'DONE';
+  await assert.rejects(api.action(worker, rework, before), { status: 409 });
+});

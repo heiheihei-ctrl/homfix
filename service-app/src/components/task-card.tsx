@@ -14,7 +14,9 @@ export function TaskCard({ task, onPress }: { task: Task; onPress?: () => void }
   return (
     <JobCard id={task.orderId} title={task.title} address={task.address} time={task.scheduledAt} customer={task.customerName}
       details={task.requiredSkills.slice(0, 3).map(tSkill)} statusTone={STATUS_TONE[stage]}
-      amount={task.amount} icon={KIND_ICON[task.kind]} status={t(`status.${stage}`)} onPress={onPress} />
+      amount={task.amount} icon={KIND_ICON[task.kind]}
+      status={task.warrantyRework ? `${t('taskDetail.warrantyRework')} · ${t(`status.${stage}`)}` : t(`status.${stage}`)}
+      onPress={onPress} />
   );
 }
 

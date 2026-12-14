@@ -1,4 +1,5 @@
 import { translate } from '@/i18n';
+import { afterSaleOutcome } from '@/pages/common/AfterSaleDialog';
 import { canDispatchConstruction, constructionTeam } from './construction';
 import {
   Alert,
@@ -102,6 +103,7 @@ const ACTION_LABEL: Record<string, string> = {
   approve_addition: translate('客户确认增项'),
   reject_addition: translate('客户拒绝增项'),
   request_after_sale: translate('客户申请售后'),
+  schedule_after_sale: translate('客户预约返工上门'),
   cancel_after_sale: translate('客户取消售后'),
   resolve_after_sale: translate('客户确认售后已解决'),
   pay: translate('客户完成支付'),
@@ -741,8 +743,21 @@ export default function OrderDetailDrawer({
           <Alert
             type={afterSaleClosed ? 'success' : afterSaleCancelled ? 'info' : 'error'}
             showIcon
-            message={afterSaleClosed ? translate('已结案') : afterSaleCancelled ? translate('已取消') : translate('售后处理中')}
-            description={translate('原因：{0}；申请时间：{1}', [readText(afterSale.reason) || "-", dateText(afterSale.requestedAt)])}
+            message={[
+              afterSaleClosed ? translate('已解决') : afterSaleCancelled ? translate('已取消') : translate('售后处理中'),
+              afterSale.decision && afterSaleOutcome(afterSale),
+            ].filter(Boolean).join(' · ')}
+            description={(
+              <Space direction="vertical" size={2}>
+                <span>{translate('原因：{0}；申请时间：{1}', [readText(afterSale.reason) || "-", dateText(afterSale.requestedAt)])}</span>
+                {afterSale.decision === 'DECLINE' && <span>{translate('不予处理原因')} · {readText(afterSale.decisionReason)}</span>}
+                {afterSale.decision === 'REWORK' && <span>{[
+                  readText(afterSale.technicianName),
+                  afterSale.appointmentAt && dateText(afterSale.appointmentAt),
+                ].filter(Boolean).join(' · ')}</span>}
+                {afterSale.decision === 'COMPENSATE' && <span>{translate('赔偿金额')} · {formatCurrency(numberValue(afterSale.amount), 2)}</span>}
+              </Space>
+            )}
           />
         )}
 

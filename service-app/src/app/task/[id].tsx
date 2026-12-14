@@ -58,6 +58,7 @@ export default function TaskDetailScreen() {
   const tLog = (text: LocalizedText | string | undefined) => {
     const raw = typeof text === 'string' ? text : (text?.en ?? '');
     if (raw === 'submit-survey-quote') return t('surveyQuote.sent');
+    if (raw === 'rework_scheduled') return t('taskDetail.reworkScheduled');
     if (raw === 'cancel_after_accept') return t('credit.cancelAccepted');
     if (raw === 'decline_repair') return t('taskDetail.customerDeclinedRepair');
     return raw && LOG_ACTIONS.has(raw) ? t(`actions.${raw}`) : tl(text);
@@ -73,7 +74,8 @@ export default function TaskDetailScreen() {
     queryFn: () => workerApi.task(id),
     refetchInterval: (query) => {
       const task = query.state.data;
-      return task?.materialSelection?.status === 'pending' ||
+      return (task?.warrantyRework && task.status === 'doing') ||
+        task?.materialSelection?.status === 'pending' ||
         task?.status === 'waiting_confirm' || task?.status === 'waiting_payment' ||
         task?.unableReview?.status === 'pending' || task?.cancellationFeePending
         ? 5_000
@@ -144,7 +146,7 @@ export default function TaskDetailScreen() {
     onError: (error) => toast(getApiErrorMessage(error)),
   });
 
-  const reviewBeforeCompletion = task?.kind === 'repair' && task.quote?.status !== 'confirmed';
+  const reviewBeforeCompletion = task?.kind === 'repair' && !task.warrantyRework && task.quote?.status !== 'confirmed';
   const canSubmitSurvey = role === 'tech' && reviewBeforeCompletion && task?.status === 'doing' &&
     Boolean(task.checkin && task.verification && task.detection && task.quoteDraft);
   const actions = task
@@ -157,6 +159,7 @@ export default function TaskDetailScreen() {
         detected: Boolean(task.detection),
         quoteAccepted: task.quote?.status === 'confirmed',
         constructionWork: task.constructionWork,
+        warrantyRework: task.warrantyRework,
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
       }).filter((action) =>
         (!reviewBeforeCompletion || action !== 'complete') &&
@@ -171,12 +174,12 @@ export default function TaskDetailScreen() {
     !task.constructionWork && task.status === 'doing' &&
     Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
     task.quote?.status !== 'confirmed';
-  useArrivalSharing(actions.includes('checkin') ? id : null);
+  useArrivalSharing(!task?.warrantyRework && actions.includes('checkin') ? id : null);
 
   const binaryDecision =
     actions.length === 2 && actions.includes('accept') && actions.includes('reject');
   const canCancelAccepted = task?.kind === 'repair' && task.status === 'doing' &&
-    !task.checkin && !task.constructionWork && !task.surveyReportSubmitted;
+    !task.warrantyRework && !task.checkin && !task.constructionWork && !task.surveyReportSubmitted;
   const cancellingAccepted = declineAction === 'cancel_after_accept';
   const declineOpen = cancellingAccepted ? canCancelAccepted : declineAction === 'reject' && actions.includes('reject');
 
@@ -219,12 +222,15 @@ export default function TaskDetailScreen() {
             <>
               {stage !== 'cancelled' ? (
                 <JobSteps current={task.status === 'todo' ? 1 : stage === 'visit' ? 2
-                  : ['waiting_acceptance', 'done'].includes(stage ?? '') ? 4 : 3} />
+                  : (task.warrantyRework && stage === 'waiting_confirm') ||
+                    ['waiting_acceptance', 'done'].includes(stage ?? '') ? 4 : 3} />
               ) : null}
               <TaskCard task={task} />
               <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
                 <AppText variant="caption" tone="muted">{formatDateTime(task.scheduledAt, locale)}</AppText>
-                <AppText variant="caption" tone="muted">{t(`kind.${task.kind}`)}</AppText>
+                <AppText variant="caption" tone="muted">
+                  {t(task.warrantyRework ? 'taskDetail.warrantyRework' : `kind.${task.kind}`)}
+                </AppText>
               </View>
             </>
           ) : <Skeleton height={110} />}
@@ -253,6 +259,9 @@ export default function TaskDetailScreen() {
             <Card>
               <AppText variant="subtitle">{t('taskDetail.rework')}</AppText>
               <AppText>{task.acceptanceIssue.reason}</AppText>
+              {task.warrantyRework && task.workNote ? (
+                <InfoRow label={t('complete.note')} value={tl(task.workNote)} />
+              ) : null}
               <View className="mt-2 flex-row flex-wrap gap-2">
                 {task.acceptanceIssue.photos.map((uri, index) => (
                   <RemoteImage preview key={uri + index} uri={uri} style={{ width: 64, height: 64, borderRadius: 10 }} />
@@ -701,7 +710,7 @@ export default function TaskDetailScreen() {
         />
       ) : null}
 
-      {task && sheetAction ? (
+      {task && sheetAction && (!task.warrantyRework || actions.includes(sheetAction)) ? (
         <TaskActionSheet
           key={`${task.id}-${sheetAction}`}
           task={task}

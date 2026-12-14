@@ -50,7 +50,8 @@ export default function OrderCancelScreen() {
     enteredAmount >= 0 &&
     Math.round(enteredAmount * 100) <= Math.round(paid * 100);
   const pendingFee = order?.cancellationFeePending === true;
-  const active = order?.status === 'PENDING' || order?.status === 'PROCESSING';
+  const active = order?.state !== 'after_sale' &&
+    (order?.status === 'PENDING' || order?.status === 'PROCESSING');
   const title = t(paidOrder ? 'cancelFlow.refundTitle' : 'orderDetail.cancelOrder');
   const finish = () => router.replace(routes.order(orderId));
 

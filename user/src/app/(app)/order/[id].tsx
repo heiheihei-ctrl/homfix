@@ -121,7 +121,9 @@ export default function OrderDetailScreen() {
         onSuccess: () => toast(t('orderDetail.actionSuccess')),
         onError: (error) => {
           toast(getApiErrorMessage(error));
-          if (actionName === 'approve_quote') void orderQuery.refetch();
+          if (actionName === 'approve_quote' || actionName.endsWith('_after_sale')) {
+            void orderQuery.refetch();
+          }
         },
       },
     );
@@ -221,6 +223,7 @@ export default function OrderDetailScreen() {
 
   const cancellable =
     (order.status === 'PENDING' || order.status === 'PROCESSING') &&
+    order.state !== 'after_sale' &&
     !order.cancellationFeePending && order.unableReview?.status !== 'pending';
   const awaitingUnableReview = orderAwaitsUnableReview(order);
   const awaitingAssignment = order.state === 'repair_pending' && !awaitingUnableReview;
@@ -289,6 +292,33 @@ export default function OrderDetailScreen() {
               {t(order.cancellationFeePending ? 'orderDetail.visitFeeDue' : 'orderDetail.unableReviewPending')}
             </AppText>
           </Card>
+        ) : null}
+
+        {order.afterSale ? (
+          <AfterSaleCard
+            key={order.afterSale.ticketId ?? order.afterSale.requestedAt}
+            order={order}
+            busy={busy}
+            onSchedule={(appointmentAt) =>
+              run('schedule_after_sale', { appointmentAt, ticketId: order.afterSale?.ticketId })
+            }
+            onResolve={() =>
+              confirm(
+                t('orderDetail.resolveAfterSale'),
+                t('orderDetail.resolveAfterSaleConfirm'),
+                t('common.confirm'),
+                () => run('resolve_after_sale', { ticketId: order.afterSale?.ticketId }),
+              )
+            }
+            onCancel={() =>
+              confirm(
+                t('orderDetail.cancelAfterSale'),
+                t('orderDetail.cancelAfterSaleConfirm'),
+                t('common.confirm'),
+                () => run('cancel_after_sale', { ticketId: order.afterSale?.ticketId }),
+              )
+            }
+          />
         ) : null}
 
         {awaitingAssignment ? (
@@ -390,7 +420,7 @@ export default function OrderDetailScreen() {
           <Card>
             <AppText>{t('acceptance.accepted')}</AppText>
           </Card>
-        ) : !awaitingUnableReview && !order.cancellationFeePending ? (
+        ) : !order.afterSale && !awaitingUnableReview && !order.cancellationFeePending ? (
           <HighlightBanner order={order} amount={pending} />
         ) : null}
 
@@ -473,7 +503,7 @@ export default function OrderDetailScreen() {
             <AppText tone="muted">{t('cancelFlow.' + order.refundRequest.status)}</AppText>
           </Card>
         ) : null}
-        {order.status === 'PROCESSING' && order.technician && !order.checkInTime ? (
+        {order.status === 'PROCESSING' && order.state !== 'after_sale' && order.technician && !order.checkInTime ? (
           <ArrivalCard orderId={order.id} />
         ) : null}
 
@@ -517,28 +547,6 @@ export default function OrderDetailScreen() {
           onOpenSupport={() => router.push(routes.support)}
         />
         <PhotosCard order={order} />
-        {order.afterSale ? (
-          <AfterSaleCard
-            order={order}
-            busy={busy}
-            onResolve={() =>
-              confirm(
-                t('orderDetail.resolveAfterSale'),
-                t('orderDetail.resolveAfterSaleConfirm'),
-                t('common.confirm'),
-                () => run('resolve_after_sale'),
-              )
-            }
-            onCancel={() =>
-              confirm(
-                t('orderDetail.cancelAfterSale'),
-                t('orderDetail.cancelAfterSaleConfirm'),
-                t('common.confirm'),
-                () => run('cancel_after_sale'),
-              )
-            }
-          />
-        ) : null}
         <TimelineCard order={order} />
         {quote && cancellable ? (
           <AppButton

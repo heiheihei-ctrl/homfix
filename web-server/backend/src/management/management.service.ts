@@ -623,6 +623,11 @@ export class ManagementService {
     if (id) {
       const existing = await this.prisma.managementRecord.findFirst({ where: { id, module } });
       if (!existing) throw new NotFoundException('记录不存在');
+      if (module === 'after-sales' && (document(existing.data).decision ||
+          document(existing.data).cancelled || document(existing.data).status === 'DONE' ||
+          ('orderNo' in cleaned && cleaned.orderNo !== document(existing.data).orderNo))) {
+        throw new ConflictException('售后工单已关联处理记录或已结束，不能直接修改');
+      }
       if (module === 'courses' && Array.isArray(cleaned.skills)) {
         cleaned.skills = await validateSkillSelection(
           this.prisma, normalizeSkillList(cleaned.skills), normalizeSkillList(document(existing.data).skills),
@@ -734,6 +739,15 @@ export class ManagementService {
 
   async remove(module: string, id: string): Promise<{ success: true }> {
     this.spec(module);
+    if (module === 'after-sales') {
+      const existing = await this.prisma.managementRecord.findFirst({ where: { module, id } });
+      if (existing) {
+        const data = document(existing.data);
+        if (data.orderNo || data.decision) throw new ConflictException('已关联订单的售后工单不能删除');
+        await this.prisma.managementRecord.delete({ where: { id, updatedAt: existing.updatedAt } });
+        return { success: true };
+      }
+    }
     if (module === MATERIAL_CATEGORY_MODULE) {
       const assigned = await this.prisma.managementRecord.findFirst({
         where: { module: MATERIAL_MODULE, data: { path: ['categoryId'], equals: id } },

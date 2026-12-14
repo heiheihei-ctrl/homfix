@@ -24,6 +24,8 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
   const { tl } = useLocalized();
   const quote = order.state === 'repair_quote' ? order.repairQuote : undefined;
   const amount = quote ? confirmedRepairQuoteAmount(quote) : order.amount;
+  const rework = order.state === 'after_sale' && order.afterSale?.decision === 'REWORK'
+    ? order.afterSale : undefined;
   const pending = pendingPaymentAmount(order);
   const slot = appointmentSlots[formatTime(order.scheduledAt)];
   const schedule = slot
@@ -62,7 +64,13 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
       </View>
       <View className="flex-row items-center gap-2">
         <AppIcon name="calendar-blank-outline" size={16} color={authColors.muted} />
-        <AppText style={{ color: authColors.muted }}>{schedule}</AppText>
+        <AppText className="flex-1" style={{ color: rework ? authColors.teal : authColors.muted }}>
+          {rework?.appointmentAt
+            ? t('orderDetail.reworkAppointment', { time: formatDateTime(rework.appointmentAt) })
+            : rework?.reworkStatus === 'AWAITING_APPOINTMENT'
+              ? t('orderDetail.reworkStatus.AWAITING_APPOINTMENT')
+              : schedule}
+        </AppText>
       </View>
       <View
         className="flex-row flex-wrap items-center justify-between gap-2 border-t pt-3"

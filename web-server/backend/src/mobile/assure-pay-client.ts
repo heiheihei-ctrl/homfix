@@ -18,6 +18,7 @@ export const PAYMENT_CURRENCY = 'MYR';
 
 type Credentials = { ak: string; sk: string; key: string };
 type Checkout = { invoice: string; amount: number; customerId: string; returnUrl?: string };
+export type RefundRequest = { invoice: string; refundId: string; amount: number; applyNo?: string };
 
 function digest(input: string) {
   return Buffer.from(sm3(input), 'hex');
@@ -267,10 +268,53 @@ export class AssurePayClient {
     }
   }
 
-  verifyPaid(body: Document) {
+  // The merchant API returns the existing application for a repeated
+  // out_refund_no. Never use 0: the gateway interprets it as a full refund.
+  async refund({ invoice, refundId, amount, applyNo }: RefundRequest) {
+    if (!(amount > 0) || !Number.isSafeInteger(Math.round(amount * 100)) ||
+      Number(amount.toFixed(2)) !== amount || !/^HF-[a-f0-9]{29}$/.test(invoice) ||
+      !/^RF-[a-f0-9]{29}$/.test(refundId)) {
+      throw new BadRequestException('Invalid refund request.');
+    }
+    const cred = this.credentials();
+    const url = new URL('/api/v1/refunds',
+      this.config.get<string>('ASSURE_PAY_BASE_URL') || 'https://assure-pay.tgkw.work');
+    if (url.protocol !== 'https:') throw new BadGatewayException('Invalid payment origin.');
+    const reason = 'HomFix after-sales compensation';
+    const ts = String(Math.floor(Date.now() / 1000));
+    const nonce = randomBytes(16).toString('hex');
+    const canon = [invoice, '', refundId, amount.toFixed(2), reason].join('|');
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-AK': cred.ak, 'X-Timestamp': ts, 'X-Nonce': nonce,
+      'X-Sign': sign(cred, ts, nonce, ['assure-refund-v1', canon]),
+    };
+    if (applyNo) url.pathname += '/' + encodeURIComponent(applyNo);
+    const response = await fetch(url, {
+      method: applyNo ? 'GET' : 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(8000),
+      body: applyNo ? undefined : JSON.stringify({
+        out_trade_no: invoice, payment_no: '', out_refund_no: refundId, amount, reason,
+      }),
+    });
+    const payload = document(await response.json());
+    const result = document(payload.data ?? payload);
+    if (!response.ok || ('code' in payload && !['0', '200'].includes(String(payload.code))) ||
+        result.out_refund_no !== refundId || (result.out_trade_no && result.out_trade_no !== invoice) ||
+        (result.currency ?? result.currency_code) !== PAYMENT_CURRENCY ||
+        !matchesCheckoutAmount(result.amount, amount) ||
+        typeof result.apply_no !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(result.apply_no) ||
+        (applyNo && applyNo !== result.apply_no)) {
+      throw new BadGatewayException('Unable to verify the original order refund.');
+    }
+    const status = String(result.status).toLowerCase();
+    const refundStatus = ['succeeded', 'success', 'refunded'].includes(status) ? 'REFUNDED' as const :
+      ['rejected', 'failed'].includes(status) ? 'FAILED' as const : 'PENDING' as const;
+    return { applyNo: result.apply_no, refundStatus };
+  }
+
+  private verifyNotification(body: Document) {
     const cred = this.credentials();
     const {
-      eventType,
       invoiceNo,
       payMethod,
       payUnique,
@@ -279,7 +323,6 @@ export class AssurePayClient {
       nonce,
       ak,
       sign: signature,
-      payAmount,
     } = body;
     if (
       typeof invoiceNo !== 'string' ||
@@ -309,6 +352,21 @@ export class AssurePayClient {
     if (!timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'))) {
       throw new UnauthorizedException('Invalid payment signature.');
     }
+    return { invoiceNo, payMethod, payUnique, payCurrency };
+  }
+
+  verifyRefund(body: Document) {
+    const signed = this.verifyNotification(body);
+    if (body.eventType !== 'refund.succeeded' || 'payAmount' in body ||
+        typeof body.refundNo !== 'string' || !body.refundNo.trim() ||
+        typeof body.refundAmount !== 'number' || !Number.isFinite(body.refundAmount) ||
+        body.refundAmount <= 0) throw new BadRequestException('Invalid refund notification.');
+    return signed;
+  }
+
+  verifyPaid(body: Document) {
+    const { invoiceNo, payMethod, payUnique, payCurrency } = this.verifyNotification(body);
+    const { eventType, payAmount } = body;
     if (eventType !== 'paid' || 'refundNo' in body || 'refundAmount' in body) {
       throw new BadRequestException('Payment notification requires an explicit paid event.');
     }

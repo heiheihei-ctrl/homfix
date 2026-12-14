@@ -4,6 +4,7 @@ import { UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ReactNode } from 'react';
 import { managementTranslations, type ManagementField, type ManagementPageProps } from './ManagementTablePage';
+import { afterSaleOutcome, afterSaleStatus, canHandleAfterSale } from './AfterSaleDialog';
 import { formatCurrency } from '@/utils/format';
 
 const number = (value: unknown): number => {
@@ -524,8 +525,7 @@ export const afterSaleConfig: ManagementPageProps = {
   module: 'after-sales',
   title: translate('售后工单'),
   parents: [translate('售后与质保')],
-  description:
-    translate('App 提交售后申请后自动生成工单，按 8 个节点流转：受理 → 初判 → 沟通 → 师傅核实 → 协调 → 结论 → 回访 → 归档'),
+  description: translate('查看客户提交的资料，选择不予处理、返工维修或红包赔偿。'),
   addLabel: translate('新增售后工单'),
   fields: [
     { key: 'name', label: translate('工单标题'), placeholder: translate('系统自动生成，可留空') },
@@ -562,7 +562,7 @@ export const afterSaleConfig: ManagementPageProps = {
       options: [
         { label: translate('待处理'), value: 'OPEN' },
         { label: translate('处理中'), value: 'PROCESSING' },
-        { label: translate('已结案'), value: 'DONE' },
+        { label: translate('已解决'), value: 'DONE' },
       ],
     },
     { key: 'handler', label: translate('处理人') },
@@ -588,26 +588,21 @@ export const afterSaleConfig: ManagementPageProps = {
       key: 'status',
       title: translate('状态'),
       width: 100,
-      render: (value, record) => record.cancelled === true
-        ? <Tag>{translate('已取消')}</Tag>
-        : statusTag({
-        OPEN: { label: translate('待处理'), color: 'warning' },
-        PROCESSING: { label: translate('处理中'), color: 'processing' },
-        DONE: { label: translate('已结案'), color: 'success' },
-      })(value),
+      render: (_, record) => afterSaleStatus(record),
     },
+    { key: 'decision', title: translate('处理方式'), width: 200, render: (_, record) => afterSaleOutcome(record) },
     { key: 'handler', title: translate('处理人'), width: 110 },
   ],
   stats: [
     { title: translate('工单总数'), value: (rows) => rows.length, suffix: translate('单') },
     {
       title: translate('待处理'),
-      value: (rows) => rows.filter((row) => row.status !== 'DONE').length,
+      value: (rows) => rows.filter(canHandleAfterSale).length,
       suffix: translate('单'),
     },
     {
-      title: translate('已结案'),
-      value: (rows) => rows.filter((row) => row.status === 'DONE').length,
+      title: translate('已解决'),
+      value: (rows) => rows.filter((row) => row.status === 'DONE' && !row.cancelled).length,
       suffix: translate('单'),
     },
   ],
