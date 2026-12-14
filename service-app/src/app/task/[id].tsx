@@ -569,11 +569,7 @@ export default function TaskDetailScreen() {
                     <View className="items-center">
                       <View
                         className={`mt-1.5 h-2 w-2 rounded-full ${
-                          log.type === 'success'
-                            ? 'bg-brand-500'
-                            : log.type === 'warning'
-                              ? 'bg-sun-500'
-                              : 'bg-ink-300'
+                          index === 0 ? 'bg-brand-500' : 'bg-ink-300'
                         }`}
                       />
                       {index < timeline.length - 1 ? (

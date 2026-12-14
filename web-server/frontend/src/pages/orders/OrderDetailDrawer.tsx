@@ -278,8 +278,9 @@ export default function OrderDetailDrawer({
   );
   const isRenovation = String(mobile.type ?? "") === "renovation";
   const team = constructionTeam(order);
-  const finishedTasks = team.filter((member) => member.status === 'waiting_confirm' || member.status === 'done').length;
-  const activeTasks = team.length;
+  const activeTeam = team.filter((member) => member.status !== 'todo' && member.status !== 'rejected');
+  const finishedTasks = activeTeam.filter((member) => member.status === 'waiting_confirm' || member.status === 'done').length;
+  const activeTasks = activeTeam.length;
   const designFiles = stringArray(mobile.designFiles ?? task.designFiles);
   const survey = asDoc(task.surveyResult);
   const detection = asDoc(task.detection);

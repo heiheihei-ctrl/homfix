@@ -213,7 +213,10 @@ export function PersonalProfile({
             <MaterialCommunityIcons name="check-circle-outline" size={18} color={palette.success} />
             <Text style={[styles.noticeText, styles.successText]}>{copy('savedHint')}</Text>
           </View>
-          <Button label={copy('return')} onPress={close} />
+          <Button label={copy('return')} onPress={() => {
+            close();
+            onBack();
+          }} />
         </PanelDialog>
       )}
     </SafeAreaView>

@@ -163,7 +163,7 @@
     "working": "处理中…",
     "saved": "个人资料已保存",
     "savedHint": "你的个人资料已更新。",
-    "return": "返回个人资料"
+    "return": "返回个人中心"
   },
   "repairWork": {"dayUnit":"天","days":"计划维修天数","invalidDays":"请输入有效的维修天数","before":"当天维修前照片","after":"当天维修后照片","photosRequired":"请上传维修前和维修后的照片","chooseKind":"请选择服务或材料","service":"服务","material":"材料","progress":"维修记录 {{count}} / {{days}} 天"},
   "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接","downloading":"正在下载更新…","downloadedSize":"已下载 {{size}} MB","openingInstaller":"正在打开安装程序…","install":"安装更新","installHint":"下载完成，请在 Android 系统提示中确认安装。","downloadFailed":"下载更新失败，请检查网络后重试。","installFailed":"无法打开安装程序。请在 Android 设置中允许此应用安装更新，然后重试。"},
