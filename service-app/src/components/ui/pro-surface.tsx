@@ -127,11 +127,15 @@ export function JobSteps({ current = 1, completed = false, hasRectification = fa
       const done = completed || i + 1 < current;
       const active = i + 1 === current && !completed && step !== 'finish';
       const failed = step === 'review' && reviewFailed;
-      const color = failed ? '#C51B28' : done || active ? proColors.brand : proColors.muted;
+      const color = failed ? '#C51B28' : active ? '#934500' : done ? proColors.brand : proColors.muted;
       return (
         <View key={step} className="flex-1 items-center gap-2">
           <View className="h-6 w-6 items-center justify-center rounded-full"
-            style={{ backgroundColor: done || active || failed ? color : '#E9F4F5' }}>
+            style={{
+              backgroundColor: done || active || failed ? color : '#E9F4F5',
+              borderColor: '#FFDEAD',
+              borderWidth: active && !failed ? 2 : 0,
+            }}>
             <AppText variant="caption" style={{ color: done || active || failed ? '#FFFFFF' : proColors.muted }}>{i + 1}</AppText>
           </View>
           <AppText variant="caption" className="text-center" style={{ color }}>{t(`pro.steps.${step}`)}</AppText>

@@ -419,6 +419,7 @@
     "finalPaid": "【Final payment received】The customer paid the final balance of {{amount}}",
     "workLog": "【Work log submitted】You uploaded a work log and before and after photos",
     "awaitingAcceptance": "【Awaiting acceptance】You submitted the work for customer acceptance",
+    "rectificationSubmitted": "【Awaiting acceptance】You submitted the corrective work for customer acceptance",
     "workSubmitted": "【Work submitted】You submitted the completed work",
     "acceptanceRejected": "【Acceptance rejected】The customer rejected the work. Reason: {{reason}}. Please rework.",
     "acceptanceRejectedGeneric": "【Acceptance rejected】The customer rejected the work. Please rework."

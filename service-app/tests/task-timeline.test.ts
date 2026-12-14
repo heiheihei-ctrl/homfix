@@ -63,6 +63,15 @@ test('repair timeline shows payments, addition details and the reason for each r
   assert.equal(events[0]?.at, at('50'));
 });
 
+test('only submissions after the first rejection are rectifications', () => {
+  const events = taskTimeline({
+    orderType: 'repair', additions: [],
+    logs: [log('complete', '54'), log('reject_work', '50'), { ...log('complete', '49'), id: 'original' }],
+  }, translate, localize, String);
+  assert.deepEqual(events.map((event) => event.label),
+    ['rectificationSubmitted', 'acceptanceRejectedGeneric', 'awaitingAcceptance']);
+});
+
 test('historical entries share a neutral marker and reject events are deduplicated', () => {
   const events = taskTimeline({
     orderType: 'repair', additions: [],

@@ -39,6 +39,12 @@ export function taskTimeline(
     ...(task.acceptanceRejections ?? []).map((entry) => Date.parse(entry.submittedAt)),
     ...(task.acceptanceRejectedAt ?? []).map(Date.parse),
   ]);
+  const firstRejection = Math.min(...[
+    ...recordedRejections,
+    Date.parse(task.acceptanceIssue?.submittedAt ?? ''),
+    ...(task.logs ?? []).filter((log) => ['reject_work', 'work_rejected'].includes(actionCode(log.text)))
+      .map((log) => Date.parse(log.at)),
+  ].filter(Number.isFinite));
   const timeline = (task.logs ?? []).filter((log) => {
     const action = actionCode(log.text);
     if (action === 'verify' || action === 'detect') return false;
@@ -57,7 +63,9 @@ export function taskTimeline(
     else if (action === 'log') description = label('workLog');
     else if (action === 'complete') {
       const awaitingAcceptance = log.awaitingAcceptance ?? (task.orderType === 'repair' && !task.warrantyRework);
-      description = label(awaitingAcceptance ? 'awaitingAcceptance' : 'workSubmitted');
+      const resubmitted = !task.warrantyRework && Date.parse(log.at) > firstRejection;
+      description = label(!awaitingAcceptance ? 'workSubmitted' :
+        resubmitted ? 'rectificationSubmitted' : 'awaitingAcceptance');
     } else if (action === 'addition') {
       const addition = (task.additions ?? []).find((entry) => log.additionId
         ? entry.id === log.additionId

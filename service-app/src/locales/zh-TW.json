@@ -419,6 +419,7 @@
     "finalPaid": "【收到尾款】用戶已支付尾款 {{amount}}",
     "workLog": "【提交日誌】已上傳施工日誌與前後對比照",
     "awaitingAcceptance": "【待驗收】已申請完工，等待用戶驗收",
+    "rectificationSubmitted": "【待驗收】已提交整改，等待用戶驗收",
     "workSubmitted": "【提交完工】已提交完工資料",
     "acceptanceRejected": "【驗收駁回】用戶駁回驗收。原因：{{reason}}，請返工。",
     "acceptanceRejectedGeneric": "【驗收駁回】用戶駁回驗收，請返工。"

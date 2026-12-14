@@ -419,6 +419,7 @@
     "finalPaid": "【收到尾款】用户已支付尾款 {{amount}}",
     "workLog": "【提交日志】已上传施工日志与前后对比照",
     "awaitingAcceptance": "【待验收】已申请完工，等待用户验收",
+    "rectificationSubmitted": "【待验收】已提交整改，等待用户验收",
     "workSubmitted": "【提交完工】已提交完工资料",
     "acceptanceRejected": "【验收驳回】用户驳回验收。原因：{{reason}}，请返工。",
     "acceptanceRejectedGeneric": "【验收驳回】用户驳回验收，请返工。"

@@ -417,6 +417,7 @@
     "finalPaid": "【Bayaran akhir diterima】Pelanggan membayar baki akhir {{amount}}",
     "workLog": "【Log kerja dihantar】Anda memuat naik log kerja serta foto sebelum dan selepas",
     "awaitingAcceptance": "【Menunggu penerimaan】Anda menghantar kerja untuk penerimaan pelanggan",
+    "rectificationSubmitted": "【Menunggu penerimaan】Anda menghantar kerja pembetulan untuk penerimaan pelanggan",
     "workSubmitted": "【Kerja dihantar】Anda menghantar kerja yang telah disiapkan",
     "acceptanceRejected": "【Penerimaan ditolak】Pelanggan menolak kerja. Sebab: {{reason}}. Sila baiki semula.",
     "acceptanceRejectedGeneric": "【Penerimaan ditolak】Pelanggan menolak kerja. Sila baiki semula."
