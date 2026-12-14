@@ -72,6 +72,7 @@ export class MobileWorkerService {
     const task = document(order.taskData);
     const orderState = mobileOrderState(order);
     const isConstruction = constructionWork(details, task, orderState);
+    const resumeRepair = needsRectificationReset(order, orderState);
     const surveySubmitted = task.surveyReportSubmitted === true ||
       Boolean(document(document(details.repairQuote).report).solution);
     const surveyComplete = !isConstruction && task.phase !== 'design' && surveySubmitted;
@@ -89,6 +90,11 @@ export class MobileWorkerService {
       designFiles: [],
       logs: [],
       ...task,
+      ...(resumeRepair ? {
+        phase: 'construction', repairDays: 1, repairLogs: [],
+        previousAcceptanceWork: [...records(task.previousAcceptanceWork),
+          { ...task, previousAcceptanceWork: undefined }],
+      } : {}),
       ...(task.assigneeId ? { additions: records(details.additions) } : {}),
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
       orderState,
@@ -103,7 +109,7 @@ export class MobileWorkerService {
         typeof report.submittedAt === 'string' ? [report.submittedAt] : [],
       ),
       surveyReportSubmitted: surveySubmitted,
-      completedAt: task.completedAt ?? (surveyComplete ? document(task.quote).submittedAt : undefined),
+      completedAt: resumeRepair ? undefined : task.completedAt ?? (surveyComplete ? document(task.quote).submittedAt : undefined),
       constructionWork: isConstruction,
       taskCategory: isConstruction ? 'construction' : 'survey',
       requiredSkills: requiredSkills.map(text),
@@ -122,7 +128,7 @@ export class MobileWorkerService {
         awaitingSurveyConfirmation ? 'waiting_confirm' :
         !isConstruction && orderState === 'pay_first' && task.status !== 'unable' ? 'waiting_payment' :
         orderState === 'completed' ? 'done' :
-        repairActive ? 'doing' : surveyComplete && task.status !== 'unable' ? 'done' : (task.status ?? 'todo'),
+        repairActive || resumeRepair ? 'doing' : surveyComplete && task.status !== 'unable' ? 'done' : (task.status ?? 'todo'),
     };
   }
 
@@ -505,7 +511,8 @@ export class MobileWorkerService {
             this.rejectedTask(original, technicianId))) {
         return { id: String(original.id), status: 'rejected' };
       }
-      if (!order || order.status !== 'PROCESSING')
+      const resumeRepair = order && !reworkId && needsRectificationReset(order, mobileOrderState(order));
+      if (!order || (order.status !== 'PROCESSING' && !resumeRepair))
         throw new ConflictException('Task is not active.');
       if (document(order.mobileData).state === 'after_sale' && !reworkId) {
         throw new ConflictException('The original order is already complete.');
@@ -514,6 +521,7 @@ export class MobileWorkerService {
       if (reworkId) return recordRework(transaction, order, id, body, requiredSkills);
       const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
+      if (resumeRepair) details.state = 'rectification';
       if (withdrawing && (task.status !== 'doing' || task.checkin || task.kind !== 'repair' ||
           task.constructionWork === true || task.surveyReportSubmitted === true)) {
         throw new ConflictException('Only an accepted survey task before check-in can be cancelled.');
@@ -754,6 +762,7 @@ export class MobileWorkerService {
               ? { ...document(order.taskData), status: 'todo' } : {})
             : json(task),
           mobileData: json(details),
+          ...(resumeRepair ? { status: 'PROCESSING' as const } : {}),
           ...(rejected && !teamTask
             ? { technicianId: null, technicianName: null, status: 'PENDING' as const }
             : {}),
@@ -1200,6 +1209,23 @@ function workerAction(input: {
     during: photos.during ?? [],
     after: photos.after ?? [],
   };
+}
+
+// 部分旧维修单仅记录了验收驳回，技师任务仍停留在上一次完工。
+function needsRectificationReset(order: Order, state: unknown): boolean {
+  if (state !== 'rectification' || !['PROCESSING', 'COMPLETED'].includes(order.status)) return false;
+  const details = document(order.mobileData);
+  const task = document(order.taskData);
+  if (details.type === 'renovation' || task.assigneeId || details.acceptedAt ||
+      !['done', 'waiting_confirm'].includes(String(task.status)) ||
+      document(task.quote).status !== 'confirmed') return false;
+  const rejection = records(details.acceptanceRejections)[0];
+  const rejectedAt = Date.parse(String(rejection?.submittedAt));
+  if (!Number.isFinite(rejectedAt) || Date.parse(String(task.completedAt)) > rejectedAt) return false;
+  const final = records(details.payments).find((line) => line.id === 'final');
+  if (final?.status === 'paid') return false;
+  return order.status === 'PROCESSING' || (Number(final?.amount) > 0 &&
+    ['scheduled', 'pending'].includes(String(final?.status)));
 }
 
 function constructionWork(details: Document, task: Document, state: unknown): boolean {

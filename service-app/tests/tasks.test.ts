@@ -24,6 +24,16 @@ import {
 
 const courses = (flags: boolean[]) => flags.map((completed) => ({ completed, examPassed: true }));
 
+test('rectification allows photo logs and resubmission only while working on site', () => {
+  const task = {
+    kind: 'repair', status: 'doing', role: 'tech', rectification: true,
+    verified: true, detected: true, quoteAccepted: true, checkinDone: true, trainingComplete: true,
+  } as const;
+  assert.deepEqual(availableActions(task), ['log', 'complete']);
+  assert.deepEqual(availableActions({ ...task, checkinDone: false }), ['checkin']);
+  assert.deepEqual(availableActions({ ...task, status: 'waiting_confirm' }), []);
+});
+
 test('warranty rework goes straight from on-site check-in to completion without billing', () => {
   const visit = {
     kind: 'repair', status: 'doing', role: 'tech', warrantyRework: true,

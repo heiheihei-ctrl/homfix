@@ -7,6 +7,51 @@ const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 
+test('rejected repair with stale completion can upload new before/after photos and resubmit once', async () => {
+  let order = {
+    id: 88, orderNo: 'HF-88', technicianId: 21, status: 'COMPLETED',
+    mobileData: {
+      type: 'repair', state: 'completed',
+      payments: [{ id: 'final', status: 'scheduled', amount: 80 }],
+      acceptanceRejections: [{ reason: 'Leak', submittedAt: '2026-12-12T16:00:00Z', photos: ['/issue.jpg'] }],
+    },
+    taskData: {
+      status: 'done', phase: 'construction', checkin: { at: '2026-12-12T12:00:00Z' },
+      quote: { status: 'confirmed' }, completedAt: '2026-12-12T15:00:00Z',
+      repairLogs: [{ description: 'original' }],
+    },
+  };
+  const prisma = {
+    $transaction: async (run) => run(prisma), $queryRaw: async () => [],
+    order: {
+      findUnique: async () => structuredClone(order),
+      update: async ({ data }) => structuredClone(order = { ...order, ...data }),
+    },
+    serviceItem: { findFirst: async () => null, findMany: async () => [] },
+    managementRecord: { deleteMany: async () => ({ count: 0 }) },
+  };
+  const service = new MobileWorkerService(prisma);
+  const account = { technicianId: 21 };
+  const upload = { action: 'log', payload: { description: 'Fixed', photos: ['/before.jpg'], afterPhotos: ['/after.jpg'] } };
+  order.mobileData.payments[0].status = 'paid';
+  await assert.rejects(service.action(account, '88', upload), { status: 409 });
+  order.mobileData.payments[0].status = 'scheduled';
+  const task = await service.taskDetail(account, '88');
+  assert.equal(task.status, 'doing');
+  assert.equal(task.orderState, 'rectification');
+  assert.equal(task.constructionWork, true);
+  assert.deepEqual(task.repairLogs, []);
+  const logged = await service.action(account, '88', upload);
+  assert.equal(order.status, 'PROCESSING');
+  assert.equal(order.taskData.previousAcceptanceWork[0].repairLogs[0].description, 'original');
+  assert.deepEqual(logged.repairLogs[0].beforePhotos, ['/before.jpg']);
+  assert.deepEqual(logged.repairLogs[0].afterPhotos, ['/after.jpg']);
+  const result = await service.action(account, '88', { action: 'complete', payload: { photos: ['/done.jpg'] } });
+  assert.equal(result.orderState, 'repair_acceptance');
+  assert.equal(result.status, 'waiting_confirm');
+  await assert.rejects(service.action(account, '88', upload), { status: 409 });
+});
+
 test('the survey technician keeps read-only access after the order moves to design', async () => {
   const order = {
     id: 46, orderNo: 'QA-46', technicianId: 102, status: 'PROCESSING',

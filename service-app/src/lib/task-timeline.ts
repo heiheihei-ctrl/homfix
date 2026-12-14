@@ -1,7 +1,7 @@
 import type { LocalizedText, Task, TaskLogType } from '../types';
 
 type TimelineTask = Pick<Task,
-  'logs' | 'quote' | 'quoteConfirmedAutomatically' | 'checkin' | 'orderType' |
+  'logs' | 'quote' | 'quoteDraft' | 'quoteConfirmedAutomatically' | 'checkin' | 'orderType' |
   'warrantyRework' | 'additions' | 'payments' | 'acceptanceIssue' |
   'acceptanceRejections' | 'acceptanceRejectedAt'
 >;
@@ -9,7 +9,7 @@ type TimelineTask = Pick<Task,
 type TimelineEntry = { id: string; at: string; type: TaskLogType | 'error'; label: string };
 type Translate = (key: string, values?: Record<string, string>) => string;
 
-const ACTIONS = new Set(['reject', 'verify', 'detect', 'survey', 'design', 'unable']);
+const ACTIONS = new Set(['reject', 'survey', 'design', 'unable']);
 const FAILED = new Set(['reject', 'reject_work', 'work_rejected', 'reject_addition', 'decline_repair', 'cancel',
   'cancel_after_accept', 'unable_rejected']);
 const SUCCESS = new Set(['accept', 'accept_work', 'approve_addition', 'unable_approved']);
@@ -33,12 +33,16 @@ export function taskTimeline(
   if (!task) return [];
   const label = (key: string, values?: Record<string, string>) => t(`timelineEvents.${key}`, values);
   const actionLogs = new Set((task.logs ?? []).map((log) => actionCode(log.text)));
+  // 勘测流程中的 quote 只保存草稿，旧工单则直接用 quote 提交报价。
+  const surveyQuote = !!task.quoteDraft || actionLogs.has('submit-survey-quote');
   const recordedRejections = new Set([
     ...(task.acceptanceRejections ?? []).map((entry) => Date.parse(entry.submittedAt)),
     ...(task.acceptanceRejectedAt ?? []).map(Date.parse),
   ]);
   const timeline = (task.logs ?? []).filter((log) => {
     const action = actionCode(log.text);
+    if (action === 'verify' || action === 'detect') return false;
+    if (action === 'quote' && surveyQuote) return false;
     return action !== 'reject_work' && action !== 'work_rejected' ||
       ![...recordedRejections].some((at) => Math.abs(Date.parse(log.at) - at) < 1000);
   }).map((log): TimelineEntry => {
@@ -74,7 +78,7 @@ export function taskTimeline(
   if (task.checkin?.at && !actionLogs.has('checkin')) {
     timeline.push({ id: 'checkin', at: task.checkin.at, type: 'info', label: label('checkin') });
   }
-  if (task.quote?.submittedAt && !actionLogs.has('quote') && !actionLogs.has('submit-survey-quote')) {
+  if (task.quote?.submittedAt && !actionLogs.has('submit-survey-quote') && (surveyQuote || !actionLogs.has('quote'))) {
     timeline.push({ id: 'quote-submitted', at: task.quote.submittedAt, type: 'info', label: label('quoteSubmitted') });
   }
   if (task.quote?.status === 'confirmed' && task.quote.confirmedAt) {

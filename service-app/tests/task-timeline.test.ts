@@ -14,6 +14,22 @@ const translate = (key: string, values?: Record<string, string>) =>
 const localize = (value: LocalizedText | string | undefined) =>
   (typeof value === 'string' ? value : value?.en) ?? '';
 
+test('draft saves are not submissions, but actual quote revisions and legacy quotes remain visible', () => {
+  const draft = log('quote', '52');
+  const sent = log('submit-survey-quote', '53');
+  const revision = { ...log('submit-survey-quote', '55'), id: 'revision' };
+  const history = (logs: TaskLog[]) => taskTimeline({ logs, orderType: 'repair', additions: [] },
+    translate, localize, String).map((event) => event.at);
+  assert.deepEqual(history([sent, draft, log('detect', '52'), log('verify', '51'), log('checkin', '50')]),
+    [at('53'), at('50')]);
+  assert.deepEqual(history([draft, sent, revision]), [at('55'), at('53')]);
+  assert.deepEqual(history([draft]), [at('52')]);
+  assert.deepEqual(taskTimeline({
+    logs: [draft], orderType: 'repair', additions: [],
+    quoteDraft: { revision: '1', visitFee: 20, laborFee: 600, urgentFee: 0, solution: 'repair' },
+  }, translate, localize, String), []);
+});
+
 test('repair timeline shows payments, addition details and the reason for each rejected acceptance', () => {
   const events = taskTimeline({
     orderType: 'repair',

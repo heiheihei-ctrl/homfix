@@ -171,6 +171,7 @@ export function availableActions(input: {
   detected: boolean;
   quoteAccepted: boolean;
   constructionWork?: boolean;
+  rectification?: boolean;
   warrantyRework?: boolean;
   trainingComplete: boolean;
 }): TaskAction[] {
@@ -185,6 +186,7 @@ export function availableActions(input: {
   if (input.status !== 'doing') return [];
 
   if (!input.checkinDone) return ['checkin'];
+  if (input.rectification) return ['log', 'complete'];
   if (input.constructionWork) return ['log', 'addition', 'complete'];
   if (input.kind === 'design') return input.role === 'designer' ? ['design'] : [];
 

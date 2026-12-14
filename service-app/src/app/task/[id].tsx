@@ -27,7 +27,7 @@ import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
 import { taskJobProgress, taskStage, taskStatusDisplay } from '@/lib/task-display';
 import { taskTimeline, TASK_HISTORY_DOT } from '@/lib/task-timeline';
-import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
+import { quoteRepairFee, quoteTotal, availableActions, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
 
@@ -105,10 +105,11 @@ export default function TaskDetailScreen() {
     onError: (error) => toast(getApiErrorMessage(error)),
   });
 
-  const reviewBeforeCompletion = task?.kind === 'repair' && !task.warrantyRework && task.quote?.status !== 'confirmed';
+  const rectifying = stage === 'rectification' && !task?.archivedSurvey;
+  const reviewBeforeCompletion = !rectifying && task?.kind === 'repair' && !task.warrantyRework && task.quote?.status !== 'confirmed';
   const canSubmitSurvey = role === 'tech' && reviewBeforeCompletion && task?.status === 'doing' &&
     Boolean(task.checkin && task.verification && task.detection && task.quoteDraft);
-  const actions = task
+  const allowedActions = task
     ? availableActions({
         role,
         status: task.status,
@@ -118,6 +119,7 @@ export default function TaskDetailScreen() {
         detected: Boolean(task.detection),
         quoteAccepted: task.quote?.status === 'confirmed',
         constructionWork: task.constructionWork,
+        rectification: rectifying,
         warrantyRework: task.warrantyRework,
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
       }).filter((action) =>
@@ -126,9 +128,14 @@ export default function TaskDetailScreen() {
       )
     : [];
 
+  const inlineUpload = rectifying && !!task?.acceptanceIssue && allowedActions.includes('log');
+  const actions = inlineUpload
+    ? allowedActions.filter((action) => action !== 'log' &&
+        (action !== 'complete' || task?.repairLogs?.some((log) => log.date === repairLogDate())))
+    : allowedActions;
   const secondaryActions = canSubmitSurvey ? actions : actions.slice(1);
   const actionLabel = (action: TaskAction) => {
-    if (task?.orderState === 'rectification' && (action === 'log' || action === 'complete')) {
+    if (rectifying && (action === 'log' || action === 'complete')) {
       return t(action === 'log' ? 'actions.rectificationLog' : 'actions.submitRectification');
     }
     return t(action === 'quote' && (task?.quoteDraft || task?.quote) ? 'quote.edit' : 'actions.' + action);
@@ -228,6 +235,11 @@ export default function TaskDetailScreen() {
                   <RemoteImage preview key={uri + index} uri={uri} style={{ width: 64, height: 64, borderRadius: 10 }} />
                 ))}
               </View>
+              {inlineUpload ? (
+                <View className="mt-3">
+                  <AppButton label={actionLabel('log')} onPress={() => handleAction('log')} />
+                </View>
+              ) : null}
             </Card>
           ) : null}
           <Card>
