@@ -30,6 +30,7 @@ export type OrderAction =
   | 'reject_work'
   | 'request_after_sale'
   | 'cancel_after_sale'
+  | 'resolve_after_sale'
   | 'cancel'
   | 'reschedule';
 

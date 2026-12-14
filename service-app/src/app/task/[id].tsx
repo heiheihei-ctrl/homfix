@@ -75,7 +75,7 @@ export default function TaskDetailScreen() {
       const task = query.state.data;
       return task?.materialSelection?.status === 'pending' ||
         task?.status === 'waiting_confirm' || task?.status === 'waiting_payment' ||
-        task?.unableReview?.status === 'pending'
+        task?.unableReview?.status === 'pending' || task?.cancellationFeePending
         ? 5_000
         : false;
     },

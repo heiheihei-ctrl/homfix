@@ -424,10 +424,12 @@ export function AfterSaleCard({
   order,
   busy,
   onCancel,
+  onResolve,
 }: {
   order: Order;
   busy: boolean;
   onCancel: () => void;
+  onResolve: () => void;
 }) {
   const { t } = useTranslation();
   const [viewer, setViewer] = useState<{ photos: string[]; index: number } | null>(null);
@@ -438,6 +440,10 @@ export function AfterSaleCard({
     .map((item) => resolveAssetUrl(item))
     .filter((item): item is string => Boolean(item));
   const typeKey = AFTER_SALE_TYPE_KEYS[afterSale.type ?? ''] ?? AFTER_SALE_TYPE_KEYS.other;
+  const active = order.state === 'after_sale' && ['OPEN', 'PROCESSING'].includes(afterSale.status);
+  const statusKey = afterSale.status === 'OPEN' ? 'afterSalePending' :
+    afterSale.status === 'PROCESSING' ? 'afterSaleOpen' :
+    afterSale.status === 'CANCELLED' ? 'afterSaleWithdrawn' : 'resolveAfterSale';
 
   return (
     <>
@@ -447,7 +453,7 @@ export function AfterSaleCard({
           <AppText variant="subtitle" className="flex-1">
             {t('orderDetail.afterSaleProgress')}
           </AppText>
-          <Badge label={t('orderDetail.afterSaleOpen')} tone="sun" size="md" />
+          <Badge label={t(`orderDetail.${statusKey}`)} tone={active ? 'sun' : 'muted'} size="md" />
         </View>
 
         <View className="mt-3 gap-2.5 border-t border-ink-100 pt-3">
@@ -490,20 +496,22 @@ export function AfterSaleCard({
           ) : null}
         </View>
 
-        <AppText variant="caption" tone="muted" className="mt-3">
-          {t('orderDetail.cancelAfterSaleHint')}
-        </AppText>
-        <Pressable
-          onPress={onCancel}
-          disabled={busy}
-          className={`mt-2 items-center rounded-full border border-danger-500/40 py-2.5 ${
-            busy ? 'opacity-60' : 'active:opacity-80'
-          }`}
-        >
-          <AppText className="text-[13px] font-semibold text-danger-500">
-            {t('orderDetail.cancelAfterSale')}
-          </AppText>
-        </Pressable>
+        {active ? (
+          <View className="mt-3 gap-2">
+            <AppButton label={t('orderDetail.resolveAfterSale')} disabled={busy} onPress={onResolve} />
+            <Pressable
+              onPress={onCancel}
+              disabled={busy}
+              className={`items-center rounded-full border border-danger-500/40 py-2.5 ${
+                busy ? 'opacity-60' : 'active:opacity-80'
+              }`}
+            >
+              <AppText className="text-[13px] font-semibold text-danger-500">
+                {t('orderDetail.cancelAfterSale')}
+              </AppText>
+            </Pressable>
+          </View>
+        ) : null}
       </Card>
 
       {viewer ? (

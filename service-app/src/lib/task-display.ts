@@ -5,9 +5,10 @@ export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 
 
 export function taskStage(task: Pick<Task,
   'status' | 'checkin' | 'kind' | 'taskCategory' |
-  'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState'
+  'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState' | 'archivedSurvey'
 >): TaskStage {
   if (task.status === 'cancelled' || task.status === 'rejected') return 'cancelled';
+  if (task.archivedSurvey) return 'done';
   if (task.unableReview?.status === 'pending') return 'unable_review';
   if (task.status === 'waiting_confirm' &&
       (task.orderState === 'repair_acceptance' || task.orderState === 'acceptance')) {

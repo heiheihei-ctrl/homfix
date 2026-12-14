@@ -7,6 +7,48 @@ const { mobileOrderState } = require('../dist/mobile/mobile-order-state');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 const { quotePricing } = require('../dist/mobile/mobile-quote-pricing');
 const { OrdersService } = require('../dist/orders/orders.service');
+const { applyAfterSalesStatus } = require('../dist/mobile/after-sales-status');
+
+for (const [action, outcome] of [
+  ['resolve_after_sale', 'RESOLVED'],
+  ['cancel_after_sale', 'CANCELLED'],
+]) {
+  test(`customer action ${action} closes the linked after-sales ticket`, async () => {
+    const account = { id: 'customer', state: {} };
+    let order = {
+      id: 46, orderNo: 'HF-46', status: 'PROCESSING', customerId: account.id,
+      mobileData: { state: 'after_sale', afterSale: { status: 'OPEN', ticketId: 'ticket', reason: 'Issue' } },
+      taskData: {},
+    };
+    order = { ...order, ...applyAfterSalesStatus(order, 'ticket', 'PROCESSING') };
+    assert.equal(order.mobileData.afterSale.status, 'PROCESSING');
+    let ticket = { id: 'ticket', data: { status: 'PROCESSING', issue: 'Issue' } };
+    const prisma = {
+      $transaction: async (work) => work(prisma),
+      $queryRaw: async () => [],
+      order: {
+        findFirst: async () => structuredClone(order),
+        update: async ({ data }) => (order = { ...order, ...data }),
+      },
+      managementRecord: {
+        findFirst: async ({ where }) => {
+          assert.deepEqual(where, { module: 'after-sales', id: 'ticket' });
+          return ticket;
+        },
+        update: async ({ data }) => (ticket = { ...ticket, ...data }),
+      },
+    };
+    const service = new MobileOrdersService(prisma, { settings: async () => ({}) });
+    service.view = async (row) => row;
+    const result = await service.action(account, order.orderNo, { action });
+    assert.equal(result.status, 'COMPLETED');
+    assert.equal(result.mobileData.afterSale.status, outcome);
+    assert.equal(ticket.data.status, 'DONE');
+    assert.equal(ticket.data.cancelled === true, outcome === 'CANCELLED');
+    assert.equal(ticket.data.issue, 'Issue');
+    await assert.rejects(service.action(account, order.orderNo, { action }), { status: 400 });
+  });
+}
 
 async function pay(order, line) {
   let updated;
@@ -31,7 +73,12 @@ function fixture(dueAt, visitFee) {
       unableReview: { status: 'pending', dueAt },
       payments: [{ id: 'repair', amount: 80, status: 'scheduled' }],
     },
-    taskData: { status: 'unable', checkin: { at: new Date().toISOString() }, quote: { visitFee } },
+    taskData: {
+      status: 'unable',
+      checkin: { at: new Date().toISOString() },
+      logs: [{ id: 'checkin', text: { en: 'checkin' } }, { id: 'survey', text: { en: 'survey' } }],
+      quote: { visitFee },
+    },
   };
   const transaction = {
     managementRecord: { deleteMany: async () => ({ count: 0 }) },
@@ -93,6 +140,8 @@ test('expired review generates one call-out fee and waits for payment', async ()
   assert.equal(paid.status, 'CANCELLED');
   assert.equal(paid.mobileData.cancellationFeePending, false);
   assert.ok(paid.mobileData.payments[1].paidAt);
+  assert.deepEqual(paid.taskData.checkin, approved.taskData.checkin);
+  assert.deepEqual(paid.taskData.logs, approved.taskData.logs);
 });
 
 test('a confirmed legacy repair moves from waiting for payment to active repair once paid', () => {

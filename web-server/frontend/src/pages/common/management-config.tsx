@@ -588,11 +588,13 @@ export const afterSaleConfig: ManagementPageProps = {
       key: 'status',
       title: translate('状态'),
       width: 100,
-      render: statusTag({
+      render: (value, record) => record.cancelled === true
+        ? <Tag>{translate('已取消')}</Tag>
+        : statusTag({
         OPEN: { label: translate('待处理'), color: 'warning' },
         PROCESSING: { label: translate('处理中'), color: 'processing' },
         DONE: { label: translate('已结案'), color: 'success' },
-      }),
+      })(value),
     },
     { key: 'handler', title: translate('处理人'), width: 110 },
   ],

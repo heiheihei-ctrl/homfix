@@ -7,6 +7,35 @@ const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 
+test('the survey technician keeps read-only access after the order moves to design', async () => {
+  const order = {
+    id: 46, orderNo: 'QA-46', technicianId: 102, status: 'PROCESSING',
+    mobileData: { type: 'renovation', state: 'design_confirm' },
+    taskData: {
+      phase: 'design', status: 'doing',
+      surveyArchive: {
+        assigneeId: 101, technicianName: 'Survey worker', surveyReportSubmitted: true,
+        checkin: { at: '2026-12-10T09:00:00.000Z' },
+        logs: [{ id: 'checkin', at: '2026-12-10T09:00:00.000Z', text: { en: 'checkin' } }],
+      },
+    },
+  };
+  const worker = new MobileWorkerService({
+    order: { findMany: async () => [order], findUnique: async () => order },
+    serviceItem: { findFirst: async () => null, findMany: async () => [] },
+  });
+  const account = { technicianId: 101 };
+  const [listed] = (await worker.list(account, 'done', 'tech')).items;
+  assert.equal(listed.id, 'survey-46');
+  const detail = await worker.taskDetail(account, listed.id);
+  assert.equal(detail.status, 'done');
+  assert.equal(detail.orderState, 'design_confirm');
+  assert.deepEqual(detail.logs, order.taskData.surveyArchive.logs);
+  await assert.rejects(worker.taskDetail({ technicianId: 103 }, listed.id), { status: 404 });
+  await assert.rejects(worker.task(account, '46'), { status: 404 });
+  assert.equal((await worker.taskDetail({ technicianId: 102 }, '46')).kind, 'design');
+});
+
 test('worker profiles expose only the identities assigned in personnel management', async () => {
   for (const [role, expected] of [
     ['TECHNICIAN', ['tech']],

@@ -334,7 +334,21 @@ export default function ManagementTablePage({
       width: 130,
       fixed: "right",
       render: (_: unknown, record: ManagementRecord) =>
-        review ? (
+        module === "after-sales" ? (
+          <Space size={4}>
+            <Button type="link" size="small" onClick={() => setReviewId(record.id)}>
+              {translate('查看')}
+            </Button>
+            <Button type="link" size="small"
+              disabled={Boolean(record.status && record.status !== "OPEN") || save.isPending}
+              onClick={() => save.mutate({ id: record.id, data: { status: "PROCESSING" } }, {
+                onSuccess: () => message.success(translate('已保存')),
+              })}
+            >
+              {translate('处理')}
+            </Button>
+          </Space>
+        ) : review ? (
           <Button
             type="link"
             size="small"
@@ -438,6 +452,30 @@ export default function ManagementTablePage({
           columns={readOnly ? tableColumns.filter((column) => column.key !== "actions") : tableColumns}
         />
       </Card>
+
+      {module === "after-sales" && reviewRecord ? (
+        <Modal open title={title} footer={null} onCancel={() => setReviewId(undefined)}>
+          <Descriptions column={1} bordered size="small">
+            {fields.filter((field) => ["orderNo", "customerName", "phone", "serviceName", "issue", "status"].includes(field.key))
+              .map((field) => (
+                <Descriptions.Item key={field.key} label={field.label}>
+                  {columns.find((column) => column.key === field.key)?.render?.(reviewRecord[field.key], reviewRecord) ??
+                    defaultRender(field, reviewRecord[field.key])}
+                </Descriptions.Item>
+              ))}
+            {typeof reviewRecord.address === "string" && reviewRecord.address && (
+              <Descriptions.Item label={translate('服务地址')}>{reviewRecord.address}</Descriptions.Item>
+            )}
+            {reviewPhotos.length > 0 && (
+              <Descriptions.Item label={translate('现场照片')}>
+                <Image.PreviewGroup>
+                  <Space wrap>{reviewPhotos.map((photo, index) => <Image key={index} src={photo} width={72} />)}</Space>
+                </Image.PreviewGroup>
+              </Descriptions.Item>
+            )}
+          </Descriptions>
+        </Modal>
+      ) : null}
 
       {review ? (
         <Modal

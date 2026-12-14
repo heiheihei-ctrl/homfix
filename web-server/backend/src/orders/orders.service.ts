@@ -6,7 +6,7 @@ import { mobileOrderState } from '../mobile/mobile-order-state';
 import { applyAfterSalesStatus } from '../mobile/after-sales-status';
 import { reviewUnableOrder } from '../mobile/mobile-order-deadlines';
 import { quotePaymentSchedule, quotePricing, refreshCouponValidity } from '../mobile/mobile-quote-pricing';
-import { constructionAssignments } from '../mobile/construction-team';
+import { archiveSurvey, constructionAssignments } from '../mobile/construction-team';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
@@ -313,8 +313,7 @@ export class OrdersService {
             repairDays: previousTask.repairDays ?? 1,
             materialSelection: previousTask.materialSelection,
             designFiles: previousTask.designFiles,
-            surveyArchive: previousTask.surveyArchive ??
-              (previousTask.phase === 'design' ? undefined : previousTask),
+            surveyArchive: archiveSurvey(previousTask, current.technicianId),
             designArchive: previousTask.phase === 'design' ? previousTask : undefined,
           };
       if (current.city !== order.city || !canDispatchConstruction(current)) {

@@ -185,6 +185,8 @@ export interface Task {
   amount?: number;
   payments?: { id: string; name: LocalizedText; amount: number; paidAt?: string }[];
   unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };
+  cancellationFeePending?: boolean;
+  archivedSurvey?: boolean;
   urgentCalloutFee?: number;
   configuredVisitFee?: number;
   inspectionItems?: string[];

@@ -640,20 +640,22 @@ export function setupMocks(api: AxiosInstance) {
         );
         break;
       }
+      case 'resolve_after_sale':
       case 'cancel_after_sale': {
         if (order.state !== 'after_sale')
           return [400, { message: 'No after-sales request to cancel.' }];
         order.state = 'completed';
+        const resolved = body.action === 'resolve_after_sale';
         order.afterSale = {
           ...(order.afterSale ?? { reason: '', requestedAt: nowIso() }),
-          status: 'CANCELLED',
-          cancelledAt: nowIso(),
+          ...(resolved ? { status: 'RESOLVED', resolvedAt: nowIso() } :
+            { status: 'CANCELLED', cancelledAt: nowIso() }),
         };
         addLog(
           order,
-          'After-sale request cancelled.',
-          'Permohonan selepas jualan dibatalkan.',
-          '售后申请已取消。',
+          resolved ? 'After-sale issue resolved.' : 'After-sale request cancelled.',
+          resolved ? 'Isu selepas jualan telah selesai.' : 'Permohonan selepas jualan dibatalkan.',
+          resolved ? '售后问题已解决。' : '售后申请已撤回。',
         );
         break;
       }

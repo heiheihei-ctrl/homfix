@@ -46,6 +46,7 @@ import { buildCallUrl } from '@/lib/navigation/maps';
 import {
   confirmedRepairQuoteAmount,
   orderAwaitsContractSignature,
+  orderAwaitsUnableReview,
   orderStageIndex,
   orderStageKeys,
   pendingPaymentAmount,
@@ -221,8 +222,9 @@ export default function OrderDetailScreen() {
   const cancellable =
     (order.status === 'PENDING' || order.status === 'PROCESSING') &&
     !order.cancellationFeePending && order.unableReview?.status !== 'pending';
-  const awaitingAssignment = order.state === 'repair_pending';
-  const baseQuote = order.state === 'repair_quote' ? order.repairQuote : undefined;
+  const awaitingUnableReview = orderAwaitsUnableReview(order);
+  const awaitingAssignment = order.state === 'repair_pending' && !awaitingUnableReview;
+  const baseQuote = order.state === 'repair_quote' && !awaitingUnableReview ? order.repairQuote : undefined;
   const quoteKey = JSON.stringify([order.id, baseQuote?.revision, baseQuote?.beforeCoupon]);
   const requestedCoupon = couponChoice?.quoteKey === quoteKey ? couponChoice.id : undefined;
   const chosenCoupon = baseQuote?.couponOptions?.find(
@@ -281,7 +283,7 @@ export default function OrderDetailScreen() {
           ) : null}
         </Card>
 
-        {order.unableReview?.status === 'pending' || order.cancellationFeePending ? (
+        {awaitingUnableReview || order.cancellationFeePending ? (
           <Card>
             <AppText>
               {t(order.cancellationFeePending ? 'orderDetail.visitFeeDue' : 'orderDetail.unableReviewPending')}
@@ -388,9 +390,9 @@ export default function OrderDetailScreen() {
           <Card>
             <AppText>{t('acceptance.accepted')}</AppText>
           </Card>
-        ) : (
+        ) : !awaitingUnableReview && !order.cancellationFeePending ? (
           <HighlightBanner order={order} amount={pending} />
-        )}
+        ) : null}
 
         <Card>
           {awaitingAssignment ? (
@@ -515,10 +517,18 @@ export default function OrderDetailScreen() {
           onOpenSupport={() => router.push(routes.support)}
         />
         <PhotosCard order={order} />
-        {order.state === 'after_sale' ? (
+        {order.afterSale ? (
           <AfterSaleCard
             order={order}
             busy={busy}
+            onResolve={() =>
+              confirm(
+                t('orderDetail.resolveAfterSale'),
+                t('orderDetail.resolveAfterSaleConfirm'),
+                t('common.confirm'),
+                () => run('resolve_after_sale'),
+              )
+            }
             onCancel={() =>
               confirm(
                 t('orderDetail.cancelAfterSale'),

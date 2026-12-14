@@ -42,7 +42,12 @@ export function orderAwaitsAdditionConfirmation(order: Pick<Order, 'state' | 'ad
     order.additions?.some((addition) => addition.status === 'pending');
 }
 
-export function orderStatusLabelKey(order: Pick<Order, 'state' | 'status' | 'technician' | 'additions'>) {
+export function orderAwaitsUnableReview(order: Pick<Order, 'status' | 'unableReview'>) {
+  return order.status === 'PROCESSING' && order.unableReview?.status === 'pending';
+}
+
+export function orderStatusLabelKey(order: Pick<Order, 'state' | 'status' | 'technician' | 'additions' | 'unableReview'>) {
+  if (orderAwaitsUnableReview(order)) return 'orderDetail.unableReviewStatus';
   if (orderAwaitsAdditionConfirmation(order)) return 'orders.tabs.confirmation';
   if (order.state === 'repair_pending') {
     return order.status === 'PROCESSING' || order.technician
@@ -101,8 +106,9 @@ export function orderAwaitsContractSignature(
 }
 
 export function orderStageIndex(
-  order: Pick<Order, 'type' | 'state' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
+  order: Pick<Order, 'type' | 'state' | 'status' | 'unableReview' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
 ): number {
+  if (orderAwaitsUnableReview(order)) return orderStageKeys(order).indexOf('quote');
   if (order.type === 'renovation' && orderAwaitsContractSignature(order)) {
     return RENOVATION_STAGES.indexOf('contract');
   }

@@ -103,6 +103,7 @@ const ACTION_LABEL: Record<string, string> = {
   reject_addition: translate('客户拒绝增项'),
   request_after_sale: translate('客户申请售后'),
   cancel_after_sale: translate('客户取消售后'),
+  resolve_after_sale: translate('客户确认售后已解决'),
   pay: translate('客户完成支付'),
   checkin: translate('技师到场打卡'),
   survey_checkin: translate('技师上门勘测'),

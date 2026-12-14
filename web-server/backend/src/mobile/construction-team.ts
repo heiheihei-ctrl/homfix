@@ -5,6 +5,29 @@ export function constructionAssignments(taskData: unknown): Record<string, Docum
   return document(document(taskData).constructionAssignments) as Record<string, Document>;
 }
 
+export function surveyArchiveScope(technicianId: number): Prisma.OrderWhereInput {
+  return { taskData: { path: ['surveyArchive', 'assigneeId'], equals: technicianId } };
+}
+
+export function archiveSurvey(task: Document, technicianId: number | null): Document | undefined {
+  if (task.surveyArchive) return document(task.surveyArchive);
+  if (task.phase === 'design' || task.phase === 'construction') return undefined;
+  return task.surveyReportSubmitted === true && technicianId
+    ? { ...task, assigneeId: technicianId }
+    : task;
+}
+
+export function archivedSurveyForWorker(order: Order, technicianId: number): Order | null {
+  const survey = document(document(order.taskData).surveyArchive);
+  if (technicianId <= 0 || survey.assigneeId !== technicianId || survey.surveyReportSubmitted !== true) return null;
+  return {
+    ...order,
+    technicianId,
+    technicianName: typeof survey.technicianName === 'string' ? survey.technicianName : null,
+    taskData: { ...survey, phase: 'survey' } as Prisma.JsonObject,
+  };
+}
+
 export function workerOrderScope(technicianId: number): Prisma.OrderWhereInput {
   return {
     OR: [

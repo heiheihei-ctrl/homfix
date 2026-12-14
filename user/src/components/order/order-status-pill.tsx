@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { AccountPill } from '@/components/account-cards';
-import { needsAttention, ORDER_STATE_TONE, orderAwaitsAdditionConfirmation, orderStatusLabelKey } from '@/lib/orders';
+import { needsAttention, ORDER_STATE_TONE, orderAwaitsAdditionConfirmation, orderAwaitsUnableReview, orderStatusLabelKey } from '@/lib/orders';
 import type { Order } from '@/types';
 
 const tones = {
@@ -20,7 +20,7 @@ export function OrderStatusPill({
   fullLabel?: boolean;
 }) {
   const { t } = useTranslation();
-  const attention = orderAwaitsAdditionConfirmation(order) ||
+  const attention = orderAwaitsUnableReview(order) || orderAwaitsAdditionConfirmation(order) ||
     (needsAttention(order.state) && ORDER_STATE_TONE[order.state] === 'sky');
   const tone =
     order.state === 'completed'

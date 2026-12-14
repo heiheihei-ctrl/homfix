@@ -28,7 +28,7 @@ import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
 import { personReview, personReviewScope } from './order-reviews';
 import { reviewDeadline } from './mobile-order-deadlines';
-import { constructionAssignments, constructionTeamComplete, orderForWorker, workerOrderScope } from './construction-team';
+import { archivedSurveyForWorker, constructionAssignments, constructionTeamComplete, orderForWorker, surveyArchiveScope, workerOrderScope } from './construction-team';
 import {
   Document,
   chineseDisplayText,
@@ -91,6 +91,7 @@ export class MobileWorkerService {
       quoteConfirmBy: details.quoteConfirmBy,
       quoteConfirmedAutomatically: details.quoteConfirmedAutomatically === true,
       unableReview: details.unableReview,
+      cancellationFeePending: details.cancellationFeePending === true,
       acceptanceIssue: records(details.acceptanceRejections)[0],
       surveyReportSubmitted: surveySubmitted,
       completedAt: task.completedAt ?? (surveyComplete ? document(task.quote).submittedAt : undefined),
@@ -133,6 +134,7 @@ export class MobileWorkerService {
       where: activeOnly ? assignedOrders : {
         OR: [
           assignedOrders,
+          surveyArchiveScope(technicianId),
           { mobileData: { path: ['rejectedTechnicians', String(technicianId), 'status'], equals: 'rejected' } },
           { mobileData: { path: ['lastWorkerRejection', 'technicianId'], equals: technicianId } },
         ],
@@ -142,9 +144,11 @@ export class MobileWorkerService {
     const requiredSkills = await orderServiceSkillsForList(this.prisma, rows);
     return rows.flatMap((row, index) => {
       const assigned = orderForWorker(row, technicianId);
+      const survey = activeOnly ? null : archivedSurveyForWorker(row, technicianId);
       const cancelled = activeOnly ? null : this.rejectedTask(row, technicianId, requiredSkills[index]);
       return [
         ...(assigned ? [this.view(assigned, requiredSkills[index])] : []),
+        ...(survey ? [this.surveyView(survey, requiredSkills[index])] : []),
         ...(cancelled ? [cancelled] : []),
       ];
     })
@@ -155,10 +159,14 @@ export class MobileWorkerService {
 
   async taskDetail(account: MobileAccount, id: string) {
     const historical = /^rejected-\d+$/.test(id);
-    const order = historical
-      ? await this.prisma.order.findUnique({ where: { id: Number(id.slice(9)) } })
-      : await this.task(account, id);
+    const surveyHistory = /^survey-\d+$/.test(id);
     const technicianId = account.technicianId ?? -1;
+    const orderId = Number(id.replace(/^(rejected|survey)-/, ''));
+    const original = Number.isSafeInteger(orderId) && orderId > 0 && orderId <= 2147483647
+      ? await this.prisma.order.findUnique({ where: { id: orderId } }) : null;
+    const assigned = original && !historical && !surveyHistory ? orderForWorker(original, technicianId) : null;
+    const survey = original && !historical && !assigned ? archivedSurveyForWorker(original, technicianId) : null;
+    const order = historical ? original : assigned ?? survey;
     if (!order || (historical && !this.hasRejection(order, technicianId))) {
       throw new NotFoundException('Task not found.');
     }
@@ -170,12 +178,25 @@ export class MobileWorkerService {
         : null,
     ]);
     const customerAvatar = document(customer?.profile).avatar;
-    const view = historical ? this.rejectedTask(order, technicianId, skills)! : this.view(order, skills);
+    const view = historical ? this.rejectedTask(order, technicianId, skills)! :
+      survey ? this.surveyView(survey, skills) : this.view(order, skills);
     return {
       ...view,
       logs: workerTimeline(view.logs, document(order.mobileData).logs),
       configuredVisitFee,
       customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
+    };
+  }
+
+  private surveyView(order: Order, skills: string[]): Document {
+    return {
+      ...this.view(order, skills),
+      id: `survey-${order.id}`,
+      archivedSurvey: true,
+      kind: 'repair',
+      taskCategory: 'survey',
+      constructionWork: false,
+      status: order.status === 'CANCELLED' ? 'cancelled' : 'done',
     };
   }
 

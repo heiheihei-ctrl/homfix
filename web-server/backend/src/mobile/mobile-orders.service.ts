@@ -11,7 +11,7 @@ import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { geocodeChinaAddress, resolveOrderDestination } from './mobile-amap-geocode';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
-import { constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
+import { archiveSurvey, constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
 import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { parseReview, reviewTargets } from './order-reviews';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
@@ -36,7 +36,7 @@ import {
   text,
 } from './mobile.utils';
 
-function prepareConstruction(details: Document, task: Document): Document | null {
+function prepareConstruction(details: Document, task: Document, technicianId: number | null): Document | null {
   if (task.phase === 'construction') return null;
   const renovation = details.type === 'renovation';
   if (renovation) {
@@ -45,8 +45,8 @@ function prepareConstruction(details: Document, task: Document): Document | null
   } else if (details.state !== 'repairing' || document(task.quote).status !== 'confirmed') {
     return null;
   }
-  const surveyArchive = document(task.surveyArchive ?? task);
-  details.surveyCheckinAt = document(surveyArchive.checkin).at ?? details.surveyCheckinAt;
+  const surveyArchive = archiveSurvey(task, technicianId);
+  details.surveyCheckinAt = document(surveyArchive?.checkin ?? task.checkin).at ?? details.surveyCheckinAt;
   return {
     phase: 'construction',
     status: renovation ? 'todo' : 'doing',
@@ -523,6 +523,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
               orderNo: order.orderNo,
               customerName: order.customerName,
               phone: order.phone,
+              address: order.address,
               serviceName: order.serviceName,
               city: order.city,
               type: payload.type === 'other' ? 'AFTER_SALE' : 'WARRANTY',
@@ -546,7 +547,8 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         details.afterSale = { ...afterSale, ticketId: record.id };
       }
 
-      if (change.status === OrderStatus.COMPLETED && order.status !== OrderStatus.COMPLETED) {
+      if (actionBody.action === 'accept_work' &&
+          change.status === OrderStatus.COMPLETED && order.status !== OrderStatus.COMPLETED) {
         details.serviceSplit = await snapshotOrderCommission(transaction, {
           ...order,
           amount: change.amount ?? order.amount,
@@ -556,7 +558,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       }
 
       const nextTask = details.state !== previousState
-        ? prepareConstruction(details, task)
+        ? prepareConstruction(details, task, order.technicianId)
         : null;
       const needsDesign = actionBody.action === 'sign_contract' && details.type === 'renovation' &&
         details.designConfirmed !== true && !strings(details.designFiles).length;
@@ -567,7 +569,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         quote: task.quote,
         repairDays: task.repairDays,
         materialSelection: task.materialSelection,
-        surveyArchive: task.surveyArchive ?? task,
+        surveyArchive: archiveSurvey(task, order.technicianId),
       } : null;
       const updated = await transaction.order.update({
         where: { id: order.id },
@@ -598,35 +600,35 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         orderNo: order.orderNo,
       }, transaction);
 
-      // 客户取消售后：同步关闭后台工单
-      if (actionBody.action === 'cancel_after_sale') {
+      if (actionBody.action === 'cancel_after_sale' || actionBody.action === 'resolve_after_sale') {
         const afterSale = document(details.afterSale);
         const ticketId = String(afterSale.ticketId ?? '');
-        const rows = await transaction.managementRecord.findMany({
-          where: { module: 'after-sales' },
+        const ticket = await transaction.managementRecord.findFirst({
+          where: {
+            module: 'after-sales',
+            ...(ticketId ? { id: ticketId } : { data: { path: ['orderNo'], equals: order.orderNo } }),
+          },
           orderBy: { createdAt: 'desc' },
-          take: 50,
         });
-        const ticket =
-          rows.find((row) => row.id === ticketId) ??
-          rows.find((row) => document(row.data).orderNo === order.orderNo);
         if (ticket && String(document(ticket.data).status) !== 'DONE') {
           const data = document(ticket.data);
+          const cancelled = afterSale.status === 'CANCELLED';
+          const at = String(cancelled ? afterSale.cancelledAt : afterSale.resolvedAt);
+          const note = cancelled ? 'Customer cancelled the request from the app.' :
+            'Customer confirmed the issue was resolved.';
           await transaction.managementRecord.update({
             where: { id: ticket.id },
             data: {
               data: json({
                 ...data,
                 status: 'DONE',
-                cancelled: true,
-                note: 'Customer cancelled the request from the app.',
-                cancelledAt: new Date().toISOString(),
+                ...(cancelled ? { cancelled: true, cancelledAt: at } : { resolvedAt: at, stage: 8 }),
                 timeline: [
                   ...records(data.timeline),
                   {
-                    at: new Date().toISOString(),
-                    node: '已取消',
-                    note: 'Customer cancelled the request from the app.',
+                    at,
+                    node: cancelled ? '已取消' : '归档',
+                    note,
                   },
                 ],
               }),
@@ -798,7 +800,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       });
     }
     const nextTask = !completingAcceptance && !cancellationPaid && details.state !== previousState
-      ? prepareConstruction(details, document(order.taskData))
+      ? prepareConstruction(details, document(order.taskData), order.technicianId)
       : null;
     const needsDispatch = nextTask && details.type === 'renovation';
     await transaction.order.update({
@@ -1203,13 +1205,16 @@ function customerAction(input: {
       requestedAt: new Date().toISOString(),
     };
     change.status = OrderStatus.PROCESSING;
-  } else if (body.action === 'cancel_after_sale') {
-    if (details.state !== 'after_sale')
-      throw new BadRequestException('No after-sales request to cancel.');
+  } else if (body.action === 'cancel_after_sale' || body.action === 'resolve_after_sale') {
+    const afterSale = document(details.afterSale);
+    if (details.state !== 'after_sale' || !['OPEN', 'PROCESSING'].includes(String(afterSale.status)))
+      throw new BadRequestException('No active after-sales request.');
+    const now = new Date().toISOString();
     details.afterSale = {
-      ...document(details.afterSale),
-      status: 'CANCELLED',
-      cancelledAt: new Date().toISOString(),
+      ...afterSale,
+      ...(body.action === 'cancel_after_sale'
+        ? { status: 'CANCELLED', cancelledAt: now }
+        : { status: 'RESOLVED', resolvedAt: now }),
     };
     details.state = 'completed';
     change.status = OrderStatus.COMPLETED;

@@ -273,6 +273,7 @@ export interface AfterSaleRequest {
   requestedAt: string;
   cancelledAt?: string;
   ticketId?: string;
+  resolvedAt?: string;
 }
 
 export interface ReviewRating {

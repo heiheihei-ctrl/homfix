@@ -435,6 +435,8 @@
   "客户与服务地图": "Customer and Service Map",
   "客户付款记录，支持按日期、支付方式与状态筛选": "Customer payment records, supporting filtering by date, payment method and status",
   "客户取消售后": "Customer cancels after-sales service",
+  "客户确认售后已解决": "Customer confirmed the after-sales issue was resolved",
+  "处理": "Process",
   "客户取消订单": "Customer cancels order",
   "客户咨询、投诉与售后工单（数据来自数据库）": "Customer inquiries, complaints and after-sales work orders (data from database)",
   "客户备注": "Customer remarks",
