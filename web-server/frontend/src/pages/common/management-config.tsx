@@ -519,8 +519,6 @@ export const ticketConfig: ManagementPageProps = {
 // ------------------------------------------------------------
 // 售后与质保
 // ------------------------------------------------------------
-const AFTER_SALE_NODES = [translate('受理'), translate('初判'), translate('沟通'), translate('师傅核实'), translate('协调'), translate('结论'), translate('回访'), translate('归档')];
-
 export const afterSaleConfig: ManagementPageProps = {
   module: 'after-sales',
   title: translate('售后工单'),
@@ -575,15 +573,6 @@ export const afterSaleConfig: ManagementPageProps = {
     { key: 'customerName', title: translate('客户'), width: 120 },
     { key: 'serviceName', title: translate('服务项目'), width: 160 },
     { key: 'issue', title: translate('问题描述'), width: 240 },
-    {
-      key: 'stage',
-      title: translate('节点'),
-      width: 140,
-      render: (value) => {
-        const index = Math.min(8, Math.max(1, number(value) || 1));
-        return <Tag color="processing">{`${index}/8 ${AFTER_SALE_NODES[index - 1]}`}</Tag>;
-      },
-    },
     {
       key: 'status',
       title: translate('状态'),
