@@ -344,6 +344,9 @@
     "confirmRejectBody": "Declining costs {{points}} credit points and removes the job from your board."
   },
   "tasks": {
+    "searchPlaceholder": "Search by order number or service",
+    "searchEmpty": "No matching orders",
+    "clearSearch": "Clear search",
     "title": "My jobs",
     "empty": "No tasks in this list.",
     "emptyHint": "Accepted jobs and assignments show up here.",

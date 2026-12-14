@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technician-stats';
 import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
+import { customerOrderTimeline } from './customer-order-timeline';
 import { geocodeChinaAddress, resolveOrderDestination } from './mobile-amap-geocode';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
 import { archiveSurvey, constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
@@ -204,9 +205,9 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       additions: [],
       designConfirmed: false,
       materialConfirmed: false,
-      logs: [],
       photoWall: { user: [], before: [], during: [], after: [] },
       ...details,
+      logs: customerOrderTimeline(details, task, order.technicianName),
       warrantyUntil,
       serviceIcon: serviceIcons?.get(order.id),
       reviewTargets: reviewTargets(order),

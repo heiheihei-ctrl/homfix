@@ -342,6 +342,9 @@
     "confirmRejectBody": "Menolak mengurangkan {{points}} mata kredit dan tugasan hilang dari papan anda."
   },
   "tasks": {
+    "searchPlaceholder": "Cari nombor pesanan atau perkhidmatan",
+    "searchEmpty": "Tiada pesanan yang sepadan",
+    "clearSearch": "Kosongkan carian",
     "title": "Tugasan saya",
     "empty": "Tiada tugasan dalam senarai ini.",
     "emptyHint": "Tugasan yang diterima dan diberikan akan muncul di sini.",

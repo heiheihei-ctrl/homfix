@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 
 import { TaskCard } from '@/components/task-card';
+import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { ErrorState } from '@/components/ui/empty-state';
 import { ProButton, ProHeader, ProState, proColors } from '@/components/ui/pro-surface';
@@ -26,8 +27,9 @@ const statusFilters: { key: string; label: string; stages?: TaskStage[] }[] = [
 
 export default function TasksScreen() {
   const role = usePreferencesStore((state) => state.activeRole);
-  const { t } = useLocalized();
+  const { t, tl } = useLocalized();
   const [status, setStatus] = useState('all');
+  const [search, setSearch] = useState('');
   const query = useQuery({
     queryKey: ['tasks', role],
     queryFn: () => workerApi.tasks({ role }),
@@ -40,11 +42,36 @@ export default function TasksScreen() {
   const title = stages && selectedStatus
     ? [t('tasks.title'), t(selectedStatus.label)].join(' · ')
     : t('tasks.title');
-  const tasks = (query.data?.items ?? []).filter((task) => !stages || stages.includes(taskStage(task)));
+  const keyword = search.trim().toLowerCase();
+  const tasks = (query.data?.items ?? []).filter((task) =>
+    (!stages || stages.includes(taskStage(task))) &&
+    (!keyword || task.orderId.toLowerCase().includes(keyword) || tl(task.title).toLowerCase().includes(keyword)));
 
   return (
     <View className="flex-1" style={{ backgroundColor: proColors.background }}>
       <ProHeader title={title} />
+      <View className="mx-5 mt-4 flex-row items-center gap-2 rounded-full border bg-white px-3"
+        style={{ borderColor: '#DEEBED' }}>
+        <AppIcon name="magnify" size={18} color={proColors.brand} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          accessibilityLabel={t('tasks.searchPlaceholder')}
+          placeholder={t('tasks.searchPlaceholder')}
+          placeholderTextColor={proColors.muted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          className="min-h-[44px] flex-1 p-0 text-sm"
+          style={{ color: proColors.ink }}
+        />
+        {search ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('tasks.clearSearch')}
+            onPress={() => setSearch('')} className="h-11 w-10 items-center justify-center">
+            <AppIcon name="close-circle" size={18} color={proColors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
       <View className="shrink-0 pb-4 pt-5">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
@@ -55,13 +82,17 @@ export default function TasksScreen() {
       </View>
       <ScrollView contentContainerClassName="gap-5 px-5 pb-6 pt-5"
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={query.isRefetching}
           onRefresh={() => void refetch()} tintColor={proColors.brand} colors={[proColors.brand]} />}>
         {query.isLoading ? <SkeletonList count={3} /> : null}
         {query.isError && !query.data ? (
           <ErrorState message={getApiErrorMessage(query.error)} retryLabel={t('common.retry')} onRetry={() => void refetch()} />
         ) : null}
-        {query.data && tasks.length === 0 ? <>
+        {query.data && tasks.length === 0 && keyword ? (
+          <ProState title={t('tasks.searchEmpty')} />
+        ) : null}
+        {query.data && tasks.length === 0 && !keyword ? <>
           <ProState title={t('tasks.emptyTitle')} description={t('tasks.emptyHint')} />
           <ProButton label={t('workbench.grabTitle')} onPress={() => router.push(routes.grabBoard())} />
         </> : null}

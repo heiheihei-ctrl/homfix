@@ -353,7 +353,7 @@ export class MobileWorkerService {
     });
     if (!order) throw new ConflictException('Job already assigned.');
     const task = this.view(order);
-    workerAction({ task, details: document(order.mobileData), body: { action: 'accept' } });
+    workerAction({ task, details: document(order.mobileData), body: { action: 'accept' }, actor: technician.name });
     const { status, worksheet } = task;
     const [acceptLog, ...previousLogs] = records(task.logs);
     const logs = [{ ...acceptLog, claimed: true }, ...previousLogs];
@@ -705,7 +705,8 @@ export class MobileWorkerService {
         ...assignments, [technicianId]: { ...teamTask, status: 'waiting_confirm' },
       });
       const previousWall = document(details.photoWall);
-      workerAction({ task, details, body: storedBody, pricedMaterials, canHandover, configuredVisitFee });
+      workerAction({ task, details, body: storedBody, pricedMaterials, canHandover, configuredVisitFee,
+        actor: order.technicianName });
       if (body.action === 'design') {
         details.reviewDesigner = { id: technicianId, name: order.technicianName };
       }
@@ -1147,6 +1148,7 @@ function workerAction(input: {
   pricedMaterials?: Document[];
   configuredVisitFee?: number;
   canHandover?: boolean;
+  actor?: string | null;
 }) {
   const { task, details, body } = input;
   const payload = document(body.payload);
@@ -1179,7 +1181,7 @@ function workerAction(input: {
   logs.unshift({
     id: randomUUID(),
     at: new Date().toISOString(),
-    actor: task.technicianName,
+    actor: input.actor ?? task.technicianName,
     text: text(action),
     type: 'info',
     ...(action === 'addition' ? { additionId: records(task.additions).at(-1)?.id } : {}),

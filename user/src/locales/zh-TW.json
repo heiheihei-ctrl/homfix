@@ -444,6 +444,8 @@
     "contactAction": "聯絡客服"
   },
   "orders": {
+    "searchPlaceholder": "按訂單編號或服務名稱搜尋",
+    "searchEmpty": "找不到相符的訂單",
     "viewDetail": "查看詳情",
     "quoteAmount": "維修報價",
     "orderAmount": "訂單金額",
@@ -653,6 +655,23 @@
     "reworkPartsPhotos": "返工更換的舊件",
     "cancelAfterSaleHint": "問題已解決或不再需要售後時可以取消。",
     "afterSaleCancelled": "售後申請已取消。",
+    "events": {
+      "worker_accepted_named": "【技師接單】{{name}}師傅已接單，正在為您準備",
+      "worker_accepted": "【技師接單】師傅已接單，正在為您準備",
+      "worker_arrived": "【上門服務】師傅已到達現場",
+      "worker_quote": "【查看報價】師傅提交了維修報價單，待您確認",
+      "quote_approved": "【確認報價】您已確認維修方案和報價單",
+      "quote_auto_confirmed": "【確認報價】系統已自動確認維修方案和報價單",
+      "repair_paid": "【支付維修費】您已成功支付維修費 {{amount}}",
+      "repair_part_paid": "【支付維修費】您已成功支付部分維修費 {{amount}}",
+      "addition_requested_named": "【新增項目】師傅發現需增加維修項（{{name}}），待您確認",
+      "addition_requested": "【新增項目】師傅提交了增項申請，待您確認",
+      "addition_paid": "【支付增項】您已支付增項費用 {{amount}}",
+      "worker_finished": "【施工完成】師傅已完工並提交日誌，請您驗收",
+      "work_rejected": "【驗收未通過】您回報了問題，師傅正在重新處理中",
+      "final_paid": "【支付尾款】您已支付尾款 {{amount}}",
+      "order_paid": "【支付成功】您已付款 {{amount}}"
+    },
     "logs": {
       "技师已上门返工": "技師已上門返工。",
       "技师已提交返工结果，等待用户确认": "技師已完成返工，等候客戶確認。",

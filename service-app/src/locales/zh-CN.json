@@ -344,6 +344,9 @@
     "confirmRejectBody": "拒单会扣除 {{points}} 信用分，任务将从广场移除。"
   },
   "tasks": {
+    "searchPlaceholder": "按订单号或服务名称搜索",
+    "searchEmpty": "未找到匹配的订单",
+    "clearSearch": "清除搜索",
     "title": "我的任务",
     "empty": "该列表暂无任务。",
     "emptyHint": "已接单和派发给你的任务会显示在这里。",

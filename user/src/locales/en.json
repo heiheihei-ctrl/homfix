@@ -454,6 +454,8 @@
     "contactAction": "Contact"
   },
   "orders": {
+    "searchPlaceholder": "Search by order number or service",
+    "searchEmpty": "No matching orders",
     "viewDetail": "View details",
     "quoteAmount": "Repair quote",
     "orderAmount": "Order amount",
@@ -663,6 +665,23 @@
     "reworkPartsPhotos": "Parts replaced during the follow-up repair",
     "cancelAfterSaleHint": "Cancel if the issue is resolved or you no longer need help.",
     "afterSaleCancelled": "After-sale request cancelled.",
+    "events": {
+      "worker_accepted_named": "【Job accepted】{{name}} accepted your job and is getting ready",
+      "worker_accepted": "【Job accepted】Your technician accepted the job and is getting ready",
+      "worker_arrived": "【On-site service】Your technician has arrived",
+      "worker_quote": "【Review quote】Your technician submitted the repair quote for your approval",
+      "quote_approved": "【Quote confirmed】You approved the repair plan and quote",
+      "quote_auto_confirmed": "【Quote confirmed】The repair plan and quote were approved automatically",
+      "repair_paid": "【Repair payment】You paid {{amount}} for the repair",
+      "repair_part_paid": "【Repair payment】You paid {{amount}} toward the repair",
+      "addition_requested_named": "【Extra work】Your technician requested extra work ({{name}}) for your approval",
+      "addition_requested": "【Extra work】Your technician requested extra work for your approval",
+      "addition_paid": "【Extra-work payment】You paid {{amount}} for the extra work",
+      "worker_finished": "【Work completed】Your technician finished and submitted the work log. Please review the work.",
+      "work_rejected": "【Acceptance unsuccessful】You reported an issue and your technician is reworking it",
+      "final_paid": "【Final payment】You paid the remaining balance of {{amount}}",
+      "order_paid": "【Payment successful】You paid {{amount}}"
+    },
     "logs": {
       "技师已上门返工": "The technician arrived for the follow-up repair.",
       "技师已提交返工结果，等待用户确认": "The follow-up repair is complete and awaiting your confirmation.",

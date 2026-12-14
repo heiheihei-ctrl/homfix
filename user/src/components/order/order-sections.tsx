@@ -583,6 +583,31 @@ export function TimelineCard({ order }: { order: Order }) {
   // 后台部分动态只存了动作名（如 approve_quote），这里映射成可读文案
   const logLabel = (log: Order['logs'][number]) => {
     const raw = tl(log.text);
+    switch (log.code) {
+      case 'worker_accepted':
+        return log.name
+          ? t('orderDetail.events.worker_accepted_named', { name: tl(log.name) })
+          : t('orderDetail.events.worker_accepted');
+      case 'addition_requested':
+        return log.name
+          ? t('orderDetail.events.addition_requested_named', { name: tl(log.name) })
+          : t('orderDetail.events.addition_requested');
+      case 'repair_paid':
+      case 'repair_part_paid':
+      case 'addition_paid':
+      case 'final_paid':
+      case 'order_paid': {
+        const amount = log.amount ?? 0;
+        return t(`orderDetail.events.${log.code}`, { amount: formatCurrency(amount, Number.isInteger(amount) ? 0 : 2) });
+      }
+      case 'worker_arrived':
+      case 'worker_quote':
+      case 'quote_approved':
+      case 'quote_auto_confirmed':
+      case 'worker_finished':
+      case 'work_rejected':
+        return t(`orderDetail.events.${log.code}`);
+    }
     const receipt = log.receiptNo ?? /^Payment received \(([^)]+)\)$/.exec(raw)?.[1];
     if (log.code === 'payment_received' || receipt) {
       return receipt

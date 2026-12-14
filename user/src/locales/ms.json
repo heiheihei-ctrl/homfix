@@ -454,6 +454,8 @@
     "contactAction": "Hubungi"
   },
   "orders": {
+    "searchPlaceholder": "Cari nombor pesanan atau perkhidmatan",
+    "searchEmpty": "Tiada pesanan yang sepadan",
     "viewDetail": "Lihat butiran",
     "quoteAmount": "Sebut harga pembaikan",
     "orderAmount": "Jumlah pesanan",
@@ -663,6 +665,23 @@
     "reworkPartsPhotos": "Alat ganti lama semasa pembaikan semula",
     "cancelAfterSaleHint": "Batal jika masalah sudah selesai atau anda tidak perlukan bantuan.",
     "afterSaleCancelled": "Permohonan selepas jualan dibatalkan.",
+    "events": {
+      "worker_accepted_named": "【Tugasan diterima】{{name}} menerima tugasan anda dan sedang membuat persediaan",
+      "worker_accepted": "【Tugasan diterima】Juruteknik menerima tugasan anda dan sedang membuat persediaan",
+      "worker_arrived": "【Lawatan servis】Juruteknik telah tiba di lokasi",
+      "worker_quote": "【Semak sebut harga】Juruteknik menghantar sebut harga pembaikan untuk kelulusan anda",
+      "quote_approved": "【Sebut harga disahkan】Anda meluluskan pelan dan sebut harga pembaikan",
+      "quote_auto_confirmed": "【Sebut harga disahkan】Pelan dan sebut harga pembaikan diluluskan secara automatik",
+      "repair_paid": "【Bayaran pembaikan】Anda telah membayar {{amount}} untuk pembaikan",
+      "repair_part_paid": "【Bayaran pembaikan】Anda telah membuat bayaran separa sebanyak {{amount}}",
+      "addition_requested_named": "【Kerja tambahan】Juruteknik memohon kerja tambahan ({{name}}) untuk kelulusan anda",
+      "addition_requested": "【Kerja tambahan】Juruteknik memohon kerja tambahan untuk kelulusan anda",
+      "addition_paid": "【Bayaran tambahan】Anda membayar {{amount}} untuk kerja tambahan",
+      "worker_finished": "【Kerja selesai】Juruteknik telah menyiapkan kerja dan menghantar log. Sila semak kerja.",
+      "work_rejected": "【Penerimaan ditolak】Anda melaporkan masalah dan juruteknik sedang membaikinya",
+      "final_paid": "【Bayaran akhir】Anda telah membayar baki {{amount}}",
+      "order_paid": "【Bayaran berjaya】Anda telah membayar {{amount}}"
+    },
     "logs": {
       "技师已上门返工": "Juruteknik telah tiba untuk pembaikan semula.",
       "技师已提交返工结果，等待用户确认": "Pembaikan semula selesai dan menunggu pengesahan anda.",

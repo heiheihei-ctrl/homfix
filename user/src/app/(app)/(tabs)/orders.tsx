@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { authColors } from '@/components/auth/login-styles';
@@ -10,20 +10,25 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { useOrders } from '@/hooks/queries/orders';
+import { useLocalized } from '@/lib/i18n/use-localized';
 import { ORDER_FILTERS } from '@/lib/orders';
 import { routes } from '@/lib/routes';
 import type { OrderFilter } from '@/types';
 
 export default function OrdersScreen() {
   const { t } = useTranslation();
+  const { tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ filter?: string }>();
   const initial = ORDER_FILTERS.find((item) => item.key === params.filter)?.key ?? 'all';
   const [filter, setFilter] = useState<OrderFilter>(initial);
+  const [search, setSearch] = useState('');
 
   const ordersQuery = useOrders(filter);
-  const orders = ordersQuery.data?.items ?? [];
+  const keyword = search.trim().toLowerCase();
+  const orders = (ordersQuery.data?.items ?? []).filter((order) =>
+    !keyword || order.id.toLowerCase().includes(keyword) || tl(order.serviceName).toLowerCase().includes(keyword));
 
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
@@ -44,10 +49,34 @@ export default function OrdersScreen() {
         </Pressable>
       </View>
 
+      <View className="mx-5 mt-4 flex-row items-center gap-2 rounded-full border bg-white px-3"
+        style={{ borderColor: authColors.tint }}>
+        <AppIcon name="magnify" size={18} color={authColors.teal} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          accessibilityLabel={t('orders.searchPlaceholder')}
+          placeholder={t('orders.searchPlaceholder')}
+          placeholderTextColor={authColors.muted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          className="min-h-[44px] flex-1 p-0 text-sm"
+          style={{ color: authColors.ink }}
+        />
+        {search ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('search.clear')}
+            onPress={() => setSearch('')} className="h-11 w-10 items-center justify-center">
+            <AppIcon name="close-circle" size={18} color={authColors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+
       <View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: 6, paddingHorizontal: 20, paddingVertical: 18 }}
         >
           {ORDER_FILTERS.map((item) => {
@@ -75,6 +104,7 @@ export default function OrdersScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
@@ -96,6 +126,8 @@ export default function OrdersScreen() {
             onRetry={() => void ordersQuery.refetch()}
             retryLabel={t('common.retry')}
           />
+        ) : orders.length === 0 && keyword ? (
+          <EmptyState icon="magnify" title={t('orders.searchEmpty')} />
         ) : orders.length === 0 ? (
           <EmptyState
             icon="clipboard-text-outline"

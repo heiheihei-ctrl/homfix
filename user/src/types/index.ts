@@ -245,8 +245,10 @@ export interface OrderLog {
   time: string;
   text: LocalizedText;
   type: 'info' | 'success' | 'warning';
-  code?: 'payment_received';
+  code?: string;
   receiptNo?: string;
+  name?: string | LocalizedText;
+  amount?: number;
 }
 
 export interface PhotoWall {

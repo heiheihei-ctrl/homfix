@@ -444,6 +444,8 @@
     "contactAction": "联系客服"
   },
   "orders": {
+    "searchPlaceholder": "按订单号或服务名称搜索",
+    "searchEmpty": "未找到匹配的订单",
     "viewDetail": "查看详情",
     "quoteAmount": "维修报价",
     "orderAmount": "订单金额",
@@ -653,6 +655,23 @@
     "reworkPartsPhotos": "返工更换的旧件",
     "cancelAfterSaleHint": "问题已解决或不再需要售后时可以取消。",
     "afterSaleCancelled": "售后申请已取消。",
+    "events": {
+      "worker_accepted_named": "【技师接单】{{name}}师傅已接单，正在为您准备",
+      "worker_accepted": "【技师接单】师傅已接单，正在为您准备",
+      "worker_arrived": "【上门服务】师傅已到达现场",
+      "worker_quote": "【查看报价】师傅提交了维修报价单，待您确认",
+      "quote_approved": "【确认报价】您已经确认了维修方案和报价单",
+      "quote_auto_confirmed": "【确认报价】系统已自动确认维修方案和报价单",
+      "repair_paid": "【支付维修费】您已成功支付维修费 {{amount}}",
+      "repair_part_paid": "【支付维修费】您已成功支付部分维修费 {{amount}}",
+      "addition_requested_named": "【新增项目】师傅发现需增加维修项（{{name}}），待您确认",
+      "addition_requested": "【新增项目】师傅提交了增项申请，待您确认",
+      "addition_paid": "【支付增项】您已支付增项费用 {{amount}}",
+      "worker_finished": "【施工完成】师傅已完工并提交日志，请您验收",
+      "work_rejected": "【验收未通过】您反馈了问题，师傅正在重新处理中",
+      "final_paid": "【支付尾款】您已支付尾款 {{amount}}",
+      "order_paid": "【支付成功】您已付款 {{amount}}"
+    },
     "logs": {
       "技师已上门返工": "技师已上门返工。",
       "技师已提交返工结果，等待用户确认": "技师已完成返工，等待客户确认。",

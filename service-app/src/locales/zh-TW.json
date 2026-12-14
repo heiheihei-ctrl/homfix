@@ -344,6 +344,9 @@
     "confirmRejectBody": "拒單會扣除 {{points}} 信用分數，任務將從廣場移除。"
   },
   "tasks": {
+    "searchPlaceholder": "按訂單編號或服務名稱搜尋",
+    "searchEmpty": "找不到相符的訂單",
+    "clearSearch": "清除搜尋",
     "title": "我的任務",
     "empty": "這個列表目前沒有任務。",
     "emptyHint": "已接單和派給你的任務會顯示在這裡。",
