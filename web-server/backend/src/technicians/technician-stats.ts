@@ -58,7 +58,8 @@ export async function syncTechnicianStats(prisma: Prisma.TransactionClient, tech
   const stats = await loadTechnicianStats(prisma, [technicianId]);
   const entry = stats.get(technicianId);
   if (!entry) return;
-  await prisma.technician.update({
+  // 历史订单可能仍引用已删除的师傅，允许更新零条档案。
+  await prisma.technician.updateMany({
     where: { id: technicianId },
     data: { rating: entry.rating, orderCount: entry.orderCount },
   });
