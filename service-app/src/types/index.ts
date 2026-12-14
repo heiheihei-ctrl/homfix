@@ -127,6 +127,9 @@ export interface TaskLog {
   text: LocalizedText;
   type: TaskLogType;
   source?: 'management';
+  assigned?: boolean;
+  additionId?: string;
+  awaitingAcceptance?: boolean;
 }
 
 export interface TaskWorksheet {
@@ -194,6 +197,7 @@ export interface Task {
   quoteRecommendations?: string[];
   acceptanceIssue?: { reason: string; photos: string[] };
   acceptanceRejectedAt?: string[];
+  acceptanceRejections?: { submittedAt: string; reason?: string }[];
   orderState?: string;
   constructionWork?: boolean;
   repairDays?: number;

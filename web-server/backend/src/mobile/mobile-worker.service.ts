@@ -43,10 +43,11 @@ import {
   text,
 } from './mobile.utils';
 
-function workerTimeline(taskLogs: unknown, orderLogs: unknown) {
-  const logs = new Map(records(taskLogs).map((log) => [log.id, log]));
+function workerTimeline(taskLogs: unknown, orderLogs: unknown, surveyLogs: unknown, technicianName: string | null) {
+  const logs = new Map([...records(surveyLogs), ...records(taskLogs)].map((log) => [log.id, log]));
   for (const log of records(orderLogs)) {
     const label = chineseDisplayText(log.text);
+    const assignees = /^派发(?:勘测|设计|施工|维修).*?任务给 (.+)$/.exec(label)?.[1].split('、');
     const isManagement = log.source === 'management' ||
       /^(派发(?:勘测|设计|施工|维修).*任务给 |上传设计图$|取消订单$|开始处理订单$|标记订单已完成$|通过退款审核$|拒绝退款申请$)/.test(label);
     if ((!isManagement && label !== 'decline_repair') || !log.id || !(log.at ?? log.time)) continue;
@@ -54,6 +55,7 @@ function workerTimeline(taskLogs: unknown, orderLogs: unknown) {
       ...log,
       at: log.at ?? log.time,
       ...(isManagement ? { source: 'management' } : {}),
+      ...(technicianName && assignees?.includes(technicianName) ? { assigned: true } : {}),
     });
   }
   return [...logs.values()];
@@ -195,9 +197,12 @@ export class MobileWorkerService {
     const customerAvatar = document(customer?.profile).avatar;
     const view = historical ? this.rejectedTask(order, technicianId, skills)! :
       survey ? this.surveyView(survey, skills) : this.view(order, skills);
+    const details = document(order.mobileData);
+    const archivedSurvey = original && assigned ? archivedSurveyForWorker(original, technicianId) : null;
     return {
       ...view,
-      logs: workerTimeline(view.logs, document(order.mobileData).logs),
+      logs: workerTimeline(view.logs, details.logs, document(archivedSurvey?.taskData).logs, order.technicianName),
+      acceptanceRejections: records(details.acceptanceRejections).map(({ submittedAt, reason }) => ({ submittedAt, reason })),
       configuredVisitFee,
       customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
     };
@@ -1174,6 +1179,8 @@ function workerAction(input: {
     actor: task.technicianName,
     text: text(action),
     type: 'info',
+    ...(action === 'addition' ? { additionId: records(task.additions).at(-1)?.id } : {}),
+    ...(action === 'complete' ? { awaitingAcceptance: input.canHandover ?? true } : {}),
   });
   task.logs = logs;
   const wall = document(details.photoWall);
