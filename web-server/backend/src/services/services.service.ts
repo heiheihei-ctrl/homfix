@@ -241,6 +241,26 @@ export class ServicesService {
           ]
         : undefined,
     };
+    if (query.businessType) {
+      // 未配置业务类型的旧服务沿用下单时的分类判断。
+      const path = ['businessType'];
+      where.AND = {
+        OR: [
+          { mobileData: { path, equals: query.businessType } },
+          {
+            AND: [
+              { OR: [
+                { mobileData: { path, equals: Prisma.AnyNull } },
+                { mobileData: { path, equals: '' } },
+              ] },
+              query.businessType === 'RENOVATION'
+                ? { categoryId: 'renovation' }
+                : { OR: [{ categoryId: null }, { categoryId: { not: 'renovation' } }] },
+            ],
+          },
+        ],
+      };
+    }
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.serviceItem.findMany({
         where,
@@ -612,7 +632,7 @@ function toView(item: ServiceItem): ServiceView {
     localizedContent: serviceTranslations(details),
     summary: plainText(details.summary),
     description: plainText(details.description),
-    businessType: stringOf(details.businessType),
+    businessType: stringOf(details.businessType) || (item.categoryId === 'renovation' ? 'RENOVATION' : 'REPAIR'),
     fulfillmentMode: stringOf(details.fulfillmentMode),
     skills: strings(details.skills),
     coverImage: stringOf(details.coverImage),

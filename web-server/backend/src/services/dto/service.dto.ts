@@ -21,6 +21,10 @@ import { SERVICE_OPTION_COUNT, SERVICE_OPTION_LENGTH } from '../service-workflow
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 export class QueryServiceDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsIn(['REPAIR', 'RENOVATION'])
+  businessType?: 'REPAIR' | 'RENOVATION';
+
   /** 「分类管理」中的分类标识 */
   @IsOptional()
   @IsString()

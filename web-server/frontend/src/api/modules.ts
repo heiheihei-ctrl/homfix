@@ -277,7 +277,7 @@ export interface ServiceArea {
   orderCount: number;
 }
 
-export function useServices(query: PageQuery & { categoryId?: string }) {
+export function useServices(query: PageQuery & { categoryId?: string; businessType?: string }) {
   return useQuery({
     queryKey: ['services', query],
     queryFn: () =>

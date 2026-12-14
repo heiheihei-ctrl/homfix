@@ -402,6 +402,7 @@ export default function ServiceCatalogPage({
     pageSize: number;
     keyword?: string;
     categoryId?: string;
+    businessType?: string;
   }>({ page: 1, pageSize: 10 });
   const [editing, setEditing] = useState<ServiceItem | 'new' | null>(null);
   const dictionary = useSkillDictionary();
@@ -671,6 +672,16 @@ export default function ServiceCatalogPage({
       render: (_: unknown, record) => renderCategory(record),
     },
     {
+      title: translate('业务类型'),
+      dataIndex: 'businessType',
+      width: 120,
+      render: (value: string) => (
+        <Tag bordered={false} color={value === 'RENOVATION' ? 'purple' : 'blue'}>
+          {BUSINESS_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value}
+        </Tag>
+      ),
+    },
+    {
       title: translate('首页'),
       key: 'home',
       width: 170,
@@ -864,6 +875,16 @@ export default function ServiceCatalogPage({
               setQuery((prev) => ({ ...prev, categoryId, page: 1 }))
             }
           />
+          <Select
+            allowClear
+            placeholder={translate('业务类型')}
+            style={{ width: 160 }}
+            options={BUSINESS_TYPE_OPTIONS}
+            value={query.businessType}
+            onChange={(businessType?: string) =>
+              setQuery((prev) => ({ ...prev, businessType, page: 1 }))
+            }
+          />
         </Space>
 
         <Table<ServiceItem>
@@ -872,7 +893,7 @@ export default function ServiceCatalogPage({
           columns={columns}
           dataSource={servicesQuery.data?.list}
           loading={servicesQuery.isFetching}
-          scroll={{ x: 1200 }}
+          scroll={{ x: 1320 }}
           pagination={{
             current: query.page,
             pageSize: query.pageSize,
