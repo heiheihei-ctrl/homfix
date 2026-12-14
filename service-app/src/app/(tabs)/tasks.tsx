@@ -18,11 +18,11 @@ import { usePreferencesStore } from '@/stores/preferences';
 
 const statusFilters: { key: string; label: string; stages?: TaskStage[] }[] = [
   { key: 'all', label: 'tasks.filterAll' },
+  { key: 'after_sale', label: 'tickets.tab' },
   { key: 'upcoming', label: 'pro.upcoming', stages: ['visit'] },
   { key: 'doing', label: 'tasks.filterDoing', stages: ['doing', 'survey', 'rectification'] },
   { key: 'waiting', label: 'pro.waiting', stages: ['waiting_confirm', 'waiting_payment', 'waiting_acceptance', 'unable_review'] },
   { key: 'done', label: 'tasks.filterDone', stages: ['done'] },
-  { key: 'cancelled', label: 'status.cancelled', stages: ['cancelled'] },
 ];
 
 export default function TasksScreen() {
@@ -30,9 +30,11 @@ export default function TasksScreen() {
   const { t, tl } = useLocalized();
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
+  const tickets = status === 'after_sale';
   const query = useQuery({
-    queryKey: ['tasks', role],
-    queryFn: () => workerApi.tasks({ role }),
+    queryKey: ['tasks', role, tickets ? 'after_sale' : 'orders'],
+    queryFn: () => workerApi.tasks({ role, status: tickets ? 'after_sale' : undefined }),
+    refetchInterval: tickets ? 15000 : false,
   });
   const refetch = query.refetch;
   useFocusEffect(useCallback(() => { void refetch({ cancelRefetch: false }); }, [refetch]));
@@ -44,8 +46,9 @@ export default function TasksScreen() {
     : t('tasks.title');
   const keyword = search.trim().toLowerCase();
   const tasks = (query.data?.items ?? []).filter((task) =>
+    (tickets ? task.warrantyRework || taskStage(task) === 'cancelled' : !task.warrantyRework && taskStage(task) !== 'cancelled') &&
     (!stages || stages.includes(taskStage(task))) &&
-    (!keyword || task.orderId.toLowerCase().includes(keyword) || tl(task.title).toLowerCase().includes(keyword)));
+    (!keyword || task.ticketId?.toLowerCase().includes(keyword) || task.orderId.toLowerCase().includes(keyword) || tl(task.title).toLowerCase().includes(keyword)));
 
   return (
     <View className="flex-1" style={{ backgroundColor: proColors.background }}>
@@ -94,7 +97,7 @@ export default function TasksScreen() {
         ) : null}
         {query.data && tasks.length === 0 && !keyword ? <>
           <ProState title={t('tasks.emptyTitle')} description={t('tasks.emptyHint')} />
-          <ProButton label={t('workbench.grabTitle')} onPress={() => router.push(routes.grabBoard())} />
+          {!tickets ? <ProButton label={t('workbench.grabTitle')} onPress={() => router.push(routes.grabBoard())} /> : null}
         </> : null}
         {tasks.length ? <AppText variant="caption" tone="muted">{t('pro.jobList')} · {t('tasks.count', { count: tasks.length })}</AppText> : null}
         {tasks.map((task) => <TaskCard key={task.id} task={task} onPress={() => router.push(routes.task(task.id))} />)}

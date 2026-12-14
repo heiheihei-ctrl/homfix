@@ -1,4 +1,23 @@
 {
+  "tickets": {
+    "tab": "售後/取消工單",
+    "title": "售後工單",
+    "original": "原訂單",
+    "report": "用戶報修",
+    "review": "審核與處理",
+    "visit": "上門返修",
+    "check": "用戶複驗",
+    "close": "售後完結",
+    "scheduled": "待上門",
+    "repairing": "返修中",
+    "acceptance": "待驗收",
+    "done": "售後完成",
+    "booking": "待預約",
+    "accept": "複驗通過",
+    "photos": "返修照片",
+    "pending": "待處理",
+    "cancelled": "已取消"
+  },
   "orderReview": {
     "view": "查看評價",
     "unavailable": "訂單完工後可以評價。",
@@ -643,7 +662,7 @@
       "AWAITING_APPOINTMENT": "請選擇保固期內的上門時間。",
       "SCHEDULED": "已預約，等候原技師上門。",
       "IN_PROGRESS": "技師已上門，正在返工維修。",
-      "COMPLETED": "技師已完成返工。請檢查維修結果，確認後點選「已解決」。"
+      "COMPLETED": "技師已完成返修。請檢查維修結果，確認無誤後點選「複驗通過」。"
     },
     "reworkTechnician": "原技師 · {{name}}",
     "reworkAppointment": "返工上門時間 · {{time}}",

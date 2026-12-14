@@ -23,6 +23,7 @@ import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-avai
 import { getApiErrorMessage } from '@/lib/api/client';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { canRequestOrderAfterSale } from '@/lib/orders';
+import { routes } from '@/lib/routes';
 import { toast } from '@/stores/toast';
 
 const MAX_PHOTOS = 6;
@@ -91,9 +92,11 @@ export default function AfterSaleScreen() {
         payload: { type, reason: description, photos },
       },
       {
-        onSuccess: () => {
+        onSuccess: (updated) => {
           toast(t(isAcceptance ? 'acceptance.reworkReturned' : 'orderDetail.afterSaleSubmitted'));
-          router.back();
+          if (!isAcceptance && updated.afterSale?.ticketId) {
+            router.replace(routes.order('ticket-' + updated.afterSale.ticketId));
+          } else router.back();
         },
         onError: (cause) => setError(getApiErrorMessage(cause)),
       },

@@ -50,7 +50,7 @@ function workerTimeline(taskLogs: unknown, orderLogs: unknown, surveyLogs: unkno
     'reject_addition', 'unable_approved', 'unable_rejected', 'cancel']);
   for (const log of records(orderLogs)) {
     const label = chineseDisplayText(log.text);
-    if (design && ['confirm_design', 'confirm_material'].includes(label) && (log.time ?? log.at)) {
+    if (design && label === 'confirm_design' && (log.time ?? log.at)) {
       const id = String(log.id ?? label);
       logs.set(id, { id, at: log.time ?? log.at, text: text(label), type: 'success' });
       continue;
@@ -108,7 +108,8 @@ export class MobileWorkerService {
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
       orderState: task.phase === 'design' && details.designConfirmed === true && order.status !== 'CANCELLED'
         ? 'completed' : orderState,
-      payments: records(details.payments).filter((line) => line.status === 'paid'),
+      payments: records(details.payments).filter((line) => line.status === 'paid' &&
+        (task.phase !== 'design' || ['first', 'repair', 'service', 'deposit'].includes(String(line.id)))),
       quoteConfirmBy: details.quoteConfirmBy,
       quoteConfirmedAutomatically: details.quoteConfirmedAutomatically === true,
       unableReview: details.unableReview,
@@ -258,6 +259,9 @@ export class MobileWorkerService {
     if (reworkId) {
       const task = assigned && reworkTask(assigned, await orderServiceSkills(this.prisma, assigned));
       if (!task || task.id !== id) {
+        if (document(document(assigned?.mobileData).afterSale).ticketId === id.slice(`rework-${orderId}-`.length)) {
+          throw new NotFoundException('Task not found.');
+        }
         const history = assigned && (await this.visitHistory(technicianId)).find((entry) => entry.id === id);
         if (!history) throw new NotFoundException('Task not found.');
         return history;

@@ -11,6 +11,7 @@ import { shadow } from '@/constants/theme';
 import { formatCurrency, formatDate, formatDateTime, formatTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { confirmedRepairQuoteAmount, pendingPaymentAmount } from '@/lib/orders';
+import { ticketProgress } from '@/lib/tickets';
 import type { Order } from '@/types';
 
 const appointmentSlots: Partial<Record<string, string>> = {
@@ -22,6 +23,21 @@ const appointmentSlots: Partial<Record<string, string>> = {
 export function OrderCard({ order, onPress }: { order: Order; onPress: () => void }) {
   const { t } = useTranslation();
   const { tl } = useLocalized();
+  if (order.originalOrderId && order.afterSale) {
+    const ticket = order.afterSale;
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button" className="gap-2 rounded-3xl bg-white p-4" style={shadow.card}>
+        <View className="flex-row items-center gap-2">
+          <AppText variant="subtitle" className="flex-1">{tl(order.serviceName)}</AppText>
+          <AppText variant="label" style={{ color: authColors.teal }}>{t(ticketProgress(ticket).label)}</AppText>
+        </View>
+        <AppText variant="caption">{t('tickets.title')} · {ticket.ticketId}</AppText>
+        <AppText variant="caption" tone="muted">{t('tickets.original')} · {order.originalOrderId}</AppText>
+        <AppText numberOfLines={2}>{ticket.reason}</AppText>
+        <AppText variant="caption">{formatDateTime(ticket.appointmentAt ?? ticket.requestedAt)}</AppText>
+      </Pressable>
+    );
+  }
   const quote = order.state === 'repair_quote' ? order.repairQuote : undefined;
   const amount = quote ? confirmedRepairQuoteAmount(quote) : order.amount;
   const rework = order.state === 'after_sale' && order.afterSale?.decision === 'REWORK'

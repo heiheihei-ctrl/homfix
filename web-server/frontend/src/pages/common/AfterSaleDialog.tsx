@@ -1,6 +1,6 @@
 import {
   Alert, App, Button, Descriptions, Form, Image, Input, InputNumber, Modal,
-  Radio, Space, Tag,
+  Radio, Space, Steps, Tag,
 } from 'antd';
 import dayjs from 'dayjs';
 import { isValidElement } from 'react';
@@ -22,9 +22,9 @@ const issueTypes: Record<string, string> = {
 };
 const reworkStatuses: Record<string, string> = {
   AWAITING_APPOINTMENT: translate('待客户预约'),
-  SCHEDULED: translate('已预约'),
-  IN_PROGRESS: translate('返工中'),
-  COMPLETED: translate('返工已完成'),
+  SCHEDULED: translate('待上门'),
+  IN_PROGRESS: translate('返修中'),
+  COMPLETED: translate('待验收'),
 };
 const refundStatuses: Record<string, string> = {
   PENDING: translate('退款中'),
@@ -39,6 +39,10 @@ export function canHandleAfterSale(record: ManagementRecord) {
 
 export function afterSaleStatus(record: ManagementRecord) {
   if (record.cancelled) return <Tag>{translate('已取消')}</Tag>;
+  if (record.decision === 'REWORK') {
+    return record.status === 'DONE' ? <Tag color="success">{translate('售后完成')}</Tag> :
+      <Tag color="processing">{reworkStatuses[String(record.reworkStatus)]}</Tag>;
+  }
   if (record.status === 'DONE') return <Tag color="success">{translate('已解决')}</Tag>;
   if (record.status === 'PROCESSING') return <Tag color="processing">{translate('处理中')}</Tag>;
   return <Tag color="warning">{translate('待处理')}</Tag>;
@@ -47,8 +51,7 @@ export function afterSaleStatus(record: ManagementRecord) {
 export function afterSaleOutcome(record: Record<string, unknown>) {
   if (record.decision === 'DECLINE') return decisions.DECLINE;
   if (record.decision === 'REWORK') {
-    const showProgress = record.status === 'PROCESSING' || record.reworkStatus === 'COMPLETED';
-    return [decisions.REWORK, showProgress && reworkStatuses[String(record.reworkStatus)]].filter(Boolean).join(' · ');
+    return decisions.REWORK;
   }
   if (record.decision === 'COMPENSATE') {
     return [decisions.COMPENSATE, refundStatuses[String(record.refundStatus)]].filter(Boolean).join(' · ');
@@ -103,6 +106,7 @@ export function AfterSaleDialog({ record, mode, onClose }: {
     at?: string; note?: string; photos?: string[]; oldPartPhotos?: string[];
   } | undefined;
   const info = [
+    [translate('售后工单号'), record.id, 'filled'],
     [translate('关联订单号'), record.orderNo || record.name || '—'],
     [translate('状态'), afterSaleStatus(record)],
     [translate('客户姓名'), record.customerName || '—'],
@@ -121,7 +125,8 @@ export function AfterSaleDialog({ record, mode, onClose }: {
     [translate('预约时间'), date(record.appointmentAt)],
     [translate('上门打卡'), date(checkin?.at)],
     [translate('打卡照片'), photos(checkin?.photos), 'filled'],
-    [translate('完工时间'), date(work?.at)],
+    [translate('提交复验时间'), date(work?.at)],
+    [translate('售后完结时间'), date(record.resolvedAt)],
     [translate('完工说明'), work?.note, 'filled'],
     [translate('完工照片'), photos(work?.photos), 'filled'],
     [translate('旧件照片'), photos(work?.oldPartPhotos), 'filled'],
@@ -165,7 +170,7 @@ export function AfterSaleDialog({ record, mode, onClose }: {
 
   return (
     <Modal
-      open width={640}
+      open width={760}
       title={editing ? translate('处理售后工单') : translate('售后工单')}
       styles={{ body: { maxHeight: '65vh', overflowY: 'auto' } }}
       onCancel={onClose}
@@ -176,6 +181,12 @@ export function AfterSaleDialog({ record, mode, onClose }: {
       onOk={() => form.submit()} confirmLoading={handle.isPending}
       footer={editing ? undefined : null}
     >
+      {record.decision === 'REWORK' && !record.cancelled && (
+        <Steps size="small" labelPlacement="vertical" style={{ marginBottom: 16 }}
+          current={record.status === 'DONE' ? 5 : record.reworkStatus === 'COMPLETED' ? 3 :
+            record.reworkStatus === 'AWAITING_APPOINTMENT' ? 1 : 2}
+          items={['用户报修', '审核与处理', '上门返修', '用户复验', '售后完结'].map(title => ({ title: translate(title) }))} />
+      )}
       <Descriptions column={2} size="small" bordered styles={{ content: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }}
         items={info.filter(([, value]) => value).map(([label, value, span]) => ({
           key: label, label, span,

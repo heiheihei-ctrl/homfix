@@ -568,6 +568,7 @@ export const afterSaleConfig: ManagementPageProps = {
     { key: 'note', label: translate('处理备注'), type: 'textarea' },
   ],
   columns: [
+    { key: 'id', title: translate('售后工单号'), width: 210 },
     { key: 'name', title: translate('工单标题'), width: 200 },
     { key: 'orderNo', title: translate('关联订单'), width: 160 },
     { key: 'customerName', title: translate('客户'), width: 120 },

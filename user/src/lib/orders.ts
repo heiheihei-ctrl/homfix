@@ -3,21 +3,21 @@ import { isAcceptanceRejectionLog } from '@/lib/order-timeline';
 import type { Order, OrderFilter, OrderState } from '@/types';
 
 export function canRequestOrderAfterSale(
-  order: Pick<Order, 'state' | 'warrantyUntil'> | undefined,
+  order: Pick<Order, 'state' | 'warrantyUntil' | 'afterSale'> | undefined,
   now = Date.now(),
 ): boolean {
-  return order?.state === 'completed' && Date.parse(order.warrantyUntil ?? '') > now;
+  return order?.state === 'completed' && !['OPEN', 'PROCESSING'].includes(order.afterSale?.status ?? '') &&
+    Date.parse(order.warrantyUntil ?? '') > now;
 }
 
 export const ORDER_FILTERS: { key: OrderFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'orders.tabs.all' },
+  { key: 'after_sale', labelKey: 'tickets.tab' },
   { key: 'todo', labelKey: 'orders.tabs.todo' },
   { key: 'confirmation', labelKey: 'orders.tabs.confirmation' },
   { key: 'pay', labelKey: 'orders.tabs.pay' },
   { key: 'service', labelKey: 'orders.tabs.service' },
   { key: 'completed', labelKey: 'orders.tabs.completed' },
-  { key: 'cancelled', labelKey: 'orders.tabs.cancelled' },
-  { key: 'after_sale', labelKey: 'orders.tabs.afterSale' },
 ];
 
 export const ORDER_STATE_TONE: Record<OrderState, BadgeTone> = {

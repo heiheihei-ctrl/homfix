@@ -74,8 +74,10 @@ test('confirmed design stays in designer history through dispatch and constructi
   assert.equal((await listed('done')).length, 0);
   order.mobileData.designConfirmed = true;
   order.mobileData.logs = [{ id: 'confirmed', text: { en: 'confirm_design' }, time: '2026-12-14T17:25:00+08:00' }];
+  order.mobileData.logs.push({ id: 'material', text: { en: 'confirm_material' }, time: '2026-12-14T17:27:00+08:00' });
   order.mobileData.payments = [
     { id: 'first', amount: 80, status: 'paid', paidAt: '2026-12-14T17:26:00+08:00' },
+    { id: 'material', amount: 20, status: 'paid', paidAt: '2026-12-14T17:28:00+08:00' },
     { id: 'final', amount: 120, status: 'scheduled' },
   ];
   order.mobileData.state = 'pay_first';

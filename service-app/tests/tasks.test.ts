@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { taskJobProgress, taskStage, taskStatusDisplay } from '../src/lib/task-display.ts';
+import { taskJobProgress, taskStage, taskStatusDisplay, ticketStatusKey } from '../src/lib/task-display.ts';
+
+test('warranty progress follows the visit independently of the completed order', () => {
+  for (const [stage, step, label] of [
+    ['visit', 3, 'scheduled'], ['doing', 3, 'repairing'], ['waiting_confirm', 4, 'acceptance'], ['done', 5, 'done'],
+  ] as const) {
+    const progress = taskJobProgress({ kind: 'repair', status: 'doing', warrantyRework: true, orderState: 'completed' }, stage);
+    assert.equal(progress.current, step);
+    assert.equal(ticketStatusKey(stage), 'tickets.' + label);
+  }
+});
 import {
   EXAM_PASS_RATIO,
   quoteLaborRange,

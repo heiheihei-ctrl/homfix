@@ -106,7 +106,7 @@ async function saveDecision(
       await pushOrderNotification(order.customerId, {
         code: patch.refundStatus === 'REFUNDED' ? 'after_sale_refunded' : 'after_sale_handled',
         title: 'After-sales update', body: note, orderNo: order.orderNo,
-        params: { decision: patch.decision, amount: patch.amount, refundStatus: patch.refundStatus },
+        params: { ticketId: ticket.id, decision: patch.decision, amount: patch.amount, refundStatus: patch.refundStatus },
       }, db);
     }
   }

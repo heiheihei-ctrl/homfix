@@ -366,6 +366,7 @@ export interface Order {
   reviewBundle?: OrderReviewInput;
   warrantyUntil?: string;
   afterSale?: AfterSaleRequest;
+  originalOrderId?: string;
 }
 
 export interface Contract {

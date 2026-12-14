@@ -18,6 +18,7 @@ test('the latest explicit service rule caps a historical warranty from acceptanc
 const { AfterSalesService } = require('../dist/management/after-sales.service');
 const { AssurePayClient } = require('../dist/mobile/assure-pay-client');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
+const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 const { PaymentCallbackController } = require('../dist/mobile/payment-callback.controller');
 const { validVisit, hasVisitSlot } = require('../dist/mobile/after-sales-rework');
 
@@ -84,6 +85,65 @@ function setup() {
     callback: () => new PaymentCallbackController(mobile, service).callback({ eventType: 'refund.succeeded' }),
   };
 }
+
+test('independent repair ticket goes through dispatch, evidence and customer reinspection without reopening the order', async () => {
+  const { db, order, ticket, handle, service } = setup();
+  const customer = { id: order.customerId };
+  const worker = { technicianId: order.technicianId };
+  order.status = 'COMPLETED';
+  order.mobileData.state = 'completed';
+  delete order.mobileData.afterSale;
+  order.serviceName = 'Pipe repair';
+  const original = structuredClone(order.taskData);
+  db.serviceItem = { findMany: async () => [] };
+  db.managementRecord.create = async ({ data }) => Object.assign(ticket, data);
+  const client = new MobileOrdersService(db, {
+    settings: async () => ({}), warranty: async () => ({ days: 30 }), orderServiceIcons: async () => new Map(),
+  });
+  client.view = async row => row;
+  const tech = new MobileWorkerService(db);
+  const ticketId = 'ticket-' + ticket.id;
+  const visitId = 'rework-2-' + ticket.id;
+  const act = (action, payload = {}) => client.action(customer, ticketId, { action, payload });
+  const check = async (stage, state) => {
+    const [adminTicket] = (await service.list(admin)).items;
+    assert.equal(adminTicket.stage, stage);
+    const [entry] = (await client.list(customer, 'after_sale')).items;
+    assert.equal(entry.id, ticketId);
+    assert.equal(entry.originalOrderId, order.orderNo);
+    assert.equal(entry.afterSale.reworkStatus, state);
+    assert.equal(order.status, 'COMPLETED');
+    assert.equal(order.mobileData.state, 'completed');
+    assert.deepEqual(order.taskData, original);
+  };
+  const request = { action: 'request_after_sale', payload: { reason: 'Leak', type: 'quality' } };
+  await client.action(customer, order.orderNo, request);
+  await check(1, undefined);
+  await assert.rejects(client.action(customer, order.orderNo, request));
+  await assert.rejects(client.detail(ticketId, 'another-customer'), { status: 404 });
+  await handle({ decision: 'REWORK' });
+  await check(2, 'AWAITING_APPOINTMENT');
+  await assert.rejects(act('resolve_after_sale'), { status: 409 });
+  await act('schedule_after_sale', { appointmentAt });
+  await check(3, 'SCHEDULED');
+  const visits = async () => (await tech.list(worker, 'after_sale', 'tech')).items;
+  assert.equal((await visits())[0].id, visitId);
+  await tech.action(worker, visitId, { action: 'checkin', payload: { photos: ['/before.jpg'] } });
+  await check(3, 'IN_PROGRESS');
+  await assert.rejects(act('resolve_after_sale'), { status: 409 });
+  await tech.action(worker, visitId, { action: 'complete', payload: { photos: ['/after.jpg'] } });
+  await check(4, 'COMPLETED');
+  assert.equal((await visits())[0].status, 'waiting_confirm');
+  const result = await act('resolve_after_sale');
+  assert.equal(result.afterSale.status, 'RESOLVED');
+  await check(5, 'COMPLETED');
+  assert.equal((await visits())[0].status, 'done');
+  assert.equal(ticket.data.status, 'DONE');
+  order.mobileData.afterSale = { ticketId: 'later', status: 'OPEN' };
+  assert.equal((await client.detail(ticketId, customer.id)).afterSale.status, 'RESOLVED');
+  assert.equal((await tech.taskDetail(worker, visitId)).status, 'done');
+  await assert.rejects(act('cancel_after_sale'), { status: 409 });
+});
 
 test('legacy processing claim is selectable, decline requires a reason and closes the linked claim once', async () => {
   const { order, ticket, service, handle } = setup();

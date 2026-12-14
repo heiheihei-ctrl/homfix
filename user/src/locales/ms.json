@@ -1,4 +1,23 @@
 {
+  "tickets": {
+    "tab": "Selepas jualan / pembatalan",
+    "title": "Tiket selepas jualan",
+    "original": "Pesanan asal",
+    "report": "Aduan",
+    "review": "Semakan",
+    "visit": "Lawatan",
+    "check": "Periksa",
+    "close": "Selesai",
+    "scheduled": "Menunggu lawatan",
+    "repairing": "Sedang dibaiki",
+    "acceptance": "Menunggu penerimaan",
+    "done": "Selepas jualan selesai",
+    "booking": "Tempah lawatan",
+    "accept": "Terima pembaikan",
+    "photos": "Foto pembaikan",
+    "pending": "Menunggu semakan",
+    "cancelled": "Dibatalkan"
+  },
   "orderReview": {
     "view": "Lihat ulasan",
     "unavailable": "Anda boleh mengulas selepas pesanan selesai.",
@@ -653,7 +672,7 @@
       "AWAITING_APPOINTMENT": "Pilih masa lawatan dalam tempoh waranti.",
       "SCHEDULED": "Lawatan bersama juruteknik asal anda telah dijadualkan.",
       "IN_PROGRESS": "Juruteknik anda telah tiba dan pembaikan sedang dijalankan.",
-      "COMPLETED": "Pembaikan selesai. Semak hasil kerja dan ketik “Selesai” jika masalah telah diatasi."
+      "COMPLETED": "Pembaikan selesai. Semak hasil kerja dan ketik “Terima pembaikan” jika masalah telah diatasi."
     },
     "reworkTechnician": "Juruteknik asal · {{name}}",
     "reworkAppointment": "Lawatan pembaikan · {{time}}",

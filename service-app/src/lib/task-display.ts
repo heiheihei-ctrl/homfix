@@ -81,7 +81,16 @@ export function taskStatusDisplay(task: SurveyContext & Pick<Task, 'orderState' 
   return stage;
 }
 
+export function ticketStatusKey(stage: TaskStage) {
+  return stage === 'done' ? 'tickets.done' : stage === 'cancelled' ? 'tickets.cancelled' :
+    stage === 'waiting_confirm' ? 'tickets.acceptance' : stage === 'visit' ? 'tickets.scheduled' : 'tickets.repairing';
+}
+
 export function taskJobProgress(task: TaskAcceptance & Pick<Task, 'status'>, stage: TaskStage) {
+  if (task.warrantyRework) {
+    const current = stage === 'done' ? 5 : stage === 'waiting_confirm' ? 4 : 3;
+    return { warranty: true, current, completed: current === 5, hasRectification: false, reviewFailed: false };
+  }
   if ((renovationSurvey(task) || task.kind === 'design') && !task.warrantyRework) {
     const completed = stage === 'done';
     const current = completed ? 4 : task.status === 'todo' ? 1 : stage === 'visit' ? 2 : 3;

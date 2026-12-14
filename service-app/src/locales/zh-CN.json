@@ -1,4 +1,23 @@
 {
+  "tickets": {
+    "tab": "售后/取消工单",
+    "title": "售后工单",
+    "original": "原订单",
+    "report": "用户报修",
+    "review": "审核与处理",
+    "visit": "上门返修",
+    "check": "用户复验",
+    "close": "售后完结",
+    "scheduled": "待上门",
+    "repairing": "返修中",
+    "acceptance": "待验收",
+    "done": "售后完成",
+    "booking": "待预约",
+    "accept": "复验通过",
+    "photos": "返修照片",
+    "pending": "待处理",
+    "cancelled": "已取消"
+  },
   "payoutAccount": {
     "title": "收款银行卡",
     "edit": "编辑收款银行卡",

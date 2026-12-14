@@ -192,6 +192,7 @@ export interface Task {
   cancellationFeePending?: boolean;
   archivedSurvey?: boolean;
   warrantyRework?: boolean;
+  ticketId?: string;
   urgentCalloutFee?: number;
   configuredVisitFee?: number;
   serviceBasePrice?: number;

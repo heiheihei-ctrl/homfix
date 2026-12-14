@@ -1,4 +1,23 @@
 {
+  "tickets": {
+    "tab": "After-sales / cancellations",
+    "title": "After-sales ticket",
+    "original": "Original order",
+    "report": "Report",
+    "review": "Review",
+    "visit": "Visit",
+    "check": "Recheck",
+    "close": "Closed",
+    "scheduled": "Awaiting visit",
+    "repairing": "Repair in progress",
+    "acceptance": "Awaiting acceptance",
+    "done": "After-sales complete",
+    "booking": "Book a visit",
+    "accept": "Accept repair",
+    "photos": "Repair photos",
+    "pending": "Pending review",
+    "cancelled": "Cancelled"
+  },
   "payoutAccount": {
     "title": "Bank details",
     "edit": "Edit payout bank card",

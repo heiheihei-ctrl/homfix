@@ -25,8 +25,8 @@ import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
-import { taskJobProgress, taskStage, taskStatusDisplay } from '@/lib/task-display';
-import { taskTimeline, TASK_HISTORY_DOT } from '@/lib/task-timeline';
+import { taskJobProgress, taskStage, taskStatusDisplay, ticketStatusKey } from '@/lib/task-display';
+import { taskTimeline, TASK_HISTORY_DOT, visibleTaskPayments } from '@/lib/task-timeline';
 import { quoteRepairFee, quoteTotal, availableActions, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -77,7 +77,7 @@ export default function TaskDetailScreen() {
   const stage = task ? taskStage(task) : null;
   const displayStatus = task && stage ? taskStatusDisplay(task, stage) : null;
   const progress = task && stage ? taskJobProgress(task, stage) : undefined;
-  const payments = task?.payments?.filter((payment) => payment.amount > 0) ?? [];
+  const payments = visibleTaskPayments(task);
   const timeline = taskTimeline(task, (key, values) => t(key, values ?? {}), tl,
     (amount) => formatCurrency(amount, locale));
 
@@ -181,7 +181,7 @@ export default function TaskDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
-      <ProHeader title={displayStatus ? t(`status.${displayStatus}`) : t('grab.details')} back={goBack} />
+      <ProHeader title={displayStatus ? t(task?.warrantyRework ? ticketStatusKey(displayStatus) : `status.${displayStatus}`) : t('grab.details')} back={goBack} />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 44 + (actions.length ? 0 : insets.bottom) }}
@@ -194,6 +194,7 @@ export default function TaskDetailScreen() {
                 <JobSteps {...progress} design={task?.kind === 'design'} />
               ) : null}
               <TaskCard task={task} />
+              {task.ticketId ? <AppText variant="caption">{t('tickets.title')} · {task.ticketId}</AppText> : null}
               <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
                 <AppText variant="caption" tone="muted">{formatDateTime(task.scheduledAt, locale)}</AppText>
                 <AppText variant="caption" tone="muted">

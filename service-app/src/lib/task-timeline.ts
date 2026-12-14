@@ -4,7 +4,7 @@ type TimelineTask = Pick<Task,
   'logs' | 'quote' | 'quoteDraft' | 'quoteConfirmedAutomatically' | 'checkin' | 'orderType' |
   'warrantyRework' | 'additions' | 'payments' | 'acceptanceIssue' |
   'acceptanceRejections' | 'acceptanceRejectedAt'
->;
+> & Partial<Pick<Task, 'kind'>>;
 
 type TimelineEntry = { id: string; at: string; type: TaskLogType | 'error'; label: string };
 type Translate = (key: string, values?: Record<string, string>) => string;
@@ -24,6 +24,13 @@ const CUSTOMER_EVENTS = new Map([
 export const TASK_HISTORY_DOT = 'bg-ink-400';
 const WORK_PAYMENTS = new Set(['service', 'repair', 'first', 'material', 'deposit']);
 const actionCode = (text: LocalizedText | string) => typeof text === 'string' ? text : text?.en;
+
+export function visibleTaskPayments(task?: Pick<TimelineTask, 'payments' | 'kind'>) {
+  const payments = task?.payments?.filter((payment) => payment.amount > 0) ?? [];
+  if (task?.kind !== 'design') return payments;
+  return payments.filter((payment) => ['first', 'repair', 'service', 'deposit'].includes(payment.id))
+    .sort((a, b) => Date.parse(a.paidAt ?? '') - Date.parse(b.paidAt ?? '')).slice(0, 1);
+}
 
 export function taskTimeline(
   task: TimelineTask | undefined,
@@ -48,6 +55,7 @@ export function taskTimeline(
   ].filter(Number.isFinite));
   const timeline = (task.logs ?? []).filter((log) => {
     const action = actionCode(log.text);
+    if (task.kind === 'design' && action === 'confirm_material') return false;
     if (action === 'verify' || action === 'detect') return false;
     if (action === 'quote' && surveyQuote) return false;
     return action !== 'reject_work' && action !== 'work_rejected' ||
@@ -106,8 +114,9 @@ export function taskTimeline(
       label: reason ? label('acceptanceRejected', { reason }) : label('acceptanceRejectedGeneric'),
     });
   }
-  for (const payment of task.payments ?? []) {
-    if (!(payment.amount > 0) || !payment.paidAt) continue;
+  const payments = visibleTaskPayments(task);
+  for (const payment of payments) {
+    if (!payment.paidAt) continue;
     const kind = payment.id.startsWith('addition-') ? 'additionPaid' : payment.id === 'final'
       ? 'finalPaid' : task.orderType === 'renovation' && payment.name
         ? 'stagePaid' : WORK_PAYMENTS.has(payment.id) && task.orderType !== 'renovation' ? 'workPaid' : 'paymentReceived';
@@ -116,6 +125,8 @@ export function taskTimeline(
       label: label(kind, { ...(kind === 'stagePaid' ? { name: localize(payment.name) } : {}), amount: currency(payment.amount) }),
     });
   }
-  return timeline.filter((entry) => Number.isFinite(Date.parse(entry.at)))
+  const cutoff = task.kind === 'design' && payments[0]?.paidAt ? Date.parse(payments[0].paidAt) : Infinity;
+  return timeline.filter((entry) => Number.isFinite(Date.parse(entry.at)) &&
+    (!Number.isFinite(cutoff) || Date.parse(entry.at) <= cutoff))
     .sort((first, second) => Date.parse(second.at) - Date.parse(first.at));
 }

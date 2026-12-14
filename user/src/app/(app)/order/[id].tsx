@@ -51,6 +51,7 @@ import {
   pendingPaymentAmount,
 } from '@/lib/orders';
 import { routes } from '@/lib/routes';
+import { ticketProgress } from '@/lib/tickets';
 import { toast } from '@/stores/toast';
 
 function confirm(title: string, message: string, actionLabel: string, onConfirm: () => void) {
@@ -128,6 +129,53 @@ export default function OrderDetailScreen() {
       },
     );
   };
+
+  if (order.originalOrderId && order.afterSale) {
+    const claim = order.afterSale;
+    const progress = ticketProgress(claim);
+    return (
+      <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+        <CatalogHeader title={t('tickets.title')} />
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: insets.bottom + 24 }}>
+          <Card className="gap-3">
+            <AppText variant="subtitle">{tl(order.serviceName)}</AppText>
+            <AppText variant="caption">{t('tickets.title')} · {claim.ticketId}</AppText>
+            <Pressable accessibilityRole="button" onPress={() => router.push(routes.order(order.originalOrderId!))}>
+              <AppText style={{ color: authColors.teal }}>{t('tickets.original')} · {order.originalOrderId} ›</AppText>
+            </Pressable>
+            {claim.status !== 'CANCELLED' && (!claim.decision || claim.decision === 'REWORK') ? (
+              <Stepper stages={['report', 'review', 'visit', 'check', 'close'].map(key => t('tickets.' + key))}
+                currentIndex={progress.index} completed={progress.index === 4} />
+            ) : null}
+          </Card>
+          <AfterSaleCard
+            key={order.afterSale.ticketId ?? order.afterSale.requestedAt}
+            order={order}
+            busy={busy}
+            onSchedule={(appointmentAt) =>
+              run('schedule_after_sale', { appointmentAt, ticketId: order.afterSale?.ticketId })
+            }
+            onResolve={() =>
+              confirm(
+                t('orderDetail.resolveAfterSale'),
+                t('orderDetail.resolveAfterSaleConfirm'),
+                t('common.confirm'),
+                () => run('resolve_after_sale', { ticketId: order.afterSale?.ticketId }),
+              )
+            }
+            onCancel={() =>
+              confirm(
+                t('orderDetail.cancelAfterSale'),
+                t('orderDetail.cancelAfterSaleConfirm'),
+                t('common.confirm'),
+                () => run('cancel_after_sale', { ticketId: order.afterSale?.ticketId }),
+              )
+            }
+          />
+        </ScrollView>
+      </View>
+    );
+  }
 
   const handleCall = (phone: string) => {
     void Linking.openURL(buildCallUrl(phone)).catch(() => toast(t('support.unavailable')));
@@ -295,31 +343,9 @@ export default function OrderDetailScreen() {
           </Card>
         ) : null}
 
-        {order.afterSale ? (
-          <AfterSaleCard
-            key={order.afterSale.ticketId ?? order.afterSale.requestedAt}
-            order={order}
-            busy={busy}
-            onSchedule={(appointmentAt) =>
-              run('schedule_after_sale', { appointmentAt, ticketId: order.afterSale?.ticketId })
-            }
-            onResolve={() =>
-              confirm(
-                t('orderDetail.resolveAfterSale'),
-                t('orderDetail.resolveAfterSaleConfirm'),
-                t('common.confirm'),
-                () => run('resolve_after_sale', { ticketId: order.afterSale?.ticketId }),
-              )
-            }
-            onCancel={() =>
-              confirm(
-                t('orderDetail.cancelAfterSale'),
-                t('orderDetail.cancelAfterSaleConfirm'),
-                t('common.confirm'),
-                () => run('cancel_after_sale', { ticketId: order.afterSale?.ticketId }),
-              )
-            }
-          />
+        {order.afterSale?.ticketId ? (
+          <AppButton label={t('tickets.title')} variant="outline"
+            onPress={() => router.push(routes.order('ticket-' + order.afterSale?.ticketId))} />
         ) : null}
 
         {awaitingAssignment ? (

@@ -98,7 +98,9 @@ export default function NotificationsScreen() {
               key={item.id}
               accessibilityRole={item.orderId ? 'button' : undefined}
               disabled={!item.orderId}
-              onPress={() => item.orderId && router.push(routes.order(item.orderId))}
+              onPress={() => item.orderId && router.push(routes.order(
+                item.params?.ticketId ? 'ticket-' + item.params.ticketId : item.orderId,
+              ))}
               className="flex-row items-center gap-3 rounded-3xl bg-white px-4 py-4"
               style={shadow.card}
             >

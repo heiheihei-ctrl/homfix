@@ -227,7 +227,7 @@ test('repair is only completed after payment, construction logs and customer acc
   });
   assert.equal(current.status, 'PROCESSING');
   assert.equal(current.technicianId, 101);
-  assert.equal(current.mobileData.state, 'repairing');
+  assert.equal(current.mobileData.state, 'rectification');
   const rework = await worker.taskDetail(technician, '41');
   assert.equal(rework.status, 'doing');
   assert.deepEqual(rework.checkin, checkin);

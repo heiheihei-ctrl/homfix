@@ -1,4 +1,23 @@
 {
+  "tickets": {
+    "tab": "Selepas jualan / pembatalan",
+    "title": "Tiket selepas jualan",
+    "original": "Pesanan asal",
+    "report": "Aduan",
+    "review": "Semakan",
+    "visit": "Lawatan",
+    "check": "Periksa",
+    "close": "Selesai",
+    "scheduled": "Menunggu lawatan",
+    "repairing": "Sedang dibaiki",
+    "acceptance": "Menunggu penerimaan",
+    "done": "Selepas jualan selesai",
+    "booking": "Tempah lawatan",
+    "accept": "Terima pembaikan",
+    "photos": "Foto pembaikan",
+    "pending": "Menunggu semakan",
+    "cancelled": "Dibatalkan"
+  },
   "payoutAccount": {
     "title": "Maklumat bank",
     "hint": "Tambah maklumat bank sebelum menerima tugasan untuk pembayaran akan datang.",

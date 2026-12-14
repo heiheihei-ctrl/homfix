@@ -5,17 +5,18 @@ import { AppText } from '@/components/ui/app-text';
 import { proColors } from '@/components/ui/pro-surface';
 import { formatCurrency, formatSlot } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { KIND_ICON, STATUS_TONE, taskStage, taskStatusDisplay } from '@/lib/task-display';
+import { KIND_ICON, STATUS_TONE, taskStage, taskStatusDisplay, ticketStatusKey } from '@/lib/task-display';
 import type { GrabJob, Task } from '@/types';
 
 export function TaskCard({ task, onPress }: { task: Task; onPress?: () => void }) {
   const { t, tSkill } = useLocalized();
   const stage = taskStatusDisplay(task, taskStage(task));
   return (
-    <JobCard id={task.orderId} title={task.title} address={task.address} time={task.scheduledAt} customer={task.customerName}
+    <JobCard id={task.ticketId && onPress ? `${task.orderId}\n${t('tickets.title')} · ${task.ticketId}` : task.orderId}
+      title={task.title} address={task.address} time={task.scheduledAt} customer={task.customerName}
       details={task.requiredSkills.slice(0, 3).map(tSkill)} statusTone={STATUS_TONE[stage]}
       amount={task.amount} icon={KIND_ICON[task.kind]}
-      status={task.warrantyRework ? `${t('taskDetail.warrantyRework')} · ${t(`status.${stage}`)}` : t(`status.${stage}`)}
+      status={task.warrantyRework ? t(ticketStatusKey(stage)) : t(`status.${stage}`)}
       onPress={onPress} />
   );
 }

@@ -124,7 +124,7 @@ export const workerApi = {
     return data;
   },
 
-  async tasks(params: { role: WorkerRole; status?: TaskStatus }) {
+  async tasks(params: { role: WorkerRole; status?: TaskStatus | 'after_sale' }) {
     const { data } = await api.get<PageResult<Task>>('/worker/tasks', { params });
     return data;
   },

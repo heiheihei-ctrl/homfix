@@ -9,6 +9,7 @@ export function useOrders(filter: OrderFilter = 'all') {
   return useQuery({
     queryKey: queryKeys.orders(filter),
     queryFn: () => orderApi.list(filter),
+    refetchInterval: filter === 'after_sale' ? 15000 : false,
   });
 }
 

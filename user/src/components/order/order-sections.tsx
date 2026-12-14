@@ -18,6 +18,7 @@ import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { newestOrderLogs, orderTimelineEntry } from '@/lib/order-timeline';
 import { confirmedRepairQuoteAmount, orderAwaitsAdditionConfirmation, orderAwaitsContractSignature } from '@/lib/orders';
+import { ticketProgress } from '@/lib/tickets';
 import type { Order, OrderAddition, OrderState, RepairQuote } from '@/types';
 
 export function HighlightBanner({ order, amount }: { order: Order; amount?: number }) {
@@ -450,9 +451,9 @@ export function AfterSaleCard({
   const awaitingVisit = active && afterSale.decision === 'REWORK' &&
     afterSale.reworkStatus === 'AWAITING_APPOINTMENT' && !afterSale.appointmentAt;
   const refundInProgress = afterSale.decision === 'COMPENSATE' && afterSale.refundStatus !== 'FAILED';
-  const statusKey = afterSale.status === 'OPEN' ? 'afterSalePending' :
-    afterSale.status === 'PROCESSING' ? 'afterSaleOpen' :
-    afterSale.status === 'CANCELLED' ? 'afterSaleWithdrawn' : 'resolveAfterSale';
+  const repairPhotos = [...(afterSale.reworkCheckin?.photos ?? []), ...(afterSale.reworkCompletion?.photos ?? [])]
+    .map((uri) => resolveAssetUrl(uri)).filter((uri): uri is string => Boolean(uri));
+  const rework = afterSale.decision === 'REWORK';
 
   return (
     <>
@@ -462,7 +463,7 @@ export function AfterSaleCard({
           <AppText variant="subtitle" className="flex-1">
             {t('orderDetail.afterSaleProgress')}
           </AppText>
-          <Badge label={t(`orderDetail.${statusKey}`)} tone={active ? 'sun' : 'muted'} size="md" />
+          <Badge label={t(ticketProgress(afterSale).label)} tone={active ? 'sun' : 'muted'} size="md" />
         </View>
 
         {afterSale.decision ? (
@@ -485,6 +486,18 @@ export function AfterSaleCard({
                   </AppText>
                 ) : null}
                 {afterSale.reworkCompletion?.note ? <AppText>{afterSale.reworkCompletion.note}</AppText> : null}
+                {repairPhotos.length ? (
+                  <View className="gap-2">
+                    <AppText variant="caption">{t('tickets.photos')}</AppText>
+                    <View className="flex-row flex-wrap gap-2">
+                      {repairPhotos.map((uri, index) => (
+                        <Pressable key={index} onPress={() => setViewer({ photos: repairPhotos, index })}>
+                          <RemoteImage uri={uri} width={64} height={64} borderRadius={10} />
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
                 {awaitingVisit ? (
                   <ReworkAppointment
                     warrantyUntil={order.warrantyUntil}
@@ -549,12 +562,11 @@ export function AfterSaleCard({
 
         {active && !refundInProgress ? (
           <View className="mt-3 gap-2">
-            <AppButton
-              label={t('orderDetail.resolveAfterSale')}
-              variant={awaitingVisit ? 'outline' : 'primary'}
+            {!rework || afterSale.reworkStatus === 'COMPLETED' ? <AppButton
+              label={t(rework ? 'tickets.accept' : 'orderDetail.resolveAfterSale')}
               disabled={busy}
               onPress={onResolve}
-            />
+            /> : null}
             <Pressable
               onPress={onCancel}
               disabled={busy}

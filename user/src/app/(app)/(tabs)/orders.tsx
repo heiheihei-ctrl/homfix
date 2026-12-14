@@ -28,7 +28,8 @@ export default function OrdersScreen() {
   const ordersQuery = useOrders(filter);
   const keyword = search.trim().toLowerCase();
   const orders = (ordersQuery.data?.items ?? []).filter((order) =>
-    !keyword || order.id.toLowerCase().includes(keyword) || tl(order.serviceName).toLowerCase().includes(keyword));
+    !keyword || order.id.toLowerCase().includes(keyword) || order.originalOrderId?.toLowerCase().includes(keyword) ||
+    tl(order.serviceName).toLowerCase().includes(keyword));
 
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
