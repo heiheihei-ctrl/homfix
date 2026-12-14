@@ -57,6 +57,7 @@ test('worker detects configured items and cannot override the order call-out fee
   let order = {
     id: 5,
     orderNo: 'REPAIR-5',
+    amount: 380,
     technicianId: 22,
     status: 'PROCESSING',
     mobileData: {
@@ -83,7 +84,7 @@ test('worker detects configured items and cannot override the order call-out fee
       findUnique: async () => structuredClone(order),
       update: async ({ data }) => structuredClone(order = { ...order, ...data }),
     },
-    serviceItem: { findUnique: async () => ({ mobileData: {} }) },
+    serviceItem: { findUnique: async () => ({ basePrice: 360, mobileData: {} }) },
     managementRecord: { deleteMany: async () => ({ count: 0 }) },
   };
   const worker = new MobileWorkerService(prisma);
@@ -103,6 +104,9 @@ test('worker detects configured items and cannot override the order call-out fee
   assert.equal(quoted.urgentCalloutFee, 23.5);
   assert.equal(quoted.quoteDraft.urgentFee, 23.5);
   assert.equal(order.taskData.quoteDraft.solution, 'Replace seal');
+  assert.equal(quoted.serviceBasePrice, 360);
+  assert.equal(quoted.quoteDraft.laborMin, 260);
+  assert.equal(quoted.quoteDraft.laborMax, 460);
   const timeline = customerOrderTimeline(order.mobileData, order.taskData, null);
   assert.ok(!timeline.some((event) => event.code === 'worker_quote'));
 });

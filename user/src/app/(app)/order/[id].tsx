@@ -16,7 +16,6 @@ import { ContractRow } from '@/components/order/order-payments';
 import {
   AdditionsCard,
   AfterSaleCard,
-  ApprovalCard,
   HighlightBanner,
   PhotosCard,
   QuoteCard,
@@ -509,15 +508,8 @@ export default function OrderDetailScreen() {
           <ArrivalCard orderId={order.id} />
         ) : null}
 
-        {order.designFiles?.length ? <DesignFilesCard files={order.designFiles} /> : null}
-
-        {order.state === 'design_confirm' && order.designFiles?.length ? (
-          <ApprovalCard
-            kind="design"
-            title={t('orderDetail.designTitle')}
-            body={t('orderDetail.designReady')}
-            note={t('orderDetail.designLocked')}
-          />
+        {order.designFiles?.length ? (
+          <DesignFilesCard files={order.designFiles} awaitingConfirmation={order.state === 'design_confirm'} />
         ) : null}
 
         <AdditionsCard

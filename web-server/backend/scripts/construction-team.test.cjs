@@ -52,6 +52,48 @@ test('rejected repair with stale completion can upload new before/after photos a
   await assert.rejects(service.action(account, '88', upload), { status: 409 });
 });
 
+test('confirmed design stays in designer history through dispatch and construction', async () => {
+  const worker = { technicianId: 103 };
+  const order = {
+    id: 66, orderNo: 'DESIGN-66', status: 'PROCESSING', technicianId: 103,
+    mobileData: { type: 'renovation', state: 'design_confirm', designFiles: ['/plan.jpg'],
+      reviewDesigner: { id: 103, name: 'Designer' } },
+    taskData: { phase: 'design', status: 'waiting_confirm' },
+  };
+  const service = new MobileWorkerService({
+    order: {
+      findMany: async ({ where }) => {
+        assert.ok(where.OR.some((q) => q.mobileData?.path.join('.') === 'reviewDesigner.id' && q.mobileData.equals === 103));
+        return [order];
+      },
+      findUnique: async () => order,
+    },
+    serviceItem: { findMany: async () => [] },
+  });
+  const listed = async (status) => (await service.list(worker, status, 'designer')).items;
+  assert.equal((await listed('done')).length, 0);
+  order.mobileData.designConfirmed = true;
+  order.mobileData.state = 'pay_first';
+  assert.deepEqual((await listed()).map(t => t.status), ['done']);
+  order.technicianId = null;
+  order.status = 'PENDING';
+  order.mobileData.state = 'construction';
+  order.taskData = { phase: 'construction', status: 'todo', designArchive: { logs: [{ id: 'upload' }] } };
+  assert.deepEqual((await listed()).map(t => t.id), ['design-66']);
+  order.technicianId = 104;
+  order.status = 'PROCESSING';
+  order.mobileData.state = 'rectification';
+  order.mobileData.acceptanceRejections = [{ reason: 'construction issue' }];
+  assert.deepEqual((await listed('done')).map(t => t.id), ['design-66']);
+  const detail = await service.taskDetail(worker, 'design-66');
+  assert.equal(detail.kind, 'design');
+  assert.equal(detail.orderState, 'completed');
+  assert.deepEqual(detail.designFiles, ['/plan.jpg']);
+  assert.deepEqual(detail.logs, [{ id: 'upload' }]);
+  assert.equal(detail.acceptanceIssue, undefined);
+  await assert.rejects(service.taskDetail({ technicianId: 104 }, 'design-66'), { status: 404 });
+});
+
 test('the survey technician keeps read-only access after the order moves to design', async () => {
   const order = {
     id: 46, orderNo: 'QA-46', technicianId: 102, status: 'PROCESSING',
@@ -60,6 +102,7 @@ test('the survey technician keeps read-only access after the order moves to desi
       phase: 'design', status: 'doing',
       surveyArchive: {
         assigneeId: 101, technicianName: 'Survey worker', surveyReportSubmitted: true,
+        worksheet: { no: 'WO-46', status: 'open' },
         checkin: { at: '2026-12-10T09:00:00.000Z' },
         logs: [{ id: 'checkin', at: '2026-12-10T09:00:00.000Z', text: { en: 'checkin' } }],
       },
@@ -79,6 +122,13 @@ test('the survey technician keeps read-only access after the order moves to desi
   await assert.rejects(worker.taskDetail({ technicianId: 103 }, listed.id), { status: 404 });
   await assert.rejects(worker.task(account, '46'), { status: 404 });
   assert.equal((await worker.taskDetail({ technicianId: 102 }, '46')).kind, 'design');
+  order.technicianId = 101;
+  Object.assign(order.mobileData, { state: 'construction', contractSigned: true, designConfirmed: true });
+  order.taskData.phase = 'construction';
+  const tasks = (await worker.list(account, undefined, 'tech')).items;
+  assert.deepEqual(tasks.map(({ id, status }) => [id, status]), [['46', 'doing'], ['survey-46', 'done']]);
+  assert.equal((await worker.taskDetail(account, 'survey-46')).worksheet.status, 'completed');
+  assert.equal((await worker.taskDetail(account, '46')).constructionWork, true);
 });
 
 test('worker profiles expose only the identities assigned in personnel management', async () => {

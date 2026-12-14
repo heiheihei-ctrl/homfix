@@ -64,7 +64,6 @@ export type CheckinGap = 'before_photo';
 export type CompletionGap = 'after_photo' | 'design_file' | 'survey_report';
 
 export const REJECT_CREDIT_PENALTY = 2;
-export const QUOTE_LABOR_RANGE = { min: 600, max: 1000 } as const;
 export const EXAM_PASS_RATIO = 0.8;
 export const MIN_PHOTOS_TO_COMPLETE = 1;
 
@@ -103,8 +102,17 @@ export function quoteTotal(quote: QuoteInput): number {
   return Math.max(0, quote.visitFee) + quoteRepairFee(quote);
 }
 
-export function quoteNeedsReview(laborFee: number): boolean {
-  return laborFee < QUOTE_LABOR_RANGE.min || laborFee > QUOTE_LABOR_RANGE.max;
+export function quoteLaborRange(price: number) {
+  const step = 10 ** (String(Math.trunc(price)).length - 1);
+  return {
+    min: Math.max(0, Math.round((price - step) * 100) / 100),
+    max: Math.round((price + step) * 100) / 100,
+  };
+}
+
+export function quoteNeedsReview(laborFee: number, price: number): boolean {
+  const { min, max } = quoteLaborRange(price);
+  return laborFee < min || laborFee > max;
 }
 
 export function completionGaps(input: CompletionInput): CompletionGap[] {

@@ -288,7 +288,7 @@ export default function TaskDetailScreen() {
                   : t('taskDetail.notCheckedIn')}
               </AppText>
             </View>
-            {progress?.completed && !task?.archivedSurvey && task?.completedAt ? (
+            {progress?.completed && task?.completedAt ? (
               <AppText variant="caption" tone="brand" className="mt-2">
                 {t('taskDetail.completedAt', { time: formatDateTime(task.completedAt, locale) })}
               </AppText>

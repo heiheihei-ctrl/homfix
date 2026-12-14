@@ -5,7 +5,14 @@ export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 
 
 const CONSTRUCTION_ORDER_STATES = ['repairing', 'construction', 'repair_acceptance', 'acceptance'];
 
-type TaskAcceptance = Pick<Task,
+type SurveyContext = Partial<Pick<Task, 'archivedSurvey' | 'orderType' | 'kind' | 'constructionWork' | 'surveyReportSubmitted'>>;
+
+function completedSurvey(task: SurveyContext) {
+  return task.archivedSurvey || (task.orderType === 'renovation' && !task.constructionWork &&
+    (task.kind === 'repair' || task.kind === 'survey') && task.surveyReportSubmitted);
+}
+
+type TaskAcceptance = SurveyContext & Pick<Task,
   'orderState' | 'acceptedAt' | 'acceptanceIssue' | 'acceptanceRejections' | 'acceptanceRejectedAt' | 'warrantyRework'
 > & Partial<Pick<Task, 'logs'>>;
 
@@ -38,11 +45,11 @@ export function taskStage(task: Pick<Task,
   'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState' | 'archivedSurvey'
 > & TaskAcceptance): TaskStage {
   if (task.status === 'cancelled' || task.status === 'rejected') return 'cancelled';
+  if (completedSurvey(task)) return 'done';
   if (task.unableReview?.status === 'pending') return 'unable_review';
   const { rectifying, awaitingAcceptance, accepted } = acceptanceProgress(task);
   if (rectifying) return 'rectification';
   if (awaitingAcceptance) return accepted ? 'waiting_payment' : 'waiting_acceptance';
-  if (task.archivedSurvey) return 'done';
   if (task.status === 'done' && CONSTRUCTION_ORDER_STATES.includes(task.orderState ?? '')) {
     return 'doing';
   }
@@ -57,7 +64,8 @@ export function taskStage(task: Pick<Task,
   return task.kind === 'survey' || task.taskCategory === 'survey' ? 'survey' : 'doing';
 }
 
-export function taskStatusDisplay(task: Pick<Task, 'orderState' | 'warrantyRework'>, stage: TaskStage): TaskStage {
+export function taskStatusDisplay(task: SurveyContext & Pick<Task, 'orderState' | 'warrantyRework'>, stage: TaskStage): TaskStage {
+  if (completedSurvey(task)) return stage;
   if (task.orderState === 'rectification' && !task.warrantyRework &&
       !['cancelled', 'unable', 'unable_review'].includes(stage)) return 'rectification';
   if (['rectification', 'waiting_acceptance', 'waiting_payment'].includes(stage)) return stage;
@@ -70,6 +78,9 @@ export function taskStatusDisplay(task: Pick<Task, 'orderState' | 'warrantyRewor
 }
 
 export function taskJobProgress(task: TaskAcceptance & Pick<Task, 'status'>, stage: TaskStage) {
+  if (stage === 'done' && completedSurvey(task)) {
+    return { current: 5, completed: true, hasRectification: false, reviewFailed: false };
+  }
   const { rework, rectifying, awaitingAcceptance, accepted } = acceptanceProgress(task);
   const finish = rework ? 6 : 5;
   const completed = stage === 'done' && !rectifying && !awaitingAcceptance &&

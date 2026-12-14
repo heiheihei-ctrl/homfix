@@ -58,7 +58,9 @@ function prepareConstruction(details: Document, task: Document, technicianId: nu
     designFiles: task.designFiles,
     ...(!renovation ? { checkin: task.checkin, verification: task.verification } : {}),
     surveyArchive,
-    designArchive: task.phase === 'design' ? { logs: task.logs, checkin: task.checkin } : undefined,
+    designArchive: task.phase === 'design' ? {
+      logs: task.logs, checkin: task.checkin, completedAt: task.completedAt,
+    } : undefined,
   };
 }
 
@@ -1171,6 +1173,11 @@ function customerAction(input: {
     if (details.designConfirmed === true) throw new ConflictException('设计图已确认。');
     details.designFiles = strings(details.designFiles ?? task.designFiles);
     details.designConfirmed = true;
+    if (task.phase === 'design' && order.technicianId) {
+      details.reviewDesigner ??= { id: order.technicianId, name: order.technicianName };
+      task.status = 'done';
+      task.completedAt = new Date().toISOString();
+    }
     releasePayment(details, 'first');
     details.state = hasPendingPayment(details) ? 'pay_first' : 'material_confirm';
   } else if (body.action === 'confirm_selected_materials') {

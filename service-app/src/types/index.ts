@@ -194,6 +194,7 @@ export interface Task {
   warrantyRework?: boolean;
   urgentCalloutFee?: number;
   configuredVisitFee?: number;
+  serviceBasePrice?: number;
   inspectionItems?: string[];
   quoteRecommendations?: string[];
   acceptedAt?: string;

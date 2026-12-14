@@ -13,25 +13,27 @@ function configuredAmount(value: unknown): number | undefined {
     : undefined;
 }
 
-export async function defaultVisitFee(
+export async function servicePricing(
   db: CancellationStore,
   order: CancellationOrder,
   serviceId: unknown,
 ) {
   const id = Number(serviceId);
-  if (Number.isSafeInteger(id) && id > 0) {
-    const item = await db.serviceItem.findUnique({ where: { id }, select: { mobileData: true } });
-    return configuredAmount(document(item?.mobileData).defaultVisitFee) ?? 0;
-  }
+  const select = { mobileData: true, basePrice: true } as const;
+  const items = Number.isSafeInteger(id) && id > 0
+    ? [await db.serviceItem.findUnique({ where: { id }, select })]
+    : await db.serviceItem.findMany({
+        where: { name: order.serviceName, category: order.category }, select, take: 2,
+      });
+  const item = items.length === 1 ? items[0] : null;
+  return {
+    configuredVisitFee: configuredAmount(document(item?.mobileData).defaultVisitFee) ?? 0,
+    serviceBasePrice: configuredAmount(Number(item?.basePrice)),
+  };
+}
 
-  const items = await db.serviceItem.findMany({
-    where: { name: order.serviceName, category: order.category },
-    select: { mobileData: true },
-    take: 2,
-  });
-  return items.length === 1
-    ? (configuredAmount(document(items[0].mobileData).defaultVisitFee) ?? 0)
-    : 0;
+export async function defaultVisitFee(db: CancellationStore, order: CancellationOrder, serviceId: unknown) {
+  return (await servicePricing(db, order, serviceId)).configuredVisitFee;
 }
 
 export async function cancellationSettlement(db: CancellationStore, order: CancellationOrder) {

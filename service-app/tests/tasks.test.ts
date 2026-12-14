@@ -4,7 +4,7 @@ import test from 'node:test';
 import { taskJobProgress, taskStage, taskStatusDisplay } from '../src/lib/task-display.ts';
 import {
   EXAM_PASS_RATIO,
-  QUOTE_LABOR_RANGE,
+  quoteLaborRange,
   REJECT_CREDIT_PENALTY,
   acceptBlockReason,
   availableActions,
@@ -74,9 +74,21 @@ test('construction order status stays in progress through rework, acceptance and
   assert.equal(taskStatusDisplay({ orderState: 'completed' }, 'done'), 'done');
 });
 
-test('archived survey and stale completion states cannot mask a rejected acceptance', () => {
+test('a submitted renovation survey stays complete independently of later construction', () => {
+  const task = { kind: 'repair', orderType: 'renovation', surveyReportSubmitted: true, status: 'done' } as const;
+  for (const orderState of ['repair_quote', 'construction', 'acceptance', 'rectification']) {
+    const survey = { ...task, archivedSurvey: orderState !== 'repair_quote', orderState };
+    assert.equal(taskStage(survey), 'done');
+    assert.equal(taskStatusDisplay(survey, 'done'), 'done');
+    assert.deepEqual(taskJobProgress(survey, 'done'), {
+      current: 5, completed: true, hasRectification: false, reviewFailed: false,
+    });
+  }
+});
+
+test('stale construction completion cannot mask a rejected acceptance', () => {
   const task = {
-    kind: 'repair', status: 'done', archivedSurvey: true, surveyReportSubmitted: true,
+    kind: 'repair', status: 'done', constructionWork: true, surveyReportSubmitted: true,
     orderState: 'completed', acceptanceRejectedAt: ['2026-12-12T15:30:00+08:00'],
   } as const;
   const stale = { ...task, acceptanceRejectedAt: [...task.acceptanceRejectedAt] };
@@ -166,10 +178,14 @@ test('repair fee excludes the call-out fee, total includes it', () => {
 });
 
 test('labour outside the reference range needs review; boundaries are inclusive', () => {
-  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.min), false);
-  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.max), false);
-  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.min - 1), true);
-  assert.equal(quoteNeedsReview(QUOTE_LABOR_RANGE.max + 1), true);
+  for (const [price, min, max] of [[0, 0, 1], [8, 7, 9], [99.95, 89.95, 109.95],
+    [100, 0, 200], [360, 260, 460], [4800, 3800, 5800], [12600, 2600, 22600]]) {
+    assert.deepEqual(quoteLaborRange(price), { min, max });
+    assert.equal(quoteNeedsReview(min, price), false);
+    assert.equal(quoteNeedsReview(max, price), false);
+    assert.equal(quoteNeedsReview(min - 0.01, price), true);
+    assert.equal(quoteNeedsReview(max + 0.01, price), true);
+  }
 });
 
 test('completion gaps differ for repair, construction and designer work', () => {

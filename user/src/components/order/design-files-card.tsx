@@ -10,7 +10,7 @@ import { PhotoViewer } from '@/components/ui/photo-viewer';
 import { resolveAssetUrl } from '@/components/ui/remote-image';
 import { colors } from '@/constants/theme';
 
-export function DesignFilesCard({ files }: { files: string[] }) {
+export function DesignFilesCard({ files, awaitingConfirmation }: { files: string[]; awaitingConfirmation: boolean }) {
   const { t } = useTranslation();
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [preview, setPreview] = useState<{ photos: string[]; initialIndex: number }>();
@@ -56,6 +56,11 @@ export function DesignFilesCard({ files }: { files: string[] }) {
           );
         })}
       </View>
+      {awaitingConfirmation ? (
+        <AppText variant="caption" tone="muted" className="mt-3 text-center">
+          {t('orderDetail.designLocked')}
+        </AppText>
+      ) : null}
       {preview ? <PhotoViewer {...preview} onClose={() => setPreview(undefined)} /> : null}
     </Card>
   );

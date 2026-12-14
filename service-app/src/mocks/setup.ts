@@ -8,6 +8,7 @@ import {
   creditAfterReject,
   earningsSummary,
   isTrainingComplete,
+  quoteLaborRange,
   quoteNeedsReview,
   quoteRepairFee,
   quoteTotal,
@@ -350,17 +351,19 @@ export function setupMocks(api: AxiosInstance) {
           auxFee,
           urgentFee: task.urgentCalloutFee ?? task.quote?.urgentFee ?? task.quoteDraft?.urgentFee ?? 0,
         };
+        const price = task.serviceBasePrice ?? task.amount ?? 0;
+        const range = quoteLaborRange(price);
         const quote: TaskQuote = {
           ...base,
-          laborMin: 600,
-          laborMax: 1000,
+          laborMin: range.min,
+          laborMax: range.max,
           status: 'waiting_confirm',
           submittedAt: nowIso(),
           materials,
         };
         task.quote = quote;
         task.auxMaterials = materials;
-        const needsReview = quoteNeedsReview(quote.laborFee);
+        const needsReview = quoteNeedsReview(quote.laborFee, price);
         pushLog(
           task,
           needsReview

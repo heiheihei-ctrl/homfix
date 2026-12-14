@@ -2,7 +2,7 @@ import { workerIdentity } from '../technicians/worker-roles';
 import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
 import { recordRework, reworkOrderId, reworkTask } from './worker-rework';
-import { defaultVisitFee } from './mobile-cancellation';
+import { servicePricing } from './mobile-cancellation';
 import { parseMyKad } from './mykad';
 import { activeMaterialCatalog, MATERIAL_MODULE, materialsForOrder, priceSelectedMaterials, selectedMaterialLines } from '../common/utils/material-catalog';
 import { pushOrderNotification } from './mobile-notification';
@@ -75,7 +75,8 @@ export class MobileWorkerService {
     const resumeRepair = needsRectificationReset(order, orderState);
     const surveySubmitted = task.surveyReportSubmitted === true ||
       Boolean(document(document(details.repairQuote).report).solution);
-    const surveyComplete = !isConstruction && task.phase !== 'design' && surveySubmitted;
+    const surveyComplete = !isConstruction && task.phase !== 'design' && task.phase !== 'construction' && surveySubmitted;
+    const finishedSurvey = surveyComplete && details.type === 'renovation' && task.status !== 'unable';
     const awaitingSurveyConfirmation = !isConstruction && orderState === 'repair_quote' &&
       document(task.quote).status === 'waiting_confirm';
     const repairActive = isConstruction && orderState === 'repairing' && task.status === 'waiting_confirm';
@@ -90,6 +91,7 @@ export class MobileWorkerService {
       designFiles: [],
       logs: [],
       ...task,
+      ...(finishedSurvey && task.worksheet ? { worksheet: { ...document(task.worksheet), status: 'completed' } } : {}),
       ...(resumeRepair ? {
         phase: 'construction', repairDays: 1, repairLogs: [],
         previousAcceptanceWork: [...records(task.previousAcceptanceWork),
@@ -97,7 +99,8 @@ export class MobileWorkerService {
       } : {}),
       ...(task.assigneeId ? { additions: records(details.additions) } : {}),
       kind: task.phase === 'design' ? 'design' : isConstruction && details.type === 'renovation' ? 'construction' : 'repair',
-      orderState,
+      orderState: task.phase === 'design' && details.designConfirmed === true && order.status !== 'CANCELLED'
+        ? 'completed' : orderState,
       payments: records(details.payments).filter((line) => line.status === 'paid'),
       quoteConfirmBy: details.quoteConfirmBy,
       quoteConfirmedAutomatically: details.quoteConfirmedAutomatically === true,
@@ -124,6 +127,8 @@ export class MobileWorkerService {
       phone: order.phone,
       scheduledAt: order.scheduledAt?.toISOString() ?? '',
       status: order.status === 'CANCELLED' ? 'cancelled' :
+        finishedSurvey ? 'done' :
+        task.phase === 'design' && details.designConfirmed === true ? 'done' :
         orderState === 'after_sale' ? 'done' :
         awaitingSurveyConfirmation ? 'waiting_confirm' :
         !isConstruction && orderState === 'pay_first' && task.status !== 'unable' ? 'waiting_payment' :
@@ -151,6 +156,7 @@ export class MobileWorkerService {
         OR: [
           assignedOrders,
           surveyArchiveScope(technicianId),
+          { mobileData: { path: ['reviewDesigner', 'id'], equals: technicianId } },
           { mobileData: { path: ['rejectedTechnicians', String(technicianId), 'status'], equals: 'rejected' } },
           { mobileData: { path: ['lastWorkerRejection', 'technicianId'], equals: technicianId } },
         ],
@@ -162,11 +168,13 @@ export class MobileWorkerService {
       const assigned = orderForWorker(row, technicianId);
       const rework = assigned && reworkTask(assigned, requiredSkills[index]);
       const survey = activeOnly ? null : archivedSurveyForWorker(row, technicianId);
+      const design = activeOnly || role === 'tech' ? null : this.designHistory(row, technicianId, requiredSkills[index]);
       const cancelled = activeOnly ? null : this.rejectedTask(row, technicianId, requiredSkills[index]);
       return [
         ...(rework ? [rework] : []),
         ...(assigned ? [this.view(assigned, requiredSkills[index])] : []),
         ...(survey ? [this.surveyView(survey, requiredSkills[index])] : []),
+        ...(design ? [design] : []),
         ...(cancelled ? [cancelled] : []),
       ];
     })
@@ -177,14 +185,40 @@ export class MobileWorkerService {
       .sort((a, b) => String(b.scheduledAt ?? '').localeCompare(String(a.scheduledAt ?? '')));
   }
 
+  private designHistory(order: Order, technicianId: number, skills: string[]): Document | null {
+    const details = document(order.mobileData);
+    const designer = document(details.reviewDesigner);
+    const task = document(order.taskData);
+    if (technicianId <= 0 || designer.id !== technicianId || details.designConfirmed !== true ||
+        task.phase === 'design') return null;
+    const archive = document(task.designArchive);
+    const confirmation = records(details.logs).find((log) => chineseDisplayText(log.text) === 'confirm_design');
+    // 只读设计记录不继承施工人员的日志、验收驳回或后续付款状态。
+    const design = this.view({
+      ...order, technicianId, technicianName: String(designer.name ?? ''),
+      taskData: json({
+        phase: 'design', status: 'done', logs: records(archive.logs), checkin: archive.checkin,
+        completedAt: confirmation?.time ?? archive.completedAt,
+        designFiles: details.designFiles ?? archive.designFiles ?? task.designFiles ?? [],
+      }) as Prisma.JsonObject,
+      mobileData: { type: 'renovation', state: 'completed', designConfirmed: true },
+    }, skills);
+    return { ...design, id: `design-${order.id}`, status: 'done', orderState: 'completed' };
+  }
+
   async taskDetail(account: MobileAccount, id: string) {
     const historical = /^rejected-\d+$/.test(id);
     const surveyHistory = /^survey-\d+$/.test(id);
     const technicianId = account.technicianId ?? -1;
     const reworkId = reworkOrderId(id);
-    const orderId = reworkId ?? Number(id.replace(/^(rejected|survey)-/, ''));
+    const orderId = reworkId ?? Number(id.replace(/^(rejected|survey|design)-/, ''));
     const original = Number.isSafeInteger(orderId) && orderId > 0 && orderId <= 2147483647
       ? await this.prisma.order.findUnique({ where: { id: orderId } }) : null;
+    if (id.startsWith('design-')) {
+      const history = original && this.designHistory(original, technicianId, []);
+      if (!history) throw new NotFoundException('Task not found.');
+      return history;
+    }
     const assigned = original && !historical && !surveyHistory ? orderForWorker(original, technicianId) : null;
     if (reworkId) {
       const task = assigned && reworkTask(assigned, await orderServiceSkills(this.prisma, assigned));
@@ -196,9 +230,9 @@ export class MobileWorkerService {
     if (!order || (historical && !this.hasRejection(order, technicianId))) {
       throw new NotFoundException('Task not found.');
     }
-    const [skills, configuredVisitFee, customer] = await Promise.all([
+    const [skills, pricing, customer] = await Promise.all([
       orderServiceSkills(this.prisma, order),
-      defaultVisitFee(this.prisma, order, document(order.mobileData).serviceId),
+      servicePricing(this.prisma, order, document(order.mobileData).serviceId),
       order.customerId
         ? this.prisma.mobileAccount.findUnique({ where: { id: order.customerId }, select: { profile: true } })
         : null,
@@ -211,9 +245,9 @@ export class MobileWorkerService {
     const surveyLogs = assigned && archivedSurvey.assigneeId === technicianId ? archivedSurvey.logs : undefined;
     return {
       ...view,
-      logs: workerTimeline(view.logs, details.logs, surveyLogs, order.technicianName),
-      acceptanceRejections: records(details.acceptanceRejections).map(({ submittedAt, reason }) => ({ submittedAt, reason })),
-      configuredVisitFee,
+      logs: workerTimeline(view.logs, survey ? [] : details.logs, surveyLogs, order.technicianName),
+      acceptanceRejections: survey ? [] : records(details.acceptanceRejections).map(({ submittedAt, reason }) => ({ submittedAt, reason })),
+      ...pricing,
       customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
     };
   }
@@ -223,6 +257,9 @@ export class MobileWorkerService {
       ...this.view(order, skills),
       id: `survey-${order.id}`,
       archivedSurvey: true,
+      acceptanceIssue: undefined,
+      acceptanceRejectedAt: [],
+      acceptedAt: undefined,
       kind: 'repair',
       taskCategory: 'survey',
       constructionWork: false,
@@ -566,9 +603,9 @@ export class MobileWorkerService {
         throw new ConflictException('施工任务不再受理勘测操作。');
       }
       const needsVisitFee = body.action === 'quote' || body.action === 'submit-survey-quote';
-      const configuredVisitFee = needsVisitFee
-        ? await defaultVisitFee(transaction, order, details.serviceId)
-        : 0;
+      const pricing = needsVisitFee ? await servicePricing(transaction, order, details.serviceId) : null;
+      const configuredVisitFee = pricing?.configuredVisitFee ?? 0;
+      if (pricing) task.serviceBasePrice = pricing.serviceBasePrice ?? Number(order.amount);
       let actionBody = body;
       if (body.action === 'checkin') {
         const photos = strings(document(body.payload).photos);
@@ -608,7 +645,7 @@ export class MobileWorkerService {
         }
         task.repairDays = draft.repairDays ?? 1;
         saveRepairQuote(task, details, {
-          ...draft, visitFee: configuredVisitFee, revision: randomUUID(),
+          ...draft, ...laborRange(task), visitFee: configuredVisitFee, revision: randomUUID(),
         }, items);
         const quote = document(details.repairQuote);
         quote.report = { diagnosis, solution };
@@ -1137,6 +1174,12 @@ export class MobileWorkerService {
   }
 }
 
+function laborRange(task: Document) {
+  const price = Number(task.serviceBasePrice ?? task.amount) || 0;
+  const step = 10 ** (String(Math.trunc(price)).length - 1);
+  return { laborMin: money(Math.max(0, price - step)), laborMax: money(price + step) };
+}
+
 function saveRepairQuote(task: Document, details: Document, fees: Document, items: Document[]) {
   details.quoteConfirmBy = reviewDeadline();
   const auxFee = items.reduce((cents, item) =>
@@ -1314,8 +1357,7 @@ function performWork(input: {
       visitFee: input.configuredVisitFee,
       laborFee,
       urgentFee: readOrderWorkflow(details, task).urgentCalloutFee,
-      laborMin: 600,
-      laborMax: 1000,
+      ...laborRange(task),
       materials: [],
     };
     if (task.kind === 'repair') {

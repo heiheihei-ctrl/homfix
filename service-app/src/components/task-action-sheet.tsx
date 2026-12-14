@@ -12,7 +12,7 @@ import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi, type AdditionCatalogItem } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { QUOTE_LABOR_RANGE, repairLogDate, type TaskAction } from '@/lib/tasks';
+import { quoteLaborRange, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { toast } from '@/stores/toast';
 import type { Task } from '@/types';
 
@@ -253,10 +253,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
               : action === 'complete'
                 ? t(task.warrantyRework ? 'taskDetail.reworkHint' : 'complete.hint')
                 : action === 'quote'
-                  ? t('quote.rangeHint', {
-                      min: QUOTE_LABOR_RANGE.min,
-                      max: QUOTE_LABOR_RANGE.max,
-                    })
+                  ? t('quote.rangeHint', quoteLaborRange(task.serviceBasePrice ?? task.amount ?? 0))
                   : action === 'addition'
                     ? t('addition.subtitle')
                     : action === 'unable'
