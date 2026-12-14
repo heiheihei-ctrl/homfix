@@ -1,4 +1,5 @@
 import type { BadgeTone } from '@/components/ui/badge';
+import { isAcceptanceRejectionLog } from '@/lib/order-timeline';
 import type { Order, OrderFilter, OrderState } from '@/types';
 
 export function canRequestOrderAfterSale(
@@ -32,6 +33,7 @@ export const ORDER_STATE_TONE: Record<OrderState, BadgeTone> = {
   repair_quote: 'sun',
   repairing: 'brand',
   repair_acceptance: 'sun',
+  rectification: 'sun',
   cancelled: 'muted',
   refund_pending: 'danger',
   after_sale: 'danger',
@@ -70,7 +72,7 @@ const RENOVATION_STAGES = [
   'done',
 ] as const;
 
-const REPAIR_STAGES = ['booking', 'dispatch', 'quote', 'payment', 'repair', 'done'] as const;
+const REPAIR_STAGES = ['booking', 'dispatch', 'quote', 'payment', 'repair', 'handover', 'done'] as const;
 
 const RENOVATION_STAGE_INDEX: Partial<Record<OrderState, number>> = {
   plan_confirm: 2,
@@ -89,13 +91,19 @@ const REPAIR_STAGE_INDEX: Partial<Record<OrderState, number>> = {
   repair_quote: 2,
   pay_first: 3,
   repairing: 4,
-  repair_acceptance: 4,
-  completed: 5,
-  after_sale: 5,
+  repair_acceptance: 5,
+  completed: 6,
+  after_sale: 6,
 };
 
-export function orderStageKeys(order: Pick<Order, 'type'>): readonly string[] {
-  return order.type === 'renovation' ? RENOVATION_STAGES : REPAIR_STAGES;
+type OrderProgress = Pick<Order, 'type' | 'state' | 'acceptanceRejections'> & Partial<Pick<Order, 'logs'>>;
+
+export function orderStageKeys(order: OrderProgress): readonly string[] {
+  const stages = order.type === 'renovation' ? RENOVATION_STAGES : REPAIR_STAGES;
+  return order.state === 'rectification' || order.acceptanceRejections?.length ||
+    order.logs?.some(isAcceptanceRejectionLog)
+    ? [...stages.slice(0, -1), 'rectification', 'reacceptance', 'done']
+    : stages;
 }
 
 export function orderAwaitsContractSignature(
@@ -106,12 +114,21 @@ export function orderAwaitsContractSignature(
 }
 
 export function orderStageIndex(
-  order: Pick<Order, 'type' | 'state' | 'status' | 'unableReview' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
+  order: OrderProgress & Pick<Order, 'status' | 'unableReview' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
 ): number {
   if (orderAwaitsUnableReview(order)) return orderStageKeys(order).indexOf('quote');
   if (order.type === 'renovation' && orderAwaitsContractSignature(order)) {
     return RENOVATION_STAGES.indexOf('contract');
   }
+  const stages = orderStageKeys(order);
+  if (order.state === 'rectification' ||
+      (stages.includes('rectification') && ['repairing', 'construction'].includes(order.state))) {
+    return stages.indexOf('rectification');
+  }
+  if (stages.includes('reacceptance') && ['acceptance', 'repair_acceptance'].includes(order.state)) {
+    return stages.indexOf('reacceptance');
+  }
+  if (['completed', 'after_sale'].includes(order.state)) return stages.indexOf('done');
   const map = order.type === 'renovation' ? RENOVATION_STAGE_INDEX : REPAIR_STAGE_INDEX;
   return map[order.state] ?? 0;
 }

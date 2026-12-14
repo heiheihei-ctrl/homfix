@@ -104,6 +104,7 @@ const filterOrders = (filter: OrderFilter): Order[] => {
           'repair_dispatched',
           'acceptance',
           'repair_acceptance',
+          'rectification',
         ].includes(order.state)),
       );
     case 'completed':
@@ -588,7 +589,7 @@ export function setupMocks(api: AxiosInstance) {
           { type, reason, submittedAt: nowIso() },
           ...(order.acceptanceRejections ?? []),
         ];
-        order.state = order.type === 'renovation' ? 'construction' : 'repairing';
+        order.state = 'rectification';
         order.status = 'PROCESSING';
         break;
       }

@@ -16,6 +16,7 @@ import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
 import { colors } from '@/constants/theme';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { orderTimelineEntry } from '@/lib/order-timeline';
 import { confirmedRepairQuoteAmount, orderAwaitsAdditionConfirmation, orderAwaitsContractSignature } from '@/lib/orders';
 import type { Order, OrderAddition, OrderState, RepairQuote } from '@/types';
 
@@ -62,6 +63,11 @@ export function HighlightBanner({ order, amount }: { order: Order; amount?: numb
     repair_acceptance: {
       key: 'orderDetail.highlightAcceptance',
       icon: 'clipboard-check-outline',
+      tone: 'bg-sun-50 border-sun-100',
+    },
+    rectification: {
+      key: 'orders.state.rectification',
+      icon: 'progress-wrench',
       tone: 'bg-sun-50 border-sun-100',
     },
     completed: {
@@ -580,74 +586,32 @@ export function TimelineCard({ order }: { order: Order }) {
   const { tl } = useLocalized();
   if (order.logs.length === 0) return null;
 
-  // 后台部分动态只存了动作名（如 approve_quote），这里映射成可读文案
-  const logLabel = (log: Order['logs'][number]) => {
-    const raw = tl(log.text);
-    switch (log.code) {
-      case 'worker_accepted':
-        return log.name
-          ? t('orderDetail.events.worker_accepted_named', { name: tl(log.name) })
-          : t('orderDetail.events.worker_accepted');
-      case 'addition_requested':
-        return log.name
-          ? t('orderDetail.events.addition_requested_named', { name: tl(log.name) })
-          : t('orderDetail.events.addition_requested');
-      case 'repair_paid':
-      case 'repair_part_paid':
-      case 'addition_paid':
-      case 'final_paid':
-      case 'order_paid': {
-        const amount = log.amount ?? 0;
-        return t(`orderDetail.events.${log.code}`, { amount: formatCurrency(amount, Number.isInteger(amount) ? 0 : 2) });
-      }
-      case 'worker_arrived':
-      case 'worker_quote':
-      case 'quote_approved':
-      case 'quote_auto_confirmed':
-      case 'worker_finished':
-      case 'work_rejected':
-        return t(`orderDetail.events.${log.code}`);
-    }
-    const receipt = log.receiptNo ?? /^Payment received \(([^)]+)\)$/.exec(raw)?.[1];
-    if (log.code === 'payment_received' || receipt) {
-      return receipt
-        ? t('orderDetail.logs.payment_received_with_receipt', { receipt })
-        : t('orderDetail.logs.payment_received');
-    }
-    const key = raw === 'approve_quote' && log.actor === 'System' ? 'quote_auto_confirmed' : raw;
-    return t(`orderDetail.logs.${key}`, { defaultValue: raw });
-  };
-
   return (
     <Card>
       <AppText variant="subtitle" className="mb-2">
         {t('orderDetail.timeline')}
       </AppText>
       <View className="gap-3">
-        {order.logs.map((log, index) => (
-          <View key={log.id} className="flex-row gap-2.5">
-            <View className="items-center self-stretch">
-              <View
-                className={`mt-1 h-2 w-2 rounded-full ${
-                  log.type === 'success'
-                    ? 'bg-brand-500'
-                    : log.type === 'warning'
-                      ? 'bg-sun-500'
-                      : 'bg-ink-300'
-                }`}
-              />
-              {index < order.logs.length - 1 ? (
-                <View className="mt-1 w-px flex-1 bg-ink-100" />
-              ) : null}
+        {order.logs.map((log, index) => {
+          const { label, dot } = orderTimelineEntry(log, (key, options) => t(key, options), tl,
+            (amount) => formatCurrency(amount, Number.isInteger(amount) ? 0 : 2));
+          return (
+            <View key={log.id} className="flex-row gap-2.5">
+              <View className="items-center self-stretch">
+                <View className={`mt-1 h-2 w-2 rounded-full ${dot}`} />
+                {index < order.logs.length - 1 ? (
+                  <View className="mt-1 w-px flex-1 bg-ink-100" />
+                ) : null}
+              </View>
+              <View className="flex-1 pb-1">
+                <AppText variant="body">{label}</AppText>
+                <AppText variant="caption" tone="muted">
+                  {formatDateTime(log.time)}
+                </AppText>
+              </View>
             </View>
-            <View className="flex-1 pb-1">
-              <AppText variant="body">{logLabel(log)}</AppText>
-              <AppText variant="caption" tone="muted">
-                {formatDateTime(log.time)}
-              </AppText>
-            </View>
-          </View>
-        ))}
+          );
+        })}
       </View>
     </Card>
   );

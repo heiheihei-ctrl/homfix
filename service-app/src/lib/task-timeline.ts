@@ -6,10 +6,24 @@ type TimelineTask = Pick<Task,
   'acceptanceRejections' | 'acceptanceRejectedAt'
 >;
 
-type TimelineEntry = { id: string; at: string; type: TaskLogType; label: string };
+type TimelineEntry = { id: string; at: string; type: TaskLogType | 'error'; label: string };
 type Translate = (key: string, values?: Record<string, string>) => string;
 
 const ACTIONS = new Set(['reject', 'verify', 'detect', 'survey', 'design', 'unable']);
+const FAILED = new Set(['reject', 'reject_work', 'work_rejected', 'reject_addition', 'decline_repair', 'cancel',
+  'cancel_after_accept', 'unable_rejected']);
+const SUCCESS = new Set(['accept', 'accept_work', 'approve_addition', 'unable_approved']);
+const CUSTOMER_EVENTS = new Map([
+  ['accept_work', 'acceptancePassed'], ['approve_addition', 'additionApproved'],
+  ['reject_addition', 'additionRejected'], ['unable_approved', 'unableApproved'],
+  ['unable_rejected', 'unableRejected'], ['cancel', 'orderCancelled'],
+  ['reject_work', 'acceptanceRejectedGeneric'], ['work_rejected', 'acceptanceRejectedGeneric'],
+  ['auto_dispatched', 'assigned'], ['main-material', 'mainMaterialConfirmed'],
+]);
+const DOTS = {
+  info: 'bg-sky-500', warning: 'bg-sun-500', success: 'bg-brand-500', error: 'bg-danger-500',
+} as const;
+export const taskTimelineDot = (type: TimelineEntry['type']) => DOTS[type] ?? DOTS.info;
 const WORK_PAYMENTS = new Set(['service', 'repair', 'first', 'material', 'deposit']);
 const actionCode = (text: LocalizedText | string) => typeof text === 'string' ? text : text?.en;
 
@@ -22,9 +36,18 @@ export function taskTimeline(
   if (!task) return [];
   const label = (key: string, values?: Record<string, string>) => t(`timelineEvents.${key}`, values);
   const actionLogs = new Set((task.logs ?? []).map((log) => actionCode(log.text)));
-  const timeline = (task.logs ?? []).map((log): TimelineEntry => {
+  const recordedRejections = new Set([
+    ...(task.acceptanceRejections ?? []).map((entry) => Date.parse(entry.submittedAt)),
+    ...(task.acceptanceRejectedAt ?? []).map(Date.parse),
+  ]);
+  const timeline = (task.logs ?? []).filter((log) => {
     const action = actionCode(log.text);
-    let description = localize(log.text);
+    return action !== 'reject_work' && action !== 'work_rejected' ||
+      ![...recordedRejections].some((at) => Math.abs(Date.parse(log.at) - at) < 1000);
+  }).map((log): TimelineEntry => {
+    const action = actionCode(log.text);
+    const display = localize(log.text);
+    let description = !display || /^[a-z][a-z0-9_-]*$/i.test(display) ? label('unknown') : display;
     if (log.assigned) description = label('assigned');
     else if (log.source === 'management') description = t('taskDetail.managementLog', { event: description });
     else if (action === 'accept') description = label(log.claimed ? 'claimed' : 'accepted');
@@ -45,7 +68,10 @@ export function taskTimeline(
     else if (action === 'cancel_after_accept') description = t('credit.cancelAccepted');
     else if (action === 'decline_repair') description = t('taskDetail.customerDeclinedRepair');
     else if (action && ACTIONS.has(action)) description = t(`actions.${action}`);
-    return { id: log.id, at: log.at, type: log.type, label: description };
+    else if (action && CUSTOMER_EVENTS.has(action)) description = label(CUSTOMER_EVENTS.get(action)!);
+    const type = action && FAILED.has(action) ? 'error' : action && SUCCESS.has(action) ? 'success'
+      : action === 'unable' ? 'warning' : log.type;
+    return { id: log.id, at: log.at, type, label: description };
   });
 
   if (task.checkin?.at && !actionLogs.has('checkin')) {
@@ -66,7 +92,7 @@ export function taskTimeline(
   });
   for (const [at, reason] of rejections) {
     timeline.push({
-      id: `acceptance-rejected-${at}`, at, type: 'warning',
+      id: `acceptance-rejected-${at}`, at, type: 'error',
       label: reason ? label('acceptanceRejected', { reason }) : label('acceptanceRejectedGeneric'),
     });
   }

@@ -372,6 +372,7 @@
   "status": {
     "cancelled": "已取消",
     "waiting_acceptance": "待用户验收",
+    "rectification": "整改中",
     "unable_review": "无法维修审核中",
     "waiting_payment": "待用户付款",
     "visit": "待上门",
@@ -395,6 +396,14 @@
     "renovation": "局改"
   },
   "timelineEvents": {
+    "unknown": "工单进度已更新",
+    "acceptancePassed": "用户已通过验收",
+    "additionApproved": "用户已确认增项",
+    "additionRejected": "用户已拒绝增项",
+    "unableApproved": "无法维修审核已通过",
+    "unableRejected": "无法维修审核未通过",
+    "orderCancelled": "订单已取消",
+    "mainMaterialConfirmed": "已确认主材型号",
     "accepted": "【接单】已确认接单",
     "claimed": "【接单】成功抢单",
     "assigned": "【接单】已被指派至本单",
@@ -493,6 +502,8 @@
     "survey": "填写勘测报告",
     "design": "上传设计图纸",
     "log": "上传施工日志",
+    "rectificationLog": "上传整改记录",
+    "submitRectification": "提交整改",
     "addition": "发起增项",
     "unable": "提报无法维修",
     "complete": "申请完工",

@@ -106,7 +106,8 @@ export default function OrderDetailScreen() {
     );
   }
 
-  const stages = orderStageKeys(order).map((key) => t(`orders.stage.${key}`));
+  const stageKeys = orderStageKeys(order);
+  const stages = stageKeys.map((key) => t(`orders.stage.${key}`));
   const currentStage = orderStageIndex(order);
   const pending = pendingPaymentAmount(order);
   const busy = action.isPending || checkout.isPending || openingCheckout;
@@ -280,6 +281,7 @@ export default function OrderDetailScreen() {
               <Stepper
                 stages={stages}
                 currentIndex={currentStage}
+                failedIndex={stageKeys.includes('rectification') ? stageKeys.indexOf('handover') : undefined}
                 completed={order.state === 'completed' || order.state === 'after_sale'}
               />
             </View>
@@ -483,7 +485,7 @@ export default function OrderDetailScreen() {
             <AppText>{t('acceptance.redispatch')}</AppText>
           </Card>
         ) : null}
-        {order.status === 'PROCESSING' && ['repairing', 'construction'].includes(order.state) &&
+        {order.status === 'PROCESSING' && order.state === 'rectification' &&
           order.acceptanceRejections?.length ? (
             <Card>
               <AppText>{t('acceptance.reworkReturned')}</AppText>

@@ -370,6 +370,7 @@
   "status": {
     "cancelled": "Dibatalkan",
     "waiting_acceptance": "Menunggu penerimaan pelanggan",
+    "rectification": "Pembetulan sedang dijalankan",
     "unable_review": "Laporan pembaikan sedang disemak",
     "waiting_payment": "Menunggu bayaran pelanggan",
     "visit": "Menunggu lawatan",
@@ -393,6 +394,14 @@
     "renovation": "Pengubahsuaian"
   },
   "timelineEvents": {
+    "unknown": "Kemajuan tugasan dikemas kini",
+    "acceptancePassed": "Pelanggan menerima kerja",
+    "additionApproved": "Pelanggan meluluskan kerja tambahan",
+    "additionRejected": "Pelanggan menolak kerja tambahan",
+    "unableApproved": "Laporan pembaikan tidak dapat diteruskan diluluskan",
+    "unableRejected": "Laporan pembaikan tidak dapat diteruskan ditolak",
+    "orderCancelled": "Pesanan dibatalkan",
+    "mainMaterialConfirmed": "Bahan utama disahkan",
     "accepted": "【Tugasan diterima】Anda menerima tugasan ini",
     "claimed": "【Tugasan diterima】Anda mengambil tugasan ini",
     "assigned": "【Tugasan diberikan】Tugasan ini diberikan kepada anda",
@@ -491,6 +500,8 @@
     "survey": "Hantar laporan pemeriksaan",
     "design": "Muat naik fail reka bentuk",
     "log": "Kemas kini log kerja",
+    "rectificationLog": "Tambah rekod pembetulan",
+    "submitRectification": "Hantar pembetulan",
     "addition": "Lapor kerja tambahan",
     "unable": "Lapor tidak dapat dibaiki",
     "complete": "Mohon penyiapan",

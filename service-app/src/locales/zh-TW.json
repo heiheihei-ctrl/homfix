@@ -372,6 +372,7 @@
   "status": {
     "cancelled": "已取消",
     "waiting_acceptance": "待用戶驗收",
+    "rectification": "整改中",
     "unable_review": "無法維修審核中",
     "waiting_payment": "待用戶付款",
     "visit": "待上門",
@@ -395,6 +396,14 @@
     "renovation": "裝修"
   },
   "timelineEvents": {
+    "unknown": "工單進度已更新",
+    "acceptancePassed": "用戶已通過驗收",
+    "additionApproved": "用戶已確認增項",
+    "additionRejected": "用戶已拒絕增項",
+    "unableApproved": "無法維修審核已通過",
+    "unableRejected": "無法維修審核未通過",
+    "orderCancelled": "訂單已取消",
+    "mainMaterialConfirmed": "已確認主材型號",
     "accepted": "【接單】已確認接單",
     "claimed": "【接單】成功搶單",
     "assigned": "【接單】已被指派至本單",
@@ -493,6 +502,8 @@
     "survey": "送出勘測報告",
     "design": "上傳設計檔案",
     "log": "發布施工日誌",
+    "rectificationLog": "上傳整改記錄",
+    "submitRectification": "提交整改",
     "addition": "回報追加項目",
     "unable": "回報無法維修",
     "complete": "申請完工",

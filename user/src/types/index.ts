@@ -187,6 +187,7 @@ export type OrderState =
   | 'repair_quote'
   | 'repairing'
   | 'repair_acceptance'
+  | 'rectification'
   | 'cancelled'
   | 'refund_pending'
   | 'after_sale';

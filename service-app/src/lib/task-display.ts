@@ -1,7 +1,7 @@
 import type { BadgeTone } from '@/components/ui/badge';
 import type { CertStatus, Task, TaskKind } from '@/types';
 
-export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 'waiting_acceptance';
+export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 'waiting_acceptance' | 'rectification';
 
 const CONSTRUCTION_ORDER_STATES = ['repairing', 'construction', 'repair_acceptance', 'acceptance'];
 
@@ -31,6 +31,11 @@ export function taskStage(task: Pick<Task,
 }
 
 export function taskStatusDisplay(task: Pick<Task, 'orderState' | 'archivedSurvey' | 'warrantyRework'>, stage: TaskStage): TaskStage {
+  if (!task.archivedSurvey && !task.warrantyRework && task.orderState === 'rectification' &&
+      !['cancelled', 'unable', 'unable_review'].includes(stage)) {
+    return stage === 'waiting_confirm' ? 'waiting_acceptance' : 'rectification';
+  }
+  if (stage === 'waiting_acceptance') return stage;
   if (!task.archivedSurvey && !task.warrantyRework &&
       CONSTRUCTION_ORDER_STATES.includes(task.orderState ?? '') &&
       !['cancelled', 'unable', 'unable_review'].includes(stage)) {
@@ -43,6 +48,7 @@ export const STATUS_TONE: Record<TaskStage, BadgeTone> = {
   todo: 'sun',
   visit: 'sun',
   doing: 'sky',
+  rectification: 'sun',
   survey: 'sky',
   waiting_confirm: 'sun',
   waiting_payment: 'sun',
@@ -58,6 +64,7 @@ export const STATUS_DOT: Record<TaskStage, string> = {
   todo: 'bg-sun-500',
   visit: 'bg-sun-500',
   doing: 'bg-sky-500',
+  rectification: 'bg-sun-500',
   survey: 'bg-sky-500',
   waiting_confirm: 'bg-sun-500',
   waiting_payment: 'bg-sun-500',

@@ -26,7 +26,7 @@ import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
 import { taskStage, taskStatusDisplay } from '@/lib/task-display';
-import { taskTimeline } from '@/lib/task-timeline';
+import { taskTimeline, taskTimelineDot } from '@/lib/task-timeline';
 import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -125,8 +125,12 @@ export default function TaskDetailScreen() {
     : [];
 
   const secondaryActions = canSubmitSurvey ? actions : actions.slice(1);
-  const actionLabel = (action: TaskAction) =>
-    t(action === 'quote' && (task?.quoteDraft || task?.quote) ? 'quote.edit' : 'actions.' + action);
+  const actionLabel = (action: TaskAction) => {
+    if (task?.orderState === 'rectification' && (action === 'log' || action === 'complete')) {
+      return t(action === 'log' ? 'actions.rectificationLog' : 'actions.submitRectification');
+    }
+    return t(action === 'quote' && (task?.quoteDraft || task?.quote) ? 'quote.edit' : 'actions.' + action);
+  };
   const canChooseMaterials = role === 'tech' && task?.kind === 'repair' &&
     !task.constructionWork && task.status === 'doing' &&
     Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
@@ -178,7 +182,8 @@ export default function TaskDetailScreen() {
           {task ? (
             <>
               {stage !== 'cancelled' ? (
-                <JobSteps current={task.status === 'todo' ? 1 : stage === 'visit' ? 2
+                <JobSteps completed={stage === 'done'} reviewFailed={task.orderState === 'rectification'}
+                  current={task.status === 'todo' ? 1 : stage === 'visit' ? 2
                   : (task.warrantyRework && stage === 'waiting_confirm') ||
                     ['waiting_acceptance', 'done'].includes(stage ?? '') ? 4 : 3} />
               ) : null}
@@ -525,10 +530,7 @@ export default function TaskDetailScreen() {
                   <View key={log.id} className="flex-row gap-3">
                     <View className="items-center">
                       <View
-                        className={`mt-1.5 h-2 w-2 rounded-full ${
-                          log.type === 'warning' ? 'bg-danger-500' :
-                            log.type === 'success' || index === 0 ? 'bg-brand-500' : 'bg-ink-300'
-                        }`}
+                        className={`mt-1.5 h-2 w-2 rounded-full ${taskTimelineDot(log.type)}`}
                       />
                       {index < timeline.length - 1 ? (
                         <View className="mt-1 w-px flex-1 bg-ink-100" />

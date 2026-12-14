@@ -180,7 +180,7 @@
     "selectIssue": "Choose an issue type.",
     "submit": "Submit issue report",
     "redispatch": "Awaiting reassignment for rework.",
-    "reworkReturned": "Sent back to the original technician for rework.",
+    "reworkReturned": "The original technician is rectifying the issue. Please reinspect once the work is complete.",
     "issues": {
       "unresolved": "Issue unresolved / still leaking",
       "material": "Wrong part brand or model",
@@ -494,6 +494,7 @@
       "repair_quote": "Quote to review",
       "repairing": "Repair in progress",
       "repair_acceptance": "Ready to inspect",
+      "rectification": "Rectification in progress",
       "cancelled": "Cancelled",
       "refund_pending": "Refund processing",
       "after_sale": "After-sale service"
@@ -508,6 +509,8 @@
       "payment": "Payment",
       "construction": "Construction",
       "handover": "Handover",
+      "rectification": "Rectification",
+      "reacceptance": "Reinspection",
       "done": "Done",
       "dispatch": "Dispatch",
       "repair": "Repair"
@@ -683,6 +686,21 @@
       "order_paid": "【Payment successful】You paid {{amount}}"
     },
     "logs": {
+      "unknown": "Order progress updated",
+      "submitted": "The order was placed.",
+      "main-material": "The required material was confirmed.",
+      "log": "The technician submitted a work log.",
+      "design": "The technician uploaded the design.",
+      "survey": "The technician submitted the survey report.",
+      "detect": "The technician submitted the inspection results.",
+      "verify": "The technician completed the on-site verification.",
+      "unable": "The technician reported that the repair cannot proceed. Review is pending.",
+      "cancel_after_accept": "The technician withdrew from the order.",
+      "refund_pending": "The order is awaiting a refund.",
+      "refund_approved": "The refund request was approved.",
+      "refund_rejected": "The refund request was declined.",
+      "reject": "The technician declined the job.",
+      "start": "The technician started work.",
       "技师已上门返工": "The technician arrived for the follow-up repair.",
       "技师已提交返工结果，等待用户确认": "The follow-up repair is complete and awaiting your confirmation.",
       "confirm_selected_materials": "Selected materials confirmed.",

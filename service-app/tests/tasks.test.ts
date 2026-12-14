@@ -58,7 +58,8 @@ test('construction order status stays in progress through rework, acceptance and
   assert.equal(taskStage({ ...stale, orderState: 'repair_acceptance' }), 'waiting_acceptance');
   assert.equal(taskStatusDisplay({ orderState: 'repairing' }, 'done'), 'doing');
   assert.equal(taskStatusDisplay({ orderState: 'construction' }, 'doing'), 'doing');
-  assert.equal(taskStatusDisplay({ orderState: 'repair_acceptance' }, 'waiting_acceptance'), 'doing');
+  assert.equal(taskStatusDisplay({ orderState: 'rectification' }, 'doing'), 'rectification');
+  assert.equal(taskStatusDisplay({ orderState: 'repair_acceptance' }, 'waiting_acceptance'), 'waiting_acceptance');
   assert.equal(taskStatusDisplay({ orderState: 'acceptance' }, 'waiting_payment'), 'doing');
   assert.equal(taskStatusDisplay({ orderState: 'completed' }, 'done'), 'done');
   assert.equal(taskStatusDisplay({ orderState: 'construction', archivedSurvey: true }, 'done'), 'done');

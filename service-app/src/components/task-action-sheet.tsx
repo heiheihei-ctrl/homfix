@@ -287,7 +287,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
           </Pressable>
         ) : (
           <AppButton
-            label={t(action === 'quote' && task.kind === 'repair'
+            label={t(task.orderState === 'rectification' && (action === 'log' || action === 'complete')
+              ? action === 'log' ? 'actions.rectificationLog' : 'actions.submitRectification'
+              : action === 'quote' && task.kind === 'repair'
               ? 'surveyQuote.saveDraft'
               : `actions.${action}`)}
             loading={saving}

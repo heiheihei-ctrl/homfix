@@ -180,7 +180,7 @@
     "selectIssue": "Pilih jenis masalah.",
     "submit": "Hantar laporan masalah",
     "redispatch": "Menunggu juruteknik ditugaskan semula.",
-    "reworkReturned": "Dihantar semula kepada juruteknik asal untuk kerja pembaikan.",
+    "reworkReturned": "Juruteknik asal sedang membetulkan masalah. Sila periksa semula selepas kerja selesai.",
     "issues": {
       "unresolved": "Masalah belum selesai / masih bocor",
       "material": "Jenama atau model alat ganti tidak sepadan",
@@ -494,6 +494,7 @@
       "repair_quote": "Sebut harga untuk semakan",
       "repairing": "Pembaikan sedang dijalankan",
       "repair_acceptance": "Sedia untuk pemeriksaan",
+      "rectification": "Pembetulan sedang dijalankan",
       "cancelled": "Dibatalkan",
       "refund_pending": "Pemulangan wang diproses",
       "after_sale": "Perkhidmatan selepas jualan"
@@ -508,6 +509,8 @@
       "payment": "Bayaran",
       "construction": "Pembinaan",
       "handover": "Serahan",
+      "rectification": "Pembetulan",
+      "reacceptance": "Pemeriksaan semula",
       "done": "Selesai",
       "dispatch": "Penghantaran",
       "repair": "Pembaikan"
@@ -683,6 +686,21 @@
       "order_paid": "【Bayaran berjaya】Anda telah membayar {{amount}}"
     },
     "logs": {
+      "unknown": "Kemajuan pesanan dikemas kini",
+      "submitted": "Pesanan telah dibuat.",
+      "main-material": "Bahan yang diperlukan telah disahkan.",
+      "log": "Juruteknik menghantar log kerja.",
+      "design": "Juruteknik memuat naik reka bentuk.",
+      "survey": "Juruteknik menghantar laporan tinjauan.",
+      "detect": "Juruteknik menghantar hasil pemeriksaan.",
+      "verify": "Juruteknik menyelesaikan pengesahan di lokasi.",
+      "unable": "Juruteknik melaporkan pembaikan tidak dapat diteruskan. Semakan sedang menunggu.",
+      "cancel_after_accept": "Juruteknik menarik diri daripada pesanan.",
+      "refund_pending": "Pesanan sedang menunggu bayaran balik.",
+      "refund_approved": "Permohonan bayaran balik diluluskan.",
+      "refund_rejected": "Permohonan bayaran balik ditolak.",
+      "reject": "Juruteknik menolak tugasan.",
+      "start": "Juruteknik telah memulakan kerja.",
       "技师已上门返工": "Juruteknik telah tiba untuk pembaikan semula.",
       "技师已提交返工结果，等待用户确认": "Pembaikan semula selesai dan menunggu pengesahan anda.",
       "confirm_selected_materials": "Bahan yang dipilih telah disahkan.",

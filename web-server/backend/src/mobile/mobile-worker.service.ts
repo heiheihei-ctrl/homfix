@@ -45,12 +45,14 @@ import {
 
 function workerTimeline(taskLogs: unknown, orderLogs: unknown, surveyLogs: unknown, technicianName: string | null) {
   const logs = new Map([...records(surveyLogs), ...records(taskLogs)].map((log) => [log.id, log]));
+  const relevantActions = new Set(['decline_repair', 'accept_work', 'reject_work', 'approve_addition',
+    'reject_addition', 'unable_approved', 'unable_rejected', 'cancel']);
   for (const log of records(orderLogs)) {
     const label = chineseDisplayText(log.text);
     const assignees = /^派发(?:勘测|设计|施工|维修).*?任务给 (.+)$/.exec(label)?.[1].split('、');
     const isManagement = log.source === 'management' ||
       /^(派发(?:勘测|设计|施工|维修).*任务给 |上传设计图$|取消订单$|开始处理订单$|标记订单已完成$|通过退款审核$|拒绝退款申请$)/.test(label);
-    if ((!isManagement && label !== 'decline_repair') || !log.id || !(log.at ?? log.time)) continue;
+    if ((!isManagement && !relevantActions.has(label)) || !log.id || !(log.at ?? log.time)) continue;
     logs.set(log.id, {
       ...log,
       at: log.at ?? log.time,
@@ -543,6 +545,9 @@ export class MobileWorkerService {
       if (body.action === 'addition' && records(details.acceptanceRejections).length) {
         throw new ConflictException('Rework after a failed acceptance cannot add charges.');
       }
+      if (task.orderState === 'rectification' && !['checkin', 'log', 'complete'].includes(String(body.action))) {
+        throw new ConflictException('Only rectification work can be submitted during rectification.');
+      }
       const constructionActions = ['log', 'addition', 'complete'];
       if (constructionActions.includes(String(body.action)) && task.constructionWork !== true) {
         throw new ConflictException('请在施工任务中提交施工记录、增项或完工。');
@@ -772,8 +777,8 @@ export class MobileWorkerService {
       if (body.action === 'complete' && ['acceptance', 'repair_acceptance'].includes(String(details.state)) && order.customerId) {
         await pushOrderNotification(order.customerId, {
           code: 'construction_completed',
-          title: '施工已完成，待验收',
-          body: '施工任务均已完成，请在订单详情验收。',
+          title: task.orderState === 'rectification' ? '整改已完成，待重新验收' : '施工已完成，待验收',
+          body: task.orderState === 'rectification' ? '整改已完成，请在订单详情重新验收。' : '施工任务均已完成，请在订单详情验收。',
           orderNo: order.orderNo,
         }, transaction);
       }
@@ -1200,10 +1205,10 @@ function workerAction(input: {
 function constructionWork(details: Document, task: Document, state: unknown): boolean {
   if (details.type === 'renovation') {
     return task.phase === 'construction' && details.contractSigned === true &&
-      details.designConfirmed === true && ['construction', 'acceptance', 'completed'].includes(String(state));
+      details.designConfirmed === true && ['construction', 'acceptance', 'rectification', 'completed'].includes(String(state));
   }
   return (task.phase === 'construction' || document(task.quote).status === 'confirmed') &&
-    ['repairing', 'repair_acceptance', 'completed'].includes(String(state));
+    ['repairing', 'repair_acceptance', 'rectification', 'completed'].includes(String(state));
 }
 
 function repairDate() {

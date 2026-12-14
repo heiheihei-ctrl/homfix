@@ -15,6 +15,7 @@ interface StepperProps {
   stages: string[];
   currentIndex: number;
   completed?: boolean;
+  failedIndex?: number;
 }
 
 function StepperStage({
@@ -22,15 +23,17 @@ function StepperStage({
   index,
   activeIndex,
   hasNext,
+  failed,
 }: {
   label: string;
   index: number;
   activeIndex: number;
   hasNext: boolean;
+  failed: boolean;
 }) {
   const done = index < activeIndex;
   const current = index === activeIndex;
-  const color = current ? currentColor : done ? authColors.teal : authColors.muted;
+  const color = failed ? authColors.error : current ? currentColor : done ? authColors.teal : authColors.muted;
 
   return (
     <View className="min-w-0 flex-1 items-center gap-1">
@@ -43,12 +46,14 @@ function StepperStage({
       <View
         className="h-6 w-6 items-center justify-center rounded-full"
         style={{
-          backgroundColor: current ? currentColor : authColors.icon,
+          backgroundColor: failed ? authColors.error : current ? currentColor : authColors.icon,
           borderColor: currentRing,
           borderWidth: current ? 2 : 0,
         }}
       >
-        {done ? (
+        {failed ? (
+          <AppIcon name="close" size={14} color={authColors.white} />
+        ) : done ? (
           <AppIcon name="check" size={14} color={authColors.teal} />
         ) : (
           <AppText variant="caption" style={{ color: current ? authColors.white : color }}>
@@ -67,7 +72,7 @@ function StepperStage({
   );
 }
 
-export function Stepper({ stages, currentIndex, completed = false }: StepperProps) {
+export function Stepper({ stages, currentIndex, completed = false, failedIndex }: StepperProps) {
   const { t } = useTranslation();
   const activeIndex = completed ? stages.length : currentIndex;
   const stagesPerRow =
@@ -95,6 +100,7 @@ export function Stepper({ stages, currentIndex, completed = false }: StepperProp
                 label={label}
                 index={start + offset}
                 activeIndex={activeIndex}
+                failed={start + offset === failedIndex}
                 hasNext={offset < rowStages.length - 1}
               />
             ))}

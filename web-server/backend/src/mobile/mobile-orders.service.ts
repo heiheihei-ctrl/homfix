@@ -301,6 +301,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         'repair_dispatched',
         'acceptance',
         'repair_acceptance',
+        'rectification',
       ],
       completed: ['completed'],
       cancelled: ['cancelled'],
@@ -1126,7 +1127,7 @@ function customerAction(input: {
         type, reason, photos: strings(payload.photos).slice(0, 6), submittedAt: new Date().toISOString(),
       };
       details.acceptanceRejections = [report, ...records(details.acceptanceRejections)];
-      details.state = details.type === 'renovation' ? 'construction' : 'repairing';
+      details.state = 'rectification';
       const previousCycle: Document = { ...task, technicianId: order.technicianId, technicianName: order.technicianName };
       delete previousCycle.previousAcceptanceWork;
       task.previousAcceptanceWork = [...records(task.previousAcceptanceWork), previousCycle];

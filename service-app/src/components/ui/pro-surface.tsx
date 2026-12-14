@@ -107,7 +107,11 @@ export function ProState({ title, description, icon = 'cube-outline' }: {
   );
 }
 
-export function JobSteps({ current = 1 }: { current?: number }) {
+export function JobSteps({ current = 1, completed = false, reviewFailed = false }: {
+  current?: number;
+  completed?: boolean;
+  reviewFailed?: boolean;
+}) {
   const { t } = useLocalized();
   return <View className="flex-row">
     <View pointerEvents="none" className="absolute left-[12.5%] right-[12.5%] top-3 h-px flex-row">
@@ -115,16 +119,21 @@ export function JobSteps({ current = 1 }: { current?: number }) {
         <View key={step} className="flex-1" style={{ backgroundColor: step < current ? proColors.brand : proColors.outline }} />
       ))}
     </View>
-    {['accept', 'arrive', 'work', 'review'].map((step, i) => (
-      <View key={step} className="flex-1 items-center gap-2">
-        <View className="h-6 w-6 items-center justify-center rounded-full"
-          style={{ backgroundColor: i < current ? proColors.brand : '#E9F4F5' }}>
-          <AppText variant="caption" style={{ color: i < current ? '#FFFFFF' : proColors.muted }}>{i + 1}</AppText>
+    {['accept', 'arrive', 'work', 'review'].map((step, i) => {
+      const failed = step === 'review' && reviewFailed;
+      const done = completed || i + 1 < current;
+      const active = i + 1 === current && !completed;
+      const color = failed ? '#C51B28' : active ? '#934500' : done ? proColors.brand : proColors.muted;
+      return (
+        <View key={step} className="flex-1 items-center gap-2">
+          <View className="h-6 w-6 items-center justify-center rounded-full"
+            style={{ backgroundColor: done || failed || active ? color : '#E9F4F5' }}>
+            {failed ? <AppIcon name="close" size={14} color="#FFFFFF" /> :
+              <AppText variant="caption" style={{ color: done || active ? '#FFFFFF' : proColors.muted }}>{i + 1}</AppText>}
+          </View>
+          <AppText variant="caption" className="text-center" style={{ color }}>{t(`pro.steps.${step}`)}</AppText>
         </View>
-        <AppText variant="caption" className="text-center" style={{ color: i < current ? proColors.brand : proColors.muted }}>
-          {t(`pro.steps.${step}`)}
-        </AppText>
-      </View>
-    ))}
+      );
+    })}
   </View>;
 }

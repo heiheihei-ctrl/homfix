@@ -372,6 +372,7 @@
   "status": {
     "cancelled": "Cancelled",
     "waiting_acceptance": "Awaiting customer acceptance",
+    "rectification": "Rectification in progress",
     "unable_review": "Unable-to-repair report under review",
     "waiting_payment": "Awaiting customer payment",
     "visit": "Awaiting visit",
@@ -395,6 +396,14 @@
     "renovation": "Renovation"
   },
   "timelineEvents": {
+    "unknown": "Job progress updated",
+    "acceptancePassed": "The customer accepted the work",
+    "additionApproved": "The customer approved the extra work",
+    "additionRejected": "The customer declined the extra work",
+    "unableApproved": "The unable-to-repair report was approved",
+    "unableRejected": "The unable-to-repair report was declined",
+    "orderCancelled": "The order was cancelled",
+    "mainMaterialConfirmed": "The main material was confirmed",
     "accepted": "【Job accepted】You accepted this job",
     "claimed": "【Job accepted】You claimed this job",
     "assigned": "【Job assigned】This job was assigned to you",
@@ -493,6 +502,8 @@
     "survey": "Submit inspection report",
     "design": "Upload design files",
     "log": "Post work log",
+    "rectificationLog": "Add rectification record",
+    "submitRectification": "Submit rectification",
     "addition": "Report additional work",
     "unable": "Report as unrepairable",
     "complete": "Request completion",

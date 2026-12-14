@@ -180,7 +180,7 @@
     "selectIssue": "請選擇問題類型。",
     "submit": "提交驗收問題",
     "redispatch": "業務中心正在安排技師返工。",
-    "reworkReturned": "已退回原技師返工。",
+    "reworkReturned": "原技師正在整改，完成後請重新驗收。",
     "issues": {
       "unresolved": "故障未解決／仍漏水",
       "material": "配件品牌／型號不符",
@@ -484,6 +484,7 @@
       "repair_quote": "待確認報價",
       "repairing": "維修中",
       "repair_acceptance": "待驗收",
+      "rectification": "整改中",
       "cancelled": "已取消",
       "refund_pending": "退款處理中",
       "after_sale": "售後中"
@@ -498,6 +499,8 @@
       "payment": "付款",
       "construction": "施工",
       "handover": "驗收",
+      "rectification": "整改",
+      "reacceptance": "重新驗收",
       "done": "完成",
       "dispatch": "派單",
       "repair": "維修"
@@ -673,6 +676,21 @@
       "order_paid": "【支付成功】您已付款 {{amount}}"
     },
     "logs": {
+      "unknown": "訂單進度已更新",
+      "submitted": "客戶已下單。",
+      "main-material": "所需材料已確認。",
+      "log": "師傅已提交施工日誌。",
+      "design": "師傅已上傳設計圖。",
+      "survey": "師傅已提交勘測報告。",
+      "detect": "師傅已提交檢測結果。",
+      "verify": "師傅已完成上門核驗。",
+      "unable": "師傅已回報無法維修，等待審核。",
+      "cancel_after_accept": "技師已退出此訂單。",
+      "refund_pending": "訂單正在等待退款。",
+      "refund_approved": "退款申請已通過。",
+      "refund_rejected": "退款申請未通過。",
+      "reject": "師傅已拒絕接單。",
+      "start": "技師已開始作業。",
       "技师已上门返工": "技師已上門返工。",
       "技师已提交返工结果，等待用户确认": "技師已完成返工，等候客戶確認。",
       "confirm_selected_materials": "已確認所選材料。",

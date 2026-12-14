@@ -96,8 +96,9 @@ const ACTION_LABEL: Record<string, string> = {
   approve_quote: translate('客户确认报价'),
   decline_repair: translate('客户拒绝维修'),
   sign_contract: translate('客户签署合同'),
-  accept_work: translate('客户验收并确认尾款'),
+  accept_work: translate('客户验收通过'),
   reject_work: translate('客户验收未通过，原技师返工'),
+  work_rejected: translate('客户验收未通过，原技师返工'),
   confirm_design: translate('客户确认设计图'),
   confirm_material: translate('客户完成材料验收'),
   approve_addition: translate('客户确认增项'),
@@ -122,10 +123,38 @@ const ACTION_LABEL: Record<string, string> = {
   design: translate('设计师上传设计图'),
   survey: translate('提交勘测报告'),
   "main-material": translate('确认主材型号'),
+  confirm_selected_materials: translate('客户确认材料清单'),
+  quote_auto_confirmed: translate('系统已自动确认报价'),
+  payment_received: translate('付款已完成'),
+  unable_approved: translate('无法维修审核通过'),
+  unable_rejected: translate('无法维修审核未通过'),
+  cancel_after_accept: translate('技师取消接单'),
+  auto_dispatched: translate('系统自动派单'),
+  rework_scheduled: translate('已预约返工上门'),
   accept: translate('接单'),
   reject: translate('拒单'),
   start: translate('开始作业'),
 };
+
+const FAILED_ACTIONS = new Set(['reject_work', 'work_rejected', 'reject_addition', 'decline_repair',
+  'cancel', 'cancel_after_sale', 'cancel_after_accept', 'reject', 'unable_rejected', '拒绝退款申请', '取消订单']);
+const SUCCESS_ACTIONS = new Set(['accept_work', 'approve_quote', 'quote_auto_confirmed', 'approve_addition',
+  'sign_contract', 'accept', 'pay', 'payment_received', 'confirm_design', 'confirm_material',
+  'confirm_selected_materials', 'resolve_after_sale', '通过退款审核']);
+const WARNING_ACTIONS = new Set(['unable', 'unable_approved', 'request_after_sale', 'schedule_after_sale']);
+
+function logColor(action: string, type: string) {
+  if (FAILED_ACTIONS.has(action) || type === 'error') return 'red';
+  if (SUCCESS_ACTIONS.has(action) || type === 'success') return 'green';
+  if (WARNING_ACTIONS.has(action) || type === 'warning') return 'orange';
+  return 'blue';
+}
+
+function logLabel(action: string, display: string) {
+  if (action === 'payment_received' && /^Payment received \([^)]+\)$/.test(display)) return display;
+  if (Object.prototype.hasOwnProperty.call(ACTION_LABEL, action)) return ACTION_LABEL[action];
+  return display && !/^[a-z][a-z0-9_-]*$/i.test(display) ? display : translate('订单进度已更新');
+}
 
 const STATE_LABEL: Record<string, string> = {
   repair_quote: translate('待确认方案与材料'),
@@ -133,6 +162,7 @@ const STATE_LABEL: Record<string, string> = {
   material_confirm: translate('待材料验收'),
   construction: translate('施工中'),
   repairing: translate('维修中'),
+  rectification: translate('整改中'),
   repair_acceptance: translate('待客户验收'),
   acceptance: translate('待客户验收'),
   completed: translate('已完成'),
@@ -257,7 +287,14 @@ export default function OrderDetailDrawer({
 
   const mobile = asDoc(order.mobileData);
   const task = asDoc(order.taskData);
+  const orderLogs = docArray(mobile.logs);
   const rejection = docArray(mobile.acceptanceRejections)[0];
+  const acceptanceDecisions = orderLogs
+    .map((log) => ({ action: String(log.code ?? readText(log.text)), at: Date.parse(String(log.time ?? log.at)) }))
+    .filter(({ action }) => ['accept_work', 'reject_work', 'work_rejected'].includes(action))
+    .sort((a, b) => b.at - a.at);
+  const lastAcceptanceDecision = acceptanceDecisions[0]?.action;
+  const hasRejectedAcceptance = Boolean(rejection) || acceptanceDecisions.some(({ action }) => action !== 'accept_work');
   const materials = asDoc(mobile.materialSelection);
   const quote = asDoc(task.quote);
   const repairQuote = { ...asDoc(mobile.repairQuote), ...quote };
@@ -272,10 +309,13 @@ export default function OrderDetailDrawer({
   const additions = docArray(mobile.additions).length
     ? docArray(mobile.additions)
     : docArray(task.additions);
-  const state = String(
+  const storedState = String(
     mobile.state ??
       (order.status === "COMPLETED" ? "completed" : "repair_dispatched"),
   );
+  const state = hasRejectedAcceptance && lastAcceptanceDecision !== 'accept_work' &&
+    !mobile.acceptedAt && ['construction', 'repairing'].includes(storedState)
+    ? 'rectification' : storedState;
   const isRenovation = String(mobile.type ?? "") === "renovation";
   const team = constructionTeam(order);
   const activeTeam = team.filter((member) => member.status !== 'todo' && member.status !== 'rejected');
@@ -293,6 +333,8 @@ export default function OrderDetailDrawer({
   const category = SERVICE_CATEGORY[order.category];
 
   // ---------------- 流程节点 ----------------
+  const awaitingAcceptance = state === 'acceptance' || state === 'repair_acceptance';
+  const rectifying = state === 'rectification';
   const stateRank = (() => {
     if (isRenovation) {
       if (state === "repair_dispatched") return 0;
@@ -302,7 +344,8 @@ export default function OrderDetailDrawer({
       if (state === "design_confirm") return 4;
       if (state === "material_confirm") return mobile.materialConfirmed === true ? 7 : 6;
       if (state === "construction" || state === "repairing") return 8;
-      if (state === "repair_acceptance" || state === "acceptance") return 9;
+      if (rectifying) return 10;
+      if (awaitingAcceptance) return 9;
       if (state === "completed" || state === "after_sale") return 10;
       return 0;
     }
@@ -310,7 +353,8 @@ export default function OrderDetailDrawer({
     if (state === "repair_quote") return 2;
     if (state === "pay_first") return 3;
     if (state === "repairing" || state === "construction") return 4;
-    if (state === "repair_acceptance" || state === "acceptance") return 5;
+    if (rectifying) return 6;
+    if (awaitingAcceptance) return 5;
     if (state === "completed" || state === "after_sale") return 6;
     return 0;
   })();
@@ -319,9 +363,8 @@ export default function OrderDetailDrawer({
   const materialPayment = payments.find((payment) => payment.id === "material");
   const finalPayment = payments.find((payment) => payment.id === "final");
   const finalSettled = !finalPayment || ["paid", "skipped"].includes(String(finalPayment.status));
-  const inConstruction = ["construction", "repairing", "acceptance", "repair_acceptance"].includes(state);
-  const acceptanceFailed = order.status !== "CANCELLED" && Boolean(rejection) &&
-    !mobile.acceptedAt && ["construction", "repairing"].includes(state);
+  const inConstruction = ["construction", "repairing", "acceptance", "repair_acceptance", "rectification"].includes(state);
+  const acceptanceFailed = rectifying && order.status !== "CANCELLED" && lastAcceptanceDecision !== 'accept_work';
   const paidFirst = payments.some(
     (payment) =>
       String(payment.status) === "paid" &&
@@ -350,7 +393,7 @@ export default function OrderDetailDrawer({
   const completed = !acceptanceFailed && finalSettled &&
     (state === "completed" || (order.status === "COMPLETED" && !inConstruction));
   const showingConstruction = !completed && order.status !== "CANCELLED" &&
-    (inConstruction || state === "completed");
+    ((inConstruction && !awaitingAcceptance && !rectifying) || state === "completed");
 
   const renovationSteps = [
     {
@@ -476,14 +519,27 @@ export default function OrderDetailDrawer({
     renovationSteps[10],
   ];
 
-  const steps = isRenovation ? renovationSteps : repairSteps;
-  const acceptanceStep = steps.length - 2;
+  const baseSteps = isRenovation ? renovationSteps : repairSteps;
+  const acceptanceStep = baseSteps.length - 2;
+  const acceptance = baseSteps[acceptanceStep];
+  const steps = hasRejectedAcceptance ? [
+    ...baseSteps.slice(0, acceptanceStep),
+    { title: translate('首次验收'), detail: translate('验收不通过'), done: true },
+    {
+      title: translate('整改'),
+      detail: rectifying ? translate('整改中') : translate('整改已完成'),
+      done: !rectifying,
+    },
+    { ...acceptance, title: translate('重新验收'),
+      detail: rectifying ? translate('等待完工验收与尾款') : acceptance.detail },
+    ...baseSteps.slice(acceptanceStep + 1),
+  ] : baseSteps;
   const currentIndex = steps.findIndex((step) => !step.done);
   const currentStep =
     completed || state === "after_sale"
       ? steps.length
       : stateRank > 0
-        ? Math.min(stateRank, acceptanceStep)
+        ? Math.min(awaitingAcceptance && hasRejectedAcceptance ? acceptanceStep + 2 : stateRank, steps.length - 2)
         : Math.max(0, currentIndex);
   const statusLabel = (() => {
     if (order.status === "CANCELLED") return state === "refund_pending" ? translate('待退款') : translate('已取消');
@@ -509,7 +565,7 @@ export default function OrderDetailDrawer({
   const stepItems = steps.map((step, index) => ({
     title: step.title,
     status:
-      (acceptanceFailed && index === acceptanceStep) ||
+      (hasRejectedAcceptance && index === acceptanceStep) ||
       (order.status === "CANCELLED" && index === currentStep)
         ? ("error" as const)
         : index < currentStep
@@ -581,9 +637,11 @@ export default function OrderDetailDrawer({
   ];
 
   // ---------------- 流程日志 ----------------
-  const logs = docArray(mobile.logs).map((log) => ({
+  const logs = orderLogs.map((log) => ({
     time: String(log.time ?? log.at ?? ""),
     text: readText(log.text),
+    action: String(log.code ?? (readText(log.text).startsWith('Payment received (') ? 'payment_received' : readText(log.text))),
+    type: String(log.type ?? ''),
     actor: readText(log.actor) || order.customerName,
   }));
   const taskHistory = [
@@ -604,18 +662,22 @@ export default function OrderDetailDrawer({
       logs.push({
         time: String(log.time ?? log.at ?? ""),
         text: action === "checkin" ? checkinText : action,
+        action: action === "checkin" ? checkinText : action,
+        type: String(log.type ?? ''),
         actor: readText(log.actor) || actor,
       });
     }
     const checkedInAt = asDoc(data.checkin).at;
     if (typeof checkedInAt === "string" && !history.some((log) => readText(log.text) === "checkin")) {
-      logs.push({ time: checkedInAt, text: checkinText, actor });
+      logs.push({ time: checkedInAt, text: checkinText, action: checkinText, type: '', actor });
     }
   }
   if (!logs.some((log) => log.text === "submitted") && order.createdAt) {
     logs.push({
       time: order.createdAt,
       text: "submitted",
+      action: "submitted",
+      type: '',
       actor: order.customerName,
     });
   }
@@ -678,7 +740,7 @@ export default function OrderDetailDrawer({
         <Space wrap>
           <span>{translate('订单详情 ·')} {order.orderNo}</span>
           <Tag color={showingConstruction ? "processing" : statusInfo.color}>
-            {showingConstruction ? statusLabel : statusInfo.label}
+            {showingConstruction || rectifying || awaitingAcceptance ? statusLabel : statusInfo.label}
           </Tag>
           <Tag bordered={false} color="blue">
             {isRenovation ? translate('局改（11 节点）') : translate('维修（7 节点）')}
@@ -1060,7 +1122,7 @@ export default function OrderDetailDrawer({
                 <Timeline
                   items={logs.map((log, index) => ({
                     key: `${log.time}-${index}`,
-                    color: "blue",
+                    color: logColor(log.action, log.type),
                     children: (
                       <Space
                         direction="vertical"
@@ -1083,7 +1145,7 @@ export default function OrderDetailDrawer({
                             </div>
                           ) : null}
                           <Text style={{ overflowWrap: "anywhere" }}>
-                            {ACTION_LABEL[log.text] ?? log.text}
+                            {logLabel(log.action, log.text)}
                           </Text>
                         </div>
                       </Space>
