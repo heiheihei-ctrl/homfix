@@ -603,15 +603,15 @@ export default function TaskDetailScreen() {
           {binaryDecision ? (
             <View className="flex-row gap-3">
               <View className="flex-1">
+                <ProButton outline label={t('actions.reject')} disabled={decide.isPending} onPress={() => handleAction('reject')} />
+              </View>
+              <View className="flex-1">
                 <PrimaryAction
                   action="accept"
                   busy={decide.isPending}
                   label={t('actions.accept')}
                   onPress={() => handleAction('accept')}
                 />
-              </View>
-              <View className="flex-1">
-                <ProButton outline label={t('actions.reject')} disabled={decide.isPending} onPress={() => handleAction('reject')} />
               </View>
             </View>
           ) : (
