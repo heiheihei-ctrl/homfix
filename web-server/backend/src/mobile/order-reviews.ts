@@ -48,3 +48,23 @@ export function personReview(detailsValue: unknown, personId: number, primary: b
 export const personReviewScope = (personId: number): Prisma.OrderWhereInput => ({
   mobileData: { path: ['reviewBundle', 'people', String(personId), 'rating'], gte: 1 },
 });
+
+/** 评分卡和评价列表共用同一批已完工订单的个人评价，兼容旧版主技师评分。 */
+export async function loadWorkerReviews(prisma: Prisma.TransactionClient, id: number | null) {
+  if (!id) return [];
+  const orders = await prisma.order.findMany({
+    where: { OR: [{ technicianId: id }, personReviewScope(id)], status: 'COMPLETED' },
+    select: { id: true, orderNo: true, technicianId: true, mobileData: true, customerName: true, updatedAt: true },
+  });
+  return orders.flatMap((order) => {
+    const review = personReview(order.mobileData, id, order.technicianId === id);
+    return review ? [{ order, review }] : [];
+  });
+}
+
+export async function loadWorkerAverageRating(prisma: Prisma.TransactionClient, id: number | null) {
+  const reviews = await loadWorkerReviews(prisma, id);
+  if (!reviews.length) return 0;
+  const total = reviews.reduce((sum, { review }) => sum + review.rating, 0);
+  return Math.round((total / reviews.length) * 10) / 10;
+}

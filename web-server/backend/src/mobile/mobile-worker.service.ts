@@ -27,7 +27,7 @@ import { resolveOrderDestination } from './mobile-amap-geocode';
 import { clearArrival, orderDestination, updateArrival } from './mobile-arrival';
 import { storeImagesDeep } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
-import { personReview, personReviewScope } from './order-reviews';
+import { loadWorkerAverageRating, loadWorkerReviews } from './order-reviews';
 import { reviewDeadline } from './mobile-order-deadlines';
 import { archivedSurveyForWorker, constructionAssignments, constructionTeamComplete, orderForWorker, surveyArchiveScope, workerOrderScope } from './construction-team';
 import {
@@ -97,6 +97,7 @@ export class MobileWorkerService {
       quoteConfirmedAutomatically: details.quoteConfirmedAutomatically === true,
       unableReview: details.unableReview,
       cancellationFeePending: details.cancellationFeePending === true,
+      acceptedAt: details.acceptedAt,
       acceptanceIssue: records(details.acceptanceRejections)[0],
       acceptanceRejectedAt: records(details.acceptanceRejections).flatMap((report) =>
         typeof report.submittedAt === 'string' ? [report.submittedAt] : [],
@@ -120,7 +121,7 @@ export class MobileWorkerService {
         orderState === 'after_sale' ? 'done' :
         awaitingSurveyConfirmation ? 'waiting_confirm' :
         !isConstruction && orderState === 'pay_first' && task.status !== 'unable' ? 'waiting_payment' :
-        order.status === 'COMPLETED' ? 'done' :
+        orderState === 'completed' ? 'done' :
         repairActive ? 'doing' : surveyComplete && task.status !== 'unable' ? 'done' : (task.status ?? 'todo'),
     };
   }
@@ -825,11 +826,19 @@ export class MobileWorkerService {
 
   /** 服务者档案：附带后台人员类型，师傅端据此默认展示技师 / 设计师工作台 */
   async profile(account: MobileAccount): Promise<Document> {
-    const technician = account.technicianId
-      ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })
-      : null;
-    const settings = await readCreditSettings(this.prisma);
-    return { ...document(account.profile), id: account.id, ...workerIdentity(technician?.role), creditScore: creditBalance(account.profile, settings) };
+    const [technician, settings, avgRating] = await Promise.all([
+      account.technicianId ? this.prisma.technician.findUnique({ where: { id: account.technicianId } }) : null,
+      readCreditSettings(this.prisma),
+      loadWorkerAverageRating(this.prisma, account.technicianId),
+    ]);
+    const profile = document(account.profile);
+    return {
+      ...profile,
+      id: account.id,
+      ...workerIdentity(technician?.role),
+      creditScore: creditBalance(account.profile, settings),
+      stats: { ...document(profile.stats), avgRating },
+    };
   }
 
   async earnings(account: MobileAccount) {
@@ -1105,26 +1114,17 @@ export class MobileWorkerService {
   }
 
   async ratings(account: MobileAccount) {
-    const id = account.technicianId ?? -1;
-    const rows = await this.prisma.order.findMany({
-      where: { OR: [{ technicianId: id }, personReviewScope(id)], status: 'COMPLETED' },
-    });
-    return page(
-      rows
-        .flatMap((row) => {
-          const review = personReview(row.mobileData, id, row.technicianId === id);
-          return review ? [{
-          id: String(row.id),
-          taskId: String(row.id),
-          orderNo: row.orderNo,
-          stars: review.rating,
-          tags: review.tags.map(text),
-          comment: text(review.comment),
-          customer: review.anonymous ? '' : row.customerName,
-          date: review.reviewedAt || row.updatedAt.toISOString(),
-          }] : [];
-        }),
-    );
+    const reviews = await loadWorkerReviews(this.prisma, account.technicianId);
+    return page(reviews.map(({ order, review }) => ({
+      id: String(order.id),
+      taskId: String(order.id),
+      orderNo: order.orderNo,
+      stars: review.rating,
+      tags: review.tags.map(text),
+      comment: text(review.comment),
+      customer: review.anonymous ? '' : order.customerName,
+      date: review.reviewedAt || order.updatedAt.toISOString(),
+    })));
   }
 }
 

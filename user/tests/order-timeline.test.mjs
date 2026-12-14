@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { orderTimelineEntry } from '../src/lib/order-timeline.ts';
+import { newestOrderLogs, orderTimelineEntry } from '../src/lib/order-timeline.ts';
 
 const languages = ['zh', 'zh-TW', 'en', 'ms'];
 const customerActions = [
@@ -35,7 +35,8 @@ test('all customer actions and current timeline events have labels in each suppo
   for (const language of languages) {
     const t = translator(language);
     for (const code of [...customerActions, ...currentEvents]) {
-      const { label } = orderTimelineEntry(makeLog(code, { code, amount: 101.5, name: 'Wang' }), t, localize, money);
+      const { label, dot } = orderTimelineEntry(makeLog(code, { code, amount: 101.5, name: 'Wang' }), t, localize, money);
+      assert.equal(dot, 'bg-ink-400', code);
       assert.notEqual(label, code, `${language} ${code}`);
       assert.notEqual(label, t('orderDetail.logs.unknown', {}), `${language} ${code}`);
       assert.ok(!label.startsWith('orderDetail.'), `${language} ${code}`);
@@ -43,16 +44,24 @@ test('all customer actions and current timeline events have labels in each suppo
   }
 });
 
-test('legacy rejection ignores the old info color and matches the structured rejection', () => {
+test('customer history shows the latest event first without changing cached order data', () => {
+  const accepted = makeLog('worker_accepted', { time: '2026-12-12T14:55:00+08:00' });
+  const finished = makeLog('worker_finished', { time: '2026-12-12T07:28:00Z', type: 'success' });
+  const rejected = makeLog('work_rejected', { type: 'warning' });
+  const expected = [rejected, finished, accepted];
+  for (const logs of [[accepted, finished, rejected], [finished, accepted, rejected], expected]) {
+    assert.deepEqual(newestOrderLogs(Object.freeze(logs)), expected);
+  }
+});
+
+test('legacy and structured rejection messages share the same gray history marker', () => {
   const t = translator('zh');
   const entry = (log) => orderTimelineEntry(log, t, localize, money);
   const legacy = entry(makeLog('reject_work'));
   assert.deepEqual(legacy, entry(makeLog('work_rejected', { code: 'work_rejected', type: 'warning' })));
   assert.match(legacy.label, /验收未通过/);
-  assert.equal(legacy.dot, 'bg-danger-500');
-  assert.equal(entry(makeLog('Payment received (HF-123)')).dot, 'bg-brand-500');
-  assert.equal(entry(makeLog('request_after_sale')).dot, 'bg-sun-500');
-  assert.equal(entry(makeLog('worker_arrived')).dot, 'bg-sky-500');
+  assert.equal(legacy.dot, 'bg-ink-400');
+  assert.equal(entry(makeLog('Payment received (HF-123)', { type: 'success' })).dot, 'bg-ink-400');
 });
 
 test('unknown codes use a localized fallback and readable notes stay visible', () => {

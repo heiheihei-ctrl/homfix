@@ -933,7 +933,9 @@
       "accept": "Terima",
       "arrive": "Tiba",
       "work": "Kerja",
-      "review": "Semak"
+      "review": "Semak",
+      "rectification": "Pembetulan",
+      "finish": "Selesai"
     }
   }
 }

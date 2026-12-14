@@ -19,7 +19,7 @@ import { usePreferencesStore } from '@/stores/preferences';
 const statusFilters: { key: string; label: string; stages?: TaskStage[] }[] = [
   { key: 'all', label: 'tasks.filterAll' },
   { key: 'upcoming', label: 'pro.upcoming', stages: ['visit'] },
-  { key: 'doing', label: 'tasks.filterDoing', stages: ['doing', 'survey'] },
+  { key: 'doing', label: 'tasks.filterDoing', stages: ['doing', 'survey', 'rectification'] },
   { key: 'waiting', label: 'pro.waiting', stages: ['waiting_confirm', 'waiting_payment', 'waiting_acceptance', 'unable_review'] },
   { key: 'done', label: 'tasks.filterDone', stages: ['done'] },
   { key: 'cancelled', label: 'status.cancelled', stages: ['cancelled'] },

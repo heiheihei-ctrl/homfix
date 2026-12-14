@@ -44,6 +44,7 @@ test('worker profiles expose only the identities assigned in personnel managemen
   ]) {
     const worker = new MobileWorkerService({
       technician: { findUnique: async () => ({ role }) },
+      order: { findMany: async () => [] },
       managementRecord: { findUnique: async () => null },
     });
     const profile = await worker.profile({
@@ -188,7 +189,7 @@ test('rejected construction assignments are safe to retry after another technici
         return structuredClone(order = { ...order, ...data });
       },
     },
-    technician: { update: async () => undefined },
+    technician: { updateMany: async () => ({ count: 1 }) },
     mobileAccount: { findUnique: async () => null },
     serviceItem: { findMany: async () => [] },
     managementRecord: { deleteMany: async () => ({ count: 0 }) },
@@ -267,7 +268,7 @@ test('dispatches independent construction tasks and opens acceptance only after 
       findUnique: async () => null,
       findMany: async ({ where }) => where.id.in.filter((id) => ids.includes(id))
         .map((id) => ({ id, name: 'Worker ' + id, skills: [] })),
-      update: async () => undefined,
+      updateMany: async () => ({ count: 1 }),
     },
     serviceItem: { findUnique: async () => ({ mobileData: {} }), findMany: async () => [] },
     businessCenter: { findFirst: async () => null },
@@ -352,10 +353,11 @@ test('dispatches independent construction tasks and opens acceptance only after 
   assert.equal(order.status, 'PROCESSING');
   assert.equal(order.technicianId, originalTechnician);
   assert.equal(order.taskData.status, 'doing');
-  assert.equal(order.mobileData.state, 'construction');
+  assert.equal(order.mobileData.state, 'rectification');
   for (const id of [101, 102]) {
     const rework = await workers.taskDetail({ technicianId: id }, '41');
     assert.equal(rework.status, 'doing');
+    assert.equal(rework.orderState, 'rectification');
     assert.ok(rework.checkin);
     assert.deepEqual(rework.repairLogs, []);
     await workers.action({ technicianId: id }, '41', {

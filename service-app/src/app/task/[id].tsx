@@ -25,8 +25,8 @@ import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
-import { taskStage, taskStatusDisplay } from '@/lib/task-display';
-import { taskTimeline, taskTimelineDot } from '@/lib/task-timeline';
+import { taskJobProgress, taskStage, taskStatusDisplay } from '@/lib/task-display';
+import { taskTimeline, TASK_HISTORY_DOT } from '@/lib/task-timeline';
 import { quoteRepairFee, quoteTotal, availableActions, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -49,6 +49,7 @@ export default function TaskDetailScreen() {
     refetchInterval: (query) => {
       const task = query.state.data;
       return (task?.warrantyRework && task.status === 'doing') ||
+        (task && ['rectification', 'waiting_acceptance', 'waiting_payment'].includes(taskStage(task))) ||
         task?.materialSelection?.status === 'pending' ||
         task?.status === 'waiting_confirm' || task?.status === 'waiting_payment' ||
         (task?.status === 'doing' && task.additions?.some((addition) =>
@@ -75,6 +76,7 @@ export default function TaskDetailScreen() {
     : phaseTask;
   const stage = task ? taskStage(task) : null;
   const displayStatus = task && stage ? taskStatusDisplay(task, stage) : null;
+  const progress = task && stage ? taskJobProgress(task, stage) : undefined;
   const payments = task?.payments?.filter((payment) => payment.amount > 0) ?? [];
   const timeline = taskTimeline(task, (key, values) => t(key, values ?? {}), tl,
     (amount) => formatCurrency(amount, locale));
@@ -181,11 +183,8 @@ export default function TaskDetailScreen() {
         <View className="gap-4 px-5 pt-5">
           {task ? (
             <>
-              {stage !== 'cancelled' ? (
-                <JobSteps completed={stage === 'done'} reviewFailed={task.orderState === 'rectification'}
-                  current={task.status === 'todo' ? 1 : stage === 'visit' ? 2
-                  : (task.warrantyRework && stage === 'waiting_confirm') ||
-                    ['waiting_acceptance', 'done'].includes(stage ?? '') ? 4 : 3} />
+              {stage !== 'cancelled' && progress ? (
+                <JobSteps {...progress} />
               ) : null}
               <TaskCard task={task} />
               <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
@@ -277,7 +276,7 @@ export default function TaskDetailScreen() {
                   : t('taskDetail.notCheckedIn')}
               </AppText>
             </View>
-            {task?.completedAt ? (
+            {progress?.completed && !task?.archivedSurvey && task?.completedAt ? (
               <AppText variant="caption" tone="brand" className="mt-2">
                 {t('taskDetail.completedAt', { time: formatDateTime(task.completedAt, locale) })}
               </AppText>
@@ -530,7 +529,7 @@ export default function TaskDetailScreen() {
                   <View key={log.id} className="flex-row gap-3">
                     <View className="items-center">
                       <View
-                        className={`mt-1.5 h-2 w-2 rounded-full ${taskTimelineDot(log.type)}`}
+                        className={`mt-1.5 h-2 w-2 rounded-full ${TASK_HISTORY_DOT}`}
                       />
                       {index < timeline.length - 1 ? (
                         <View className="mt-1 w-px flex-1 bg-ink-100" />

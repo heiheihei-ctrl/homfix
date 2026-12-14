@@ -935,7 +935,9 @@
       "accept": "Accept",
       "arrive": "Arrive",
       "work": "Work",
-      "review": "Review"
+      "review": "Review",
+      "rectification": "Rectify",
+      "finish": "Done"
     }
   }
 }

@@ -16,7 +16,7 @@ import { RemoteImage, resolveAssetUrl } from '@/components/ui/remote-image';
 import { colors } from '@/constants/theme';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { orderTimelineEntry } from '@/lib/order-timeline';
+import { newestOrderLogs, orderTimelineEntry } from '@/lib/order-timeline';
 import { confirmedRepairQuoteAmount, orderAwaitsAdditionConfirmation, orderAwaitsContractSignature } from '@/lib/orders';
 import type { Order, OrderAddition, OrderState, RepairQuote } from '@/types';
 
@@ -585,6 +585,7 @@ export function TimelineCard({ order }: { order: Order }) {
   const { t } = useTranslation();
   const { tl } = useLocalized();
   if (order.logs.length === 0) return null;
+  const logs = newestOrderLogs(order.logs);
 
   return (
     <Card>
@@ -592,14 +593,14 @@ export function TimelineCard({ order }: { order: Order }) {
         {t('orderDetail.timeline')}
       </AppText>
       <View className="gap-3">
-        {order.logs.map((log, index) => {
+        {logs.map((log, index) => {
           const { label, dot } = orderTimelineEntry(log, (key, options) => t(key, options), tl,
             (amount) => formatCurrency(amount, Number.isInteger(amount) ? 0 : 2));
           return (
             <View key={log.id} className="flex-row gap-2.5">
               <View className="items-center self-stretch">
                 <View className={`mt-1 h-2 w-2 rounded-full ${dot}`} />
-                {index < order.logs.length - 1 ? (
+                {index < logs.length - 1 ? (
                   <View className="mt-1 w-px flex-1 bg-ink-100" />
                 ) : null}
               </View>

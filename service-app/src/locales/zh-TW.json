@@ -935,7 +935,9 @@
       "accept": "接單",
       "arrive": "到達",
       "work": "作業",
-      "review": "驗收"
+      "review": "驗收",
+      "rectification": "整改",
+      "finish": "完成"
     }
   }
 }

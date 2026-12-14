@@ -12,12 +12,14 @@ export function customerOrderTimeline(details: Document, task: Document, technic
   const survey = document(task.surveyArchive);
   const workerLogs = [...records(survey.logs), ...records(task.logs)];
   const workerActions = new Set(workerLogs.map(action));
+  // Older jobs submitted quotes directly. In the survey flow, "quote" only saves a draft.
+  const directQuote = !workerActions.has('submit-survey-quote') && !task.quoteDraft && !survey.quoteDraft;
   for (const log of workerLogs) {
     const name = log.actor || technicianName;
     const key = action(log);
     if (key === 'accept') add(log.id, log.at, 'worker_accepted', 'info', { name });
     if (key === 'checkin') add(log.id, log.at, 'worker_arrived');
-    if (key === 'quote' || key === 'submit-survey-quote') add(log.id, log.at, 'worker_quote');
+    if (key === 'submit-survey-quote' || (key === 'quote' && directQuote)) add(log.id, log.at, 'worker_quote');
     if (key === 'complete' && (log.awaitingAcceptance === true ||
         (log.awaitingAcceptance == null && details.type !== 'renovation'))) {
       add(log.id, log.at, 'worker_finished', 'success');
@@ -86,5 +88,5 @@ export function customerOrderTimeline(details: Document, task: Document, technic
   }
   return [...events.values()]
     .filter((event) => Number.isFinite(Date.parse(String(event.time))))
-    .sort((first, second) => Date.parse(String(first.time)) - Date.parse(String(second.time)));
+    .sort((first, second) => Date.parse(String(second.time)) - Date.parse(String(first.time)));
 }

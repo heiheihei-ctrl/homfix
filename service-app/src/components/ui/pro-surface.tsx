@@ -107,29 +107,32 @@ export function ProState({ title, description, icon = 'cube-outline' }: {
   );
 }
 
-export function JobSteps({ current = 1, completed = false, reviewFailed = false }: {
+export function JobSteps({ current = 1, completed = false, hasRectification = false, reviewFailed = false }: {
   current?: number;
   completed?: boolean;
+  hasRectification?: boolean;
   reviewFailed?: boolean;
 }) {
   const { t } = useLocalized();
+  const steps = ['accept', 'arrive', 'work', 'review', ...(hasRectification ? ['rectification'] : []), 'finish'];
+  const inset = `${50 / steps.length}%` as const;
   return <View className="flex-row">
-    <View pointerEvents="none" className="absolute left-[12.5%] right-[12.5%] top-3 h-px flex-row">
-      {[1, 2, 3].map((step) => (
-        <View key={step} className="flex-1" style={{ backgroundColor: step < current ? proColors.brand : proColors.outline }} />
+    <View pointerEvents="none" className="absolute top-3 h-px flex-row" style={{ left: inset, right: inset }}>
+      {steps.slice(1).map((step, index) => (
+        <View key={step} className="flex-1"
+          style={{ backgroundColor: completed || index + 2 <= current && step !== 'finish' ? proColors.brand : proColors.outline }} />
       ))}
     </View>
-    {['accept', 'arrive', 'work', 'review'].map((step, i) => {
-      const failed = step === 'review' && reviewFailed;
+    {steps.map((step, i) => {
       const done = completed || i + 1 < current;
-      const active = i + 1 === current && !completed;
-      const color = failed ? '#C51B28' : active ? '#934500' : done ? proColors.brand : proColors.muted;
+      const active = i + 1 === current && !completed && step !== 'finish';
+      const failed = step === 'review' && reviewFailed;
+      const color = failed ? '#C51B28' : done || active ? proColors.brand : proColors.muted;
       return (
         <View key={step} className="flex-1 items-center gap-2">
           <View className="h-6 w-6 items-center justify-center rounded-full"
-            style={{ backgroundColor: done || failed || active ? color : '#E9F4F5' }}>
-            {failed ? <AppIcon name="close" size={14} color="#FFFFFF" /> :
-              <AppText variant="caption" style={{ color: done || active ? '#FFFFFF' : proColors.muted }}>{i + 1}</AppText>}
+            style={{ backgroundColor: done || active || failed ? color : '#E9F4F5' }}>
+            <AppText variant="caption" style={{ color: done || active || failed ? '#FFFFFF' : proColors.muted }}>{i + 1}</AppText>
           </View>
           <AppText variant="caption" className="text-center" style={{ color }}>{t(`pro.steps.${step}`)}</AppText>
         </View>

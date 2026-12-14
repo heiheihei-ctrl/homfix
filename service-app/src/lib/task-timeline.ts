@@ -20,10 +20,7 @@ const CUSTOMER_EVENTS = new Map([
   ['reject_work', 'acceptanceRejectedGeneric'], ['work_rejected', 'acceptanceRejectedGeneric'],
   ['auto_dispatched', 'assigned'], ['main-material', 'mainMaterialConfirmed'],
 ]);
-const DOTS = {
-  info: 'bg-sky-500', warning: 'bg-sun-500', success: 'bg-brand-500', error: 'bg-danger-500',
-} as const;
-export const taskTimelineDot = (type: TimelineEntry['type']) => DOTS[type] ?? DOTS.info;
+export const TASK_HISTORY_DOT = 'bg-ink-400';
 const WORK_PAYMENTS = new Set(['service', 'repair', 'first', 'material', 'deposit']);
 const actionCode = (text: LocalizedText | string) => typeof text === 'string' ? text : text?.en;
 

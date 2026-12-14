@@ -17,19 +17,13 @@ const EVENTS = new Set([
   'work_rejected', 'final_paid', 'order_paid',
 ]);
 const PAYMENTS = new Set(['repair_paid', 'repair_part_paid', 'addition_paid', 'final_paid', 'order_paid']);
-const FAILED = new Set(['work_rejected', 'reject_addition', 'decline_repair', 'cancel', 'cancel_after_sale',
-  'cancel_after_accept', 'reject', 'unable_rejected', 'refund_rejected']);
-const SUCCESS = new Set(['worker_accepted', 'quote_approved', 'quote_auto_confirmed', 'approve_addition',
-  'accept_work', 'resolve_after_sale', 'payment_received', 'pay', 'sign_contract', 'confirm_design',
-  'confirm_material', 'confirm_selected_materials', 'refund_approved', ...PAYMENTS]);
-const WARNING = new Set(['unable', 'unable_approved', 'request_after_sale', 'schedule_after_sale', 'refund_pending']);
-
-const DOTS = {
-  error: 'bg-danger-500', success: 'bg-brand-500', warning: 'bg-sun-500', info: 'bg-sky-500',
-} as const;
 
 type Translate = (key: string, options: Record<string, string>) => string;
 type Localize = (value: OrderLog['text'] | string | undefined) => string;
+
+export function newestOrderLogs(logs: readonly OrderLog[]) {
+  return [...logs].sort((a, b) => (Date.parse(b.time) || 0) - (Date.parse(a.time) || 0));
+}
 
 export function isAcceptanceRejectionLog(log: OrderLog) {
   const action = log.code ?? (typeof log.text === 'string' ? log.text : log.text?.en);
@@ -44,9 +38,6 @@ export function orderTimelineEntry(log: OrderLog, t: Translate, localize: Locali
   const code = receipt && !EVENTS.has(action) ? 'payment_received'
     : action === 'approve_quote' && log.actor === 'System' ? 'quote_auto_confirmed'
     : ALIASES.get(action) ?? action;
-  const tone = FAILED.has(code) ? 'error' : SUCCESS.has(code) ? 'success'
-    : WARNING.has(code) ? 'warning' : log.type ?? 'info';
-
   let label: string;
   if (PAYMENTS.has(code) && typeof log.amount !== 'number') {
     label = t('orderDetail.logs.payment_received', {});
@@ -66,5 +57,5 @@ export function orderTimelineEntry(log: OrderLog, t: Translate, localize: Locali
       label = t(`orderDetail.logs.${display}`, { defaultValue: fallback });
     }
   }
-  return { label, dot: DOTS[tone] ?? DOTS.info };
+  return { label, dot: 'bg-ink-400' };
 }

@@ -14,6 +14,7 @@ import { readCreditSettings } from '../technicians/technician-credit';
 import { loadWorkerEarnings } from '../common/utils/worker-earnings';
 import { configuredSmsSender } from './ali-sms';
 import { configuredOtpEmailSender } from './otp-email';
+import { loadWorkerAverageRating } from './order-reviews';
 import { Document, document, json, phoneNumber, required, text } from './mobile.utils';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -446,15 +447,14 @@ export class MobileAuthService {
       email: account.email ?? accountProfile.email ?? '',
     };
     if (account.kind === 'worker') {
-      const technician = account.technicianId
-        ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })
-        : null;
-      // 登录态直接带回本月收入，服务者端「我的」页面无需额外请求
-      const earnings = account.technicianId
-        ? await loadWorkerEarnings(this.prisma, account)
-        : null;
+      const [technician, earnings, avgRating] = await Promise.all([
+        account.technicianId ? this.prisma.technician.findUnique({ where: { id: account.technicianId } }) : null,
+        account.technicianId ? loadWorkerEarnings(this.prisma, account) : null,
+        loadWorkerAverageRating(this.prisma, account.technicianId),
+      ]);
       const stats = {
-        ...document(document(account.profile).stats),
+        ...document(accountProfile.stats),
+        avgRating,
         ...(earnings
           ? {
               monthEarnings: earnings.monthEarnings,

@@ -1,16 +1,17 @@
+import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { LanguageSheet } from '@/components/language-sheet';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ListGroup, ListRow } from '@/components/ui/list-row';
 import { ProHeader } from '@/components/ui/pro-surface';
 import { Avatar } from '@/components/ui/remote-image';
+import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatRating } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
@@ -22,8 +23,16 @@ export default function MineScreen() {
   const signOut = useAuthStore((state) => state.signOut);
   const role = usePreferencesStore((state) => state.activeRole);
   const { t, tl, locale } = useLocalized();
-  const [languageOpen, setLanguageOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const { data: avgRating, refetch } = useQuery({
+    queryKey: ['worker-profile', worker?.id, role],
+    queryFn: () => workerApi.profile(role),
+    select: (profile) => profile.stats.avgRating,
+    enabled: !!worker,
+  });
+  useFocusEffect(useCallback(() => {
+    if (worker?.id) void refetch({ cancelRefetch: false });
+  }, [refetch, worker?.id]));
   if (!worker) return null;
   return <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
       <ProHeader title={t('mine.title')} /><ScrollView contentContainerClassName="gap-4 px-5 pb-28 pt-3">
@@ -47,15 +56,26 @@ export default function MineScreen() {
         </View>
       </LinearGradient>
     </Pressable>
-    <View className="flex-row gap-3"><Card className="flex-1"><AppText variant="caption" tone="muted">{t('mine.earnings')}</AppText><AppText variant="title" className="mt-1">{formatCurrency(worker.stats.monthEarnings, locale)}</AppText></Card><Card className="flex-1"><AppText variant="caption" tone="muted">{t('mine.ratings')}</AppText><AppText variant="title" className="mt-1">{formatRating(worker.stats.avgRating, locale)}</AppText></Card></View>
+    <View className="flex-row gap-3">
+      <Card className="flex-1">
+        <AppText variant="caption" tone="muted">{t('mine.earnings')}</AppText>
+        <AppText variant="title" className="mt-1">{formatCurrency(worker.stats.monthEarnings, locale)}</AppText>
+      </Card>
+      <Card className="flex-1">
+        <AppText variant="caption" tone="muted">{t('mine.ratings')}</AppText>
+        <AppText variant="title" className="mt-1">{formatRating(avgRating ?? worker.stats.avgRating, locale)}</AppText>
+      </Card>
+    </View>
     <ListGroup><ListRow icon="cash-multiple" tone="brand" title={t('mine.earnings')} subtitle={t('mine.viewEarnings')} onPress={() => router.push(routes.earnings)} /><ListRow icon="star-outline" tone="sun" title={t('mine.ratings')} subtitle={t('mine.viewRatings')} onPress={() => router.push(routes.ratings)} last /></ListGroup>
     <ListGroup><ListRow icon="shield-account-outline" tone="sky" title={t('mine.credentials')} subtitle={t('mine.credentialsHint')} onPress={() => router.push(routes.credentials)} last /></ListGroup>
     <ListGroup>
       <ListRow icon="chart-timeline-variant" title={t('credit.title')} onPress={() => router.push(routes.credit)} last />
     </ListGroup>
-    <ListGroup><ListRow icon="translate" tone="sky" title={t('mine.language')} onPress={() => setLanguageOpen(true)} /><ListRow icon="cog-outline" title={t('mine.preferences')} onPress={() => router.push(routes.settings)} /><ListRow icon="headset" title={t('support.title')} onPress={() => router.push(routes.support)} last /></ListGroup>
+    <ListGroup>
+      <ListRow icon="cog-outline" title={t('mine.preferences')} onPress={() => router.push(routes.settings)} />
+      <ListRow icon="headset" title={t('support.title')} onPress={() => router.push(routes.support)} last />
+    </ListGroup>
     <AppButton label={t('mine.logout')} variant="danger" onPress={() => setLogoutOpen(true)} />
-    <LanguageSheet visible={languageOpen} onDismiss={() => setLanguageOpen(false)} />
     <Modal
       visible={logoutOpen}
       transparent

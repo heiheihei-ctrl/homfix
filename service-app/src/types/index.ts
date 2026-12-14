@@ -196,7 +196,8 @@ export interface Task {
   configuredVisitFee?: number;
   inspectionItems?: string[];
   quoteRecommendations?: string[];
-  acceptanceIssue?: { reason: string; photos: string[] };
+  acceptedAt?: string;
+  acceptanceIssue?: { reason: string; photos: string[]; submittedAt?: string };
   acceptanceRejectedAt?: string[];
   acceptanceRejections?: { submittedAt: string; reason?: string }[];
   orderState?: string;

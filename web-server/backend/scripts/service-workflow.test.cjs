@@ -4,6 +4,7 @@ const { plainToInstance } = require('class-transformer');
 const { validateSync } = require('class-validator');
 const { MobileCatalogService } = require('../dist/mobile/mobile-catalog.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+const { customerOrderTimeline } = require('../dist/mobile/customer-order-timeline');
 const { ServicesService } = require('../dist/services/services.service');
 const { UpdateServiceDto } = require('../dist/services/dto/service.dto');
 
@@ -102,6 +103,24 @@ test('worker detects configured items and cannot override the order call-out fee
   assert.equal(quoted.urgentCalloutFee, 23.5);
   assert.equal(quoted.quoteDraft.urgentFee, 23.5);
   assert.equal(order.taskData.quoteDraft.solution, 'Replace seal');
+  const timeline = customerOrderTimeline(order.mobileData, order.taskData, null);
+  assert.ok(!timeline.some((event) => event.code === 'worker_quote'));
+});
+
+test('customer history is newest first and shows submitted quotes, including genuine revisions', () => {
+  const log = (id, action, time) => ({ id, text: { en: action }, at: `2026-12-12T${time}+08:00` });
+  const draft = log('draft', 'quote', '14:59:00');
+  const submitted = log('submitted', 'submit-survey-quote', '14:59:15');
+  const revised = log('revised', 'submit-survey-quote', '14:59:45');
+  const task = {
+    surveyArchive: { logs: [revised, submitted, draft, log('accept', 'accept', '14:55:00')] },
+    logs: [log('finished', 'complete', '15:28:00')],
+  };
+  const details = { logs: [{ id: 'rejection', text: { en: 'reject_work' }, time: '2026-12-12T15:30:00+08:00' }] };
+  assert.deepEqual(customerOrderTimeline(details, task, null).map((event) => event.id),
+    ['rejection', 'finished', 'revised', 'submitted', 'accept']);
+  const direct = customerOrderTimeline({}, { logs: [log('legacy', 'quote', '14:59:00')] }, null);
+  assert.equal(direct[0].code, 'worker_quote');
 });
 
 test('quote preview keeps the booked fee and resolves explicit legacy urgency', () => {

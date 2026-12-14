@@ -5,17 +5,44 @@ export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 
 
 const CONSTRUCTION_ORDER_STATES = ['repairing', 'construction', 'repair_acceptance', 'acceptance'];
 
+type TaskAcceptance = Pick<Task,
+  'orderState' | 'acceptedAt' | 'acceptanceIssue' | 'acceptanceRejections' | 'acceptanceRejectedAt' | 'warrantyRework'
+> & Partial<Pick<Task, 'logs'>>;
+
+function acceptanceProgress(task: TaskAcceptance) {
+  const reports = task.acceptanceRejections ?? [];
+  const rejectedTimes = [
+    ...reports.map((report) => report.submittedAt),
+    ...(task.acceptanceRejectedAt ?? []),
+    task.acceptanceIssue?.submittedAt,
+  ];
+  let acceptedAt = Date.parse(task.acceptedAt ?? '') || -Infinity;
+  let rejectedAt = Math.max(-Infinity, ...rejectedTimes.map((at) => Date.parse(at ?? '')).filter(Number.isFinite));
+  for (const log of task.logs ?? []) {
+    const action = typeof log.text === 'string' ? log.text : log.text?.en;
+    const at = Date.parse(log.at);
+    if (!Number.isFinite(at)) continue;
+    if (action === 'reject_work' || action === 'work_rejected') rejectedAt = Math.max(rejectedAt, at);
+    if (action === 'accept_work') acceptedAt = Math.max(acceptedAt, at);
+  }
+  const rework = !task.warrantyRework && (task.orderState === 'rectification' || Boolean(task.acceptanceIssue) ||
+    reports.length > 0 || rejectedTimes.some(Boolean) || Number.isFinite(rejectedAt));
+  const accepted = Number.isFinite(acceptedAt) && acceptedAt > rejectedAt;
+  const awaitingAcceptance = task.orderState === 'repair_acceptance' || task.orderState === 'acceptance';
+  const rectifying = rework && (task.orderState === 'rectification' || (!accepted && !awaitingAcceptance));
+  return { rework, rectifying, awaitingAcceptance, accepted };
+}
+
 export function taskStage(task: Pick<Task,
   'status' | 'checkin' | 'kind' | 'taskCategory' |
   'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState' | 'archivedSurvey'
->): TaskStage {
+> & TaskAcceptance): TaskStage {
   if (task.status === 'cancelled' || task.status === 'rejected') return 'cancelled';
-  if (task.archivedSurvey) return 'done';
   if (task.unableReview?.status === 'pending') return 'unable_review';
-  const awaitingAcceptance = task.orderState === 'repair_acceptance' || task.orderState === 'acceptance';
-  if (awaitingAcceptance && (task.status === 'waiting_confirm' || task.status === 'done')) {
-    return 'waiting_acceptance';
-  }
+  const { rectifying, awaitingAcceptance, accepted } = acceptanceProgress(task);
+  if (rectifying) return 'rectification';
+  if (awaitingAcceptance) return accepted ? 'waiting_payment' : 'waiting_acceptance';
+  if (task.archivedSurvey) return 'done';
   if (task.status === 'done' && CONSTRUCTION_ORDER_STATES.includes(task.orderState ?? '')) {
     return 'doing';
   }
@@ -30,18 +57,28 @@ export function taskStage(task: Pick<Task,
   return task.kind === 'survey' || task.taskCategory === 'survey' ? 'survey' : 'doing';
 }
 
-export function taskStatusDisplay(task: Pick<Task, 'orderState' | 'archivedSurvey' | 'warrantyRework'>, stage: TaskStage): TaskStage {
-  if (!task.archivedSurvey && !task.warrantyRework && task.orderState === 'rectification' &&
-      !['cancelled', 'unable', 'unable_review'].includes(stage)) {
-    return stage === 'waiting_confirm' ? 'waiting_acceptance' : 'rectification';
-  }
-  if (stage === 'waiting_acceptance') return stage;
-  if (!task.archivedSurvey && !task.warrantyRework &&
+export function taskStatusDisplay(task: Pick<Task, 'orderState' | 'warrantyRework'>, stage: TaskStage): TaskStage {
+  if (task.orderState === 'rectification' && !task.warrantyRework &&
+      !['cancelled', 'unable', 'unable_review'].includes(stage)) return 'rectification';
+  if (['rectification', 'waiting_acceptance', 'waiting_payment'].includes(stage)) return stage;
+  if (!task.warrantyRework &&
       CONSTRUCTION_ORDER_STATES.includes(task.orderState ?? '') &&
       !['cancelled', 'unable', 'unable_review'].includes(stage)) {
     return 'doing';
   }
   return stage;
+}
+
+export function taskJobProgress(task: TaskAcceptance & Pick<Task, 'status'>, stage: TaskStage) {
+  const { rework, rectifying, awaitingAcceptance, accepted } = acceptanceProgress(task);
+  const finish = rework ? 6 : 5;
+  const completed = stage === 'done' && !rectifying && !awaitingAcceptance &&
+    (task.warrantyRework || !task.orderState || ['completed', 'after_sale'].includes(task.orderState));
+  const current = completed || awaitingAcceptance && accepted ? finish
+    : rectifying || awaitingAcceptance && rework ? 5
+    : awaitingAcceptance || stage === 'waiting_acceptance' || task.warrantyRework && stage === 'waiting_confirm' ? 4
+    : task.status === 'todo' ? 1 : stage === 'visit' ? 2 : 3;
+  return { current, completed, hasRectification: rework, reviewFailed: rectifying };
 }
 
 export const STATUS_TONE: Record<TaskStage, BadgeTone> = {

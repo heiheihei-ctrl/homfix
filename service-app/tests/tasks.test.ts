@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { taskStage, taskStatusDisplay } from '../src/lib/task-display.ts';
+import { taskJobProgress, taskStage, taskStatusDisplay } from '../src/lib/task-display.ts';
 import {
   EXAM_PASS_RATIO,
   QUOTE_LABOR_RANGE,
@@ -60,9 +60,62 @@ test('construction order status stays in progress through rework, acceptance and
   assert.equal(taskStatusDisplay({ orderState: 'construction' }, 'doing'), 'doing');
   assert.equal(taskStatusDisplay({ orderState: 'rectification' }, 'doing'), 'rectification');
   assert.equal(taskStatusDisplay({ orderState: 'repair_acceptance' }, 'waiting_acceptance'), 'waiting_acceptance');
-  assert.equal(taskStatusDisplay({ orderState: 'acceptance' }, 'waiting_payment'), 'doing');
+  assert.equal(taskStatusDisplay({ orderState: 'acceptance' }, 'waiting_payment'), 'waiting_payment');
   assert.equal(taskStatusDisplay({ orderState: 'completed' }, 'done'), 'done');
-  assert.equal(taskStatusDisplay({ orderState: 'construction', archivedSurvey: true }, 'done'), 'done');
+});
+
+test('archived survey and stale completion states cannot mask a rejected acceptance', () => {
+  const task = {
+    kind: 'repair', status: 'done', archivedSurvey: true, surveyReportSubmitted: true,
+    orderState: 'completed', acceptanceRejectedAt: ['2026-12-12T15:30:00+08:00'],
+  } as const;
+  const stale = { ...task, acceptanceRejectedAt: [...task.acceptanceRejectedAt] };
+  assert.equal(taskStage(stale), 'rectification');
+  assert.equal(taskStatusDisplay(stale, taskStage(stale)), 'rectification');
+  assert.deepEqual(taskJobProgress(stale, taskStage(stale)), {
+    current: 5, completed: false, hasRectification: true, reviewFailed: true,
+  });
+
+  const resubmitted = { ...stale, orderState: 'repair_acceptance' };
+  assert.equal(taskStage(resubmitted), 'waiting_acceptance');
+  assert.deepEqual(taskJobProgress(resubmitted, taskStage(resubmitted)), {
+    current: 5, completed: false, hasRectification: true, reviewFailed: false,
+  });
+  const acceptedAt = '2026-12-12T16:00:00+08:00';
+  const unpaid = { ...resubmitted, acceptedAt };
+  assert.equal(taskStage(unpaid), 'waiting_payment');
+  assert.deepEqual(taskJobProgress(unpaid, taskStage(unpaid)), {
+    current: 6, completed: false, hasRectification: true, reviewFailed: false,
+  });
+  const paid = { ...stale, acceptedAt };
+  assert.equal(taskStage(paid), 'done');
+  assert.deepEqual(taskJobProgress(paid, taskStage(paid)), {
+    current: 6, completed: true, hasRectification: true, reviewFailed: false,
+  });
+});
+
+test('a first-pass acceptance reserves a fifth step for completion', () => {
+  const review = { kind: 'repair', status: 'waiting_confirm', orderState: 'repair_acceptance',
+    surveyReportSubmitted: true } as const;
+  assert.deepEqual(taskJobProgress(review, taskStage(review)), {
+    current: 4, completed: false, hasRectification: false, reviewFailed: false,
+  });
+  const accepted = { ...review, acceptedAt: '2026-12-12T15:30:00+08:00' };
+  assert.deepEqual(taskJobProgress(accepted, taskStage(accepted)), {
+    current: 5, completed: false, hasRectification: false, reviewFailed: false,
+  });
+  const completed = { ...accepted, status: 'done', orderState: 'completed' } as const;
+  assert.deepEqual(taskJobProgress(completed, taskStage(completed)), {
+    current: 5, completed: true, hasRectification: false, reviewFailed: false,
+  });
+});
+
+test('a historical reject_work event can reopen a stale completed tile without a structured rejection', () => {
+  const task = {
+    kind: 'repair', status: 'done', orderState: 'completed', surveyReportSubmitted: true,
+    logs: [{ id: 'reject', at: '2026-12-12T15:30:00+08:00', text: { en: 'reject_work' }, type: 'info' }],
+  } as const;
+  assert.equal(taskStage({ ...task, logs: [...task.logs] }), 'rectification');
 });
 
 test('required training is complete when every course is done or none is required', () => {
