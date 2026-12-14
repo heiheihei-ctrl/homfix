@@ -397,6 +397,7 @@
     "customerConfirmedQuote": "Customer confirmed the quote",
     "customerDeclinedRepair": "Customer chose not to proceed with the repair",
     "quoteConfirmedAutomatically": "Quote confirmed automatically",
+    "customerRejectedAcceptance": "Customer rejected the completed work",
     "customerPaid": "Customer paid {{amount}}",
     "rework": "Customer rework request",
     "warrantyRework": "Warranty visit",

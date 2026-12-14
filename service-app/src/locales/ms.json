@@ -395,6 +395,7 @@
     "customerConfirmedQuote": "Pelanggan telah mengesahkan sebut harga",
     "customerDeclinedRepair": "Pelanggan memilih untuk tidak meneruskan pembaikan",
     "quoteConfirmedAutomatically": "Sebut harga disahkan secara automatik",
+    "customerRejectedAcceptance": "Pelanggan tidak meluluskan kerja yang siap",
     "customerPaid": "Pelanggan membayar {{amount}}",
     "rework": "Permintaan pembaikan pelanggan",
     "warrantyRework": "Lawatan waranti",

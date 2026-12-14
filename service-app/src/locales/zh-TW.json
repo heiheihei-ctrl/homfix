@@ -397,6 +397,7 @@
     "customerConfirmedQuote": "用戶已確認報價",
     "customerDeclinedRepair": "客戶已放棄維修",
     "quoteConfirmedAutomatically": "系統已自動確認報價",
+    "customerRejectedAcceptance": "用戶驗收不通過",
     "customerPaid": "用戶已付款 {{amount}}",
     "rework": "用戶返工要求",
     "warrantyRework": "保固返工",

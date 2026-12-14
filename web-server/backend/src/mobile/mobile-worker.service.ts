@@ -94,6 +94,9 @@ export class MobileWorkerService {
       unableReview: details.unableReview,
       cancellationFeePending: details.cancellationFeePending === true,
       acceptanceIssue: records(details.acceptanceRejections)[0],
+      acceptanceRejectedAt: records(details.acceptanceRejections).flatMap((report) =>
+        typeof report.submittedAt === 'string' ? [report.submittedAt] : [],
+      ),
       surveyReportSubmitted: surveySubmitted,
       completedAt: task.completedAt ?? (surveyComplete ? document(task.quote).submittedAt : undefined),
       constructionWork: isConstruction,

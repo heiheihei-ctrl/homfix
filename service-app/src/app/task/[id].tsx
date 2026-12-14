@@ -114,6 +114,12 @@ export default function TaskDetailScreen() {
         ? 'taskDetail.quoteConfirmedAutomatically'
         : 'taskDetail.customerConfirmedQuote'),
     }] : []),
+    ...[...new Set(task?.acceptanceRejectedAt ?? [])].filter((at) => Number.isFinite(Date.parse(at))).map((at) => ({
+      id: `acceptance-rejected-${at}`,
+      at,
+      type: 'warning',
+      label: t('taskDetail.customerRejectedAcceptance'),
+    })),
     ...payments.flatMap((payment) => payment.paidAt ? [{
       id: `payment-${payment.id}`,
       at: payment.paidAt,

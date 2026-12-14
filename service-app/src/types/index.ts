@@ -193,6 +193,7 @@ export interface Task {
   inspectionItems?: string[];
   quoteRecommendations?: string[];
   acceptanceIssue?: { reason: string; photos: string[] };
+  acceptanceRejectedAt?: string[];
   orderState?: string;
   constructionWork?: boolean;
   repairDays?: number;
