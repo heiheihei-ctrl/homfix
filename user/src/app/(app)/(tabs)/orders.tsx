@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,9 +21,19 @@ export default function OrdersScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ filter?: string }>();
-  const initial = ORDER_FILTERS.find((item) => item.key === params.filter)?.key ?? 'all';
-  const [filter, setFilter] = useState<OrderFilter>(initial);
+  const filter = ORDER_FILTERS.find((item) => item.key === params.filter)?.key ?? 'all';
   const [search, setSearch] = useState('');
+  const filterBar = useRef<ComponentRef<typeof ScrollView>>(null);
+  const filterCenters = useRef<Partial<Record<OrderFilter, number>>>({});
+  const [barWidth, setBarWidth] = useState(0);
+
+  const revealFilter = useCallback((animated: boolean) => {
+    const center = filterCenters.current[filter];
+    if (center === undefined || !barWidth) return;
+    filterBar.current?.scrollTo({ x: Math.max(0, center - barWidth / 2), animated });
+  }, [barWidth, filter]);
+
+  useEffect(() => revealFilter(true), [revealFilter]);
 
   const ordersQuery = useOrders(filter);
   const keyword = search.trim().toLowerCase();
@@ -75,7 +85,9 @@ export default function OrdersScreen() {
 
       <View>
         <ScrollView
+          ref={filterBar}
           horizontal
+          onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: 6, paddingHorizontal: 20, paddingVertical: 18 }}
@@ -85,7 +97,11 @@ export default function OrdersScreen() {
             return (
               <Pressable
                 key={item.key}
-                onPress={() => setFilter(item.key)}
+                onPress={() => router.setParams({ filter: item.key })}
+                onLayout={({ nativeEvent: { layout } }) => {
+                  filterCenters.current[item.key] = layout.x + layout.width / 2;
+                  if (active) revealFilter(false);
+                }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 className="rounded-xl px-2.5 py-2.5"

@@ -61,6 +61,20 @@ function fixture() {
   return { order, ticket, account, db, api: new MobileWorkerService(db) };
 }
 
+test('worker history separates warranty visits from cancelled orders', async () => {
+  const { order, ticket, db, api } = fixture();
+  const cancelled = {
+    ...order, id: 43, orderNo: 'QA-43', status: 'CANCELLED',
+    mobileData: { type: 'repair', state: 'cancelled' }, taskData: {},
+  };
+  db.order.findMany = async () => [order, cancelled];
+  db.managementRecord.findMany = async () => [{ ...ticket, createdAt: order.scheduledAt }];
+
+  const ids = async (status) => (await api.list(worker, status, 'tech')).items.map((item) => item.id);
+  assert.deepEqual(await ids('after_sale'), [rework]);
+  assert.deepEqual(await ids('cancelled'), ['43']);
+});
+
 test('the appointment notification opens the assigned repair task above older orders', async () => {
   const { order, ticket, db, api } = fixture();
   order.taskData = { status: 'done', phase: 'construction', checkin: { at: '2026-11-01' } };

@@ -149,10 +149,16 @@ function workboardFor(role: WorkerRole): WorkboardData {
   };
 }
 
-function tasksFor(role: WorkerRole, status?: TaskStatus) {
+function tasksFor(role: WorkerRole, status?: TaskStatus | 'after_sale') {
   const filtered = tasks
     .filter((task) => task.role === role)
-    .filter((task) => (status ? task.status === status : true))
+    .filter((task) => {
+      if (status === 'after_sale') return task.warrantyRework;
+      if (status === 'cancelled') {
+        return !task.warrantyRework && (task.status === 'cancelled' || task.status === 'rejected');
+      }
+      return !status || task.status === status;
+    })
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt));
   return { items: filtered, total: filtered.length } satisfies PageResult<Task>;
 }
@@ -244,7 +250,7 @@ export function setupMocks(api: AxiosInstance) {
   /* tasks */
   mock.onGet('/worker/tasks').reply((config) => {
     const role = roleOf(param(config, 'role'));
-    const status = param(config, 'status') as TaskStatus | undefined;
+    const status = param(config, 'status') as TaskStatus | 'after_sale' | undefined;
     return [200, tasksFor(role, status)];
   });
 

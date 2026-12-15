@@ -18,11 +18,12 @@ import { usePreferencesStore } from '@/stores/preferences';
 
 const statusFilters: { key: string; label: string; stages?: TaskStage[] }[] = [
   { key: 'all', label: 'tasks.filterAll' },
-  { key: 'after_sale', label: 'tickets.tab' },
   { key: 'upcoming', label: 'pro.upcoming', stages: ['visit'] },
   { key: 'doing', label: 'tasks.filterDoing', stages: ['doing', 'survey', 'rectification'] },
   { key: 'waiting', label: 'pro.waiting', stages: ['waiting_confirm', 'waiting_payment', 'waiting_acceptance', 'unable_review'] },
   { key: 'done', label: 'tasks.filterDone', stages: ['done'] },
+  { key: 'cancelled', label: 'tickets.cancelled', stages: ['cancelled'] },
+  { key: 'after_sale', label: 'tickets.tab' },
 ];
 
 export default function TasksScreen() {
@@ -31,9 +32,10 @@ export default function TasksScreen() {
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
   const tickets = status === 'after_sale';
+  const historyStatus = tickets ? 'after_sale' : status === 'cancelled' ? 'cancelled' : undefined;
   const query = useQuery({
-    queryKey: ['tasks', role, tickets ? 'after_sale' : 'orders'],
-    queryFn: () => workerApi.tasks({ role, status: tickets ? 'after_sale' : undefined }),
+    queryKey: ['tasks', role, historyStatus ?? 'orders'],
+    queryFn: () => workerApi.tasks({ role, status: historyStatus }),
     refetchInterval: tickets ? 15000 : false,
   });
   const refetch = query.refetch;
@@ -46,7 +48,8 @@ export default function TasksScreen() {
     : t('tasks.title');
   const keyword = search.trim().toLowerCase();
   const tasks = (query.data?.items ?? []).filter((task) =>
-    (tickets ? task.warrantyRework || taskStage(task) === 'cancelled' : !task.warrantyRework && taskStage(task) !== 'cancelled') &&
+    (tickets ? task.warrantyRework : !task.warrantyRework) &&
+    (status !== 'all' || taskStage(task) !== 'cancelled') &&
     (!stages || stages.includes(taskStage(task))) &&
     (!keyword || task.ticketId?.toLowerCase().includes(keyword) || task.orderId.toLowerCase().includes(keyword) || tl(task.title).toLowerCase().includes(keyword)));
 
@@ -97,7 +100,7 @@ export default function TasksScreen() {
         ) : null}
         {query.data && tasks.length === 0 && !keyword ? <>
           <ProState title={t('tasks.emptyTitle')} description={t('tasks.emptyHint')} />
-          {!tickets ? <ProButton label={t('workbench.grabTitle')} onPress={() => router.push(routes.grabBoard())} /> : null}
+          {!historyStatus ? <ProButton label={t('workbench.grabTitle')} onPress={() => router.push(routes.grabBoard())} /> : null}
         </> : null}
         {tasks.length ? <AppText variant="caption" tone="muted">{t('pro.jobList')} · {t('tasks.count', { count: tasks.length })}</AppText> : null}
         {tasks.map((task) => <TaskCard key={task.id} task={task} onPress={() => router.push(routes.task(task.id))} />)}

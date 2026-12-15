@@ -110,9 +110,9 @@ const filterOrders = (filter: OrderFilter): Order[] => {
     case 'completed':
       return sorted.filter((order) => order.state === 'completed');
     case 'cancelled':
-      return sorted.filter((order) => order.state === 'cancelled');
+      return sorted.filter((order) => ['cancelled', 'refund_pending'].includes(order.state));
     case 'after_sale':
-      return sorted.filter((order) => ['refund_pending', 'after_sale'].includes(order.state));
+      return sorted.filter((order) => order.state === 'after_sale');
     default:
       return sorted;
   }

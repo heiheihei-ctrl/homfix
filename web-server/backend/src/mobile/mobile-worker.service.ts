@@ -147,9 +147,12 @@ export class MobileWorkerService {
 
   async list(account: MobileAccount, status?: string, role?: unknown) {
     if (status === 'after_sale') {
-      const cancelled = await this.listTaskViews(account, { status: 'cancelled', role });
       const visits = role === 'designer' || !account.technicianId ? [] : await this.visitHistory(account.technicianId);
-      return page([...visits, ...cancelled.filter((task) => !task.warrantyRework)]);
+      return page(visits);
+    }
+    if (status === 'cancelled') {
+      const cancelled = await this.listTaskViews(account, { status, role });
+      return page(cancelled.filter((task) => !task.warrantyRework));
     }
     return page(await this.listTaskViews(account, { status, role }));
   }

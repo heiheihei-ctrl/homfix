@@ -311,10 +311,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         const item = order && customerTicket(row, order);
         return item ? [item] : [];
       });
-      const cancelled = rows.filter((row) => row.status === 'CANCELLED');
-      const icons = await this.catalog.orderServiceIcons(cancelled);
-      const cancellations = await Promise.all(cancelled.map((row) => this.view(row, document(account.state), icons)));
-      return page([...items, ...cancellations].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))));
+      return page(items);
     }
     const accountState = rows.some((row) => mobileOrderState(row) === 'repair_quote')
       ? await refreshCouponValidity(this.prisma, document(account.state))
@@ -333,7 +330,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         'rectification',
       ],
       completed: ['completed'],
-      cancelled: ['cancelled'],
+      cancelled: ['cancelled', 'refund_pending'],
     };
     return page(
       items.filter(

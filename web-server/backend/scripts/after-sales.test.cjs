@@ -86,6 +86,27 @@ function setup() {
   };
 }
 
+test('customer filters separate after-sales tickets from cancelled orders, including pending refunds', async () => {
+  const { db, order, ticket } = setup();
+  const customer = { id: order.customerId };
+  const original = {
+    ...order, createdAt: new Date(0), technicianId: null, status: 'COMPLETED',
+    mobileData: { ...order.mobileData, state: 'completed' },
+  };
+  const cancelled = { ...original, id: 3, orderNo: 'HMF-3', status: 'CANCELLED', mobileData: { state: 'cancelled' } };
+  const refunding = {
+    ...cancelled, id: 4, orderNo: 'HMF-4',
+    mobileData: { state: 'refund_pending', refundRequest: { status: 'pending' } },
+  };
+  db.order.findMany = async () => [original, cancelled, refunding];
+  db.businessCenter = { findFirst: async () => null };
+  const client = new MobileOrdersService(db, { orderServiceIcons: async () => new Map() });
+  const ids = async (filter) => (await client.list(customer, filter)).items.map((item) => item.id);
+  assert.deepEqual(await ids('after_sale'), ['ticket-' + ticket.id]);
+  assert.deepEqual(await ids('cancelled'), [cancelled.orderNo, refunding.orderNo]);
+  assert.deepEqual(await ids('completed'), [original.orderNo]);
+});
+
 test('independent repair ticket goes through dispatch, evidence and customer reinspection without reopening the order', async () => {
   const { db, order, ticket, handle, service } = setup();
   const customer = { id: order.customerId };

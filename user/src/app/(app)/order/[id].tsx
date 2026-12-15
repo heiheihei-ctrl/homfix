@@ -622,8 +622,8 @@ export default function OrderDetailScreen() {
               </View>
             </View>
           ) : quote ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
+            <View className="flex-row items-center gap-3">
+              <View className="min-w-0 flex-1">
                 <AppText variant="caption" style={{ color: authColors.muted }}>
                   {t('orderDetail.repairTotal')}
                 </AppText>
@@ -631,11 +631,10 @@ export default function OrderDetailScreen() {
                   {formatCurrency(confirmedRepairQuoteAmount(quote), 2)}
                 </AppText>
               </View>
-              <View style={{ width: '48%', minWidth: 120, flexShrink: 0 }}>
-                <AppButton
+              <View className="flex-1">
+                <AuthPrimaryButton
                   label={t('orderDetail.confirmQuote')}
-                  buttonColor={catalogPriceColor}
-                  loading={busy}
+                  disabled={busy}
                   onPress={() => run('approve_quote', {
                     revision: quote.revision,
                     quoteAmount: quote.payable,

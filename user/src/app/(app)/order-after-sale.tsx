@@ -223,6 +223,7 @@ export default function AfterSaleScreen() {
               outlineColor={authColors.line}
               activeOutlineColor={authColors.teal}
               style={{ minHeight: 112, backgroundColor: authColors.white }}
+              contentStyle={{ paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' }}
               accessibilityLabel={t('orderDetail.afterSaleReasonLabel')}
             />
           </View>
