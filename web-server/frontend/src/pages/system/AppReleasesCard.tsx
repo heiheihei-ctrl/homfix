@@ -28,6 +28,9 @@ export default function AppReleasesCard(): JSX.Element {
   const { data, isLoading } = useQuery({
     queryKey: releaseKey,
     queryFn: () => request<Release[]>({ url: '/app-releases' }),
+    select: (releases) => [...releases].sort(
+      (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt),
+    ),
   });
   const publish = useMutation({
     mutationFn: ({ app, platform, ...release }: ReleaseForm) =>
@@ -96,12 +99,21 @@ export default function AppReleasesCard(): JSX.Element {
         rowKey={({ app, platform, version }) => `${app}-${platform}-${version}`}
         dataSource={data}
         loading={isLoading}
-        scroll={{ x: 720 }}
+        scroll={{ x: 980 }}
         columns={[
           { title: translate('应用'), dataIndex: 'app', render: (_, row) => appLabels[row.app] },
           { title: translate('平台'), dataIndex: 'platform', render: (_, row) => platformLabels[row.platform] },
           { title: translate('版本'), dataIndex: 'version' },
           { title: translate('更新说明'), dataIndex: 'notes', ellipsis: true },
+          {
+            title: translate('更新链接'),
+            dataIndex: 'url',
+            width: 280,
+            ellipsis: { showTitle: false },
+            render: (url: string) => url?.startsWith('https://') ? (
+              <a href={url} target="_blank" rel="noopener noreferrer" title={url}>{url}</a>
+            ) : (url || '—'),
+          },
           { title: translate('发布时间'), dataIndex: 'publishedAt', render: (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm') },
           {
             title: translate('操作'),
