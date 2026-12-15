@@ -188,6 +188,8 @@
     "return": "返回个人中心"
   },
   "acceptance": {
+    "failChoice": "不通过",
+    "passChoice": "通过",
     "title": "请确认以下验收项",
     "checkAll": "请勾选全部验收项后确认验收。",
     "review": "请检查施工结果后确认验收。",

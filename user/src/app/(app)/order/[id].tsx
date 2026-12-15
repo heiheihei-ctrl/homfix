@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthPrimaryButton } from '@/components/auth/auth-controls';
 import { authColors } from '@/components/auth/login-styles';
 import { CatalogHeader, catalogPriceColor } from '@/components/catalog-ui';
-import { AcceptanceCard } from '@/components/order/acceptance-card';
+import { AcceptanceDialog } from '@/components/order/acceptance-dialog';
 import { ArrivalCard } from '@/components/order/arrival-card';
 import { DesignFilesCard } from '@/components/order/design-files-card';
 import { MaterialSelectionCard } from '@/components/order/material-selection-card';
@@ -71,6 +71,7 @@ export default function OrderDetailScreen() {
   const openServiceDetail = useOpenServiceDetail();
 
   const [acceptanceSelection, setAcceptanceSelection] = useState<string[]>([]);
+  const [acceptanceOpen, setAcceptanceOpen] = useState(false);
   const [watchPayment, setWatchPayment] = useState(false);
   const orderQuery = useOrder(params.id, watchPayment);
   const checkout = useOrderCheckout(params.id);
@@ -119,7 +120,10 @@ export default function OrderDetailScreen() {
     action.mutate(
       { action: actionName, payload },
       {
-        onSuccess: () => toast(t('orderDetail.actionSuccess')),
+        onSuccess: () => {
+          if (actionName === 'accept_work') setAcceptanceOpen(false);
+          toast(t('orderDetail.actionSuccess'));
+        },
         onError: (error) => {
           toast(getApiErrorMessage(error));
           if (actionName === 'approve_quote' || actionName.endsWith('_after_sale')) {
@@ -219,8 +223,10 @@ export default function OrderDetailScreen() {
     if (awaitingAcceptance) {
       return {
         label: t('acceptance.pass'),
-        disabled: !acceptanceItems.every((item) => acceptanceSelection.includes(item)),
-        onPress: () => run('accept_work', { checkedItems: acceptanceSelection }),
+        onPress: () => {
+          setAcceptanceSelection([]);
+          setAcceptanceOpen(true);
+        },
       };
     }
     if (order.state === 'design_confirm' && order.designFiles?.length) {
@@ -487,24 +493,6 @@ export default function OrderDetailScreen() {
           </View>
         </Card>
 
-        {awaitingAcceptance ? (
-          <AcceptanceCard
-            items={acceptanceItems}
-            selected={acceptanceSelection}
-            onToggle={(item) =>
-              setAcceptanceSelection((selected) =>
-                selected.includes(item)
-                  ? selected.filter((entry) => entry !== item)
-                  : [...selected, item],
-              )
-            }
-            onReject={() => {
-              setAcceptanceSelection([]);
-              router.push(routes.rejectAcceptance(order.id));
-            }}
-            busy={busy}
-          />
-        ) : null}
         {order.status === 'PENDING' && order.acceptanceRejections?.length ? (
           <Card>
             <AppText>{t('acceptance.redispatch')}</AppText>
@@ -598,6 +586,26 @@ export default function OrderDetailScreen() {
         ) : null}
       </ScrollView>
 
+      {awaitingAcceptance && acceptanceOpen ? (
+        <AcceptanceDialog
+          visible
+          items={acceptanceItems}
+          selected={acceptanceSelection}
+          onToggle={(item) =>
+            setAcceptanceSelection((selected) =>
+              selected.includes(item) ? selected.filter((entry) => entry !== item) : [...selected, item],
+            )
+          }
+          onClose={() => { if (!busy) setAcceptanceOpen(false); }}
+          onReject={() => {
+            setAcceptanceOpen(false);
+            router.push(routes.rejectAcceptance(order.id));
+          }}
+          onPass={() => run('accept_work', { checkedItems: acceptanceSelection })}
+          busy={busy}
+        />
+      ) : null}
+
       {hasActions ? (
         <View
           className="shrink-0 border-t border-ink-100 bg-white px-4 pt-3"
@@ -649,7 +657,6 @@ export default function OrderDetailScreen() {
               label={primaryAction.label}
               onPress={primaryAction.onPress}
               loading={busy}
-              disabled={primaryAction.disabled}
             />
           ) : null}
           {cancellable && !quote && !awaitingAssignment ? (

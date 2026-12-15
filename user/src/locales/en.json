@@ -188,6 +188,8 @@
     "return": "Back to profile"
   },
   "acceptance": {
+    "failChoice": "Fail",
+    "passChoice": "Pass",
     "title": "Acceptance checklist",
     "checkAll": "Tick every item to confirm acceptance.",
     "review": "Review the completed work before confirming.",

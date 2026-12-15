@@ -57,7 +57,7 @@ export const styles = StyleSheet.create({
     borderColor: palette.tint,
   },
   digit: { color: palette.ink, fontSize: 20, fontWeight: '700' },
-  codeInput: { ...StyleSheet.absoluteFill, color: 'transparent', backgroundColor: 'transparent' },
+  codeInput: { ...StyleSheet.absoluteFill, opacity: 0 },
   invalid: { borderColor: palette.red, backgroundColor: palette.redSurface },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   countryCode: {

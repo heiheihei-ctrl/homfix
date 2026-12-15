@@ -188,6 +188,8 @@
     "return": "Kembali ke profil"
   },
   "acceptance": {
+    "failChoice": "Tidak lulus",
+    "passChoice": "Lulus",
     "title": "Senarai semak penerimaan",
     "checkAll": "Tandakan semua item untuk mengesahkan penerimaan.",
     "review": "Semak kerja yang telah siap sebelum mengesahkan.",

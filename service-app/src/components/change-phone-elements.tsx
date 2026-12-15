@@ -93,6 +93,8 @@ export function CodeBoxes({
         value={code}
         onChangeText={onChange}
         maxLength={otpLength * 3}
+        caretHidden
+        underlineColorAndroid="transparent"
         style={phoneStyles.codeInput}
       />
     </View>
