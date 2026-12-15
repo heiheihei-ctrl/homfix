@@ -87,8 +87,16 @@ test('worker profile and session match the personal reviews list even with an ou
   assert.deepEqual((await worker.ratings(account)).items.map((item) => item.stars), [3, 4, 4]);
   assert.deepEqual((await worker.profile(account)).stats, { avgRating: 3.7, completed: 7 });
   assert.equal((await auth.session(account)).worker.stats.avgRating, 3.7);
-  worker.listTaskViews = async () => [];
-  worker.grab = async () => [];
+  let taskReadFinished = false;
+  worker.listTaskViews = async () => {
+    await Promise.resolve();
+    taskReadFinished = true;
+    return [];
+  };
+  worker.grab = async () => {
+    assert.equal(taskReadFinished, true);
+    return [];
+  };
   const board = await worker.workboard(account);
   assert.equal(board.stats.avgRating, 3.7);
   assert.equal(board.worker.stats.avgRating, 3.7);

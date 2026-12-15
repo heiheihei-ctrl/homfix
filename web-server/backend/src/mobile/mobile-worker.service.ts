@@ -929,13 +929,13 @@ export class MobileWorkerService {
   }
 
   async workboard(account: MobileAccount, role?: unknown) {
-    const [tasks, grabJobs, courses, worker, earnings] = await Promise.all([
-      this.listTaskViews(account, { role, activeOnly: true }),
-      role === 'designer' ? [] : this.grab(account),
-      loadCourses(this.prisma, account),
-      this.profile(account),
-      loadWorkboardEarnings(this.prisma, account),
-    ]);
+    // Each loader can issue multiple concurrent queries. Stage them so a single
+    // workboard refresh doesn't queue more queries than the production pool.
+    const tasks = await this.listTaskViews(account, { role, activeOnly: true });
+    const courses = await loadCourses(this.prisma, account);
+    const worker = await this.profile(account);
+    const earnings = await loadWorkboardEarnings(this.prisma, account);
+    const grabJobs = role === 'designer' ? [] : await this.grab(account);
     const requiredCourses = courses.filter((course) => course.type === 'required');
     // 收入按服务分账规则实时计算，覆盖账号初始化时的静态统计
     const stats = {
