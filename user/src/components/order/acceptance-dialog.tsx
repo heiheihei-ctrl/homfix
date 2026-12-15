@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/ui/app-button';
@@ -41,7 +41,7 @@ export function AcceptanceDialog({
       onRequestClose={onClose}
     >
       <View
-        className="flex-1 items-center justify-center bg-black/40 px-5"
+        className="flex-1 items-center justify-center px-5"
         style={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}
       >
         <Pressable
@@ -49,57 +49,67 @@ export function AcceptanceDialog({
           accessibilityLabel={t('common.close')}
           disabled={busy}
           onPress={onClose}
-          className="absolute inset-0"
+          style={styles.backdrop}
         />
-        <Card accessibilityViewIsModal className="w-full max-w-[440px] shrink gap-3">
-          <AppText variant="heading">{t('acceptance.title')}</AppText>
-          <AppText tone="muted">
-            {t(items.length ? 'acceptance.checkAll' : 'acceptance.review')}
-          </AppText>
-          {items.length ? (
-            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
-              {items.map((item) => {
-                const checked = selected.includes(item);
-                return (
-                  <Pressable
-                    key={item}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked, disabled: busy }}
-                    disabled={busy}
-                    onPress={() => onToggle(item)}
-                    className="flex-row items-center gap-3 rounded-xl bg-brand-50 p-3"
-                  >
-                    <AppIcon
-                      name={checked ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                      color={colors.brand}
-                      size={22}
-                    />
-                    <AppText className="flex-1">{item}</AppText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          ) : null}
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <AppButton
-                label={t('acceptance.failChoice')}
-                variant="outline"
-                onPress={onReject}
-                disabled={busy}
-              />
+        <View className="w-full max-w-[440px] shrink" style={styles.dialog}>
+          <Card accessibilityViewIsModal className="shrink gap-3">
+            <AppText variant="heading">{t('acceptance.title')}</AppText>
+            <AppText tone="muted">
+              {t(items.length ? 'acceptance.checkAll' : 'acceptance.review')}
+            </AppText>
+            {items.length ? (
+              <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+                {items.map((item) => {
+                  const checked = selected.includes(item);
+                  return (
+                    <Pressable
+                      key={item}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked, disabled: busy }}
+                      disabled={busy}
+                      onPress={() => onToggle(item)}
+                      className="flex-row items-center gap-3 rounded-xl bg-brand-50 p-3"
+                    >
+                      <AppIcon
+                        name={checked ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                        color={colors.brand}
+                        size={22}
+                      />
+                      <AppText className="flex-1">{item}</AppText>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <AppButton
+                  label={t('acceptance.failChoice')}
+                  variant="outline"
+                  onPress={onReject}
+                  disabled={busy}
+                />
+              </View>
+              <View className="flex-1">
+                <AppButton
+                  label={t('acceptance.passChoice')}
+                  onPress={onPass}
+                  disabled={!canPass}
+                  loading={busy}
+                />
+              </View>
             </View>
-            <View className="flex-1">
-              <AppButton
-                label={t('acceptance.passChoice')}
-                onPress={onPass}
-                disabled={!canPass}
-                loading={busy}
-              />
-            </View>
-          </View>
-        </Card>
+          </Card>
+        </View>
       </View>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  dialog: { zIndex: 1 },
+});
