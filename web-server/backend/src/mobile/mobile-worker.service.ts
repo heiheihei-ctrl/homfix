@@ -15,7 +15,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { MobileAccount, Order, type Prisma } from '@prisma/client';
+import { MobileAccount, Order, Prisma } from '@prisma/client';
 import { readOrderWorkflow } from '../services/service-workflow';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -69,6 +69,15 @@ function workerTimeline(taskLogs: unknown, orderLogs: unknown, surveyLogs: unkno
     });
   }
   return [...logs.values()];
+}
+
+function rethrowWorkerAcceptError(error: unknown): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError &&
+      ((error.code === 'P2010' && error.meta?.code === '55P03') ||
+        error.code === 'P2028' || error.code === 'P2034')) {
+    throw new ConflictException('The job or worker account is busy. Refresh the job and try again.');
+  }
+  throw error;
 }
 
 @Injectable()
@@ -358,7 +367,7 @@ export class MobileWorkerService {
   }
 
   private async assertCredit(account: MobileAccount, transaction: Prisma.TransactionClient) {
-    await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+    await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE NOWAIT`;
     const current = await transaction.mobileAccount.findUnique({ where: { id: account.id } });
     const settings = await readCreditSettings(transaction);
     if (creditBalance(current?.profile ?? account.profile, settings) < settings.threshold) {
@@ -446,17 +455,21 @@ export class MobileWorkerService {
   }
 
   async acceptGrab(account: MobileAccount, id: string) {
+    const orderId = Number(id);
+    if (!Number.isInteger(orderId) || orderId <= 0 || orderId > 2147483647) {
+      throw new BadRequestException('Invalid job ID.');
+    }
     await assertWorkerPayoutAccount(this.prisma, account.id);
     await this.assertRealNameVerified(account);
     await this.requireTraining(account);
-    const jobs = await this.grab(account);
+    const jobs = await this.grab(account, orderId);
     if (!jobs.some((job) => job.id === id))
       throw new ConflictException('Job unavailable or skills do not match.');
     const technician = await this.prisma.technician.findUniqueOrThrow({
       where: { id: account.technicianId ?? -1 },
     });
     const order = await this.prisma.order.findFirst({
-      where: { id: Number(id), status: 'PENDING', technicianName: null },
+      where: { id: orderId, status: 'PENDING', technicianName: null },
     });
     if (!order) throw new ConflictException('Job already assigned.');
     const task = this.view(order);
@@ -465,11 +478,11 @@ export class MobileWorkerService {
     const [acceptLog, ...previousLogs] = records(task.logs);
     const logs = [{ ...acceptLog, claimed: true }, ...previousLogs];
     await this.prisma.$transaction(async (transaction) => {
-      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE NOWAIT`;
       await this.assertRealNameVerified(account, transaction);
       await this.assertCredit(account, transaction);
       const result = await transaction.order.updateMany({
-      where: { id: Number(id), status: 'PENDING', technicianName: null },
+      where: { id: orderId, status: 'PENDING', technicianName: null },
       data: {
         technicianId: technician.id,
         technicianName: technician.name,
@@ -479,7 +492,7 @@ export class MobileWorkerService {
       });
       if (!result.count) throw new ConflictException('Job already assigned.');
       await syncTechnicianStats(transaction, technician.id);
-    });
+    }, { timeout: 15_000 }).catch(rethrowWorkerAcceptError);
     return { task: await this.taskDetail(account, id), grabCount: 1 };
   }
 
@@ -592,15 +605,20 @@ export class MobileWorkerService {
   }
 
   async action(account: MobileAccount, id: string, body: Document) {
-    if (body.action === 'accept') {
+    const accepting = body.action === 'accept';
+    if (accepting) {
       await assertWorkerPayoutAccount(this.prisma, account.id);
       await this.assertRealNameVerified(account);
     }
     const result = await this.prisma.$transaction(async (transaction) => {
       const reworkId = reworkOrderId(id);
       const orderId = reworkId ?? (Number(id) || -1);
-      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
-      if (body.action === 'accept') await this.assertRealNameVerified(account, transaction);
+      if (accepting) {
+        await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE NOWAIT`;
+        await this.assertRealNameVerified(account, transaction);
+      } else {
+        await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      }
       const original = await transaction.order.findUnique({ where: { id: orderId } });
       const technicianId = account.technicianId ?? -1;
       const lastRejection = document(document(original?.mobileData).lastWorkerRejection);
@@ -903,6 +921,9 @@ export class MobileWorkerService {
         await syncTechnicianStats(transaction, technicianId);
       }
       return rejected ? task : this.view(orderForWorker(updated, technicianId) ?? updated, requiredSkills);
+    }, accepting ? { timeout: 15_000 } : undefined).catch((error: unknown) => {
+      if (accepting) return rethrowWorkerAcceptError(error);
+      throw error;
     });
     return result;
   }
@@ -1192,17 +1213,23 @@ export class MobileWorkerService {
   }
 
   private async findCredential(account: MobileAccount, kind: string, db: Pick<Prisma.TransactionClient, 'managementRecord'> = this.prisma) {
+    const technicianId = account.technicianId;
+    if (technicianId == null) return undefined;
     const rows = await db.managementRecord.findMany({
-      where: { module: 'worker-credentials' },
-      orderBy: { updatedAt: 'desc' },
+      where: {
+        module: 'worker-credentials',
+        data: { path: ['kind'], equals: kind },
+        OR: [
+          { data: { path: ['technicianId'], equals: technicianId } },
+          { data: { path: ['technicianId'], equals: String(technicianId) } },
+        ],
+      },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, data: true },
+      take: 1,
     });
-    return rows
-      .map((row) => ({ id: row.id, data: document(row.data) }))
-      .find(
-        (row) =>
-          String(row.data.technicianId) === String(account.technicianId ?? '') &&
-          String(row.data.kind) === kind,
-      );
+    const row = rows[0];
+    return row ? { id: row.id, data: document(row.data) } : undefined;
   }
 
   private async saveCredential(account: MobileAccount, kind: string, payload: Document) {
