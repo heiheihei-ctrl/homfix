@@ -106,7 +106,7 @@ export default function WorkbenchScreen() {
                   <AppText variant="caption" tone="inverse">{t('workbench.greeting')}</AppText>
                   <AppText variant="heading" tone="inverse">{tl(data.worker.name)}</AppText>
                   <AppText variant="caption" tone="inverse">
-                    {tl(data.worker.verificationLabel)}{data.worker.skills[0] ? ` · ${tl(data.worker.skills[0])}` : ''}
+                    {tl(data.worker.verificationLabel)}
                   </AppText>
                 </View>
                 {worker?.avatar ? <Avatar uri={worker.avatar} size={46} /> : (
