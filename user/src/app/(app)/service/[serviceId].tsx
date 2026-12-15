@@ -32,7 +32,7 @@ type TabKey = 'content' | 'reviews' | 'pricing';
 
 export default function ServiceDetailScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { tl, label } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const priceLabel = useCatalogPrice();
@@ -163,13 +163,13 @@ export default function ServiceDetailScreen() {
             )}
             <View className="flex-1">
               <AppText variant="label" style={{ color: authColors.ink }}>
-                {tl(service.name)}
+                {label(service.name)}
               </AppText>
               <AppText variant="caption" style={{ color: authColors.muted }}>
                 {[
                   t('product.promise2'),
                   homeQuery.data?.center?.id === service.centerId
-                    ? homeQuery.data.center.city
+                    ? label(homeQuery.data.center.city, '')
                     : undefined,
                 ]
                   .filter(Boolean)

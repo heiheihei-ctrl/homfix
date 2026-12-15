@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthCodeButton, AuthErrorAlert, AuthField, AuthHeader, AuthPrimaryButton } from '@/components/auth/auth-controls';
 import { authRequestIssue, type AuthIssue } from '@/components/auth/auth-errors';
 import { loginStyles as styles } from '@/components/auth/login-styles';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { MOCK_OTP_CODE } from '@/constants/auth';
 import { useCountdown } from '@/hooks/use-countdown';
 import { authApi } from '@/lib/api/auth';
@@ -63,7 +64,7 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+      <KeyboardScrollView
         style={styles.scroller}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.scroll, {
@@ -126,7 +127,7 @@ export default function RegisterScreen() {
             <Text style={[styles.signupText, styles.link]}>{t('auth.loginNow')}</Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
     </KeyboardAvoidingView>
   );
 }

@@ -1,9 +1,10 @@
 import { isAxiosError } from 'axios';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { ProButton, ProFooter, ProHeader, ProNotice, ProState, proColors } from '@/components/ui/pro-surface';
 import { Avatar } from '@/components/ui/remote-image';
 import { getApiErrorMessage } from '@/lib/api/client';
@@ -90,7 +91,7 @@ export default function LoginScreen() {
     <KeyboardAvoidingView className="flex-1" style={{ backgroundColor: proColors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ProHeader title={title} back={state === 'review' ? () => setState('initial') : undefined} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 p-5">
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 p-5">
         {state === 'review' ? <ProState title={title} description={t('pro.reviewHint')} /> : (
           <>
             <View className="gap-3 pt-6">
@@ -138,7 +139,7 @@ export default function LoginScreen() {
               onPress={() => router.push(routes.accountRecovery)}>{t('accountRecovery.title')}</AppText>
           </>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
       <ProFooter>
         <View className="flex-1">
           {state === 'review' ? <ProButton label={t('pro.contactOps')} onPress={() => router.push(routes.support)} /> :

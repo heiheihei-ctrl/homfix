@@ -2,9 +2,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { emailChangeApi } from '@/lib/api/email-change';
 import { maskEmail } from '@/lib/email-change';
 import { maskPhone, otpLength, useChangePhone } from '@/lib/phone-change';
@@ -108,7 +109,7 @@ export function ChangePhone({
           <MaterialCommunityIcons name="headphones" size={23} color={palette.teal} />
         </Pressable>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <StepTrack active={firstStep ? 0 : step === 'success' ? 2 : 1} copy={copy} />
         {submitPending ? (
           <Intro icon="clock-outline" title={copy('submitting')} detail={copy('submittingHint')} />
@@ -198,7 +199,7 @@ export function ChangePhone({
             </Text>
           </View>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
       <View style={styles.footer}>
         {submitPending ? (
           <WaitingButton label={copy('saving')} />

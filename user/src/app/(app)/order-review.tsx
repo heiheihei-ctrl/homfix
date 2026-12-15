@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { authColors } from '@/components/auth/login-styles';
 import { CatalogHeader } from '@/components/catalog-ui';
@@ -8,6 +8,7 @@ import { OrderReviewForm } from '@/components/order/order-review-form';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { useOrder, useSubmitReview } from '@/hooks/queries/orders';
 import { getApiErrorMessage } from '@/lib/api/client';
@@ -26,7 +27,7 @@ export default function OrderReviewScreen() {
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
       <CatalogHeader title={t('orderReview.title')} />
       {query.isLoading ? <LoadingScreen /> : order?.status === 'COMPLETED' ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-3 px-5 pb-10 pt-4">
+        <KeyboardScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-3 px-5 pb-10 pt-4">
           <Card className="gap-1">
             <AppText variant="subtitle">{tl(order.serviceName)}</AppText>
             <AppText variant="caption" tone="muted">{order.id}</AppText>
@@ -37,7 +38,7 @@ export default function OrderReviewScreen() {
               onError: (error) => toast(getApiErrorMessage(error)),
             });
           }} />
-        </ScrollView>
+        </KeyboardScrollView>
       ) : (
         <ErrorState message={t('orderReview.unavailable')}
           retryLabel={t('common.retry')} onRetry={() => void query.refetch()} />

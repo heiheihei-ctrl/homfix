@@ -34,6 +34,18 @@ import {
 
 const courses = (flags: boolean[]) => flags.map((completed) => ({ completed, examPassed: true }));
 
+test('one-day construction opens completion first without a daily log', () => {
+  const task = {
+    kind: 'repair', status: 'doing', role: 'tech', constructionWork: true,
+    verified: true, detected: true, quoteAccepted: true, checkinDone: true, trainingComplete: true,
+  } as const;
+  assert.deepEqual(availableActions(task), ['complete', 'addition']);
+  assert.deepEqual(availableActions({ ...task, repairDays: 1 }), ['complete', 'addition']);
+  assert.deepEqual(availableActions({ ...task, repairDays: 2 }), ['log', 'addition', 'complete']);
+  assert.deepEqual(availableActions({ ...task, checkinDone: false }), ['checkin']);
+  assert.deepEqual(availableActions({ ...task, rectification: true }), ['log', 'complete']);
+});
+
 test('rectification allows photo logs and resubmission only while working on site', () => {
   const task = {
     kind: 'repair', status: 'doing', role: 'tech', rectification: true,

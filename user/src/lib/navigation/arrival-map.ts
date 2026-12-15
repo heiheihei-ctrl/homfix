@@ -12,7 +12,7 @@ export interface ArrivalMapProps {
 }
 
 // Device fixes are WGS84, while the Amap embedded basemap uses GCJ-02.
-function toAmapCoordinates(point: Coordinates): Coordinates {
+export function toAmapCoordinates(point: Coordinates): Coordinates {
   const { latitude, longitude } = point;
   if (longitude < 72.004 || longitude > 137.8347 || latitude < 0.8293 || latitude > 55.8271) {
     return point;
@@ -69,7 +69,7 @@ export function arrivalMapMessage({ position, destination }: ArrivalMapProps) {
 }
 
 export function arrivalMapPage() {
-  const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+  const configured = __DEV__ ? process.env.EXPO_PUBLIC_API_URL?.trim() : undefined;
   const api = new URL(configured || API_BASE_URL, 'http://localhost:5173');
   if (__DEV__ && api.port === '3000') api.port = '5173';
   return new URL('/arrival-map.html', api.origin);

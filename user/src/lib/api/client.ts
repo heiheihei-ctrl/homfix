@@ -20,6 +20,8 @@ function devHostBaseUrl(): string | null {
 }
 
 function resolveBaseUrl(): string {
+  // Local Gradle releases also read .env.local, which normally points at Metro's LAN.
+  if (!__DEV__ && Platform.OS !== 'web') return 'https://101.96.217.132:18443/api';
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (__DEV__ && Platform.OS === 'web' && configured) return '/api';
   const isLocal = !configured || /^(https?:\/\/)?(localhost|127\.0\.0\.1)[:/]/.test(configured);
@@ -32,7 +34,7 @@ function resolveBaseUrl(): string {
 
 export const API_BASE_URL = resolveBaseUrl().replace(/\/$/, '');
 
-export const USE_MOCK = process.env.EXPO_PUBLIC_USE_MOCK === 'true';
+export const USE_MOCK = __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK === 'true';
 
 export const api = create({
   baseURL: USE_MOCK ? API_BASE_URL : `${API_BASE_URL}/mobile`,

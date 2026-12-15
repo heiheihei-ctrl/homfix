@@ -20,10 +20,14 @@ export default function CourseDetailScreen() {
   const courseQuery = useQuery({
     queryKey: ['courses'],
     queryFn: workerApi.courses,
+    refetchOnMount: 'always',
   });
   const course = courseQuery.data?.items.find((item) => item.id === id);
 
   const nextChapter = course?.chapters.findIndex((_, index) => !course.watchedChapters.includes(index)) ?? -1;
+  const canApply = course?.examPassed && course.type === 'elective';
+  const canTakeExam = course?.completed && course.hasExam && !course.examPassed && !courseQuery.isFetching;
+  const canContinue = !course?.completed && !course?.examPassed && nextChapter >= 0;
 
   return (
     <SafeAreaView className="flex-1 bg-steel-100" edges={['left', 'right']}>
@@ -65,10 +69,10 @@ export default function CourseDetailScreen() {
           <AppText tone="muted">{t('errors.notFound')}</AppText>
         )}
       </ScrollView>
-      {course && (course.examPassed ? course.type === 'elective' : course.completed || nextChapter >= 0) ? (
+      {course && (canApply || canTakeExam || canContinue) ? (
         <ProFooter><View className="flex-1">
-          {course.examPassed ? <ProButton label={t('learn.applyOffline')} onPress={() => router.push(routes.certApply(course.id))} />
-            : course.completed ? <ProButton label={t('learn.takeExam')} onPress={() => router.push(routes.exam(course.id))} />
+          {canApply ? <ProButton label={t('learn.applyOffline')} onPress={() => router.push(routes.certApply(course.id))} />
+            : canTakeExam ? <ProButton label={t('learn.takeExam')} onPress={() => router.push(routes.exam(course.id))} />
             : <ProButton label={t('learn.inProgress')} onPress={() => router.push(routes.chapter(course.id, nextChapter))} />}
         </View></ProFooter>
       ) : null}

@@ -339,6 +339,7 @@ const NAME_REQUIRED = new Set([
 ]);
 
 const MAX_STRING = 500;
+const WORKER_REVIEW_MODULES = new Set(['worker-certs', 'worker-credentials']);
 
 @Injectable()
 export class ManagementService {
@@ -350,7 +351,21 @@ export class ManagementService {
     return spec;
   }
 
-  async list(module: string): Promise<{ items: Array<Document & { id: string }>; total: number }> {
+  async list(module: string, summary = false): Promise<{ items: Array<Document & { id: string }>; total: number }> {
+    if (summary && WORKER_REVIEW_MODULES.has(module)) {
+      const rows = await this.prisma.$queryRaw<Array<{ id: string; data: unknown; createdAt: Date; photoCount: number }>>`
+        SELECT id, data - 'photos' AS data, "createdAt",
+          CASE WHEN jsonb_typeof(data->'photos') = 'array'
+            THEN jsonb_array_length(data->'photos') ELSE 0 END AS "photoCount"
+        FROM management_records
+        WHERE module = ${module}
+        ORDER BY "createdAt" DESC
+      `;
+      const items = rows.map(({ id, data, createdAt, photoCount }) => ({
+        ...document(data), id, createdAt: createdAt.toISOString(), photoCount,
+      }));
+      return { items, total: items.length };
+    }
     if (module === SKILL_DICTIONARY_MODULE) {
       const [skills, record] = await Promise.all([
         loadSkillDictionary(this.prisma),
@@ -384,6 +399,15 @@ export class ManagementService {
       await this.localizeCertApplications(items);
     }
     return { items, total: items.length };
+  }
+
+  async reviewPhotos(module: string, id: string) {
+    if (!WORKER_REVIEW_MODULES.has(module)) throw new NotFoundException();
+    const [row] = await this.prisma.$queryRaw<Array<{ photos: unknown }>>`
+      SELECT data->'photos' AS photos FROM management_records WHERE module = ${module} AND id = ${id}
+    `;
+    if (!row) throw new NotFoundException();
+    return { photos: Array.isArray(row.photos) ? row.photos : [] };
   }
 
   private async localizeCertApplications(items: Document[]) {

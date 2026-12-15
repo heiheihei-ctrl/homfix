@@ -7,12 +7,12 @@ import {
   PanResponder,
   Platform,
   Pressable,
-  ScrollView,
   View,
 } from 'react-native';
 import { Modal, Portal } from 'react-native-paper';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { colors } from '@/constants/theme';
 
 import { AppText } from './app-text';
@@ -140,13 +140,13 @@ export function BottomSheet({
               ) : null}
             </View>
           ) : null}
-          <ScrollView
+          <KeyboardScrollView
             keyboardShouldPersistTaps="handled"
             style={{ flexGrow: 0, flexShrink: 1 }}
             contentContainerClassName="px-5 pt-4"
           >
             {children}
-          </ScrollView>
+          </KeyboardScrollView>
           {footer ? (
             <View className="shrink-0 bg-white px-5 pt-4">{footer}</View>
           ) : null}

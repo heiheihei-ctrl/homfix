@@ -621,6 +621,7 @@
     "required": "Complete the finding, price and materials."
   },
   "addition": {
+    "addService": "Add service",
     "choose": { "service": "Select service", "material": "Select material" },
     "search": "Search by name, code or specification",
     "loading": "Loading catalog…",

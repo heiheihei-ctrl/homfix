@@ -289,6 +289,7 @@ export interface Course {
   /** 已观看的章节下标（0 开始） */
   watchedChapters: number[];
   completed: boolean;
+  hasExam: boolean;
   examPassed: boolean;
   chapters: CourseChapter[];
 }

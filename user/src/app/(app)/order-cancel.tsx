@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { openAuthSessionAsync, openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { RadioButton, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { LoadingIndicator } from '@/components/ui/loading-screen';
 import { useOrder, useOrderAction, useOrderCheckout } from '@/hooks/queries/orders';
 import { getApiErrorMessage } from '@/lib/api/client';
@@ -95,7 +96,7 @@ export default function OrderCancelScreen() {
   return (
     <View className="flex-1 bg-sand-100">
       <AppBar title={title} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <KeyboardScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
         {query.isLoading ? (
           <LoadingIndicator />
         ) : !order ? (
@@ -158,7 +159,7 @@ export default function OrderCancelScreen() {
             {error ? <AppText tone="danger">{error}</AppText> : null}
           </>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
       <View className="bg-white px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
         <AppButton
           label={

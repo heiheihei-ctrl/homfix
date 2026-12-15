@@ -336,7 +336,7 @@ export class MobileAuthService {
             phone,
             email: '',
             verified: true,
-            memberLevel: text('Member'),
+            memberLevel: { ...text('会员'), 'zh-TW': '會員', en: 'Member', ms: 'Ahli' },
             centerId: String(center?.id ?? ''),
             referralCode: '',
             addressesCount: 0,

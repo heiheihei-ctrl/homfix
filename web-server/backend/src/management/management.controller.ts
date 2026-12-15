@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Header, Param, Patch, Post, Query } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { mkdir, writeFile } from 'fs/promises';
@@ -39,12 +39,18 @@ export class ManagementController {
   }
 
   @Get(':module')
-  async list(@Param('module') module: string, @CurrentUser() user: AuthenticatedUser) {
+  async list(@Param('module') module: string, @CurrentUser() user: AuthenticatedUser, @Query('summary') summary?: string) {
     if (module === 'after-sales') return this.afterSales.list(user);
-    const result = await this.service.list(module);
+    const result = await this.service.list(module, summary === '1');
     if (module !== MATERIAL_MODULE || user.role !== Role.branch) return result;
     const items = result.items.map(({ purchasePrice: _cost, ...material }) => material);
     return { ...result, items };
+  }
+
+  @Get(':module/:id/photos')
+  @Header('Cache-Control', 'no-store')
+  reviewPhotos(@Param('module') module: string, @Param('id') id: string) {
+    return this.service.reviewPhotos(module, id);
   }
 
   /**

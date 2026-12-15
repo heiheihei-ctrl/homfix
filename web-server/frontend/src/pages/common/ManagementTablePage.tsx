@@ -29,6 +29,7 @@ import { AfterSaleDialog, canHandleAfterSale } from "./AfterSaleDialog";
 import {
   useDeleteManagementRecord,
   useManagementRecords,
+  useManagementReviewPhotos,
   useSaveManagementRecord,
   type ManagementRecord,
 } from "@/api/modules";
@@ -274,17 +275,22 @@ export default function ManagementTablePage({
   const [reviewId, setReviewId] = useState<string>();
   const [ticketDialog, setTicketDialog] = useState<{ id: string; mode: 'view' | 'handle' }>();
   const [rejectReason, setRejectReason] = useState("");
-  const { data, isLoading } = useManagementRecords(module);
+  const summary = module === "worker-certs" || module === "worker-credentials";
+  const { data, isLoading } = useManagementRecords(module, summary);
   const save = useSaveManagementRecord(module);
   const remove = useDeleteManagementRecord(module);
   const rows = data?.items ?? [];
   const ticket = ticketDialog && rows.find((record) => record.id === ticketDialog.id);
   const reviewRecord = rows.find((record) => record.id === reviewId);
+  const needsPhotos = summary && Number(reviewRecord?.photoCount) > 0;
+  const photoQuery = useManagementReviewPhotos(module, needsPhotos ? reviewId : undefined);
+  const photosReady = !needsPhotos || photoQuery.isSuccess;
   const canReview = Boolean(
     reviewRecord && (!reviewRecord.status || reviewRecord.status === "PENDING"),
   );
-  const reviewPhotos = Array.isArray(reviewRecord?.photos)
-    ? reviewRecord.photos.filter(
+  const photos = needsPhotos ? photoQuery.data?.photos : reviewRecord?.photos;
+  const reviewPhotos = Array.isArray(photos)
+    ? photos.filter(
         (photo): photo is string =>
           typeof photo === "string" &&
           /^(data:image\/|\/uploads\/|https?:\/\/)/.test(photo),
@@ -292,7 +298,7 @@ export default function ManagementTablePage({
     : [];
 
   const decideReview = async (status: "APPROVED" | "REJECTED") => {
-    if (!reviewRecord || !canReview || save.isPending) return;
+    if (!reviewRecord || !canReview || save.isPending || !photosReady) return;
     try {
       await save.mutateAsync({
         id: reviewRecord.id,
@@ -479,7 +485,7 @@ export default function ManagementTablePage({
                 <Button
                   key="reject"
                   danger
-                  disabled={save.isPending}
+                  disabled={save.isPending || !photosReady}
                   onClick={() => void decideReview("REJECTED")}
                 >
                   {translate('驳回')}
@@ -487,6 +493,7 @@ export default function ManagementTablePage({
                 <Button
                   key="approve"
                   type="primary"
+                  disabled={!photosReady}
                   loading={save.isPending}
                   onClick={() => void decideReview("APPROVED")}
                 >
@@ -519,6 +526,11 @@ export default function ManagementTablePage({
                       defaultRender(field, reviewRecord[field.key]),
                   }))}
               />
+              {needsPhotos && !photosReady ? (
+                <Button loading={photoQuery.isFetching} onClick={() => void photoQuery.refetch()}>
+                  {photoQuery.isError ? translate('重试') : translate('加载中')}
+                </Button>
+              ) : null}
               {reviewPhotos.length ? (
                 <Image.PreviewGroup>
                   <Space wrap>

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { TextInput, type TextInputProps } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { FormDialog } from '@/components/ui/form-dialog';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { useCreateHouse, useHouses, useUpdateHouse } from '@/hooks/queries/user';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { chinaRegions } from '@/lib/china-regions';
@@ -255,7 +256,7 @@ function HouseForm({
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
       <CatalogHeader title={t(house ? 'houses.edit' : 'houses.add')} onBack={onBack} />
-      <ScrollView
+      <KeyboardScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
       >
@@ -344,7 +345,7 @@ function HouseForm({
             </AppText>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
       <View
         className="border-t bg-white px-4 pt-3"
         style={{ borderColor: authColors.tint, paddingBottom: insets.bottom + 12 }}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Card } from '@/components/ui/card';
 import { ErrorState, LoadingBlock } from '@/components/ui/empty-state';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { PhotoField } from '@/components/ui/photo-field';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
@@ -180,7 +181,7 @@ export default function CredentialsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-steel-100" edges={['bottom']}>
       <AppBar title={t('credentials.title')} />
-      <ScrollView
+      <KeyboardScrollView
         contentContainerClassName="gap-4 px-5 pb-10 pt-3"
         refreshControl={
           <RefreshControl
@@ -318,7 +319,7 @@ export default function CredentialsScreen() {
             onPress={openInsurance}
           />
         </Card>
-      </ScrollView>
+      </KeyboardScrollView>
 
       <BottomSheet
         visible={realNameOpen}

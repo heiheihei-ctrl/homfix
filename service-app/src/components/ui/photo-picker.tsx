@@ -17,11 +17,12 @@ async function pickFromLibrary(options: ImagePicker.ImagePickerOptions) {
 }
 
 export function usePhotoPicker(
-  onPick: (asset: ImagePicker.ImagePickerAsset) => void,
+  onPick: (asset: ImagePicker.ImagePickerAsset) => void | Promise<void>,
   options: ImagePicker.ImagePickerOptions = {},
 ) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const picking = useRef(false);
 
   const pick = async (camera: boolean) => {
@@ -60,11 +61,15 @@ export function usePhotoPicker(
       const result = camera
         ? await ImagePicker.launchCameraAsync(pickerOptions)
         : await pickFromLibrary(pickerOptions);
-      if (!result.canceled && result.assets[0]) onPick(result.assets[0]);
+      if (!result.canceled && result.assets[0]) {
+        setProcessing(true);
+        await onPick(result.assets[0]);
+      }
     } catch {
       Alert.alert(t('photoPicker.failed'), t('photoPicker.failedHint'));
     } finally {
       picking.current = false;
+      setProcessing(false);
     }
   };
 
@@ -86,6 +91,7 @@ export function usePhotoPicker(
   );
 
   return {
+    processing,
     open: () => {
       if (picking.current) return;
       Keyboard.dismiss();

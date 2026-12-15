@@ -621,6 +621,7 @@
     "required": "请填写勘测结论、预估价格与所需材料。"
   },
   "addition": {
+    "addService": "添加服务",
     "choose": { "service": "选择服务", "material": "选择材料" },
     "search": "搜索名称、编号或规格",
     "loading": "正在加载目录…",

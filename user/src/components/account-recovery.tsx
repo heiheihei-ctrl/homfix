@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { api, getApiErrorMessage } from '@/lib/api/client';
 
 import { Intro } from './change-phone-elements';
@@ -96,7 +97,7 @@ export function AccountRecovery({ account, onBack, onReturn, onSupport }: Props)
           <MaterialCommunityIcons name="headphones" size={23} color={palette.teal} />
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {receipt ? (
           <>
             <Intro icon="clock-outline" title={copy('submitted')} detail={copy('submittedHint')} />
@@ -143,7 +144,7 @@ export function AccountRecovery({ account, onBack, onReturn, onSupport }: Props)
             </View>
           </>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
       <View style={styles.footer}>
         <Button
           disabled={busy}

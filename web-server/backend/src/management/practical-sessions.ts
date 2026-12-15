@@ -14,6 +14,7 @@ export function practicalSession(record: SessionRecord) {
     name: chineseDisplayText(data.name) || date || record.id,
     date,
     examAt,
+    start,
     centerId: chineseDisplayText(data.centerId),
     centerName: chineseDisplayText(data.centerName),
     open: String(data.status ?? 'OPEN') === 'OPEN',
@@ -21,6 +22,13 @@ export function practicalSession(record: SessionRecord) {
 }
 
 type PracticalSession = ReturnType<typeof practicalSession>;
+
+// Only new applications are time-limited. Historical reviews still resolve old sessions.
+export function availablePracticalSessions(rows: SessionRecord[], now = Date.now()) {
+  return rows.map(practicalSession)
+    .filter((session) => session.open && session.examAt && session.start > now)
+    .sort((a, b) => a.start - b.start);
+}
 
 export function resolvePracticalSession(
   sessions: PracticalSession[],

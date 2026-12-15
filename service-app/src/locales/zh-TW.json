@@ -621,6 +621,7 @@
     "required": "請填寫問題判斷、價格與材料。"
   },
   "addition": {
+    "addService": "新增服務",
     "choose": { "service": "選擇服務", "material": "選擇材料" },
     "search": "搜尋名稱、編號或規格",
     "loading": "正在載入目錄…",

@@ -119,6 +119,7 @@ export default function TaskDetailScreen() {
         detected: Boolean(task.detection),
         quoteAccepted: task.quote?.status === 'confirmed',
         constructionWork: task.constructionWork,
+        repairDays: task.repairDays,
         rectification: rectifying,
         warrantyRework: task.warrantyRework,
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
@@ -472,7 +473,7 @@ export default function TaskDetailScreen() {
             </Card>
           ) : null}
 
-          {task?.constructionWork ? (
+          {task?.constructionWork && (rectifying || (task.repairDays ?? 1) > 1 || !!task.repairLogs?.length) ? (
             <Card>
               <AppText variant="micro">{t('repairWork.progress', {
                 count: task.repairLogs?.length ?? 0,

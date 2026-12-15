@@ -29,7 +29,9 @@ const orderShortcuts = [
 
 function ProfileHero({ user, onPress }: { user: User | null; onPress: () => void }) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label } = useLocalized();
+  const level = label(user?.memberLevel, t('profile.member')).trim();
+  const memberName = !level || /^(member|ahli|会员|會員)$/i.test(level) ? t('profile.member') : level;
   const name = user?.name.replace(/^\+(?=\d+$)/, '').trim() || 'Homfix';
 
   return (
@@ -65,7 +67,7 @@ function ProfileHero({ user, onPress }: { user: User | null; onPress: () => void
         </View>
         {user ? (
           <View className="self-start">
-            <AccountPill label={tl(user.memberLevel)} tone="teal" limitWidth={false} />
+            <AccountPill label={memberName} tone="teal" limitWidth={false} />
           </View>
         ) : null}
       </LinearGradient>

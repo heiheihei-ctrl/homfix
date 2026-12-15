@@ -2,9 +2,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { emailChangeApi } from '@/lib/api/email-change';
 import { maskEmail, useChangeEmail } from '@/lib/email-change';
 import { maskPhone, otpLength } from '@/lib/phone-change';
@@ -114,7 +115,7 @@ export function ChangeEmail({
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <StepTrack
           active={step === 'success' ? 2 : identity || step === 'limited' ? 0 : 1}
           copy={copy}
@@ -208,7 +209,7 @@ export function ChangeEmail({
             </View>
           </>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
 
       <View style={styles.footer}>
         {submitting ? (

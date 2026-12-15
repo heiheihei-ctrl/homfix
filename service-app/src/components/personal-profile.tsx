@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { Avatar } from '@/components/ui/remote-image';
 
 import { PayoutAccountCard } from './payout-account-card';
@@ -113,7 +114,7 @@ export function PersonalProfile({
         </Pressable>
       </View>
       <KeyboardAvoidingView style={styles.expand} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView ref={scroll} style={styles.expand} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+      <KeyboardScrollView ref={scroll} style={styles.expand} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <View style={[styles.card, styles.row]}>
           <View style={styles.avatar}>
             <Avatar uri={avatar ?? profile.avatar} size={72} />
@@ -190,7 +191,7 @@ export function PersonalProfile({
             {error}
           </Text>
         ) : null}
-      </ScrollView>
+      </KeyboardScrollView>
       <View style={styles.footer}>
         <Button
           label={copy(busy ? 'working' : 'save')}

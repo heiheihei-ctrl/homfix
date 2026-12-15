@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   Text as AppText,
   View,
 } from 'react-native';
@@ -17,6 +16,7 @@ import { AuthErrorAlert, AuthHeader, AuthPrimaryButton } from '@/components/auth
 import { authRequestIssue, type AuthIssue } from '@/components/auth/auth-errors';
 import { LoginFields } from '@/components/auth/login-fields';
 import { authColors, loginStyles as styles } from '@/components/auth/login-styles';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { MOCK_OTP_CODE } from '@/constants/auth';
 import { useCountdown } from '@/hooks/use-countdown';
 import { authApi } from '@/lib/api/auth';
@@ -85,7 +85,7 @@ export default function LoginScreen() {
       style={styles.page}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <KeyboardScrollView
         style={styles.scroller}
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 22 }]}
         keyboardShouldPersistTaps="handled"
@@ -192,7 +192,7 @@ export default function LoginScreen() {
             <AppText style={[styles.signupText, styles.link]}>{t('auth.registerNow')}</AppText>
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
     </KeyboardAvoidingView>
   );
 }

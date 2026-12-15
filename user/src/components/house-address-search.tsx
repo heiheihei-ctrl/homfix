@@ -1,14 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Platform, Pressable, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AddressMapLookup } from '@/components/address-map-lookup';
 import { authColors } from '@/components/auth/login-styles';
 import { CatalogHeader } from '@/components/catalog-ui';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { userApi } from '@/lib/api/user';
 import type { HouseAddressSuggestion } from '@/types';
 
@@ -28,14 +31,19 @@ export function AddressMatches({ city, keywords, onSelect }: AddressMatchesProps
   }, [term]);
 
   const ready = Boolean(city) && term.length >= 2 && term === debounced;
+  const client = useQueryClient();
+  const queryKey = ['house-address-suggestions', city, debounced];
   const matches = useQuery({
-    queryKey: ['house-address-suggestions', city, debounced],
+    queryKey,
     queryFn: ({ signal }) => userApi.houseAddressSuggestions(city, debounced, signal),
     enabled: ready,
     staleTime: 60_000,
     retry: false,
   });
   if (!ready) return null;
+  const error = matches.error;
+  const useMap = Platform.OS !== 'web' && isAxiosError(error) &&
+    (!error.response || error.response.status >= 500);
 
   return (
     <View
@@ -60,6 +68,13 @@ export function AddressMatches({ city, keywords, onSelect }: AddressMatchesProps
             </View>
           </Pressable>
         ))
+      ) : useMap ? (
+        <AddressMapLookup
+          key={JSON.stringify(queryKey)}
+          city={city}
+          keywords={debounced}
+          onResults={(items) => client.setQueryData(queryKey, items)}
+        />
       ) : (
         <AppText variant="caption" className="p-3" style={{ color: authColors.muted }}>
           {t(
@@ -87,7 +102,7 @@ export function HouseAddressSearch({
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaView className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
         <CatalogHeader title={t('houses.searchAddress')} onBack={onClose} />
-        <ScrollView
+        <KeyboardScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 16, gap: 12 }}
         >
@@ -108,7 +123,7 @@ export function HouseAddressSearch({
             {city} · {t('houses.searchHint')}
           </AppText>
           <AddressMatches city={city} keywords={search} onSelect={onSelect} />
-        </ScrollView>
+        </KeyboardScrollView>
       </SafeAreaView>
     </Modal>
   );

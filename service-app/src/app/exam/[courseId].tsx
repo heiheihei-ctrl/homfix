@@ -21,7 +21,9 @@ export default function ExamScreen() {
   const query = useQuery({
     queryKey: ['exam', courseId],
     queryFn: () => workerApi.examQuestions(courseId),
-    enabled: Boolean(courseId) && courseQuery.isSuccess && !course?.examPassed,
+    enabled: Boolean(course?.completed && course.hasExam && !course.examPassed),
+    gcTime: 0,
+    staleTime: Infinity,
   });
   const [answers, setAnswers] = useState<number[]>([]);
   const queryClient = useQueryClient();
@@ -58,7 +60,7 @@ export default function ExamScreen() {
           <ProState title={title} icon={passed ? 'check' : 'information-outline'}
             description={outcome ? t('exam.score', { correct: outcome.correct, total: outcome.total }) : undefined} />
         ) : (
-          query.data?.map((question, questionIndex) => (
+          course?.hasExam && course.completed && query.data?.map((question, questionIndex) => (
             <Card key={question.id} className="gap-3">
               <AppText variant="micro">{t('exam.question', { index: questionIndex + 1 })}</AppText>
               <AppText variant="heading">{tl(question.prompt)}</AppText>
@@ -97,7 +99,7 @@ export default function ExamScreen() {
               onPress={continueAfterPass} />
           ) : outcome ? (
             <ProButton label={t('exam.retry')} onPress={() => { result.reset(); setAnswers([]); }} />
-          ) : query.data?.length ? (
+          ) : course?.hasExam && course.completed && query.data?.length ? (
             <ProButton label={t('exam.submit')} loading={result.isPending}
               disabled={answers.filter(Number.isInteger).length !== query.data.length} onPress={() => result.mutate()} />
           ) : (

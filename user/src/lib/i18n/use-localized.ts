@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { normalizeLocale } from '@/lib/i18n';
 import type { AppLocale, LocalizedText } from '@/types';
 
+import { malayLabel } from './malay-label';
+
 export function localizeText(text: LocalizedText | string | undefined, locale: AppLocale): string {
   if (!text) return '';
   if (typeof text === 'string') return text;
@@ -21,5 +23,11 @@ export function useLocalized() {
     [locale],
   );
 
-  return { locale, tl };
+  const label = useCallback(
+    (value: LocalizedText | string | undefined, fallback = 'Perkhidmatan') =>
+      locale === 'ms' ? malayLabel(value, fallback) : tl(value),
+    [locale, tl],
+  );
+
+  return { locale, tl, label };
 }

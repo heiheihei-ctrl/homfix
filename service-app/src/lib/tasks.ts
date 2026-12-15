@@ -179,6 +179,7 @@ export function availableActions(input: {
   detected: boolean;
   quoteAccepted: boolean;
   constructionWork?: boolean;
+  repairDays?: number;
   rectification?: boolean;
   warrantyRework?: boolean;
   trainingComplete: boolean;
@@ -195,7 +196,11 @@ export function availableActions(input: {
 
   if (!input.checkinDone) return ['checkin'];
   if (input.rectification) return ['log', 'complete'];
-  if (input.constructionWork) return ['log', 'addition', 'complete'];
+  if (input.constructionWork) {
+    return (input.repairDays ?? 1) === 1
+      ? ['complete', 'addition']
+      : ['log', 'addition', 'complete'];
+  }
   if (input.kind === 'design') return input.role === 'designer' ? ['design'] : [];
 
   // 到场后先完成三重核验（身份 / 工单 / 地址）并确认产品规格与录音授权

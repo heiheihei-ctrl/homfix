@@ -1,10 +1,9 @@
-import { practicalSession, resolvePracticalSession } from '../management/practical-sessions';
+import { availablePracticalSessions, resolvePracticalSession } from '../management/practical-sessions';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { MobileAccount } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeSkillList } from '../common/utils/skills';
-import { MobileCatalogService } from './mobile-catalog.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { loadCourses, saveCourseState } from './mobile-courses';
 import { applyTechnicianCredit } from '../technicians/technician-credit';
@@ -14,7 +13,6 @@ import { chineseDisplayText, Document, document, json, page, records, required, 
 @Injectable()
 export class MobileLearningService {
   constructor(
-    private readonly catalog: MobileCatalogService,
     private readonly personal: MobilePersonalService,
     private readonly prisma: PrismaService,
   ) {}
@@ -57,19 +55,16 @@ export class MobileLearningService {
     } else if (resource === 'exams') {
       const courses = await loadCourses(this.prisma, account);
       const course = courses.find((entry) => String(entry.id) === id);
-      const exam = document(course?.exam);
-      const configured = records(exam.questions);
-      const skills = normalizeSkillList(course?.skills);
-      if (course && (course.type === 'required' || skills.length > 0) &&
-          (!configured.length || !course.completed)) {
+      if (!course) throw new NotFoundException('Course not found.');
+      if (!course.hasExam || !course.completed) {
         throw new BadRequestException({
           code: 'training_exam_unavailable',
-          message: 'Finish the required course before taking its configured exam.',
+          message: 'This exam requires a completed course with configured questions.',
         });
       }
-      const bank = document(await this.catalog.content('examBank'));
-      // 后台「题库与考试」配置优先；未配置时回退到内置题库
-      const questions = configured.length ? configured : records(bank[id] ?? bank.default);
+      const exam = document(course.exam);
+      const questions = records(exam.questions);
+      const skills = normalizeSkillList(course.skills);
       const passScore = Number(exam.passScore ?? 80);
       if (method === 'GET')
         result = questions.map(({ answerIndex: _answerIndex, ...question }) => question);
@@ -87,28 +82,35 @@ export class MobileLearningService {
         )
           throw new BadRequestException('Answer every question.');
         const answers: unknown[] = body.answers;
-        const correct = questions.filter(
-          (question, index) => question.answerIndex === answers[index],
-        ).length;
-        const ratio = correct / questions.length;
-        const passed = ratio * 100 >= passScore;
+        let correct = 0;
+        let earned = 0;
+        let possible = 0;
+        questions.forEach((question, index) => {
+          const score = Number(question.score);
+          const points = Number.isFinite(score) && score > 0 ? score : 10;
+          possible += points;
+          if (question.answerIndex === answers[index]) {
+            correct++;
+            earned += points;
+          }
+        });
+        const ratio = earned / possible;
+        const passed = earned * 100 >= possible * passScore;
         result = {
           correct,
           total: questions.length,
           ratio,
           passed,
         };
-        if (course) {
-          await this.recordCourseExam({
-            accountId: account.id,
-            technicianId: account.technicianId,
-            courseId: String(course.id),
-            required: course.type === 'required',
-            skills,
-            attempt: { score: Math.round(ratio * 100), passed, takenAt: new Date().toISOString() },
-          });
-          return result;
-        }
+        await this.recordCourseExam({
+          accountId: account.id,
+          technicianId: account.technicianId,
+          courseId: String(course.id),
+          required: course.type === 'required',
+          skills,
+          attempt: { score: Math.round(ratio * 100), passed, takenAt: new Date().toISOString() },
+        });
+        return result;
       }
     } else if (resource === 'learning-exams') {
       const applications = await reviewedPracticalApplications(this.prisma, account);
@@ -127,6 +129,7 @@ export class MobileLearningService {
                 : 'not_taken';
         const certified = onlinePassed && practical === 'passed';
         return {
+          hasExam: course.hasExam,
           courseId: course.id,
           courseName: course.name,
           learnProgress: course.progress,
@@ -147,8 +150,7 @@ export class MobileLearningService {
           ),
         };
       }).filter((entry) =>
-        Number(entry.learnProgress) > 0 ||
-        entry.learnCompleted === true ||
+        (entry.hasExam && (Number(entry.learnProgress) > 0 || entry.learnCompleted === true)) ||
         entry.onlineExam !== 'not_taken' ||
         entry.offlineExam !== 'not_taken',
       );
@@ -157,37 +159,24 @@ export class MobileLearningService {
         this.prisma.managementRecord.findMany({ where: { module: 'cert-centers' } }),
         this.prisma.managementRecord.findMany({ where: { module: 'cert-sessions' } }),
       ]);
-      const sessionItems = sessionRows
-        .map((row) => ({ id: row.id, ...document(row.data) }) as Document)
-        .filter((row) => String(row.status ?? 'OPEN') !== 'CLOSED');
-      // 没有单独配置考试中心时，用场次中的中心名称兜底，保证 App 可选
-      const centerNameFor = (row: Document) => String(row.centerName ?? '').trim();
-      const centers = centerRows.length
-        ? centerRows.map((row) => ({ id: row.id, ...document(row.data) }))
-        : [...new Set(sessionItems.map(centerNameFor).filter(Boolean))].map(
-            (centerName, index) => ({
-              id: `center-${index + 1}`,
-              name: text(centerName),
-              city: text(''),
-              nextSession: String(
-                sessionItems.find((row) => centerNameFor(row) === centerName)?.date ?? '',
-              ),
-            }),
-          );
-      const sessions = sessionItems.map((row) =>
-        String(row.name ?? row.date ?? row.id),
-      );
-      const sessionOptions = sessionRows.map(practicalSession)
-        .filter((session) => session.open && session.examAt)
-        .map(({ id, name, examAt, centerId, centerName }) => ({
-          id,
-          name,
-          examAt,
-          centerId: centerId || centers.find(
-            (center) => chineseDisplayText(document(center).name) === centerName,
-          )?.id || '',
-        }));
-      result = { centers, sessions, sessionOptions };
+      const upcoming = availablePracticalSessions(sessionRows);
+      const candidates = centerRows.length
+        ? centerRows.map((row) => ({ ...document(row.data), id: row.id }))
+        : [...new Map(upcoming.filter((item) => item.centerName).map((item) => [
+            item.centerId || 'center-' + item.centerName, item.centerName,
+          ])).entries()].map(([id, name]) => ({ id, name: text(name), city: text('') }));
+      const sessionOptions = upcoming.flatMap(({ id, name, examAt, centerId, centerName }) => {
+        const center = candidates.find((item) => centerId
+          ? item.id === centerId
+          : chineseDisplayText(document(item).name) === centerName);
+        if (!center && (centerName || centerId)) return [];
+        return [{ id, name, examAt, centerId: center?.id ?? '' }];
+      });
+      const centers = candidates.flatMap((center) => {
+        const next = sessionOptions.find((item) => !item.centerId || item.centerId === center.id);
+        return next ? [{ ...center, nextSession: next.examAt.slice(0, 10) }] : [];
+      });
+      result = { centers, sessions: sessionOptions.map((item) => item.name), sessionOptions };
     } else if (resource === 'cert-applications') {
       return method === 'POST'
         ? this.submitPracticalApplication(account, body)
@@ -260,7 +249,7 @@ export class MobileLearningService {
       const centerId = String(body.centerId ?? '');
       const sessionRows = await transaction.managementRecord.findMany({ where: { module: 'cert-sessions' } });
       const session = resolvePracticalSession(
-        sessionRows.map(practicalSession).filter((item) => item.open),
+        availablePracticalSessions(sessionRows),
         String(body.sessionId ?? body.session ?? ''),
         centerId,
       );

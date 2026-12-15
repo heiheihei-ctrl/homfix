@@ -955,11 +955,24 @@ interface ManagementList {
   total: number;
 }
 
-export function useManagementRecords(module: string) {
+export function useManagementRecords(module: string, summary = false) {
   return useQuery({
-    queryKey: ['management', module],
-    queryFn: () => request<ManagementList>({ url: `/management/${module}` }),
+    queryKey: summary ? ['management', module, 'summary'] : ['management', module],
+    queryFn: () => request<ManagementList>({
+      url: `/management/${module}`, params: summary ? { summary: 1 } : undefined,
+    }),
     refetchInterval: module === 'after-sales' ? 30_000 : false,
+  });
+}
+
+export function useManagementReviewPhotos(module: string, id?: string) {
+  return useQuery({
+    queryKey: ['management-review-photos', module, id],
+    enabled: Boolean(id),
+    gcTime: 0,
+    queryFn: ({ signal }) => request<{ photos: unknown[] }>({
+      url: `/management/${module}/${encodeURIComponent(id ?? '')}/photos`, signal,
+    }),
   });
 }
 

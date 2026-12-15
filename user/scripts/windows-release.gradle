@@ -1,0 +1,10 @@
+allprojects { p ->
+ p.plugins.withId('com.android.application') {
+   p.androidComponents.finalizeDsl { dsl ->
+     def args = dsl.defaultConfig.externalNativeBuild.cmake.arguments
+     args.removeAll { it.startsWith('-DCMAKE_OBJECT_PATH_MAX=') }
+     args.add('-DCMAKE_OBJECT_PATH_MAX=250')
+   }
+ }
+}
+

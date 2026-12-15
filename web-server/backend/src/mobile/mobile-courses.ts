@@ -67,6 +67,13 @@ export async function loadCourses(
     const titles = strings(data.chapters);
     const titlesEn = strings(data.chapterEn);
     const titlesMs = strings(data.chapterMs);
+    const exam = document(data.exam);
+    const questions = records(exam.questions);
+    const hasExam = questions.length > 0 && questions.every((question) =>
+      Array.isArray(question.options) && question.options.length > 0 &&
+      typeof question.answerIndex === 'number' && Number.isInteger(question.answerIndex) &&
+      question.answerIndex >= 0 && question.answerIndex < question.options.length,
+    );
     const progress = Number(saved.progress ?? 0);
     return {
       id,
@@ -80,7 +87,8 @@ export async function loadCourses(
       watchedChapters: watchedChapterIndices(saved, rawChapters.length, progress),
       completed: Boolean(saved.completed ?? false),
       examPassed: Boolean(saved.examPassed ?? false),
-      exam: document(data.exam),
+      hasExam,
+      exam,
       chapters: rawChapters.map((entry, index) => {
         // 兼容旧的纯文本章节与新版的「章节名称 + 视频 + 附件」结构
         const item = document(entry);
@@ -94,7 +102,6 @@ export async function loadCourses(
           attachmentName: String(item.attachmentName ?? ''),
         };
       }),
-      // 当前课程在保底题库中没有记录时，仍然保留章节数量用于前端判断
       chapterCount: rawChapters.length,
     };
   });

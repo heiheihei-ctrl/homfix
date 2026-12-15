@@ -1477,10 +1477,12 @@ function performWork(input: {
     if (records(details.additions).some((item) => item.status === 'pending')) {
       throw new ConflictException('请等待客户确认增项。');
     }
-    const repairLogs = records(task.repairLogs);
-    if (repairLogs.length < Number(task.repairDays ?? 1) ||
-        !repairLogs.some((log) => log.date === repairDate())) {
-      throw new ConflictException('请补齐计划施工天数和当天的施工记录。');
+    const plannedDays = Number(task.repairDays ?? 1);
+    if (plannedDays !== 1 || details.state === 'rectification') {
+      const repairLogs = records(task.repairLogs);
+      if (repairLogs.length < plannedDays || !repairLogs.some((log) => log.date === repairDate())) {
+        throw new ConflictException('请补齐计划施工天数和当天的施工记录。');
+      }
     }
     if (document(details.materialSelection).status === 'pending')
       throw new ConflictException('请等待客户确认材料清单');

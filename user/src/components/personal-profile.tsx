@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/avatar';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 
 import { Button, PanelDialog, encodeAvatar } from './personal-profile-controls';
 import { palette, styles } from './personal-profile.styles';
@@ -101,7 +102,7 @@ export function PersonalProfile({
           <MaterialCommunityIcons name="headphones" size={23} color={palette.teal} />
         </Pressable>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <View style={[styles.card, styles.row]}>
           <View style={styles.avatar}>
             <Avatar uri={avatar ?? profile.avatar} size={72} />
@@ -174,7 +175,7 @@ export function PersonalProfile({
             {error}
           </Text>
         ) : null}
-      </ScrollView>
+      </KeyboardScrollView>
       <View style={styles.footer}>
         <Button
           label={copy(busy ? 'working' : 'save')}

@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { BackHandler, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthField, AuthPrimaryButton } from '@/components/auth/auth-controls';
@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { ErrorState } from '@/components/ui/empty-state';
 import { FloatingAlert } from '@/components/ui/floating-alert';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { PhotoPreview } from '@/components/ui/photo-preview';
@@ -319,7 +320,7 @@ export default function BookingScreen() {
         />
       ) : (
         <>
-          <ScrollView
+          <KeyboardScrollView
             key={step}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -495,20 +496,20 @@ export default function BookingScreen() {
                         >
                           {t(slot.timeKey)}
                         </AppText>
-                        <AppText variant="caption" tone="muted">
+                        <AppText variant="caption" tone="muted" className="shrink text-right">
                           {t(
                             disabled
                               ? 'booking.pastSlot'
                               : active
                                 ? 'booking.selectedOption'
-                                : 'service.available',
+                                : 'category.available',
                           )}
                         </AppText>
                       </Pressable>
                     );
                   })}
                   <View
-                    className="flex-row items-start gap-2 rounded-2xl border p-3"
+                    className="flex-row items-center justify-center gap-2 rounded-2xl border p-3"
                     style={{
                       backgroundColor: authColors.errorSurface,
                       borderColor: authColors.errorLine,
@@ -516,7 +517,7 @@ export default function BookingScreen() {
                   >
                     <AppIcon name="information-outline" size={18} color={authColors.error} />
                     <AppText
-                      className="flex-1"
+                      className="shrink text-center"
                       variant="caption"
                       style={{ color: authColors.error }}
                     >
@@ -617,7 +618,7 @@ export default function BookingScreen() {
                 </BookingReviewCard>
               </>
             ) : null}
-          </ScrollView>
+          </KeyboardScrollView>
 
           <FloatingAlert message={error} onDismiss={dismissError} />
 

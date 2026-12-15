@@ -3,7 +3,7 @@ import { File } from 'expo-file-system';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssistantHome } from '@/components/assistant-home';
@@ -11,6 +11,7 @@ import { AuthPrimaryButton } from '@/components/auth/auth-controls';
 import { authColors } from '@/components/auth/login-styles';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { PhotoPreview } from '@/components/ui/photo-preview';
 import { colors } from '@/constants/theme';
@@ -178,7 +179,7 @@ export default function DiagnosisScreen() {
         </Pressable>
       </View>
       {historyOpen ? (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+        <KeyboardScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
           {history.length ? (
             history.map((entry, index) => (
               <Pressable
@@ -206,14 +207,14 @@ export default function DiagnosisScreen() {
               {t('diagnosis.historyEmpty')}
             </AppText>
           )}
-        </ScrollView>
+        </KeyboardScrollView>
       ) : !activeMode ? (
         <AssistantHome
           onDescribe={() => setActiveMode('voice')}
           onPhoto={() => setActiveMode('photo')}
         />
       ) : (
-        <ScrollView
+        <KeyboardScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}
         >
@@ -303,7 +304,7 @@ export default function DiagnosisScreen() {
               <ResultList title={t('diagnosis.moreInfo')} items={result.needMoreInfo} />
             </View>
           ) : null}
-        </ScrollView>
+        </KeyboardScrollView>
       )}
     </View>
   );

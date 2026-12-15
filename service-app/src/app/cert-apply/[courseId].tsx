@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,17 +17,27 @@ import { toast } from '@/stores/toast';
 export default function CertificationApplyScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const { t, tl } = useLocalized();
-  const query = useQuery({ queryKey: ['cert-centers'], queryFn: workerApi.certCenters });
+  const query = useQuery({ queryKey: ['cert-centers'], queryFn: workerApi.certCenters, staleTime: 0 });
   const [centerId, setCenterId] = useState('');
   const [session, setSession] = useState('');
-  const selectedCenter =
-    centerId || (query.data?.centers.length === 1 ? query.data.centers[0].id : '');
-  const sessions =
-    query.data?.sessionOptions?.filter((item) => !item.centerId || item.centerId === selectedCenter) ??
-    query.data?.sessions.map((name) => ({ id: name, name, examAt: '' })) ??
-    [];
+  const [now, setNow] = useState(Date.now);
+  const options = (query.data?.sessionOptions ?? [])
+    .map((item) => ({ ...item, start: Date.parse(item.examAt.replace(' ', 'T') + ':00+08:00') }))
+    .filter((item) => item.start > now);
+  const nextStart = Math.min(...options.map((item) => item.start));
+  useEffect(() => {
+    if (!Number.isFinite(nextStart)) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(nextStart - Date.now(), 86400000));
+    return () => clearTimeout(timer);
+  }, [nextStart, now]);
+  const centers = (query.data?.centers ?? []).filter((center) =>
+    options.some((item) => !item.centerId || item.centerId === center.id),
+  );
+  const selectedCenter = centers.find((center) => center.id === centerId)?.id ??
+    (!centerId && centers.length === 1 ? centers[0].id : '');
+  const sessions = options.filter((item) => !item.centerId || item.centerId === selectedCenter);
   const selectedSession = sessions.find((item) => item.id === session)?.id ??
-    (sessions.length === 1 ? sessions[0].id : '');
+    (!session && sessions.length === 1 ? sessions[0].id : '');
   const canApply = Boolean(courseId && selectedCenter && selectedSession && query.isSuccess);
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -46,10 +56,10 @@ export default function CertificationApplyScreen() {
         </AppText>
         <Card className="gap-3">
           <AppText variant="micro">{t('cert.center')}</AppText>
-          {query.data?.centers.map((center) => (
+          {centers.map((center) => (
             <AppButton
               key={center.id}
-              label={`${tl(center.name)} · ${tl(center.city)}`}
+              label={[tl(center.name), tl(center.city)].filter(Boolean).join(' · ')}
               variant={selectedCenter === center.id ? 'primary' : 'outline'}
               onPress={() => {
                 setCenterId(center.id);
@@ -76,7 +86,7 @@ export default function CertificationApplyScreen() {
               variant="outline"
               onPress={() => void query.refetch()}
             />
-          ) : !query.data?.centers.length || !sessions.length ? (
+          ) : !centers.length || (selectedCenter && !sessions.length) ? (
             <AppText tone="muted">{t('cert.noOpenSessions')}</AppText>
           ) : null}
         </Card>

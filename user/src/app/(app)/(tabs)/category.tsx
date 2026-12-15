@@ -43,7 +43,7 @@ function categoryGroups(categories: Category[]) {
 }
 
 function ServiceTile({ service, onPress }: { service: Service; onPress: () => void }) {
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const name = tl(service.name);
   const localIcon = serviceHomeIcon(
     service.code ?? service.id,
@@ -191,7 +191,7 @@ function CategoryNavItem({
 
 export default function CategoryScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const router = useRouter();
   const { categoryId } = useLocalSearchParams<{ categoryId?: string }>();
   const home = useHome().data;
@@ -318,7 +318,7 @@ export default function CategoryScreen() {
 
   return (
     <View className="flex-1 bg-white">
-      <CategoryHeader city={home?.center?.city} />
+      <CategoryHeader city={tl(home?.center?.city, '')} />
       <View className="flex-1 flex-row">
         <ScrollView
           ref={sidebar}

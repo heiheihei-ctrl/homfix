@@ -7,6 +7,38 @@ const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 
+test('one-day repair requires final photos but no daily record, unlike multi-day repair', async () => {
+  let order = {
+    id: 89, orderNo: 'HF-89', technicianId: 21, status: 'PROCESSING',
+    mobileData: { type: 'repair', state: 'repairing' },
+    taskData: {
+      status: 'doing', phase: 'construction', checkin: { at: new Date().toISOString() },
+      quote: { status: 'confirmed' }, repairDays: 2, repairLogs: [],
+    },
+  };
+  const prisma = {
+    $transaction: async (run) => run(prisma), $queryRaw: async () => [],
+    order: {
+      findUnique: async () => structuredClone(order),
+      update: async ({ data }) => structuredClone(order = { ...order, ...data }),
+    },
+    serviceItem: { findFirst: async () => null, findMany: async () => [] },
+    managementRecord: { deleteMany: async () => ({ count: 0 }) },
+  };
+  const service = new MobileWorkerService(prisma);
+  const complete = (photos) => service.action({ technicianId: 21 }, '89', {
+    action: 'complete', payload: { photos },
+  });
+  await assert.rejects(complete(['/done.jpg']), /请补齐计划施工天数/);
+  order.taskData.repairDays = 1;
+  await assert.rejects(complete([]), /After photos are required/);
+  await complete(['/done.jpg']);
+  assert.equal(order.mobileData.state, 'repair_acceptance');
+  assert.equal(order.taskData.status, 'waiting_confirm');
+  assert.deepEqual(order.taskData.repairLogs, []);
+  assert.deepEqual(order.mobileData.photoWall.after, ['/done.jpg']);
+});
+
 test('rejected repair with stale completion can upload new before/after photos and resubmit once', async () => {
   let order = {
     id: 88, orderNo: 'HF-88', technicianId: 21, status: 'COMPLETED',

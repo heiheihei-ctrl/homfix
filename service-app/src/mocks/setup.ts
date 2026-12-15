@@ -602,7 +602,10 @@ export function setupMocks(api: AxiosInstance) {
   /* learning */
   mock.onGet('/worker/courses').reply(() => [
     200,
-    { items: courses, total: courses.length } satisfies PageResult<Course>,
+    {
+      items: courses.map((course) => ({ ...course, hasExam: Boolean(examBank[course.id]?.length) })),
+      total: courses.length,
+    } satisfies PageResult<Course>,
   ]);
 
   mock.onPost(/\/worker\/courses\/[^/]+\/progress$/).reply((config) => {
@@ -624,13 +627,17 @@ export function setupMocks(api: AxiosInstance) {
 
   mock.onGet(/\/worker\/exams\/[^/]+$/).reply((config) => {
     const courseId = segments(config)[2];
-    const bank = examBank[courseId] ?? examBank.default;
+    const bank = examBank[courseId];
+    if (!bank?.length || !courses.some((item) => item.id === courseId && item.completed))
+      return fail(400, 'training_exam_unavailable', 'Exam unavailable.');
     return [200, bank.map(({ answerIndex: _answerIndex, ...question }) => question)];
   });
 
   mock.onPost(/\/worker\/exams\/[^/]+\/submit$/).reply((config) => {
     const courseId = segments(config)[2];
-    const bank = examBank[courseId] ?? examBank.default;
+    const bank = examBank[courseId];
+    if (!bank?.length || !courses.some((item) => item.id === courseId && item.completed))
+      return fail(400, 'training_exam_unavailable', 'Exam unavailable.');
     const body = parse<{ answers?: number[] }>(config.data);
     const answers = body.answers ?? [];
     if (answers.length !== bank.length) {
@@ -656,7 +663,14 @@ export function setupMocks(api: AxiosInstance) {
   /* certificates, identity, insurance */
   mock.onGet('/worker/cert-centers').reply(() => [
     200,
-    { centers: credentials.certCenters, sessions: credentials.certSessions },
+    {
+      centers: credentials.certCenters,
+      sessions: credentials.certSessions,
+      sessionOptions: credentials.certSessions.map((name) => ({
+        id: name, name, centerId: '',
+        examAt: name.slice(0, 10) + (name.endsWith('AM') ? ' 09:00' : ' 14:00'),
+      })),
+    },
   ]);
 
   mock.onPost('/worker/cert-applications').reply((config) => {

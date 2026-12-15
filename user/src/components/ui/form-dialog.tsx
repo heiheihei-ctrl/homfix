@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Platform, useWindowDimensions, View } from 'react-native';
 import { Modal, Portal } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { colors } from '@/constants/theme';
 
 import { AppText } from './app-text';
@@ -84,14 +85,14 @@ export function FormDialog({
             ) : null}
           </View>
         ) : null}
-        <ScrollView
+        <KeyboardScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           style={{ maxHeight: bodyMaxHeight, flexShrink: 1 }}
           contentContainerStyle={{ paddingTop: 14 }}
         >
           {children}
-        </ScrollView>
+        </KeyboardScrollView>
         {footer ? <View className="pt-4">{footer}</View> : null}
       </Modal>
     </Portal>

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/empty-state';
 import { FloatingAlert } from '@/components/ui/floating-alert';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { usePhotoPicker } from '@/components/ui/photo-picker';
 import { PhotoPreview } from '@/components/ui/photo-preview';
@@ -133,7 +134,7 @@ export default function AfterSaleScreen() {
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
       <CatalogHeader title={title} />
 
-      <ScrollView
+      <KeyboardScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 20, paddingBottom: 24, gap: 20 }}
@@ -266,7 +267,7 @@ export default function AfterSaleScreen() {
             {t('orderDetail.afterSalePhotoLimit', { count: MAX_PHOTOS })}
           </AppText>
         </Card>
-      </ScrollView>
+      </KeyboardScrollView>
 
       <View
         className="flex-row flex-wrap items-center justify-between gap-2 border-t bg-white px-5 pt-2"

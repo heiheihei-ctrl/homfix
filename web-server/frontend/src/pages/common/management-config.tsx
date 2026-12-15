@@ -902,7 +902,7 @@ export const workerCredentialConfig: ManagementPageProps = {
     { key: 'provider', title: translate('保险公司'), width: 160 },
     { key: 'policyNo', title: translate('保单号'), width: 160 },
     { key: 'validUntil', title: translate('有效期至'), width: 130 },
-    { key: 'photos', title: translate('材料数'), width: 90, render: (value) => (Array.isArray(value) ? value.length : 0) },
+    { key: 'photos', title: translate('材料数'), width: 90, render: (value, row) => Number(row.photoCount ?? (Array.isArray(value) ? value.length : 0)) },
     {
       key: 'status',
       title: translate('审核状态'),
@@ -965,7 +965,7 @@ export const workerCertConfig: ManagementPageProps = {
     { key: 'name', title: translate('证书名称'), width: 220 },
     { key: 'number', title: translate('证书编号'), width: 180 },
     { key: 'validUntil', title: translate('有效期至'), width: 130 },
-    { key: 'photos', title: translate('材料数'), width: 90, render: (value) => (Array.isArray(value) ? value.length : 0) },
+    { key: 'photos', title: translate('材料数'), width: 90, render: (value, row) => Number(row.photoCount ?? (Array.isArray(value) ? value.length : 0)) },
     {
       key: 'status',
       title: translate('审核状态'),
