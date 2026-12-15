@@ -7,11 +7,15 @@
     "icon": "./assets/images/icon.png",
     "scheme": "serviceapp",
     "userInterfaceStyle": "light",
+    "androidStatusBar": {
+      "barStyle": "dark-content"
+    },
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {}
     },
     "android": {
+      "softwareKeyboardLayoutMode": "resize",
       "package": "com.homfix.service",
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -36,9 +40,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F3F8F9",
+          "image": "./assets/images/homfix-brand-mark.png",
+          "imageWidth": 88
         }
       ],
       [

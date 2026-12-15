@@ -58,6 +58,7 @@ test('a technician can grab an available job without a location report', async (
       findUnique: async () => technician,
       findUniqueOrThrow: async () => technician,
       update: async () => technician,
+      updateMany: async () => ({ count: 1 }),
     },
     mobileAccount: { findUnique: async () => null },
     mobileContent: { findUnique: async () => ({
@@ -67,9 +68,12 @@ test('a technician can grab an available job without a location report', async (
       findUnique: async () => null,
       findMany: async ({ where }) => where.module === 'courses'
         ? [{ id: 'required-course', data: {} }]
-        : [],
+        : where.module === 'worker-credentials' && identityStatus
+          ? [{ id: 'identity', data: { kind: 'real-name', technicianId: '1', status: identityStatus } }]
+          : [],
     },
   };
+  let identityStatus;
   const worker = new MobileWorkerService(db);
   const account = {
     id: 'worker',
@@ -78,6 +82,15 @@ test('a technician can grab an available job without a location report', async (
   };
   const [job] = await worker.grab(account);
   assert.equal(job.distanceKm, null);
+  const requiresIdentity = (error) =>
+    error.getStatus() === 409 && error.getResponse().code === 'worker_realname_required';
+  for (const status of [undefined, 'PENDING', 'REJECTED']) {
+    identityStatus = status;
+    await assert.rejects(worker.acceptGrab(account, '1'), requiresIdentity);
+    await assert.rejects(worker.action(account, '1', { action: 'accept' }), requiresIdentity);
+  }
+  assert.equal(order.status, 'PENDING');
+  identityStatus = 'APPROVED';
   const { task } = await worker.acceptGrab(account, '1');
   assert.equal(task.status, 'doing');
   assert.equal(order.technicianId, 1);

@@ -32,14 +32,27 @@ export default function TasksScreen() {
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
   const tickets = status === 'after_sale';
-  const historyStatus = tickets ? 'after_sale' : status === 'cancelled' ? 'cancelled' : undefined;
+  const historyStatus = status === 'cancelled' ? 'cancelled' : undefined;
   const query = useQuery({
     queryKey: ['tasks', role, historyStatus ?? 'orders'],
     queryFn: () => workerApi.tasks({ role, status: historyStatus }),
-    refetchInterval: tickets ? 15000 : false,
+    enabled: !tickets,
   });
-  const refetch = query.refetch;
-  useFocusEffect(useCallback(() => { void refetch({ cancelRefetch: false }); }, [refetch]));
+  const afterSales = useQuery({
+    queryKey: ['tasks', role, 'after_sale'],
+    queryFn: () => workerApi.tasks({ role, status: 'after_sale' }),
+    refetchInterval: 15000,
+  });
+  const activeQuery = tickets ? afterSales : query;
+  const refetch = activeQuery.refetch;
+  const refetchAfterSales = afterSales.refetch;
+  useFocusEffect(useCallback(() => {
+    void refetch({ cancelRefetch: false });
+    if (!tickets) void refetchAfterSales({ cancelRefetch: false });
+  }, [refetch, refetchAfterSales, tickets]));
+  const pendingAfterSales = (afterSales.data?.items ?? []).filter((task) =>
+    task.warrantyRework && task.status !== 'done' && task.status !== 'cancelled',
+  ).length;
 
   const selectedStatus = statusFilters.find((filter) => filter.key === status);
   const stages = selectedStatus?.stages;
@@ -47,7 +60,7 @@ export default function TasksScreen() {
     ? [t('tasks.title'), t(selectedStatus.label)].join(' · ')
     : t('tasks.title');
   const keyword = search.trim().toLowerCase();
-  const tasks = (query.data?.items ?? []).filter((task) =>
+  const tasks = (activeQuery.data?.items ?? []).filter((task) =>
     (tickets ? task.warrantyRework : !task.warrantyRework) &&
     (status !== 'all' || taskStage(task) !== 'cancelled') &&
     (!stages || stages.includes(taskStage(task))) &&
@@ -80,27 +93,28 @@ export default function TasksScreen() {
       </View>
       <View className="shrink-0 pb-4 pt-5">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 7, gap: 8 }}>
           {statusFilters.map(({ key, label }) => (
-            <FilterChip key={key} label={t(label)} active={status === key} onPress={() => setStatus(key)} />
+            <FilterChip key={key} label={t(label)} active={status === key} onPress={() => setStatus(key)}
+              badge={key === 'after_sale' ? pendingAfterSales : 0} />
           ))}
         </ScrollView>
       </View>
       <ScrollView contentContainerClassName="gap-5 px-5 pb-6 pt-5"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={query.isRefetching}
+        refreshControl={<RefreshControl refreshing={activeQuery.isRefetching}
           onRefresh={() => void refetch()} tintColor={proColors.brand} colors={[proColors.brand]} />}>
-        {query.isLoading ? <SkeletonList count={3} /> : null}
-        {query.isError && !query.data ? (
-          <ErrorState message={getApiErrorMessage(query.error)} retryLabel={t('common.retry')} onRetry={() => void refetch()} />
+        {activeQuery.isLoading ? <SkeletonList count={3} /> : null}
+        {activeQuery.isError && !activeQuery.data ? (
+          <ErrorState message={getApiErrorMessage(activeQuery.error)} retryLabel={t('common.retry')} onRetry={() => void refetch()} />
         ) : null}
-        {query.data && tasks.length === 0 && keyword ? (
+        {activeQuery.data && tasks.length === 0 && keyword ? (
           <ProState title={t('tasks.searchEmpty')} />
         ) : null}
-        {query.data && tasks.length === 0 && !keyword ? <>
+        {activeQuery.data && tasks.length === 0 && !keyword ? <>
           <ProState title={t('tasks.emptyTitle')} description={t('tasks.emptyHint')} />
-          {!historyStatus ? <ProButton label={t('workbench.grabTitle')} onPress={() => router.push(routes.grabBoard())} /> : null}
+          {!historyStatus && !tickets ? <ProButton label={t('workbench.grabTitle')} onPress={() => router.push(routes.grabBoard())} /> : null}
         </> : null}
         {tasks.length ? <AppText variant="caption" tone="muted">{t('pro.jobList')} · {t('tasks.count', { count: tasks.length })}</AppText> : null}
         {tasks.map((task) => <TaskCard key={task.id} task={task} onPress={() => router.push(routes.task(task.id))} />)}
@@ -109,13 +123,20 @@ export default function TasksScreen() {
   );
 }
 
-function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function FilterChip({ label, active, badge, onPress }: { label: string; active: boolean; badge: number; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
+      accessibilityLabel={badge ? `${label}, ${badge}` : label}
       className="min-h-[39px] min-w-[80px] shrink-0 items-center justify-center rounded-full border px-4"
       style={{ backgroundColor: active ? proColors.tint : '#FFFFFF', borderColor: active ? proColors.brand : '#DEEBED' }}
       onPress={onPress}>
       <AppText variant="label" numberOfLines={1} style={{ color: active ? proColors.brand : '#415761' }}>{label}</AppText>
+      {badge > 0 ? (
+        <View className="absolute -right-1 -top-2 min-h-[18px] min-w-[18px] items-center justify-center rounded-full px-1"
+          style={{ backgroundColor: '#C51F3A' }}>
+          <AppText style={{ color: '#FFFFFF', fontSize: 10, lineHeight: 14, fontWeight: '700' }}>{badge > 99 ? '99+' : badge}</AppText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }

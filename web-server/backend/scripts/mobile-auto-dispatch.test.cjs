@@ -2,6 +2,34 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { MobileAutoDispatchService } = require('../dist/mobile/mobile-auto-dispatch.service');
 
+test('dispatch reminders omit completed orders and resolved warranty visits and use catalog English', async () => {
+  const worker = { id: 'worker-4', technicianId: 4 };
+  const active = {
+    id: 1, orderNo: 'QA-1', serviceName: '灯具电路', category: 'ELECTRICAL',
+    technicianId: 4, status: 'PROCESSING', taskData: { status: 'todo' }, mobileData: { serviceId: 9 },
+  };
+  const complete = { ...active, id: 2, orderNo: 'QA-2', status: 'COMPLETED' };
+  const rework = {
+    ...complete, id: 3, orderNo: 'QA-3', mobileData: { afterSale: {
+      ticketId: 'claim', technicianId: 4, decision: 'REWORK', status: 'RESOLVED',
+      reworkStatus: 'COMPLETED', appointmentAt: '2026-12-14T03:00:00Z',
+    } },
+  };
+  const notices = ['1', '2', 'rework-3-claim'].map((taskId, index) => ({
+    code: 'auto_dispatched', orderId: 'QA-' + (index + 1), params: { taskId },
+  }));
+  const prisma = {
+    mobileAccount: { findUnique: async () => ({ state: { notifications: notices } }) },
+    order: { findMany: async () => [active, complete, rework] },
+    serviceItem: { findMany: async () => [{ id: 9, mobileData: {
+      localizedContent: { name: { en: 'Lighting repair' } },
+    } }] },
+  };
+  const service = new MobileAutoDispatchService(prisma, {});
+  const result = await service.notifications(worker);
+  assert.deepEqual(result.map((notice) => [notice.orderId, notice.body.en]), [['QA-1', 'Lighting repair']]);
+});
+
 test('auto dispatch matches every required skill, then ranks by distance and rating', async () => {
   const order = {
     id: 18,
@@ -58,8 +86,22 @@ test('a failed atomic claim does not emit a dispatch message', async () => {
       },
     }),
   };
-  const service = new MobileAutoDispatchService(prisma, {});
+  const service = new MobileAutoDispatchService(prisma, { assertRealNameVerified: async () => {} });
   await service.claim({ id: 18, updatedAt }, { technicianId: 4 }, 'Worker', cutoff);
+});
+
+test('automatic dispatch leaves the order untouched without approved real-name credentials', async () => {
+  const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+  const prisma = {
+    $transaction: (callback) => callback(prisma),
+    managementRecord: { findMany: async () => [{ data: { technicianId: 4, kind: 'real-name', status: 'PENDING' } }] },
+    order: { updateMany: async () => assert.fail('unverified worker must not receive the order') },
+  };
+  const service = new MobileAutoDispatchService(prisma, new MobileWorkerService(prisma));
+  await assert.rejects(
+    service.claim({ id: 18 }, { technicianId: 4 }, 'Worker', new Date()),
+    (error) => error.getResponse().code === 'worker_realname_required',
+  );
 });
 
 test('grab listings use the dispatch distance and omit it when the destination has no coordinates', async () => {

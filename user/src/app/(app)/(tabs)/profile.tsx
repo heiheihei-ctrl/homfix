@@ -21,10 +21,10 @@ import { toast } from '@/stores/toast';
 import type { User } from '@/types';
 
 const orderShortcuts = [
-  { filter: 'todo', tone: 'warning', label: 'todo' },
-  { filter: 'pay', tone: 'attention', label: 'pay' },
-  { filter: 'service', tone: 'info', label: 'service' },
-  { filter: 'after_sale', tone: 'purple', label: 'afterSale' },
+  { filter: 'todo', label: 'profile.orderTodo', icon: 'clock-outline', color: '#974A00', background: '#FFEAC7' },
+  { filter: 'pay', label: 'orders.tabs.pay', icon: 'file-document-outline', color: '#B73914', background: '#FFDFD1' },
+  { filter: 'service', label: 'orders.tabs.service', icon: 'wrench-outline', color: '#1957AD', background: '#DCEAFF' },
+  { filter: 'after_sale', label: 'orders.tabs.afterSale', icon: 'shield-check-outline', color: '#7138B8', background: '#EDDDFF' },
 ] as const;
 
 function ProfileHero({ user, onPress }: { user: User | null; onPress: () => void }) {
@@ -150,31 +150,32 @@ function ProfileOrders() {
 
   return (
     <View className="gap-3 rounded-3xl bg-white p-4" style={shadow.card}>
-      <View className="min-h-[44px] flex-row items-center justify-between gap-2">
-        <AppText variant="subtitle">{t('profile.allOrders')}</AppText>
+      <View className="min-h-[36px] flex-row items-center justify-between gap-2">
+        <AppText variant="subtitle">{t('orders.title')}</AppText>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push(routes.orders())}
-          className="min-h-[44px] justify-center px-4"
+          className="min-h-[44px] flex-row items-center gap-1"
         >
           <AppText variant="label" weight="bold" style={{ color: authColors.teal }}>
             {t('common.viewAll')}
           </AppText>
+          <AppIcon name="chevron-right" size={16} color={authColors.teal} />
         </Pressable>
       </View>
-      <View className="flex-row flex-wrap gap-2">
+      <View className="flex-row gap-2">
         {orderShortcuts.map((item) => (
           <Pressable
             key={item.filter}
             accessibilityRole="button"
+            className="min-w-0 flex-1 items-center gap-2"
             onPress={() => router.push(routes.orders(item.filter))}
             hitSlop={{ top: 7, bottom: 7 }}
           >
-            <AccountPill
-              label={t(`orders.tabs.${item.label}`)}
-              tone={item.tone}
-              limitWidth={false}
-            />
+            <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: item.background }}>
+              <AppIcon name={item.icon} size={22} color={item.color} />
+            </View>
+            <AppText variant="label" className="text-center">{t(item.label)}</AppText>
           </Pressable>
         ))}
       </View>
@@ -233,8 +234,8 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ProfileHero user={user} onPress={() => router.push(routes.personalProfile)} />
-        <ProfileShortcuts user={user} />
         <ProfileOrders />
+        <ProfileShortcuts user={user} />
         {user?.referralCode ? (
           <Pressable
             accessibilityRole="button"

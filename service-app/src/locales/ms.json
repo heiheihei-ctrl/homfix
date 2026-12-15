@@ -153,6 +153,7 @@
     "network": "Permintaan tidak dapat diselesaikan. Semak sambungan dan cuba lagi."
   },
   "profileEditor": {
+    "completeProfile": "Lengkapkan profil",
     "title": "Profil peribadi",
     "back": "Kembali",
     "support": "Hubungi khidmat pelanggan",
@@ -361,6 +362,7 @@
     "confirmRejectBody": "Menolak mengurangkan {{points}} mata kredit dan tugasan hilang dari papan anda."
   },
   "tasks": {
+    "openForAddress": "Buka tugasan untuk melihat alamat",
     "searchPlaceholder": "Cari nombor pesanan atau perkhidmatan",
     "searchEmpty": "Tiada pesanan yang sepadan",
     "clearSearch": "Kosongkan carian",
@@ -811,6 +813,7 @@
     "policyPhotoRequired": "Muat naik foto polisi insurans."
   },
   "realName": {
+    "acceptRequired": "Sahkan identiti sebelum menerima tugasan.",
     "mykadNumber": "Nombor MyKad",
     "mykadHint": "Masukkan 12 digit dalam format YYMMDD-PB-NNNN.",
     "mykadInvalid": "Masukkan nombor MyKad dengan tarikh dan kod tempat lahir yang sah.",

@@ -303,6 +303,9 @@ export function setupMocks(api: AxiosInstance) {
         if (!payoutAccounts.has(workers[signedInRole].id)) {
           return fail(409, 'worker_bank_required', 'Add bank details before accepting a job.');
         }
+        if (credentials.realName[signedInRole].status !== 'verified') {
+          return fail(409, 'worker_realname_required', 'Complete identity verification before accepting a job.');
+        }
         const block = acceptBlockReason({
           status: task.status,
           trainingComplete: task.kind === 'design' || task.role === 'designer' || trainingComplete(),
@@ -537,6 +540,9 @@ export function setupMocks(api: AxiosInstance) {
 
     if (!payoutAccounts.has(workers[signedInRole].id)) {
       return fail(409, 'worker_bank_required', 'Add bank details before accepting a job.');
+    }
+    if (credentials.realName[signedInRole].status !== 'verified') {
+      return fail(409, 'worker_realname_required', 'Complete identity verification before accepting a job.');
     }
     const worker = workers[role];
     const matched = skillMatch(

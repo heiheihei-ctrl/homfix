@@ -7,6 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "homfixuser",
     "userInterfaceStyle": "light",
+    "androidStatusBar": {
+      "barStyle": "dark-content"
+    },
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.homfix.user",
@@ -62,13 +65,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#007F8E",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 88,
-          "dark": {
-            "backgroundColor": "#007F8E",
-            "image": "./assets/images/splash-icon.png"
-          }
+          "backgroundColor": "#F3F8F9",
+          "image": "./src/assets/images/brand-mark.png",
+          "imageWidth": 88
         }
       ],
       "expo-secure-store",

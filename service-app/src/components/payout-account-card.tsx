@@ -14,7 +14,10 @@ interface PayoutSummary {
   last4: string;
 }
 
-export function PayoutAccountCard({ accountId }: { accountId: string }) {
+export function PayoutAccountCard({ accountId, onNumberFocus }: {
+  accountId: string;
+  onNumberFocus?: (focused: boolean) => void;
+}) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -98,6 +101,8 @@ export function PayoutAccountCard({ accountId }: { accountId: string }) {
           onChangeText={setNumber}
           editable={!save.isPending}
           keyboardType="number-pad"
+          onFocus={() => onNumberFocus?.(true)}
+          onBlur={() => onNumberFocus?.(false)}
           autoComplete="off"
           maxLength={42}
           style={styles.input}

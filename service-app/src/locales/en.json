@@ -153,6 +153,7 @@
     "network": "We couldn't complete the request. Check your connection and try again."
   },
   "profileEditor": {
+    "completeProfile": "Complete profile",
     "title": "Personal profile",
     "back": "Back",
     "support": "Contact support",
@@ -363,6 +364,7 @@
     "confirmRejectBody": "Declining costs {{points}} credit points and removes the job from your board."
   },
   "tasks": {
+    "openForAddress": "Open the job for the address",
     "searchPlaceholder": "Search by order number or service",
     "searchEmpty": "No matching orders",
     "clearSearch": "Clear search",
@@ -813,6 +815,7 @@
     "policyPhotoRequired": "Upload the insurance policy photo."
   },
   "realName": {
+    "acceptRequired": "Complete identity verification before accepting a job.",
     "mykadNumber": "MyKad number",
     "mykadHint": "Enter 12 digits in YYMMDD-PB-NNNN format.",
     "mykadInvalid": "Enter a valid MyKad number with a birth date and place-of-birth code.",

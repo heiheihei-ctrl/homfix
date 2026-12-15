@@ -24,24 +24,19 @@ export default function MineScreen() {
   const role = usePreferencesStore((state) => state.activeRole);
   const { t, tl, locale } = useLocalized();
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const { data: avgRating, refetch } = useQuery({
+  const { data: profile, refetch } = useQuery({
     queryKey: ['worker-profile', worker?.id, role],
     queryFn: () => workerApi.profile(role),
-    select: (profile) => profile.stats.avgRating,
     enabled: !!worker,
   });
   useFocusEffect(useCallback(() => {
     if (worker?.id) void refetch({ cancelRefetch: false });
   }, [refetch, worker?.id]));
   if (!worker) return null;
+  const creditScore = profile?.creditScore ?? worker.creditScore;
   return <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
       <ProHeader title={t('mine.title')} /><ScrollView contentContainerClassName="gap-4 px-5 pb-28 pt-3">
 
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('profileEditor.title')}
-      onPress={() => router.push(routes.personalProfile)}
-    >
       <LinearGradient colors={['#004C60', '#00A2AD']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 20, borderRadius: 24 }}>
         <Avatar uri={worker.avatar} size={58} />
@@ -51,11 +46,20 @@ export default function MineScreen() {
             {t('mine.roleLine', { role: t(`roles.${role}`) })}
           </AppText>
           <AppText variant="caption" tone="inverse">
-            {t('mine.credit', { score: worker.creditScore })}
+            {t('mine.credit', { score: creditScore })}
           </AppText>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(routes.personalProfile)}
+          className="min-h-[44px] max-w-[42%] justify-center px-3 py-2"
+          style={{ borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 999, backgroundColor: 'transparent' }}
+        >
+          <AppText variant="label" tone="inverse" className="text-center">
+            {t('profileEditor.completeProfile')}
+          </AppText>
+        </Pressable>
       </LinearGradient>
-    </Pressable>
     <View className="flex-row gap-3">
       <Card className="flex-1">
         <AppText variant="caption" tone="muted">{t('mine.earnings')}</AppText>
@@ -63,13 +67,19 @@ export default function MineScreen() {
       </Card>
       <Card className="flex-1">
         <AppText variant="caption" tone="muted">{t('mine.ratings')}</AppText>
-        <AppText variant="title" className="mt-1">{formatRating(avgRating ?? worker.stats.avgRating, locale)}</AppText>
+        <AppText variant="title" className="mt-1">{formatRating(profile?.stats.avgRating ?? worker.stats.avgRating, locale)}</AppText>
       </Card>
     </View>
     <ListGroup><ListRow icon="cash-multiple" tone="brand" title={t('mine.earnings')} subtitle={t('mine.viewEarnings')} onPress={() => router.push(routes.earnings)} /><ListRow icon="star-outline" tone="sun" title={t('mine.ratings')} subtitle={t('mine.viewRatings')} onPress={() => router.push(routes.ratings)} last /></ListGroup>
     <ListGroup><ListRow icon="shield-account-outline" tone="sky" title={t('mine.credentials')} subtitle={t('mine.credentialsHint')} onPress={() => router.push(routes.credentials)} last /></ListGroup>
     <ListGroup>
-      <ListRow icon="chart-timeline-variant" title={t('credit.title')} onPress={() => router.push(routes.credit)} last />
+      <ListRow
+        icon="chart-timeline-variant"
+        title={t('credit.title')}
+        right={<AppText variant="subtitle" style={{ fontSize: 15, fontWeight: '700' }}>{creditScore}</AppText>}
+        onPress={() => router.push(routes.credit)}
+        last
+      />
     </ListGroup>
     <ListGroup>
       <ListRow icon="cog-outline" title={t('mine.preferences')} onPress={() => router.push(routes.settings)} />

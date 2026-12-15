@@ -186,6 +186,7 @@ export interface RepairLog {
 }
 
 export interface Task {
+  city?: LocalizedText;
   amount?: number;
   payments?: { id: string; name: LocalizedText; amount: number; paidAt?: string }[];
   unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };
@@ -254,6 +255,7 @@ export interface GrabJobDetail extends GrabJob {
 }
 
 export interface GrabJob {
+  city?: LocalizedText;
   id: string;
   title: LocalizedText;
   orderType: OrderType;

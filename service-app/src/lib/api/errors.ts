@@ -26,6 +26,7 @@ const ERROR_KEY_BY_CODE: Record<string, string> = {
   log_required: 'log.required',
   cert_required: 'cert.required',
   realname_required: 'realName.required',
+  worker_realname_required: 'realName.acceptRequired',
   insurance_required: 'insurance.required',
   exam_incomplete: 'exam.required',
   grab_skill_mismatch: 'grab.skillMismatch',

@@ -93,7 +93,7 @@ export default function RootLayout() {
   return (
     <AppProviders>
       {ready && <AppUpdatePrompt />}
-      <StatusBar style={isAuthenticated ? 'dark' : 'light'} />
+      <StatusBar style="dark" />
       {ready ? <RootNavigator isAuthenticated={isAuthenticated} /> : <BootScreen />}
     </AppProviders>
   );

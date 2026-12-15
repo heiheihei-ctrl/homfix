@@ -13,8 +13,8 @@ export function TaskCard({ task, onPress }: { task: Task; onPress?: () => void }
   const stage = taskStatusDisplay(task, taskStage(task));
   return (
     <JobCard id={task.ticketId && onPress ? `${task.orderId}\n${t('tickets.title')} · ${task.ticketId}` : task.orderId}
-      title={task.title} address={task.address} time={task.scheduledAt} customer={task.customerName}
-      details={task.requiredSkills.slice(0, 3).map(tSkill)} statusTone={STATUS_TONE[stage]}
+      title={task.title} address={task.address} city={task.city} time={task.scheduledAt} customer={task.customerName}
+      details={task.requiredSkills.map(tSkill).filter(Boolean).slice(0, 3)} statusTone={STATUS_TONE[stage]}
       amount={task.amount} icon={KIND_ICON[task.kind]}
       status={task.warrantyRework ? t(ticketStatusKey(stage)) : t(`status.${stage}`)}
       onPress={onPress} />
@@ -22,11 +22,11 @@ export function TaskCard({ task, onPress }: { task: Task; onPress?: () => void }
 }
 
 export function GrabCard({ job, onPress }: { job: GrabJob; onPress?: () => void }) {
-  const { t } = useLocalized();
+  const { t, locale } = useLocalized();
   const distance = job.distanceKm == null
     ? t('grab.distanceUnavailable')
     : t('grab.distance', { distance: job.distanceKm });
-  const location = [job.address, distance].filter(Boolean).join(' · ');
+  const location = [locale === 'en' && /\p{Script=Han}/u.test(job.address) ? job.city?.en : job.address, distance].filter(Boolean).join(' · ');
 
   return <JobCard id={job.id} title={job.title} address={location}
     time={job.scheduledAt ?? job.createdAt} amount={job.amount} customer={job.customerName}
@@ -43,10 +43,11 @@ const badgeColors = {
   grape: ['#F3EAFB', '#DEC8F1', '#712B92'],
 } as const;
 
-function JobCard({ id, title, address, time, amount, status, icon, onPress, customer, details, statusTone = 'sun' }: {
+function JobCard({ id, title, address, city, time, amount, status, icon, onPress, customer, details, statusTone = 'sun' }: {
   id: string;
   title: Task['title'];
   address: string;
+  city?: Task['city'];
   time?: string;
   amount?: number;
   status: string;
@@ -57,6 +58,7 @@ function JobCard({ id, title, address, time, amount, status, icon, onPress, cust
   onPress?: () => void;
 }) {
   const { t, tl, locale } = useLocalized();
+  const location = locale === 'en' && /\p{Script=Han}/u.test(address) ? city?.en || t('tasks.openForAddress') : address;
   const [backgroundColor, borderColor, badgeText] = badgeColors[statusTone];
   const content = (
     <View className="gap-3 rounded-[22px] bg-white p-4">
@@ -73,7 +75,7 @@ function JobCard({ id, title, address, time, amount, status, icon, onPress, cust
         <AppText variant="subtitle" className="flex-1" style={{ color: proColors.ink }}>{tl(title)}</AppText>
       </View>
       {time ? <JobMeta icon="clock-outline" text={formatSlot(time, locale)} /> : null}
-      <JobMeta icon="map-marker-outline" text={address} />
+      {location ? <JobMeta icon="map-marker-outline" text={location} /> : null}
       {customer ? <JobMeta icon="account-outline" text={customer} /> : null}
       {details?.length ? <AppText variant="caption" tone="muted">{details.join(' · ')}</AppText> : null}
       {amount != null || onPress ? (
@@ -87,7 +89,7 @@ function JobCard({ id, title, address, time, amount, status, icon, onPress, cust
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={[tl(title), status, address, t('pro.viewJob')].filter(Boolean).join(', ')}
+    <Pressable accessibilityRole="button" accessibilityLabel={[tl(title), status, location, t('pro.viewJob')].filter(Boolean).join(', ')}
       onPress={onPress} className="active:opacity-80">
       {content}
     </Pressable>

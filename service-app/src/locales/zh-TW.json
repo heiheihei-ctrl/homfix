@@ -153,6 +153,7 @@
     "network": "暫時無法完成要求，請檢查網路後重試。"
   },
   "profileEditor": {
+    "completeProfile": "完善個人資料",
     "title": "個人資料",
     "back": "返回",
     "support": "聯絡客服",
@@ -363,6 +364,7 @@
     "confirmRejectBody": "拒單會扣除 {{points}} 信用分數，任務將從廣場移除。"
   },
   "tasks": {
+    "openForAddress": "開啟工單查看地址",
     "searchPlaceholder": "按訂單編號或服務名稱搜尋",
     "searchEmpty": "找不到相符的訂單",
     "clearSearch": "清除搜尋",
@@ -813,6 +815,7 @@
     "policyPhotoRequired": "請上傳保單照片。"
   },
   "realName": {
+    "acceptRequired": "完成實名認證後才能接單。",
     "mykadNumber": "MyKad 號碼",
     "mykadHint": "輸入 12 位數字，格式為 YYMMDD-PB-NNNN。",
     "mykadInvalid": "請輸入出生日期及出生地代碼有效的 MyKad 號碼。",

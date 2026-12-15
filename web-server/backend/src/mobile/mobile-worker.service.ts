@@ -1,6 +1,7 @@
 import { workerIdentity } from '../technicians/worker-roles';
 import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
+import { workerCity, workerServiceNames } from './worker-service-names';
 import { recordRework, reworkOrderId, reworkTask } from './worker-rework';
 import { ticketClaim } from './after-sale-tickets';
 import { servicePricing } from './mobile-cancellation';
@@ -132,6 +133,7 @@ export class MobileWorkerService {
       customerName: order.customerName,
       technicianName: order.technicianName,
       address: order.address,
+      city: workerCity(order.city),
       phone: order.phone,
       scheduledAt: order.scheduledAt?.toISOString() ?? '',
       status: order.status === 'CANCELLED' ? 'cancelled' :
@@ -166,13 +168,14 @@ export class MobileWorkerService {
       where: { orderNo: { in: tickets.map((row) => String(document(row.data).orderNo)) }, technicianId },
     });
     const byNumber = new Map(orders.map((row) => [row.orderNo, row]));
-    return tickets.flatMap((row) => {
+    const names = await workerServiceNames(this.prisma, orders);
+    return tickets.flatMap<Document>((row) => {
       const order = byNumber.get(String(document(row.data).orderNo));
       const claim = ticketClaim(row);
       if (!order || claim.technicianId !== technicianId || (claim.status === 'PROCESSING' &&
           document(document(order.mobileData).afterSale).ticketId !== row.id)) return [];
       const visit = reworkTask({ ...order, mobileData: json({ ...document(order.mobileData), afterSale: claim }) as Prisma.JsonObject }, []);
-      return visit ? [visit] : [];
+      return visit ? [{ ...visit, title: names.get(order.id), city: workerCity(order.city) }] : [];
     });
   }
 
@@ -199,8 +202,11 @@ export class MobileWorkerService {
       },
       orderBy: { scheduledAt: 'desc' },
     });
-    const requiredSkills = await orderServiceSkillsForList(this.prisma, rows);
-    return rows.flatMap((row, index) => {
+    const [requiredSkills, names] = await Promise.all([
+      orderServiceSkillsForList(this.prisma, rows),
+      workerServiceNames(this.prisma, rows),
+    ]);
+    return rows.flatMap<Document>((row, index) => {
       const assigned = orderForWorker(row, technicianId);
       const rework = assigned && reworkTask(assigned, requiredSkills[index]);
       const survey = activeOnly ? null : archivedSurveyForWorker(row, technicianId);
@@ -212,7 +218,7 @@ export class MobileWorkerService {
         ...(survey ? [this.surveyView(survey, requiredSkills[index])] : []),
         ...(design ? [design] : []),
         ...(cancelled ? [cancelled] : []),
-      ];
+      ].map((task) => ({ ...task, title: names.get(row.id), city: workerCity(row.city) }));
     })
       .filter((task) => !status || task.status === status)
       .filter((task) => role === 'designer' ? task.kind === 'design' :
@@ -261,7 +267,7 @@ export class MobileWorkerService {
     const assigned = original && !historical && !surveyHistory ? orderForWorker(original, technicianId) : null;
     if (reworkId) {
       const task = assigned && reworkTask(assigned, await orderServiceSkills(this.prisma, assigned));
-      if (!task || task.id !== id) {
+      if (!assigned || !task || task.id !== id) {
         if (document(document(assigned?.mobileData).afterSale).ticketId === id.slice(`rework-${orderId}-`.length)) {
           throw new NotFoundException('Task not found.');
         }
@@ -269,19 +275,21 @@ export class MobileWorkerService {
         if (!history) throw new NotFoundException('Task not found.');
         return history;
       }
-      return task;
+      const names = await workerServiceNames(this.prisma, [assigned]);
+      return { ...task, title: names.get(assigned.id), city: workerCity(assigned.city) };
     }
     const survey = original && !historical && !assigned ? archivedSurveyForWorker(original, technicianId) : null;
     const order = historical ? original : assigned ?? survey;
     if (!order || (historical && !this.hasRejection(order, technicianId))) {
       throw new NotFoundException('Task not found.');
     }
-    const [skills, pricing, customer] = await Promise.all([
+    const [skills, pricing, customer, names] = await Promise.all([
       orderServiceSkills(this.prisma, order),
       servicePricing(this.prisma, order, document(order.mobileData).serviceId),
       order.customerId
         ? this.prisma.mobileAccount.findUnique({ where: { id: order.customerId }, select: { profile: true } })
         : null,
+      workerServiceNames(this.prisma, [order]),
     ]);
     const customerAvatar = document(customer?.profile).avatar;
     const view = historical ? this.rejectedTask(order, technicianId, skills)! :
@@ -291,6 +299,7 @@ export class MobileWorkerService {
     const surveyLogs = assigned && archivedSurvey.assigneeId === technicianId ? archivedSurvey.logs : undefined;
     return {
       ...view,
+      title: names.get(order.id),
       logs: workerTimeline(view.logs, survey ? [] : details.logs, view.kind === 'design' ? [] : surveyLogs,
         order.technicianName, view.kind === 'design'),
       acceptanceRejections: survey ? [] : records(details.acceptanceRejections).map(({ submittedAt, reason }) => ({ submittedAt, reason })),
@@ -393,7 +402,10 @@ export class MobileWorkerService {
     const available = rows
       .filter((row) => !this.rejectedTask(row, technician.id))
       .filter((row) => !['construction', 'design'].includes(String(document(row.taskData).phase)));
-    const skills = await orderServiceSkillsForList(this.prisma, available);
+    const [skills, names] = await Promise.all([
+      orderServiceSkillsForList(this.prisma, available),
+      workerServiceNames(this.prisma, available),
+    ]);
     const eligible = available
       .map((row, index) => ({ row, requiredSkills: skills[index] }))
       .filter(({ requiredSkills }) => skillMatched(technician.skills, requiredSkills));
@@ -413,7 +425,8 @@ export class MobileWorkerService {
       const details = document(row.mobileData);
       return {
         id: String(row.id),
-        title: text(row.serviceName),
+        title: names.get(row.id) ?? text(row.serviceName),
+        city: workerCity(row.city),
         orderType: details.type ?? 'repair',
         customerName: row.customerName,
         address: orderId === undefined ? row.city : row.address || row.city,
@@ -434,6 +447,7 @@ export class MobileWorkerService {
 
   async acceptGrab(account: MobileAccount, id: string) {
     await assertWorkerPayoutAccount(this.prisma, account.id);
+    await this.assertRealNameVerified(account);
     await this.requireTraining(account);
     const jobs = await this.grab(account);
     if (!jobs.some((job) => job.id === id))
@@ -452,6 +466,7 @@ export class MobileWorkerService {
     const logs = [{ ...acceptLog, claimed: true }, ...previousLogs];
     await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
+      await this.assertRealNameVerified(account, transaction);
       await this.assertCredit(account, transaction);
       const result = await transaction.order.updateMany({
       where: { id: Number(id), status: 'PENDING', technicianName: null },
@@ -579,11 +594,13 @@ export class MobileWorkerService {
   async action(account: MobileAccount, id: string, body: Document) {
     if (body.action === 'accept') {
       await assertWorkerPayoutAccount(this.prisma, account.id);
+      await this.assertRealNameVerified(account);
     }
     const result = await this.prisma.$transaction(async (transaction) => {
       const reworkId = reworkOrderId(id);
       const orderId = reworkId ?? (Number(id) || -1);
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      if (body.action === 'accept') await this.assertRealNameVerified(account, transaction);
       const original = await transaction.order.findUnique({ where: { id: orderId } });
       const technicianId = account.technicianId ?? -1;
       const lastRejection = document(document(original?.mobileData).lastWorkerRejection);
@@ -1168,8 +1185,14 @@ export class MobileWorkerService {
     return this.insurance(account);
   }
 
-  private async findCredential(account: MobileAccount, kind: string) {
-    const rows = await this.prisma.managementRecord.findMany({
+  async assertRealNameVerified(account: MobileAccount, db: Pick<Prisma.TransactionClient, 'managementRecord'> = this.prisma) {
+    const record = account.technicianId ? await this.findCredential(account, 'real-name', db) : undefined;
+    if (record?.data.status === 'APPROVED') return;
+    throw new ConflictException({ code: 'worker_realname_required', message: 'Complete identity verification before accepting a job.' });
+  }
+
+  private async findCredential(account: MobileAccount, kind: string, db: Pick<Prisma.TransactionClient, 'managementRecord'> = this.prisma) {
+    const rows = await db.managementRecord.findMany({
       where: { module: 'worker-credentials' },
       orderBy: { updatedAt: 'desc' },
     });

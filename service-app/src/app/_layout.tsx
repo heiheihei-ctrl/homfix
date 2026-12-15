@@ -3,6 +3,7 @@ import '@/lib/i18n';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, router, usePathname } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -56,10 +57,13 @@ export default function RootLayout() {
     if (status === 'authenticated' && isLogin) router.replace('/');
   }, [pathname, status]);
 
-  if (status === 'idle' || status === 'loading') return <BootScreen />;
+  if (status === 'idle' || status === 'loading') {
+    return <><StatusBar style="dark" /><BootScreen /></>;
+  }
 
   return (
     <SafeAreaProvider>
+      <StatusBar style="dark" />
       <QueryClientProvider client={queryClient}>
         <PaperProvider theme={paperTheme}>
           <Stack screenOptions={{ headerShown: false }}>

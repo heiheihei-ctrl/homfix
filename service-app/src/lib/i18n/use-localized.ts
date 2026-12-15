@@ -28,6 +28,12 @@ const SKILL_KEYS: Record<string, string> = {
   FURNITURE: 'serviceCategory.furniture',
 };
 
+const ENGLISH_SKILLS: Record<string, string> = {
+  空调: 'Air conditioning', 水电: 'Plumbing and electrical', 电工: 'Electrical',
+  保洁: 'Cleaning', 木工: 'Carpentry', 家电: 'Appliances', 锁具: 'Locksmithing',
+  油漆: 'Painting', 泥水: 'Masonry', 搬家: 'Moving', 空间设计: 'Space planning', 软装设计: 'Interior styling',
+};
+
 export function localizeText(text: LocalizedText | string | undefined, locale: AppLocale): string {
   if (!text) return '';
   if (typeof text === 'string') return text;
@@ -53,7 +59,9 @@ export function useLocalized() {
     (text: LocalizedText | string | undefined) => {
       const raw = typeof text === 'string' ? text : (text?.en ?? '');
       const key = SKILL_KEYS[raw.trim().toUpperCase()];
-      return key ? t(key) : localizeText(text, locale);
+      if (key) return t(key);
+      const localized = localizeText(text, locale);
+      return locale === 'en' && /\p{Script=Han}/u.test(localized) ? ENGLISH_SKILLS[localized] ?? '' : localized;
     },
     [locale, t],
   );

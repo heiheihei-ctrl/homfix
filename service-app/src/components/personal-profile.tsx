@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/remote-image';
@@ -48,7 +48,17 @@ export function PersonalProfile({
   const [panel, setPanel] = useState<Panel>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const payoutInputFocused = useRef(false);
   const close = () => setPanel(undefined);
+  const showPayoutInput = () => scroll.current?.scrollToEnd({ animated: true });
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', () => {
+      if (payoutInputFocused.current) scroll.current?.scrollToEnd({ animated: true });
+    });
+    return () => subscription.remove();
+  }, []);
 
   const photoPicker = usePhotoPicker(({ base64 }) => {
     try {
@@ -102,7 +112,8 @@ export function PersonalProfile({
           <MaterialCommunityIcons name="headphones" size={23} color={palette.teal} />
         </Pressable>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+      <KeyboardAvoidingView style={styles.expand} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView ref={scroll} style={styles.expand} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <View style={[styles.card, styles.row]}>
           <View style={styles.avatar}>
             <Avatar uri={avatar ?? profile.avatar} size={72} />
@@ -170,7 +181,10 @@ export function PersonalProfile({
           ))}
           <Text style={styles.hint}>{copy('contactHint')}</Text>
         </View>
-        <PayoutAccountCard accountId={profile.id} />
+        <PayoutAccountCard accountId={profile.id} onNumberFocus={(focused) => {
+          payoutInputFocused.current = focused;
+          if (focused) showPayoutInput();
+        }} />
         {error ? (
           <Text accessibilityRole="alert" style={styles.notice}>
             {error}
@@ -184,6 +198,7 @@ export function PersonalProfile({
           onPress={() => void save()}
         />
       </View>
+      </KeyboardAvoidingView>
 
       {panel === 'gender' && (
         <PanelDialog title={copy('genderTitle')} onClose={close}>

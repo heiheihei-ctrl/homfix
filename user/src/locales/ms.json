@@ -745,6 +745,7 @@
     }
   },
   "profile": {
+    "orderTodo": "Tugasan",
     "edit": "Sunting profil",
     "displayName": "Nama paparan",
     "changeAvatar": "Tukar gambar profil",

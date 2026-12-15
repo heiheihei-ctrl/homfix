@@ -735,6 +735,7 @@
     }
   },
   "profile": {
+    "orderTodo": "待办",
     "edit": "编辑资料",
     "displayName": "显示名称",
     "changeAvatar": "更换头像",

@@ -247,6 +247,7 @@ test('a dual-role worker can accept and complete design work after a center uplo
     managementRecord: {
       deleteMany: async () => ({ count: 0 }),
       findUnique: async () => null,
+      findMany: async () => [{ id: 'identity', data: { kind: 'real-name', technicianId: 103, status: 'APPROVED' } }],
     },
   };
   const temp = await mkdtemp(join(tmpdir(), 'homfix-design-test-'));

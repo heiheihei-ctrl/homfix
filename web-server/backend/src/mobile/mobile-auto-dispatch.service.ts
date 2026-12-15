@@ -15,6 +15,10 @@ import { resolveOrderDestination } from './mobile-amap-geocode';
 import { coordinates, orderDestination } from './mobile-arrival';
 import { pushOrderNotification } from './mobile-notification';
 import { MobileWorkerService } from './mobile-worker.service';
+import { orderForWorker } from './construction-team';
+import { mobileOrderState } from './mobile-order-state';
+import { reworkOrderId, reworkTask } from './worker-rework';
+import { workerServiceNames } from './worker-service-names';
 import { document, json, records, text } from './mobile.utils';
 
 const SETTINGS_KEY = 'auto_dispatch';
@@ -152,17 +156,18 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
       try {
         await this.worker.assertNotBlacklisted(worker.name, worker.phone);
         await this.worker.requireTraining(account);
+        await this.claim(order, account, worker.name, cutoff);
       } catch (error) {
         if (error instanceof ConflictException) continue;
         throw error;
       }
-      await this.claim(order, account, worker.name, cutoff);
       return;
     }
   }
 
   private async claim(order: Order, account: MobileAccount, name: string, cutoff: Date) {
     await this.prisma.$transaction(async (db) => {
+      await this.worker.assertRealNameVerified(account, db);
       const task = document(order.taskData);
       const updated = await db.order.updateMany({
         where: { ...MARKET_ORDERS, id: order.id, updatedAt: { equals: order.updatedAt, lte: cutoff } },
@@ -195,6 +200,29 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
 
   async notifications(account: MobileAccount) {
     const current = await this.prisma.mobileAccount.findUnique({ where: { id: account.id } });
-    return records(document(current?.state).notifications).filter((item) => item.code === 'auto_dispatched');
+    const technicianId = account.technicianId;
+    if (!technicianId) return [];
+    const notices = records(document(current?.state).notifications).filter((item) => item.code === 'auto_dispatched');
+    if (!notices.length) return [];
+    const orders = await this.prisma.order.findMany({
+      where: { orderNo: { in: [...new Set(notices.map((notice) => String(notice.orderId)))] } },
+    });
+    const names = await workerServiceNames(this.prisma, orders);
+    const byNumber = new Map(orders.map((order) => [order.orderNo, order]));
+    return notices.flatMap((notice) => {
+      const order = byNumber.get(String(notice.orderId));
+      const assigned = order && orderForWorker(order, technicianId);
+      if (!order || !assigned) return [];
+      const taskId = String(document(notice.params).taskId ?? '');
+      if (reworkOrderId(taskId)) {
+        const task = reworkTask(assigned, []);
+        if (task?.id !== taskId || !['doing', 'waiting_confirm'].includes(String(task.status))) return [];
+      } else {
+        if (taskId !== String(order.id) || assigned.status !== 'PROCESSING' ||
+            ['completed', 'after_sale', 'cancelled'].includes(String(mobileOrderState(assigned))) ||
+            (document(assigned.taskData).status ?? 'todo') !== 'todo') return [];
+      }
+      return [{ ...notice, body: names.get(order.id) }];
+    });
   }
 }

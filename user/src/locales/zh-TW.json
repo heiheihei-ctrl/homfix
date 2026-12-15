@@ -735,6 +735,7 @@
     }
   },
   "profile": {
+    "orderTodo": "待辦",
     "edit": "編輯資料",
     "displayName": "顯示名稱",
     "changeAvatar": "更換頭像",
