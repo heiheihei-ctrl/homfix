@@ -213,7 +213,7 @@ test('a technician can see cancelled task details and management events from the
   const account = { technicianId: 101 };
   const [listed] = (await worker.list(account, 'cancelled', 'tech')).items;
   assert.equal(listed.status, 'cancelled');
-  assert.equal(listed.address, order.address);
+  assert.equal(listed.address, 'QA Road****');
   assert.equal(listed.amount, order.amount);
   const detail = await worker.taskDetail(account, listed.id);
   assert.equal(detail.customerName, order.customerName);
@@ -257,7 +257,7 @@ test('cancelled assigned jobs remain visible to their technician as read-only ta
   ]);
 });
 
-test('a dual-role worker can accept and complete design work after a center upload', async () => {
+for (const checkin of [true, false]) test('design upload after acceptance, checkin=' + checkin, async () => {
   let order = {
     id: 43, orderNo: 'DESIGN-43', technicianId: 103, status: 'PROCESSING',
     mobileData: { type: 'renovation', state: 'design_confirm', contractSigned: true },
@@ -289,15 +289,22 @@ test('a dual-role worker can accept and complete design work after a center uplo
     const admin = new OrdersService(prisma);
     const worker = new MobileWorkerService(prisma);
     const designer = { id: 'qa-designer', technicianId: 103 };
+    order.address = '福保街道东方河套科技大厦, 深圳市, 广东省';
     await admin.uploadDesign(43, 'data:image/png;base64,iVBORw0KGgo=', {});
     assert.equal((await worker.taskDetail(designer, '43')).status, 'todo');
+    assert.equal((await worker.taskDetail(designer, '43')).address, '福保街道****');
     await assert.rejects(worker.taskDetail({ technicianId: 101 }, '43'), { status: 404 });
-    await worker.action(designer, '43', { action: 'accept' });
-    await worker.action(designer, '43', { action: 'checkin', payload: { photos: ['/checkin.jpg'] } });
-    assert.equal(order.taskData.checkin.photoCount, 1);
-    assert.equal(order.taskData.checkin.latitude, undefined);
+    const accepted = await worker.action(designer, '43', { action: 'accept' });
+    assert.equal(accepted.address, order.address);
+    assert.equal((await worker.taskDetail(designer, '43')).address, order.address);
+    if (checkin) {
+      await worker.action(designer, '43', { action: 'checkin', payload: { photos: ['/checkin.jpg'] } });
+      assert.equal(order.taskData.checkin.photoCount, 1);
+      assert.equal(order.taskData.checkin.latitude, undefined);
+    }
     await worker.action(designer, '43', { action: 'design', payload: { files: ['/designer.png'] } });
     assert.equal(order.mobileData.designFiles.length, 2);
+    assert.equal(!!order.taskData.checkin, checkin);
     assert.equal(order.taskData.status, 'waiting_confirm');
     assert.equal(order.technicianId, 103);
   } finally {
@@ -337,6 +344,7 @@ test('rejected construction assignments are safe to retry after another technici
   assert.equal((await reject(101)).status, 'rejected');
   await assert.rejects(reject(999), { status: 409 });
   assert.equal(updates, 2);
+  assert.equal(order.mobileData.state, 'construction');
 });
 
 test('construction additions list active services and materials across skill sets', async () => {
@@ -467,7 +475,45 @@ test('dispatches independent construction tasks and opens acceptance only after 
   assert.equal(order.mobileData.additions.length, 2);
   await assert.rejects(workers.action({ technicianId: 101 }, '41', complete), { status: 409 });
   order.mobileData.additions.forEach((item) => { item.status = 'rejected'; });
+  // A one-day assignment can finish with photos alone, even before a teammate accepts.
+  order.taskData.constructionAssignments[101].repairLogs = [];
+  const twoWorkers = structuredClone(order);
+  const logs = order.taskData.repairLogs;
+  for (const rejectFirst of [true, false]) {
+    order = structuredClone(twoWorkers);
+    await admin.assign(41, { technicianIds: [103] });
+    order.taskData.constructionAssignments[101].repairLogs = [logs[0]];
+    const reject = () => workers.action({ technicianId: 103 }, '41', { action: 'reject' });
+    if (rejectFirst) await reject();
+    await workers.action({ technicianId: 101 }, '41', complete);
+    assert.equal(order.mobileData.state, 'construction');
+    await workers.action({ technicianId: 102 }, '41', complete);
+    if (!rejectFirst) {
+      assert.equal(order.mobileData.state, 'construction');
+      await reject();
+    }
+    assert.equal(order.mobileData.state, 'acceptance');
+    assert.equal(order.taskData.status, 'waiting_confirm');
+    assert.ok(order.taskData.completedAt);
+    if (rejectFirst) {
+      await customer.action(account, order.orderNo, {
+        action: 'accept_work', payload: { checkedItems: ['Final inspection'] },
+      });
+      assert.equal(order.mobileData.payments[2].status, 'pending');
+      continue;
+    }
+    await customer.action(account, order.orderNo, {
+      action: 'reject_work', payload: { type: 'Surface blemish', reason: 'Marked wall' },
+    });
+    assert.equal(order.taskData.constructionAssignments[103].status, 'rejected');
+  }
+  order = twoWorkers;
+  const colleague = order.taskData.constructionAssignments[102];
+  order.taskData.constructionAssignments[102] = { ...colleague, status: 'todo', checkin: null, repairLogs: [] };
   await workers.action({ technicianId: 101 }, '41', complete);
+  assert.equal((await workers.taskDetail({ technicianId: 102 }, '41')).status, 'todo');
+  assert.equal((await workers.taskDetail({ technicianId: 101 }, '41')).status, 'waiting_confirm');
+  order.taskData.constructionAssignments[102] = colleague;
   assert.equal(order.mobileData.state, 'construction');
   assert.equal(order.mobileData.payments[2].status, 'scheduled');
   assert.equal((await workers.taskDetail({ technicianId: 102 }, '41')).status, 'doing');

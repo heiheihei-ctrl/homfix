@@ -1,7 +1,8 @@
 import { translate } from '@/i18n';
 import { Alert, Card, Col, Form, InputNumber, Row, Segmented, Select, Space } from 'antd';
 import type { FormInstance } from 'antd';
-import type { ServiceCommission, ServiceInput } from '@/api/modules';
+import type { ServiceForm } from './acceptance-fields';
+import type { ServiceCommission } from '@/api/modules';
 
 const defaults: ServiceCommission = {
   laborFee: 0,
@@ -45,7 +46,7 @@ function RecipientFields({
   form,
   recipient,
 }: {
-  form: FormInstance<ServiceInput>;
+  form: FormInstance<ServiceForm>;
   recipient: 'designer' | 'technician';
 }): JSX.Element {
   const mode = Form.useWatch(`${recipient}Mode`, form) ?? 'RATIO';
@@ -84,7 +85,7 @@ function RecipientFields({
 export default function ServiceCommissionFields({
   form,
 }: {
-  form: FormInstance<ServiceInput>;
+  form: FormInstance<ServiceForm>;
 }): JSX.Element {
   return (
     <Space direction="vertical" size={12} style={{ ...fullWidth, marginBottom: 20 }}>

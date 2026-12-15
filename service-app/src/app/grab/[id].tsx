@@ -14,8 +14,9 @@ import { SkeletonList } from '@/components/ui/skeleton';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
+import { buildCallUrl } from '@/lib/navigation/maps';
 import { routes } from '@/lib/routes';
+import { streetPreview } from '@/lib/street-preview';
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
@@ -93,20 +94,16 @@ export default function GrabDetailScreen() {
           : detail.isError ? <ProNotice>{getApiErrorMessage(detail.error)}</ProNotice>
           : job ? (
             <>
-              <JobSteps />
+              <JobSteps design={role === 'designer'} />
               <GrabCard job={job} />
               {blocked ? <ProNotice>{t('workbench.trainingBanner')}</ProNotice> : null}
               <View className="gap-4 rounded-[22px] bg-white p-4">
                 <AppText variant="subtitle">{t('pro.customerVisit')}</AppText>
                 <AppText>{[job.customerName, job.phone].filter(Boolean).join(' · ')}</AppText>
-                <AppText tone="muted">{job.address}</AppText>
-                {job.phone || MAP_NAVIGATION_ENABLED ? (
-                  <View className="flex-row gap-3">
-                    {job.phone ? <View className="flex-1"><ProButton outline label={t('taskDetail.call')}
-                      onPress={() => void Linking.openURL(buildCallUrl(job.phone!)).catch(() => toast(t('common.somethingWentWrong')))} /></View> : null}
-                    {MAP_NAVIGATION_ENABLED ? <View className="flex-1"><ProButton outline label={t('taskDetail.navigate')}
-                      onPress={() => void openAddressInMaps(job.address)} /></View> : null}
-                  </View>
+                <AppText tone="muted">{streetPreview(job.address)}</AppText>
+                {job.phone ? (
+                  <ProButton outline label={t('taskDetail.call')}
+                    onPress={() => void Linking.openURL(buildCallUrl(job.phone!)).catch(() => toast(t('common.somethingWentWrong')))} />
                 ) : null}
                 {job.notes ? <AppText tone="muted">{job.notes}</AppText> : null}
                 {job.photos?.length ? <View className="flex-row flex-wrap gap-2">
@@ -128,6 +125,10 @@ export default function GrabDetailScreen() {
       </ScrollView>
       {acceptedId || unavailable || detail.isError || job ? (
         <ProFooter>
+          {!acceptedId && !unavailable && !detail.isError && job && !blocked ? (
+            <View className="flex-1"><ProButton outline label={t('grab.reject')}
+              disabled={decision.isPending} onPress={() => setDeclineOpen(true)} /></View>
+          ) : null}
           <View className="flex-1">
             {acceptedId ? <ProButton label={t('pro.viewJob')} onPress={() => router.replace(routes.task(acceptedId))} />
             : unavailable ? <ProButton label={t('workbench.grabTitle')} onPress={() => router.replace(routes.grabBoard())} />
@@ -136,10 +137,6 @@ export default function GrabDetailScreen() {
             : <ProButton label={t('actions.accept')} loading={decision.isPending && decision.variables === 'accept'}
                 disabled={decision.isPending || (role === 'tech' && training.isPending)} onPress={() => decision.mutate('accept')} />}
           </View>
-          {!acceptedId && !unavailable && !detail.isError && job && !blocked ? (
-            <View className="flex-1"><ProButton outline label={t('grab.reject')}
-              disabled={decision.isPending} onPress={() => setDeclineOpen(true)} /></View>
-          ) : null}
         </ProFooter>
       ) : null}
       <Portal>

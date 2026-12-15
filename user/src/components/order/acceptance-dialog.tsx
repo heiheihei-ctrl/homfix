@@ -11,6 +11,7 @@ import { colors } from '@/constants/theme';
 type Props = {
   visible: boolean;
   items: string[];
+  itemLabel?: (item: string) => string;
   selected: string[];
   onToggle: (item: string) => void;
   onReject: () => void;
@@ -22,6 +23,7 @@ type Props = {
 export function AcceptanceDialog({
   visible,
   items,
+  itemLabel,
   selected,
   onToggle,
   onReject,
@@ -75,7 +77,7 @@ export function AcceptanceDialog({
                         color={colors.brand}
                         size={22}
                       />
-                      <AppText className="flex-1">{item}</AppText>
+                      <AppText className="flex-1">{itemLabel?.(item) || item}</AppText>
                     </Pressable>
                   );
                 })}

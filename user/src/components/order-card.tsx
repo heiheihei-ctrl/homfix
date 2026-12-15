@@ -22,7 +22,7 @@ const appointmentSlots: Partial<Record<string, string>> = {
 
 export function OrderCard({ order, onPress }: { order: Order; onPress: () => void }) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   if (order.originalOrderId && order.afterSale) {
     const ticket = order.afterSale;
     return (
@@ -57,26 +57,30 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
       style={shadow.card}
     >
       <View
-        className="flex-row items-center gap-2 rounded-xl px-3 py-2"
+        className="gap-2 rounded-xl px-3 py-2"
         style={{ backgroundColor: authColors.tint }}
       >
-        <OrderServiceIcon
-          serviceIcon={order.serviceIcon}
-          serviceName={order.serviceName}
-          fallback={order.cover}
-          size={22}
-        />
-        <View className="flex-1">
-          <AppText variant="subtitle" style={{ color: authColors.ink }}>
-            {tl(order.serviceName)}
-          </AppText>
-          <AppText variant="caption" style={{ color: authColors.muted }}>
-            {t(order.type === 'repair' ? 'orders.typeRepair' : 'orders.typeRenovation')}
-            {' · '}
-            {order.id}
-          </AppText>
+        <View className="flex-row items-center gap-2">
+          <OrderServiceIcon
+            serviceIcon={order.serviceIcon}
+            serviceName={order.serviceName}
+            fallback={order.cover}
+            size={22}
+          />
+          <View className="flex-1">
+            <AppText variant="subtitle" style={{ color: authColors.ink }}>
+              {tl(order.serviceName)}
+            </AppText>
+            <AppText variant="caption" style={{ color: authColors.muted }}>
+              {t(order.type === 'repair' ? 'orders.typeRepair' : 'orders.typeRenovation')}
+              {' · '}
+              {order.id}
+            </AppText>
+          </View>
         </View>
-        <OrderStatusPill order={order} />
+        <View className="flex-row">
+          <OrderStatusPill order={order} fullLabel />
+        </View>
       </View>
       <View className="flex-row items-center gap-2">
         <AppIcon name="calendar-blank-outline" size={16} color={authColors.muted} />

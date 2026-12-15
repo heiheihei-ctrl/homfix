@@ -104,14 +104,14 @@ test('the appointment notification opens the assigned repair task above older or
   assert.equal((await api.action(worker, visit.id, before)).checkin.photoCount, 1);
 });
 
-test('only the original technician receives a new visit after scheduling', async () => {
+test('only members of the original construction team receive a scheduled visit', async () => {
   const { api, order } = fixture();
   order.mobileData.afterSale.reworkStatus = 'AWAITING_APPOINTMENT';
   assert.equal((await api.list(worker, 'doing')).total, 0);
   await assert.rejects(api.taskDetail(worker, rework), { status: 404 });
   order.mobileData.afterSale.reworkStatus = 'SCHEDULED';
   assert.equal((await api.list(worker, 'doing', 'designer')).total, 0);
-  assert.equal((await api.list({ technicianId: 102 }, 'doing', 'tech')).total, 0);
+  assert.equal((await api.list({ technicianId: 102 }, 'doing', 'tech')).total, 1);
   const [visit] = (await api.list(worker, 'doing', 'tech')).items;
   assert.equal(visit.id, rework);
   assert.equal(visit.scheduledAt, order.mobileData.afterSale.appointmentAt);
@@ -119,8 +119,9 @@ test('only the original technician receives a new visit after scheduling', async
   assert.equal(visit.acceptanceIssue.reason, 'Leak');
   assert.deepEqual(visit.acceptanceIssue.photos, ['/leak.jpg']);
   assert.equal((await api.taskDetail(worker, '42')).status, 'done');
-  await assert.rejects(api.taskDetail({ technicianId: 102 }, rework), { status: 404 });
-  await assert.rejects(api.action({ technicianId: 102 }, rework, before), { status: 404 });
+  assert.equal((await api.taskDetail({ technicianId: 102 }, rework)).id, rework);
+  await assert.rejects(api.taskDetail({ technicianId: 999 }, rework), { status: 404 });
+  await assert.rejects(api.action({ technicianId: 999 }, rework, before), { status: 409 });
   await assert.rejects(api.action(worker, 'rework-42-ticket-0', before), { status: 404 });
   await assert.rejects(api.action(worker, '42', before), { status: 409 });
   await assert.rejects(api.action(worker, rework, { action: 'addition' }), { status: 409 });
@@ -128,6 +129,7 @@ test('only the original technician receives a new visit after scheduling', async
 
 test('warranty evidence is separate from the completed job and leaves the claim pending customer confirmation', async () => {
   const { api, order, ticket, account } = fixture();
+  delete order.taskData.constructionAssignments[102];
   const original = structuredClone(order);
   await assert.rejects(api.action(worker, rework, complete), { status: 409 });
   await assert.rejects(api.action(worker, rework, { action: 'checkin' }), { status: 400 });
@@ -153,6 +155,44 @@ test('warranty evidence is separate from the completed job and leaves the claim 
   }
   await assert.rejects(api.action(worker, rework, complete), { status: 409 });
   assert.equal(account.state.notifications.length, 1);
+});
+
+test('all three technicians receive visits and submit independent evidence before acceptance', async () => {
+  const { db, api, order, ticket, account } = fixture();
+  order.taskData.constructionAssignments[103] = { assigneeName: 'Third', phase: 'construction', status: 'waiting_confirm' };
+  order.taskData.constructionAssignments[104] = { assigneeName: 'Rejected', phase: 'construction', status: 'rejected' };
+  const ids = [101, 102, 103];
+  const users = new Map(ids.map(id => [String(id), { id: String(id), kind: 'worker', state: {} }]));
+  users.set('customer', account);
+  db.mobileAccount.findUnique = async ({ where }) => structuredClone(users.get(String(where.technicianId ?? where.id)));
+  db.mobileAccount.update = async ({ where, data }) => Object.assign(users.get(where.id), data);
+  for (const claim of [order.mobileData.afterSale, ticket.data]) {
+    claim.reworkStatus = 'AWAITING_APPOINTMENT';
+    delete claim.appointmentAt;
+  }
+  const appointment = new Date(Date.now() + 86400000);
+  appointment.setUTCHours(1, 0, 0, 0);
+  order.mobileData.warrantyUntil = new Date(+appointment + 86400000).toISOString();
+  await scheduleRework(db, order, order.mobileData, { ticketId: ticket.id, appointmentAt: appointment.toISOString() });
+  assert.deepEqual(ticket.data.technicianIds, ids);
+  for (const technicianId of ids) {
+    assert.equal(users.get(String(technicianId)).state.notifications[0].params.taskId, rework);
+    const actor = { technicianId };
+    assert.equal((await api.taskDetail(actor, rework)).checkin, undefined);
+    await assert.rejects(api.action(actor, rework, complete), { status: 409 });
+    await api.action(actor, rework, before);
+    const result = await api.action(actor, rework, { action: 'complete', payload: { photos: ['/' + technicianId + '.jpg'] } });
+    assert.equal(result.status, 'waiting_confirm');
+    assert.deepEqual(result.photos.after, ['/' + technicianId + '.jpg']);
+    if (technicianId !== 103) {
+      assert.equal(ticket.data.reworkStatus, 'IN_PROGRESS');
+      assert.equal(account.state.notifications, undefined);
+    }
+  }
+  assert.equal(ticket.data.reworkStatus, 'COMPLETED');
+  assert.deepEqual(ticket.data.reworkCompletion.photos, ['/101.jpg', '/102.jpg', '/103.jpg']);
+  assert.equal(account.state.notifications.length, 1);
+  assert.deepEqual((await api.taskDetail(worker, rework)).photos.after, ['/101.jpg']);
 });
 
 test('cancelled, resolved and superseded claims cannot be acted on', async () => {

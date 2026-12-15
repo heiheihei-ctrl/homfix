@@ -153,3 +153,24 @@ test('order icons resolve configured services for current and legacy orders', as
   assert.deepEqual(icons.get(2), icons.get(1));
   assert.equal(icons.has(3), false);
 });
+
+test('acceptance translations stay aligned across blanks, reorder and deletion', async () => {
+  let stored = { id: 2, code: 'PB-002', name: 'Pipe repair', basePrice: 20, mobileData: {} };
+  const admin = new ServicesService({ serviceItem: {
+    findUnique: async () => structuredClone(stored),
+    update: async ({ data }) => (stored = { ...stored, mobileData: data.mobileData }),
+  } });
+  const localizedContent = {
+    acceptanceItems: { 'zh-TW': ['水壓', '水量'], en: ['Pressure', 'Flow'], ms: ['', 'Aliran'] },
+    acceptanceIssueOptions: { 'zh-TW': ['漏水'], en: ['Leak'], ms: ['Kebocoran'] },
+  };
+  const saved = await admin.update(2, {
+    acceptanceItems: ['水压', '水量'], acceptanceIssueOptions: ['漏水'], localizedContent,
+  });
+  assert.deepEqual(saved.localizedContent.acceptanceItems, localizedContent.acceptanceItems);
+  const sorted = await admin.update(2, { acceptanceItems: ['水量', '水压'] });
+  assert.deepEqual(sorted.localizedContent.acceptanceItems.ms, ['Aliran', '']);
+  const reduced = await admin.update(2, { acceptanceItems: ['水压'] });
+  assert.deepEqual(reduced.localizedContent.acceptanceItems.en, ['Pressure']);
+  assert.deepEqual(reduced.localizedContent.acceptanceIssueOptions, localizedContent.acceptanceIssueOptions);
+});

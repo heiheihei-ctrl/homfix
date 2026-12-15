@@ -12,7 +12,7 @@ import { MobileCatalogService } from './mobile-catalog.service';
 import { customerOrderTimeline } from './customer-order-timeline';
 import { geocodeChinaAddress, resolveOrderDestination } from './mobile-amap-geocode';
 import { clearArrival, coordinates, readArrival, serviceAddress } from './mobile-arrival';
-import { archiveSurvey, constructionAssignments, constructionTeamComplete, orderForWorker } from './construction-team';
+import { archiveSurvey, constructionAssignments, constructionTeamComplete, serviceTeamIds, orderForWorker } from './construction-team';
 import { applyTechnicianCredit } from '../technicians/technician-credit';
 import { parseReview, reviewTargets } from './order-reviews';
 import { CANCELLATION_FEE_ID, cancellationSettlement, requestedRefund } from './mobile-cancellation';
@@ -87,6 +87,25 @@ const ACCEPTANCE_ISSUES = ['unresolved', 'material', 'cleanup', 'damage', 'other
 
 function finalPaymentLocked(details: Document) {
   return !details.acceptedAt && details.state !== 'completed';
+}
+
+function acceptanceLabels(data: Document) {
+  const localized = document(data.localizedContent);
+  return Object.fromEntries(['acceptanceItems', 'acceptanceIssueOptions'].map(field => {
+    const row = document(localized[field]);
+    const labels = strings(data[field]).map((zh, index) => {
+      const read = (locale: string) => Array.isArray(row[locale]) ? String(row[locale][index] ?? '') : '';
+      return [zh, { zh, 'zh-TW': read('zh-TW'), en: read('en'), ms: read('ms') }];
+    });
+    return [field, Object.fromEntries(labels)];
+  }));
+}
+
+async function orderAcceptanceLabels(database: Pick<PrismaService, 'serviceItem'>, details: Document) {
+  const id = Number(details.serviceId);
+  if (details.acceptanceLabels || !Number.isSafeInteger(id) || id <= 0) return details.acceptanceLabels;
+  const service = await database.serviceItem.findUnique({ where: { id }, select: { mobileData: true } });
+  return acceptanceLabels(document(service?.mobileData));
 }
 
 async function orderAcceptanceItems(
@@ -166,24 +185,43 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     private readonly payments: AssurePayClient,
   ) {}
 
+  private async teamProfiles(order: Order) {
+    const ids = serviceTeamIds(order);
+    if (!ids.length) return [];
+    const profiles = ids.length === 1
+      ? [await this.prisma.technician.findUnique({ where: { id: ids[0] } })]
+      : await this.prisma.technician.findMany({ where: { id: { in: ids } } });
+    const stats = await loadTechnicianStats(this.prisma, ids);
+    return ids.flatMap(id => {
+      const person = profiles.find(entry => entry?.id === id);
+      if (!person) return [];
+      return [{
+        id: String(id), name: person.name, phone: person.phone,
+        rating: stats.get(id)?.rating ?? 0, jobs: stats.get(id)?.orderCount ?? 0,
+        skills: person.skills.map(text),
+      }];
+    });
+  }
+
   async view(
     order: Order,
     accountState?: Document,
     serviceIcons?: Awaited<ReturnType<MobileCatalogService['orderServiceIcons']>>,
   ): Promise<Document> {
     const center = await this.prisma.businessCenter.findFirst({ where: { city: order.city } });
-    const technician = order.technicianId
-      ? await this.prisma.technician.findUnique({ where: { id: order.technicianId } })
-      : null;
-    const technicianStats = technician
-      ? await loadTechnicianStats(this.prisma, [technician.id])
-      : null;
-    const stats = technician ? technicianStats?.get(technician.id) : undefined;
+    const technicians = await this.teamProfiles(order);
     const {
       serviceSplit: _serviceSplit, serviceWorkflow: _serviceWorkflow,
       rejectedTechnicians: _rejectedTechnicians, lastWorkerRejection: _lastWorkerRejection,
       ...details
     } = document(order.mobileData);
+    if (details.afterSale) {
+      const { reworkVisits: _visits, ...claim } = document(details.afterSale);
+      if (claim.decision === 'REWORK' && claim.status === 'PROCESSING' && technicians.length > 1) {
+        claim.technicianName = technicians.map(person => person.name).join('、');
+      }
+      details.afterSale = claim;
+    }
     const task = document(order.taskData);
     const state = mobileOrderState(order);
     const warrantyUntil = state === 'completed' && details.acceptedAt && details.warrantyUntil
@@ -225,13 +263,15 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
           couponLocked: pricing.locked,
         },
       } : {}),
+      acceptanceLabels: ACCEPTANCE_STATES.includes(String(state))
+        ? await orderAcceptanceLabels(this.prisma, details) : details.acceptanceLabels,
       acceptanceItems: ACCEPTANCE_STATES.includes(String(state))
         ? await orderAcceptanceItems(this.prisma, details)
         : strings(details.acceptanceItems),
       acceptanceIssueOptions: ACCEPTANCE_STATES.includes(String(state))
         ? await orderAcceptanceItems(this.prisma, details, 'acceptanceIssueOptions')
         : strings(details.acceptanceIssueOptions),
-      designFiles: strings(details.designFiles ?? task.designFiles),
+      designFiles: strings(details.designFiles ?? task.designFiles).filter(file => file.trim()),
       payments: records(details.payments).map((line) =>
         line.status === 'scheduled' || line.status === 'skipped' ||
         (line.id === 'final' && line.status === 'pending' && finalPaymentLocked(details))
@@ -252,16 +292,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       contactPhone: order.phone,
       cancellationSettlement: await cancellationSettlement(this.prisma, order),
       checkInTime: document(task.checkin).at,
-      technician: technician
-        ? {
-            id: String(technician.id),
-            name: technician.name,
-            phone: technician.phone,
-            rating: stats?.rating ?? 0,
-            jobs: stats?.orderCount ?? 0,
-            skills: technician.skills.map(text),
-          }
-        : undefined,
+      technicians, technician: technicians[0],
     };
   }
 
@@ -270,9 +301,15 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       const row = await this.prisma.managementRecord.findFirst({
         where: { module: 'after-sales', id: id.slice(7) },
       });
-      const ticket = row && customerTicket(row, await this.find(String(document(row.data).orderNo), customerId));
+      const original = row && await this.find(String(document(row.data).orderNo), customerId);
+      const ticket = row && original && customerTicket(row, original);
       if (!ticket) throw new NotFoundException('Ticket not found.');
-      return ticket;
+      if (!original || ticket.afterSale.decision !== 'REWORK') return ticket;
+      const technicians = await this.teamProfiles(original);
+      if (ticket.afterSale.status === 'PROCESSING' && technicians.length > 1) {
+        ticket.afterSale.technicianName = technicians.map(person => person.name).join('、');
+      }
+      return { ...ticket, technicians, technician: technicians[0] };
     }
     const order = await this.find(id, customerId);
     return this.view(order, undefined, await this.catalog.orderServiceIcons([order]));
@@ -335,6 +372,8 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     return page(
       items.filter(
         (item) => {
+          if (item.state === 'design_confirm' && !strings(item.designFiles).length &&
+              (filter === 'confirmation' || filter === 'service')) return filter === 'service';
           const awaitingAddition = (item.state === 'repairing' || item.state === 'construction') &&
             records(item.additions).some((addition) => addition.status === 'pending');
           if (awaitingAddition && (filter === 'confirmation' || filter === 'service')) {
@@ -412,6 +451,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       serviceCountryCode: house.countryCode,
       serviceLocation: coordinates(house) ?? await geocodeChinaAddress(address, house),
       paymentPlan,
+      acceptanceLabels: acceptanceLabels(serviceData),
       acceptanceItems: strings(serviceData.acceptanceItems),
       acceptanceIssueOptions: strings(serviceData.acceptanceIssueOptions),
       serviceWorkflow: {
@@ -1176,7 +1216,7 @@ function customerAction(input: {
       Object.assign(task, reopenForRework(task, report), { phase: 'construction' });
       if (Object.keys(team).length) {
         task.constructionAssignments = Object.fromEntries(
-          Object.entries(team).map(([id, assignment]) => [id, reopenForRework(assignment, report)]),
+          Object.entries(team).map(([id, assignment]) => [id, assignment.status === 'rejected' ? assignment : reopenForRework(assignment, report)]),
         );
       }
     } else {
@@ -1204,14 +1244,14 @@ function customerAction(input: {
   } else if (body.action === 'confirm_design') {
     if (details.state !== 'design_confirm')
       throw new BadRequestException('No design awaiting confirmation.');
-    if (!strings(details.designFiles ?? task.designFiles).length) {
+    if (!strings(details.designFiles ?? task.designFiles).filter(file => file.trim()).length) {
       throw new BadRequestException('请先上传设计图。');
     }
     if (details.type === 'renovation' && details.contractSigned !== true) {
       throw new BadRequestException('请先签署合同。');
     }
     if (details.designConfirmed === true) throw new ConflictException('设计图已确认。');
-    details.designFiles = strings(details.designFiles ?? task.designFiles);
+    details.designFiles = strings(details.designFiles ?? task.designFiles).filter(file => file.trim());
     details.designConfirmed = true;
     if (task.phase === 'design' && order.technicianId) {
       details.reviewDesigner ??= { id: order.technicianId, name: order.technicianName };

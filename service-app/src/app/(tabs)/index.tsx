@@ -5,7 +5,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-import { AutoDispatchPanel } from '@/components/auto-dispatch-panel';
 import { LanguageSheet } from '@/components/language-sheet';
 import { GrabCard, TaskCard } from '@/components/task-card';
 import { AppIcon } from '@/components/ui/app-icon';
@@ -158,7 +157,6 @@ export default function WorkbenchScreen() {
                   onPress={() => usePreferencesStore.getState().setActiveRole(option)} />
               </View>)}
             </View> : null}
-            {role === 'tech' && worker ? <AutoDispatchPanel key={worker.id} accountId={String(worker.id)} /> : null}
           </>
         ) : null}
       </ScrollView>

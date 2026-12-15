@@ -14,22 +14,23 @@ const toneClasses: Record<BadgeTone, { container: string; text: string }> = {
 };
 
 interface BadgeProps {
+  multiline?: boolean;
   label: string;
   tone?: BadgeTone;
   size?: 'sm' | 'md';
 }
 
-export function Badge({ label, tone = 'muted', size = 'sm' }: BadgeProps) {
+export function Badge({ label, tone = 'muted', size = 'sm', multiline = false }: BadgeProps) {
   const style = toneClasses[tone];
   return (
     <View
-      className={`self-start rounded-full border ${style.container} ${
+      className={`max-w-full self-start rounded-full border ${style.container} ${
         size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1'
       }`}
     >
       <AppText
         className={`${style.text} ${size === 'sm' ? 'text-[10px]' : 'text-[11px]'} font-bold`}
-        numberOfLines={1}
+        numberOfLines={multiline ? undefined : 1}
       >
         {label}
       </AppText>

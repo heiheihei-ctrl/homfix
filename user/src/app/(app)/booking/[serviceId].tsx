@@ -70,7 +70,7 @@ function firstAvailableSlot(date: Date, now: number): SlotKey | null {
 
 export default function BookingScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ serviceId: string; houseId?: string }>();

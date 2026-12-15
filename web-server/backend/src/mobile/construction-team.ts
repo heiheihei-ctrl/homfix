@@ -54,6 +54,14 @@ export function orderForWorker(order: Order, technicianId: number): Order | null
 }
 
 export function constructionTeamComplete(assignments: Record<string, Document>): boolean {
-  const members = Object.values(assignments);
+  const members = Object.values(assignments).filter(task => task.status !== 'rejected');
   return members.length > 0 && members.every((task) => task.status === 'waiting_confirm');
+}
+
+export function serviceTeamIds(order: Order): number[] {
+  const assignments = constructionAssignments(order.taskData);
+  if (!Object.keys(assignments).length) return order.technicianId ? [order.technicianId] : [];
+  return Object.keys(assignments).map(Number)
+    .filter(id => Number.isSafeInteger(id) && id > 0 && orderForWorker(order, id))
+    .sort((a, b) => Number(b === order.technicianId) - Number(a === order.technicianId));
 }

@@ -13,17 +13,19 @@ const DEFAULT_COLOR = '#EFF8F2';
 
 /** 旧分类枚举 → 分类管理标识，保持与 App 端历史映射一致 */
 export const LEGACY_CATEGORY_ID: Record<ServiceCategory, string> = {
-  AIRCON: 'appliance',
-  APPLIANCE: 'appliance',
-  PLUMBING: 'drain',
+  AIRCON: 'repair',
+  APPLIANCE: 'repair',
+  PLUMBING: 'electrical',
   ELECTRICAL: 'electrical',
   CLEANING: 'cleaning',
-  FURNITURE: 'repair',
+  FURNITURE: 'furniture',
 };
 
 /** 分类管理标识 → 历史分类枚举（订单仍按枚举存储） */
 const LEGACY_BY_CATEGORY_ID: Record<string, ServiceCategory> = {
-  repair: ServiceCategory.FURNITURE,
+  repair: ServiceCategory.APPLIANCE,
+  furniture: ServiceCategory.FURNITURE,
+  installation: ServiceCategory.FURNITURE,
   drain: ServiceCategory.PLUMBING,
   locksmith: ServiceCategory.FURNITURE,
   appliance: ServiceCategory.APPLIANCE,

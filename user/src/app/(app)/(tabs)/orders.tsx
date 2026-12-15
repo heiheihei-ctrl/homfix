@@ -17,7 +17,7 @@ import type { OrderFilter } from '@/types';
 
 export default function OrdersScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ filter?: string }>();

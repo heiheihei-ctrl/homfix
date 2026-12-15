@@ -44,7 +44,7 @@ const ISSUE_TYPES = [
 /** 售后申请页：填写问题类型、描述与现场照片后提交 */
 export default function AfterSaleScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ orderId: string; mode?: string }>();
@@ -57,7 +57,7 @@ export default function AfterSaleScreen() {
   const configuredIssues = order?.acceptanceIssueOptions ?? [];
   const issueOptions = isAcceptance
     ? configuredIssues.length
-      ? configuredIssues.map((value) => ({ value, label: value }))
+      ? configuredIssues.map((value) => ({ value, label: tl(order?.acceptanceLabels?.acceptanceIssueOptions?.[value], value) || value }))
       : ACCEPTANCE_TYPES.map((item) => ({ value: item.value, label: t(item.labelKey) }))
     : ISSUE_TYPES.map((item) => ({ value: item.value, label: t(item.labelKey) }));
   const afterSaleAvailable = useOrderAfterSaleAvailability(order);

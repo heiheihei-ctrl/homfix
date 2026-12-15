@@ -58,7 +58,7 @@ function getCategoryTabs(
 
 function QuoteOnRequestRow({ name, onPress }: { name: LocalizedText; onPress: () => void }) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
 
   return (
     <Pressable
@@ -88,7 +88,7 @@ function QuoteOnRequestRow({ name, onPress }: { name: LocalizedText; onPress: ()
 
 export default function CategoryDetailScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { categoryId, serviceId } = useLocalSearchParams<{

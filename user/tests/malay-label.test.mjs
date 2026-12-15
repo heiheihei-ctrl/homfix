@@ -1,7 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { malayLabel } from '../src/lib/i18n/malay-label.ts';
+import { catalogLabel, malayLabel } from '../src/lib/i18n/malay-label.ts';
+
+test('legacy order titles and technician skills resolve in both customer languages', () => {
+  for (const [zh, en, ms] of [
+    ['洗衣机维修', 'Washing machine repair', 'Pembaikan mesin basuh'],
+    ['桌椅床柜', 'Tables, chairs, beds and cabinets', 'Meja, kerusi, katil dan almari'],
+    ['灯具电路', 'Lighting and wiring', 'Lampu dan litar elektrik'],
+    ['软装设计', 'Interior styling', 'Hiasan dalaman'],
+    ['空间设计', 'Space planning', 'Perancangan ruang'],
+    ['搬家', 'Moving', 'Pindah rumah'],
+    ['泥水', 'Masonry', 'Kerja batu'],
+    ['油漆', 'Painting', 'Mengecat'],
+  ]) {
+    for (const input of [zh, { zh, en: zh, ms: zh }, { zh, en, ms: en }]) {
+      assert.equal(catalogLabel(input, 'en', ''), en);
+      assert.equal(catalogLabel(input, 'ms', ''), ms);
+    }
+  }
+  assert.equal(catalogLabel({ zh: '新服务', en: 'New 服务' }, 'en', 'Service'), 'Service');
+  assert.equal(catalogLabel('KLCC 业务中心', 'ms', ''), 'Pusat Perkhidmatan KLCC');
+});
 
 test('catalog labels recover missing and mixed translations', () => {
   for (const [zh, expected] of [

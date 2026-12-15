@@ -25,6 +25,7 @@ import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
+import { streetPreview } from '@/lib/street-preview';
 import { taskJobProgress, taskStage, taskStatusDisplay, ticketStatusKey } from '@/lib/task-display';
 import { taskTimeline, TASK_HISTORY_DOT, visibleTaskPayments } from '@/lib/task-timeline';
 import { quoteRepairFee, quoteTotal, availableActions, repairLogDate, type TaskAction } from '@/lib/tasks';
@@ -75,6 +76,7 @@ export default function TaskDetailScreen() {
     ? { ...phaseTask, status: 'done' as const, completedAt: phaseTask.completedAt ?? phaseTask.quote?.submittedAt }
     : phaseTask;
   const stage = task ? taskStage(task) : null;
+  const hideAddress = !task || ['todo', 'rejected', 'cancelled'].includes(task.status);
   const displayStatus = task && stage ? taskStatusDisplay(task, stage) : null;
   const progress = task && stage ? taskJobProgress(task, stage) : undefined;
   const payments = visibleTaskPayments(task);
@@ -136,6 +138,7 @@ export default function TaskDetailScreen() {
     : allowedActions;
   const secondaryActions = canSubmitSurvey ? actions : actions.slice(1);
   const actionLabel = (action: TaskAction) => {
+    if (task?.kind === 'design' && action === 'checkin') return t('taskDetail.optionalCheckin');
     if (rectifying && (action === 'log' || action === 'complete')) {
       return t(action === 'log' ? 'actions.rectificationLog' : 'actions.submitRectification');
     }
@@ -145,7 +148,7 @@ export default function TaskDetailScreen() {
     !task.constructionWork && task.status === 'doing' &&
     Boolean(task.checkin && task.verification) && task.materialSelection?.status !== 'confirmed' &&
     task.quote?.status !== 'confirmed';
-  useArrivalSharing(!task?.warrantyRework && actions.includes('checkin') ? id : null);
+  useArrivalSharing(task?.kind !== 'design' && !task?.warrantyRework && actions.includes('checkin') ? id : null);
 
   const binaryDecision =
     actions.length === 2 && actions.includes('accept') && actions.includes('reject');
@@ -216,7 +219,7 @@ export default function TaskDetailScreen() {
               label={t('support.whatsapp')}
               onPress={() => task && void Linking.openURL(`https://wa.me/${task.phone.replace(/\D/g, '')}`)}
             />
-            {MAP_NAVIGATION_ENABLED ? (
+            {MAP_NAVIGATION_ENABLED && !hideAddress ? (
               <QuickAction
                 icon="navigation-variant-outline"
                 label={t('taskDetail.navigate')}
@@ -256,7 +259,7 @@ export default function TaskDetailScreen() {
                   {task?.phone ?? '—'}
                 </AppText>
               </View>
-              <Pressable
+              {!hideAddress ? <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('taskDetail.copyAddress')}
                 onPress={async () => {
@@ -268,12 +271,12 @@ export default function TaskDetailScreen() {
                 className="h-11 w-11 items-center justify-center rounded-full bg-steel-100"
               >
                 <AppIcon name="content-copy" size={18} color={colors.inkSecondary} />
-              </Pressable>
+              </Pressable> : null}
             </View>
 
             <View className="mt-3 gap-1 border-t border-ink-100 pt-3">
               <AppText variant="micro">{t('taskDetail.address')}</AppText>
-              <AppText variant="body">{task?.address ?? '—'}</AppText>
+              <AppText variant="body">{hideAddress ? streetPreview(task?.address) : task.address}</AppText>
             </View>
 
             <View className="mt-3 flex-row items-center gap-2">
@@ -287,7 +290,7 @@ export default function TaskDetailScreen() {
                   ? t('taskDetail.startedAt', {
                       time: formatDateTime(task.checkin.at, locale),
                     })
-                  : t('taskDetail.notCheckedIn')}
+                  : t(task?.kind === 'design' ? 'taskDetail.optionalCheckin' : 'taskDetail.notCheckedIn')}
               </AppText>
             </View>
             {progress?.completed && task?.completedAt ? (
@@ -385,9 +388,10 @@ export default function TaskDetailScreen() {
 
           {task?.quote ? (
             <Card>
-              <View className="flex-row items-center justify-between">
+              <View className="gap-2">
                 <AppText variant="heading">{t('quote.breakdown')}</AppText>
                 <Badge
+                  multiline
                   label={t(task.quote.status === 'confirmed' ? 'taskDetail.quoteConfirmed' : 'taskDetail.quoteWaiting')}
                   tone={task.quote.status === 'confirmed' ? 'brand' : 'sun'}
                 />

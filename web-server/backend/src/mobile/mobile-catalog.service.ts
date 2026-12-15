@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { LEGACY_CATEGORY_ID } from '../common/utils/app-categories';
 import { readServiceWorkflow } from '../services/service-workflow';
 import { Order, ServiceItem } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,22 +25,12 @@ export interface OrderServiceIcon {
   imageUrl?: string;
 }
 
-/** 服务分类枚举 → 后台「分类管理」标识 */
-const CATEGORY_BY_TYPE: Record<string, string> = {
-  AIRCON: 'appliance',
-  APPLIANCE: 'appliance',
-  PLUMBING: 'drain',
-  ELECTRICAL: 'electrical',
-  CLEANING: 'cleaning',
-  FURNITURE: 'repair',
-};
-
 /** 旧数据 mobileData.categoryId=center 的服务，归入现有的图片分类 */
 const CENTER_BY_CODE: Record<string, string> = {
   'svc-smart-lock': 'locksmith',
-  'svc-water-purifier': 'drain',
+  'svc-water-purifier': 'installation',
   'svc-custom-cabinet': 'renovation',
-  'svc-solar-panel': 'electrical',
+  'svc-solar-panel': 'installation',
 };
 
 /** 评价列表隐藏客户姓名，仅保留首字 */
@@ -108,7 +99,7 @@ export class MobileCatalogService {
     // 服务项目直接引用后台「分类管理」的分类标识；旧数据按历史枚举兜底
     const fallbackCategoryId = item.code.startsWith('RN-')
       ? 'renovation'
-      : (CATEGORY_BY_TYPE[item.category] ?? 'repair');
+      : (LEGACY_CATEGORY_ID[item.category] ?? 'repair');
     const curatedCategoryId =
       typeof details.categoryId === 'string' ? details.categoryId : '';
     // center 分类已从后台移除，落到最接近的图片分类
@@ -492,7 +483,7 @@ export class MobileCatalogService {
       const imageUrl = document(item.mobileData).homeShortcutIcon;
       icons.set(order.id, {
         code: item.code,
-        categoryId: item.categoryId ?? CATEGORY_BY_TYPE[item.category],
+        categoryId: item.categoryId ?? LEGACY_CATEGORY_ID[item.category],
         imageUrl: typeof imageUrl === 'string' ? imageUrl : undefined,
       });
     }
@@ -626,6 +617,8 @@ export class MobileCatalogService {
             id: order.orderNo,
             serviceName: text(order.serviceName),
             state: mobileOrderState(order),
+            designFiles: strings(document(order.mobileData).designFiles ?? document(order.taskData).designFiles)
+              .filter(file => file.trim()),
             amount: Number(order.amount),
             serviceIcon: (await this.orderServiceIcons([order])).get(order.id),
             icon: document(order.mobileData).cover ?? 'wrench',

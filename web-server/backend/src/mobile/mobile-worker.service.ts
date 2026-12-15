@@ -3,6 +3,7 @@ import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-lo
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
 import { workerCity, workerServiceNames } from './worker-service-names';
 import { recordRework, reworkOrderId, reworkTask } from './worker-rework';
+import { streetPreview } from './street-preview';
 import { ticketClaim } from './after-sale-tickets';
 import { servicePricing } from './mobile-cancellation';
 import { parseMyKad } from './mykad';
@@ -169,21 +170,36 @@ export class MobileWorkerService {
   }
 
   private async visitHistory(technicianId: number) {
+    // Pre-team tickets stored only the lead. Look up open visits in this worker's scope.
+    const active = await this.prisma.order.findMany({
+      where: {
+        ...workerOrderScope(technicianId),
+        mobileData: { path: ['afterSale', 'status'], equals: 'PROCESSING' },
+      },
+      select: { mobileData: true },
+    });
+    const openIds = active.map(order => document(document(order.mobileData).afterSale).ticketId)
+      .filter((id): id is string => typeof id === 'string');
     const tickets = await this.prisma.managementRecord.findMany({
-      where: { module: 'after-sales', data: { path: ['technicianId'], equals: technicianId } },
+      where: { module: 'after-sales', OR: [
+        { data: { path: ['technicianId'], equals: technicianId } },
+        { data: { path: ['technicianIds'], array_contains: [technicianId] } },
+        { id: { in: openIds } },
+      ] },
       orderBy: { createdAt: 'desc' },
     });
     const orders = await this.prisma.order.findMany({
-      where: { orderNo: { in: tickets.map((row) => String(document(row.data).orderNo)) }, technicianId },
+      where: { orderNo: { in: tickets.map((row) => String(document(row.data).orderNo)) }, ...workerOrderScope(technicianId) },
     });
     const byNumber = new Map(orders.map((row) => [row.orderNo, row]));
     const names = await workerServiceNames(this.prisma, orders);
     return tickets.flatMap<Document>((row) => {
       const order = byNumber.get(String(document(row.data).orderNo));
-      const claim = ticketClaim(row);
-      if (!order || claim.technicianId !== technicianId || (claim.status === 'PROCESSING' &&
+      const { technicianIds, reworkVisits } = document(row.data);
+      const claim = { ...ticketClaim(row), technicianIds, reworkVisits };
+      if (!order || !orderForWorker(order, technicianId) || (claim.status === 'PROCESSING' &&
           document(document(order.mobileData).afterSale).ticketId !== row.id)) return [];
-      const visit = reworkTask({ ...order, mobileData: json({ ...document(order.mobileData), afterSale: claim }) as Prisma.JsonObject }, []);
+      const visit = reworkTask({ ...order, mobileData: json({ ...document(order.mobileData), afterSale: claim }) as Prisma.JsonObject }, [], technicianId);
       return visit ? [{ ...visit, title: names.get(order.id), city: workerCity(order.city) }] : [];
     });
   }
@@ -217,7 +233,7 @@ export class MobileWorkerService {
     ]);
     return rows.flatMap<Document>((row, index) => {
       const assigned = orderForWorker(row, technicianId);
-      const rework = assigned && reworkTask(assigned, requiredSkills[index]);
+      const rework = assigned && reworkTask(row, requiredSkills[index], technicianId);
       const survey = activeOnly ? null : archivedSurveyForWorker(row, technicianId);
       const design = activeOnly || role === 'tech' ? null : this.designHistory(row, technicianId, requiredSkills[index]);
       const cancelled = activeOnly ? null : this.rejectedTask(row, technicianId, requiredSkills[index]);
@@ -227,7 +243,7 @@ export class MobileWorkerService {
         ...(survey ? [this.surveyView(survey, requiredSkills[index])] : []),
         ...(design ? [design] : []),
         ...(cancelled ? [cancelled] : []),
-      ].map((task) => ({ ...task, title: names.get(row.id), city: workerCity(row.city) }));
+      ].map((task) => ({ ...workerAddressView(task), title: names.get(row.id), city: workerCity(row.city) }));
     })
       .filter((task) => !status || task.status === status)
       .filter((task) => role === 'designer' ? task.kind === 'design' :
@@ -275,7 +291,7 @@ export class MobileWorkerService {
     }
     const assigned = original && !historical && !surveyHistory ? orderForWorker(original, technicianId) : null;
     if (reworkId) {
-      const task = assigned && reworkTask(assigned, await orderServiceSkills(this.prisma, assigned));
+      const task = assigned && original && reworkTask(original, await orderServiceSkills(this.prisma, assigned), technicianId);
       if (!assigned || !task || task.id !== id) {
         if (document(document(assigned?.mobileData).afterSale).ticketId === id.slice(`rework-${orderId}-`.length)) {
           throw new NotFoundException('Task not found.');
@@ -307,7 +323,7 @@ export class MobileWorkerService {
     const archivedSurvey = document(document(original?.taskData).surveyArchive);
     const surveyLogs = assigned && archivedSurvey.assigneeId === technicianId ? archivedSurvey.logs : undefined;
     return {
-      ...view,
+      ...workerAddressView(view),
       title: names.get(order.id),
       logs: workerTimeline(view.logs, survey ? [] : details.logs, view.kind === 'design' ? [] : surveyLogs,
         order.technicianName, view.kind === 'design'),
@@ -438,7 +454,7 @@ export class MobileWorkerService {
         city: workerCity(row.city),
         orderType: details.type ?? 'repair',
         customerName: row.customerName,
-        address: orderId === undefined ? row.city : row.address || row.city,
+        address: streetPreview(row.address),
         ...(orderId === undefined ? {} : {
           phone: row.phone,
           urgent: details.urgent === true,
@@ -637,7 +653,7 @@ export class MobileWorkerService {
         throw new ConflictException('The original order is already complete.');
       }
       const requiredSkills = await orderServiceSkills(transaction, order);
-      if (reworkId) return recordRework(transaction, order, id, body, requiredSkills);
+      if (reworkId) return recordRework(transaction, original!, id, body, requiredSkills, technicianId);
       const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
       if (resumeRepair) details.state = 'rectification';
@@ -855,8 +871,13 @@ export class MobileWorkerService {
           },
         };
       }
+      let replacement: Document | undefined;
       if (teamTask) {
         assignments[technicianId] = task;
+        if (rejected && original?.technicianId === technicianId) {
+          replacement = Object.values(assignments).find(member => member.status !== 'rejected');
+        }
+        if (rejected && constructionTeamComplete(assignments)) beginHandover(details);
         aggregate.constructionAssignments = assignments;
         aggregate.status = details.state === 'acceptance' ? 'waiting_confirm' : 'doing';
         if (task.checkin && !aggregate.checkin) aggregate.checkin = task.checkin;
@@ -871,7 +892,13 @@ export class MobileWorkerService {
         details.photoWall = Object.fromEntries(['before', 'during', 'after', 'oldPart'].map((stage) =>
           [stage, [...new Set([...strings(previousWall[stage]), ...strings(wall[stage]), ...strings(document(task.photos)[stage])])]],
         ));
-        if (details.state === 'acceptance') aggregate.completedAt = task.completedAt;
+        if (details.state === 'acceptance') {
+          const latest = Object.values(assignments)
+            .filter(member => member.status === 'waiting_confirm')
+            .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))[0];
+          aggregate.completedAt = latest.completedAt;
+          if (latest.worksheet) aggregate.worksheet = latest.worksheet;
+        }
       }
       const updated = await transaction.order.update({
         where: { id: order.id },
@@ -881,6 +908,9 @@ export class MobileWorkerService {
               ? { ...document(order.taskData), status: 'todo' } : {})
             : json(task),
           mobileData: json(details),
+          ...(replacement?.assigneeId ? {
+            technicianId: Number(replacement.assigneeId), technicianName: String(replacement.assigneeName ?? ''),
+          } : {}),
           ...(resumeRepair ? { status: 'PROCESSING' as const } : {}),
           ...(rejected && !teamTask
             ? { technicianId: null, technicianName: null, status: 'PENDING' as const }
@@ -903,7 +933,7 @@ export class MobileWorkerService {
           orderNo: order.orderNo,
         }, transaction);
       }
-      if (body.action === 'complete' && ['acceptance', 'repair_acceptance'].includes(String(details.state)) && order.customerId) {
+      if ((body.action === 'complete' || (teamTask && rejected)) && ['acceptance', 'repair_acceptance'].includes(String(details.state)) && order.customerId) {
         await pushOrderNotification(order.customerId, {
           code: 'construction_completed',
           title: task.orderState === 'rectification' ? '整改已完成，待重新验收' : '施工已完成，待验收',
@@ -920,7 +950,7 @@ export class MobileWorkerService {
         });
         await syncTechnicianStats(transaction, technicianId);
       }
-      return rejected ? task : this.view(orderForWorker(updated, technicianId) ?? updated, requiredSkills);
+      return workerAddressView(rejected ? task : this.view(orderForWorker(updated, technicianId) ?? updated, requiredSkills));
     }, accepting ? { timeout: 15_000 } : undefined).catch((error: unknown) => {
       if (accepting) return rethrowWorkerAcceptError(error);
       throw error;
@@ -1277,6 +1307,12 @@ function laborRange(task: Document) {
   return { laborMin: money(Math.max(0, price - step)), laborMax: money(price + step) };
 }
 
+// Apply at the response boundary so accepting a task never saves a redacted address.
+function workerAddressView(task: Document): Document {
+  if (!['todo', 'rejected', 'cancelled'].includes(String(task.status))) return task;
+  return { ...task, address: streetPreview(String(task.address ?? '')) };
+}
+
 function saveRepairQuote(task: Document, details: Document, fees: Document, items: Document[]) {
   details.quoteConfirmBy = reviewDeadline();
   const auxFee = items.reduce((cents, item) =>
@@ -1403,7 +1439,9 @@ function performWork(input: {
     photos.before = [...strings(photos.before), ...incoming];
     return;
   }
-  if (!task.checkin) throw new ConflictException('Check in before starting work.');
+  if (!task.checkin && !(action === 'design' && task.phase === 'design')) {
+    throw new ConflictException('Check in before starting work.');
+  }
   if (action === 'verify') {
     const checks = document(payload.checks);
     for (const key of ['identity', 'order', 'address']) {
@@ -1501,14 +1539,7 @@ function performWork(input: {
       status: 'completed',
     };
     if (!input.canHandover) return;
-    if (orderPaymentNodes(details).length) {
-      const unpaid = records(details.payments).some((payment) =>
-        ['first', 'material'].includes(String(payment.id)) &&
-        ['scheduled', 'pending'].includes(String(payment.status)),
-      );
-      if (unpaid) throw new ConflictException('Complete the earlier payments before handover.');
-    }
-    details.state = details.type === 'renovation' ? 'acceptance' : 'repair_acceptance';
+    beginHandover(details);
   } else if (action === 'log') {
     const description = required(payload.description, 'description');
     const afterPhotos = strings(payload.afterPhotos);
@@ -1558,7 +1589,7 @@ function performWork(input: {
     if (task.phase !== 'design' || details.contractSigned !== true || details.designConfirmed === true) {
       throw new ConflictException('请在签约后的设计任务上传设计图。');
     }
-    const files = strings(payload.files);
+    const files = strings(payload.files).filter(file => file.trim());
     const existing = strings(details.designFiles ?? task.designFiles);
     if (!files.length) throw new BadRequestException('Attach a design file.');
     if (existing.length + files.length > 8) {
@@ -1581,4 +1612,15 @@ function performWork(input: {
     task.mainMaterial = text(required(payload.model, 'model'));
     details.state = 'material_confirm';
   } else throw new BadRequestException('Unknown action.');
+}
+
+function beginHandover(details: Document) {
+  if (orderPaymentNodes(details).length) {
+    const unpaid = records(details.payments).some((payment) =>
+      ['first', 'material'].includes(String(payment.id)) &&
+      ['scheduled', 'pending'].includes(String(payment.status)),
+    );
+    if (unpaid) throw new ConflictException('Complete the earlier payments before handover.');
+  }
+  details.state = details.type === 'renovation' ? 'acceptance' : 'repair_acceptance';
 }

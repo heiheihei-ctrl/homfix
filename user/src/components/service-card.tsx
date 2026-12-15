@@ -145,8 +145,8 @@ interface ServiceCardProps {
 }
 
 export function ServiceCard({ service, onPress, displayName, variant = 'grid' }: ServiceCardProps) {
-  const { tl } = useLocalized();
-  const name = displayName ?? tl(service.name);
+  const { label } = useLocalized();
+  const name = displayName ?? label(service.name);
 
   if (variant === 'catalog') return <CatalogRow service={service} name={name} onPress={onPress} />;
   if (variant === 'tile') return <TileCard service={service} name={name} onPress={onPress} />;

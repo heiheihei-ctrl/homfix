@@ -163,6 +163,7 @@ export interface OrderServiceIcon {
 }
 
 export interface OrderSummary {
+  designFiles?: string[];
   serviceIcon?: OrderServiceIcon;
   id: string;
   serviceName: LocalizedText;
@@ -302,8 +303,10 @@ export interface OrderReviewInput {
 }
 
 export interface Order {
+  discount?: number;
   serviceIcon?: OrderServiceIcon;
   designFiles?: string[];
+  acceptanceLabels?: Partial<Record<'acceptanceItems' | 'acceptanceIssueOptions', Record<string, LocalizedText>>>;
   acceptanceItems?: string[];
   acceptanceIssueOptions?: string[];
   acceptedAt?: string;
@@ -321,6 +324,7 @@ export interface Order {
       model?: string;
       modelText?: LocalizedText;
       supplier?: string;
+      unitPrice?: number;
       quantity: number;
       unit: string;
     }[];
@@ -351,6 +355,7 @@ export interface Order {
   contractSigned?: boolean;
   contractSignedAt?: string;
   technician?: Technician;
+  technicians?: Technician[];
   checkInTime?: string;
   cancellationSettlement?: { paid: number; visitFee: number };
   cancellationFeePending?: boolean;

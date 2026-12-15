@@ -1,5 +1,6 @@
 import { language, translate } from '@/i18n';
-import { LocalizedFields, translatedFields } from '@/components/LocalizedFields';
+import { acceptanceRows, locales, serializeAcceptance, suggested, type ServiceForm } from './acceptance-fields';
+import { contentLanguages, LocalizedFields, translatedFields } from '@/components/LocalizedFields';
 import { useState } from 'react';
 import ServiceCommissionFields, { commissionFields, commissionValues } from './ServiceCommissionFields';
 import {
@@ -7,6 +8,7 @@ import {
   App,
   Button,
   Card,
+  Collapse,
   Checkbox,
   Form,
   Image,
@@ -354,7 +356,7 @@ function validateWorkflowOptions(_rule: unknown, value: string[] = []): Promise<
 const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
   [
     'name',
-    'nameEn',
+    'nameEn', 'acceptanceItems', 'acceptanceIssueOptions',
     'categoryId',
     'businessType',
     'fulfillmentMode',
@@ -382,7 +384,7 @@ const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
     'homeBadge',
     'features',
     'bookingSteps',
-    'description', 'acceptanceItems', 'acceptanceIssueOptions',
+    'description',
     ...WORKFLOW_OPTIONS.map(({ name }) => name),
   ],
   ['storeIds', 'paymentNodes', ...commissionFields],
@@ -409,7 +411,8 @@ export default function ServiceCatalogPage({
   const skillOptions = skillChoices(dictionary.data?.items[0]?.skills,
     editing && editing !== 'new' ? editing.skills : undefined);
   const [step, setStep] = useState(0);
-  const [form] = Form.useForm<ServiceInput>();
+  const [acceptanceOpen, setAcceptanceOpen] = useState(false);
+  const [form] = Form.useForm<ServiceForm>();
 
   const servicesQuery = useServices(query);
   const categoriesQuery = useAppCategories();
@@ -433,6 +436,7 @@ export default function ServiceCatalogPage({
   );
 
   const openEditor = (item: ServiceItem | 'new'): void => {
+    setAcceptanceOpen(false);
     setEditing(item);
     setStep(0);
     const allStoreIds = centers
@@ -489,8 +493,8 @@ export default function ServiceCatalogPage({
             skills: item.skills,
             summary: item.summary,
             description: item.description,
-            acceptanceItems: item.acceptanceItems ?? [],
-            acceptanceIssueOptions: item.acceptanceIssueOptions ?? [],
+            acceptanceItems: acceptanceRows(item, 'acceptanceItems'),
+            acceptanceIssueOptions: acceptanceRows(item, 'acceptanceIssueOptions'),
             coverImage: item.coverImage,
             images: item.images,
             detailImages: item.detailImages,
@@ -521,15 +525,16 @@ export default function ServiceCatalogPage({
 
   const nextStep = async (): Promise<void> => {
     try {
-      await form.validateFields(STEP_FIELDS[step]);
+      await form.validateFields(STEP_FIELDS[step], { recursive: true });
       setStep((prev) => Math.min(prev + 1, STEP_ITEMS.length - 1));
     } catch {
-      // 校验失败时停留当前步骤，表单会显示错误提示
+      if (form.getFieldsError().some(({ name, errors }) =>
+        errors.length && ['acceptanceItems', 'acceptanceIssueOptions'].includes(String(name[0])))) setAcceptanceOpen(true);
     }
   };
 
   const handleSave = async (): Promise<void> => {
-    let values: ServiceInput;
+    let values: ServiceForm;
     try {
       values = await form.validateFields();
     } catch (error) {
@@ -538,6 +543,7 @@ export default function ServiceCatalogPage({
         (error as { errorFields?: Array<{ name: Array<string | number> }> })
           .errorFields ?? [];
       const firstKey = String(errorFields[0]?.name?.[0] ?? '');
+      if (firstKey === 'acceptanceItems' || firstKey === 'acceptanceIssueOptions') setAcceptanceOpen(true);
       const failedStep = STEP_FIELDS.findIndex((fields) =>
         (fields as string[]).includes(firstKey),
       );
@@ -578,8 +584,7 @@ export default function ServiceCatalogPage({
           : editing && editing !== 'new'
             ? editing.cities
             : [],
-      acceptanceItems: (values.acceptanceItems ?? []).map((item) => item.trim()).filter(Boolean),
-      acceptanceIssueOptions: (values.acceptanceIssueOptions ?? []).map((item) => item.trim()).filter(Boolean),
+      ...serializeAcceptance(values),
       urgentCalloutFee: values.urgentCalloutFee ?? 0,
       paymentNodes: nodes,
     };
@@ -966,8 +971,12 @@ export default function ServiceCatalogPage({
               <LocalizedFields label={translate('服务名称')} maxLength={64}
                 fields={{ ...translatedFields('name'), zh: undefined, en: ['nameEn'] }}
               />
-              <Card size="small" title={translate('验收配置')} style={{ marginBottom: 16 }}>
-                {([
+              <Collapse size="small" style={{ marginBottom: 16 }}
+                activeKey={acceptanceOpen ? ['acceptance'] : []}
+                onChange={keys => setAcceptanceOpen(keys.length > 0)}
+                items={[{
+                  key: 'acceptance', label: translate('验收配置'), forceRender: true,
+                  children: ([
                   ['acceptanceItems', '验收项（选填，用户需全部勾选才能确认验收）', '输入验收项', '添加验收项'],
                   ['acceptanceIssueOptions', '验收不通过选项（留空则使用默认选项）', '输入不通过原因', '添加不通过选项'],
                 ] as const).map(([field, label, placeholder, addLabel]) => (
@@ -975,20 +984,35 @@ export default function ServiceCatalogPage({
                     {(fields, { add, remove }) => (
                       <div style={{ marginBottom: 12 }}>
                         <p>{translate(label)}</p>
-                        {fields.map(({ key, name }) => (
-                          <Space key={key} align="baseline" style={{ display: 'flex' }}>
-                            <Form.Item name={name} rules={[{ required: true, whitespace: true }]}>
-                              <Input maxLength={200} placeholder={translate(placeholder)} />
-                            </Form.Item>
+                        {fields.map(({ key, name }) => {
+                          let previousZh = form.getFieldValue([field, name, 'zh']) ?? '';
+                          return <Card key={key} size="small" style={{ marginBottom: 12 }}>
+                            {contentLanguages.map(([locale, title]) => (
+                              <Form.Item key={locale} label={title} name={[name, locale]}
+                                rules={locale === 'zh' ? [{ required: true, whitespace: true }] : []}
+                                style={{ marginBottom: 8 }}>
+                                <Input.TextArea autoSize maxLength={200} placeholder={translate(placeholder)}
+                                  onChange={locale !== 'zh' ? undefined : event => {
+                                    const next = suggested(event.target.value);
+                                    const previous = suggested(previousZh);
+                                    previousZh = event.target.value;
+                                    for (const lang of locales) {
+                                      const path: [typeof field, number, typeof lang] = [field, name, lang];
+                                      const current = form.getFieldValue(path);
+                                      if (!current || current === previous?.[lang]) form.setFieldValue(path, next?.[lang] ?? '');
+                                    }
+                                  }} />
+                              </Form.Item>
+                            ))}
                             <Button onClick={() => remove(name)}>{translate('删除')}</Button>
-                          </Space>
-                        ))}
-                        <Button type="dashed" onClick={() => add('')}>{translate(addLabel)}</Button>
+                          </Card>;
+                        })}
+                        <Button type="dashed" onClick={() => add({ zh: '', 'zh-TW': '', en: '', ms: '' })}>{translate(addLabel)}</Button>
                       </div>
                     )}
                   </Form.List>
-                ))}
-              </Card>
+                )),
+                }]} />
               <Form.Item
                 name="categoryId"
                 label={translate('所属分类')}

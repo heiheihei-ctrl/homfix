@@ -215,7 +215,7 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
       if (!order || !assigned) return [];
       const taskId = String(document(notice.params).taskId ?? '');
       if (reworkOrderId(taskId)) {
-        const task = reworkTask(assigned, []);
+        const task = reworkTask(order, [], technicianId);
         if (task?.id !== taskId || !['doing', 'waiting_confirm'].includes(String(task.status))) return [];
       } else {
         if (taskId !== String(order.id) || assigned.status !== 'PROCESSING' ||

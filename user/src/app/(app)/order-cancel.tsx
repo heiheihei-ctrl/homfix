@@ -24,7 +24,7 @@ const reasons = ['price', 'plan', 'wait', 'other'] as const;
 export default function OrderCancelScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState<(typeof reasons)[number]>('price');

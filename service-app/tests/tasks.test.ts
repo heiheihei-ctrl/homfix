@@ -96,9 +96,40 @@ test('construction order status stays in progress through rework, acceptance and
   assert.equal(taskStatusDisplay({ orderState: 'completed' }, 'done'), 'done');
 });
 
-test('design uses the third step until confirmed and finishes at step four', () => {
-  assert.equal(taskJobProgress({ kind: 'design', status: 'waiting_confirm' }, 'waiting_confirm').current, 3);
-  assert.equal(taskJobProgress({ kind: 'design', status: 'done' }, 'done').current, 4);
+test('individual construction status follows acceptance and arrival even when teammates are working', () => {
+  const task = {
+    kind: 'construction', constructionWork: true, orderState: 'construction',
+    surveyReportSubmitted: false, status: 'todo',
+  } as const;
+  const accepted = { ...task, status: 'doing' } as const;
+  const arrived = { ...accepted, checkin: { at: '2026-12-15T10:00:00Z', photoCount: 1 } };
+  const submitted = { ...arrived, status: 'waiting_confirm' } as const;
+  for (const [worker, expected, step] of [
+    [task, 'todo', 1], [accepted, 'visit', 2], [arrived, 'doing', 3],
+    [submitted, 'waiting_team', 3],
+  ] as const) {
+    const stage = taskStage(worker);
+    assert.equal(taskStatusDisplay(worker, stage), expected);
+    assert.equal(taskJobProgress(worker, stage).current, step);
+  }
+  assert.equal(taskStatusDisplay({ orderState: 'repairing' }, 'todo'), 'todo');
+  assert.equal(taskStatusDisplay({ orderState: 'repairing' }, 'visit'), 'visit');
+});
+
+test('designers can upload immediately after accepting, with optional on-site check-in', () => {
+  const design = {
+    kind: 'design', role: 'designer', status: 'doing', verified: false, detected: false,
+    quoteAccepted: false, checkinDone: false, trainingComplete: true,
+  } as const;
+  assert.deepEqual(availableActions(design), ['design', 'checkin']);
+  assert.deepEqual(availableActions({ ...design, checkinDone: true }), ['design']);
+  assert.equal(taskStage({ ...design, surveyReportSubmitted: false }), 'doing');
+  assert.deepEqual(availableActions({ ...design, role: 'tech', kind: 'repair' }), ['checkin']);
+});
+
+test('design progress does not imply an on-site visit', () => {
+  assert.equal(taskJobProgress({ kind: 'design', status: 'waiting_confirm' }, 'waiting_confirm').current, 2);
+  assert.equal(taskJobProgress({ kind: 'design', status: 'done' }, 'done').current, 3);
 });
 
 test('a submitted renovation survey stays complete independently of later construction', () => {

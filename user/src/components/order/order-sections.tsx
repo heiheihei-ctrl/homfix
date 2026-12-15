@@ -17,7 +17,7 @@ import { colors } from '@/constants/theme';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { newestOrderLogs, orderTimelineEntry } from '@/lib/order-timeline';
-import { confirmedRepairQuoteAmount, orderAwaitsAdditionConfirmation, orderAwaitsContractSignature } from '@/lib/orders';
+import { confirmedRepairQuoteAmount, orderAwaitsAdditionConfirmation, orderAwaitsContractSignature, waitingForDrawings } from '@/lib/orders';
 import { ticketProgress } from '@/lib/tickets';
 import type { Order, OrderAddition, OrderState, RepairQuote } from '@/types';
 
@@ -27,7 +27,7 @@ export function HighlightBanner({ order, amount }: { order: Order; amount?: numb
     Record<OrderState, { key: string; icon: string; tone: string; value?: { amount: number } }>
   > = {
     design_confirm: {
-      key: 'orderDetail.highlightDesign',
+      key: waitingForDrawings(order) ? 'orderDetail.waitingForDrawings' : 'orderDetail.highlightDesign',
       icon: 'file-eye-outline',
       tone: 'bg-sky-50 border-sky-100',
     },
@@ -111,12 +111,10 @@ export function TechnicianCard({
   onCall: (phone: string) => void;
 }) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
-  const technician = order.technician;
-  if (!technician) return null;
-
-  return (
-    <Card className="flex-row items-center gap-3">
+  const { label } = useLocalized();
+  const team = order.technicians?.length ? order.technicians : order.technician ? [order.technician] : [];
+  return team.map(technician => (
+    <Card key={technician.id} className="flex-row items-center gap-3">
       <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-50">
         <AppIcon name="account-hard-hat" size={24} color={colors.brandDark} />
       </View>
@@ -124,15 +122,15 @@ export function TechnicianCard({
         <AppText variant="caption" tone="muted">
           {t('orderDetail.technician')}
         </AppText>
-        <View className="flex-row items-center gap-1.5">
+        <View className="flex-row flex-wrap items-center gap-1.5">
           <AppText variant="label">{technician.name}</AppText>
           <AppIcon name="star" size={11} color={colors.sun} />
           <AppText variant="caption" tone="muted">
-            {`${technician.rating} · ${technician.jobs} jobs`}
+            {`${technician.rating} · ${t('orderDetail.jobsDone', { count: technician.jobs })}`}
           </AppText>
         </View>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {technician.skills.map((skill) => tl(skill)).join(' · ')}
+        <AppText variant="caption" tone="muted">
+          {technician.skills.map((skill) => label(skill, '')).filter(Boolean).join(' · ')}
         </AppText>
       </View>
       <AppButton
@@ -143,7 +141,7 @@ export function TechnicianCard({
         fullWidth={false}
       />
     </Card>
-  );
+  ));
 }
 
 export function QuoteCard({
@@ -283,7 +281,7 @@ export function AdditionsCard({
   busy: boolean;
 }) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { tl, label } = useLocalized();
   const pending = additions.filter((item) => item.status === 'pending');
   if (pending.length === 0) return null;
 
@@ -298,7 +296,7 @@ export function AdditionsCard({
             <View className="flex-row items-start justify-between gap-2">
               <AppText variant="label" className="flex-1">
                 {addition.kind ? t('orderDetail.additionKind.' + addition.kind) + ' · ' : ''}
-                {tl(addition.name)}
+                {label(addition.name, t('orderDetail.billExtra'))}
               </AppText>
               <AppText className="text-[14px] font-bold text-ink-900">
                 {formatCurrency(addition.amount)}

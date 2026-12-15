@@ -11,6 +11,7 @@ import { CatalogHeader, catalogPriceColor } from '@/components/catalog-ui';
 import { AcceptanceDialog } from '@/components/order/acceptance-dialog';
 import { ArrivalCard } from '@/components/order/arrival-card';
 import { DesignFilesCard } from '@/components/order/design-files-card';
+import { FinalBill } from '@/components/order/final-bill';
 import { MaterialSelectionCard } from '@/components/order/material-selection-card';
 import { ContractRow } from '@/components/order/order-payments';
 import {
@@ -64,7 +65,7 @@ function confirm(title: string, message: string, actionLabel: string, onConfirm:
 
 export default function OrderDetailScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string }>();
@@ -134,6 +135,10 @@ export default function OrderDetailScreen() {
     );
   };
 
+  const handleCall = (phone: string) => {
+    void Linking.openURL(buildCallUrl(phone)).catch(() => toast(t('support.unavailable')));
+  };
+  const designFiles = order.designFiles?.filter(file => file.trim());
   if (order.originalOrderId && order.afterSale) {
     const claim = order.afterSale;
     const progress = ticketProgress(claim);
@@ -152,6 +157,7 @@ export default function OrderDetailScreen() {
                 currentIndex={progress.index} completed={progress.index === 4} />
             ) : null}
           </Card>
+          {claim.decision === 'REWORK' ? <TechnicianCard order={order} onCall={handleCall} /> : null}
           <AfterSaleCard
             key={order.afterSale.ticketId ?? order.afterSale.requestedAt}
             order={order}
@@ -180,10 +186,6 @@ export default function OrderDetailScreen() {
       </View>
     );
   }
-
-  const handleCall = (phone: string) => {
-    void Linking.openURL(buildCallUrl(phone)).catch(() => toast(t('support.unavailable')));
-  };
 
   const pay = async () => {
     setOpeningCheckout(true);
@@ -229,7 +231,7 @@ export default function OrderDetailScreen() {
         },
       };
     }
-    if (order.state === 'design_confirm' && order.designFiles?.length) {
+    if (order.state === 'design_confirm' && designFiles?.length) {
       return {
         label: t('orderDetail.confirmDesign'),
         onPress: () => run('confirm_design'),
@@ -322,7 +324,7 @@ export default function OrderDetailScreen() {
             >
               {awaitingAssignment
                 ? `${t(order.type === 'repair' ? 'orders.typeRepair' : 'orders.typeRenovation')} · ${order.id}`
-                : tl(order.centerName)}
+                : tl(order.centerName, '')}
             </AppText>
             <OrderStatusPill order={order} fullLabel />
           </View>
@@ -457,6 +459,10 @@ export default function OrderDetailScreen() {
           <HighlightBanner order={order} amount={pending} />
         ) : null}
 
+        {awaitingAcceptance || acceptanceAwaitingPayment ? (
+          <FinalBill order={order} pending={pending} />
+        ) : null}
+
         <Card>
           {awaitingAssignment ? (
             <AppText variant="subtitle" className="mb-2">
@@ -522,8 +528,8 @@ export default function OrderDetailScreen() {
           <ArrivalCard orderId={order.id} />
         ) : null}
 
-        {order.designFiles?.length ? (
-          <DesignFilesCard files={order.designFiles} awaitingConfirmation={order.state === 'design_confirm'} />
+        {designFiles?.length ? (
+          <DesignFilesCard files={designFiles} awaitingConfirmation={order.state === 'design_confirm'} />
         ) : null}
 
         <AdditionsCard
@@ -590,6 +596,7 @@ export default function OrderDetailScreen() {
         <AcceptanceDialog
           visible
           items={acceptanceItems}
+          itemLabel={item => tl(order.acceptanceLabels?.acceptanceItems?.[item], item)}
           selected={acceptanceSelection}
           onToggle={(item) =>
             setAcceptanceSelection((selected) =>

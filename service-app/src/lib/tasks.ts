@@ -194,6 +194,10 @@ export function availableActions(input: {
 
   if (input.status !== 'doing') return [];
 
+  if (input.kind === 'design') {
+    if (input.role !== 'designer') return [];
+    return input.checkinDone ? ['design'] : ['design', 'checkin'];
+  }
   if (!input.checkinDone) return ['checkin'];
   if (input.rectification) return ['log', 'complete'];
   if (input.constructionWork) {
@@ -201,7 +205,6 @@ export function availableActions(input: {
       ? ['complete', 'addition']
       : ['log', 'addition', 'complete'];
   }
-  if (input.kind === 'design') return input.role === 'designer' ? ['design'] : [];
 
   // 到场后先完成三重核验（身份 / 工单 / 地址）并确认产品规格与录音授权
   if (input.role === 'tech' && !input.verified) return ['verify', 'unable'];

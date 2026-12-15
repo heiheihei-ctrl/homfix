@@ -118,7 +118,8 @@ export function JobSteps({ current = 1, completed = false, hasRectification = fa
 }) {
   const { t } = useLocalized();
   const steps = warranty ? ['report', 'review', 'visit', 'check', 'close']
-    : survey || design ? ['accept', 'arrive', design ? 'design' : 'survey', 'finish']
+    : design ? ['accept', 'design', 'finish']
+    : survey ? ['accept', 'arrive', 'survey', 'finish']
     : ['accept', 'arrive', 'work', 'review', ...(hasRectification ? ['rectification'] : []), 'finish'];
   const inset = `${50 / steps.length}%` as const;
   return <View className="flex-row">

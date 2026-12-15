@@ -106,7 +106,7 @@ export function CategoryGrid({
   categories: Category[];
   onSelect: (category: Category) => void;
 }) {
-  const { tl } = useLocalized();
+  const { label } = useLocalized();
 
   return (
     <View className="flex-row flex-wrap">
@@ -122,7 +122,7 @@ export function CategoryGrid({
             className="items-center gap-1 py-2"
             style={{ width: '25%' }}
             accessibilityRole="button"
-            accessibilityLabel={tl(category.name)}
+            accessibilityLabel={label(category.name)}
           >
             <View
               className="items-center justify-center rounded-full"
@@ -145,7 +145,7 @@ export function CategoryGrid({
               ellipsizeMode="tail"
               allowFontScaling={false}
             >
-              {tl(category.name)}
+              {label(category.name)}
             </AppText>
           </Pressable>
         );
@@ -167,7 +167,7 @@ function PrimaryCategories({
   itemWidth: number;
   iconSize: number;
 }) {
-  const { tl } = useLocalized();
+  const { label } = useLocalized();
 
   return (
     <View className="flex-row">
@@ -181,7 +181,7 @@ function PrimaryCategories({
             key={category.id}
             onPress={() => onSelect(category)}
             accessibilityRole="button"
-            accessibilityLabel={tl(category.name)}
+            accessibilityLabel={label(category.name)}
             className="items-center gap-1 py-2"
             style={{ width: itemWidth }}
           >
@@ -205,7 +205,7 @@ function PrimaryCategories({
               ellipsizeMode="tail"
               allowFontScaling={false}
             >
-              {tl(category.name)}
+              {label(category.name)}
             </AppText>
           </Pressable>
         );
@@ -231,7 +231,7 @@ export function ShortcutGrid({
   onAll: () => void;
 }) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label } = useLocalized();
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -301,7 +301,7 @@ export function ShortcutGrid({
                     key={service.id}
                     onPress={() => onSelect(service)}
                     accessibilityRole="button"
-                    accessibilityLabel={tl(service.name)}
+                    accessibilityLabel={label(service.name)}
                     className="items-center gap-1 py-2"
                     style={{ width: cellWidth }}
                   >
@@ -325,7 +325,7 @@ export function ShortcutGrid({
                       ellipsizeMode="tail"
                       allowFontScaling={false}
                     >
-                      {tl(service.name)}
+                      {label(service.name)}
                     </AppText>
                   </Pressable>
                 );
@@ -435,14 +435,14 @@ export function ProductGrid({
   showPricing = true,
 }: HomeServiceGridProps) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { tl, label } = useLocalized();
 
   return (
     <View className="flex-row flex-wrap justify-between" style={{ rowGap: 10 }}>
       {services.map((service) => {
         const image =
           resolveAssetUrl(service.coverImage || service.images?.[0]) ?? serviceImageUrl(service.id);
-        const name = tl(service.name);
+        const name = label(service.name);
         const original = service.originalPrice ?? 0;
 
         return (
@@ -665,7 +665,7 @@ export function ServiceStrip({
   onSelect: (service: Service) => void;
 }) {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label } = useLocalized();
 
   return (
     <ScrollView
@@ -678,7 +678,7 @@ export function ServiceStrip({
           key={service.id}
           onPress={() => onSelect(service)}
           accessibilityRole="button"
-          accessibilityLabel={tl(service.name)}
+          accessibilityLabel={label(service.name)}
           className="w-[156px] overflow-hidden rounded-xl border border-ink-100 bg-white"
           style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
         >
@@ -699,7 +699,7 @@ export function ServiceStrip({
           </View>
           <View className="gap-1 p-2.5">
             <AppText className="text-[12px] font-semibold text-ink-900" numberOfLines={1}>
-              {tl(service.name)}
+              {label(service.name)}
             </AppText>
             <AppText className="text-[14px] font-bold text-brand-600">
               {service.price > 0 ? formatCurrency(service.price) : t('common.free')}

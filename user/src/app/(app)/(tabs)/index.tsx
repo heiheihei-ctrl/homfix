@@ -22,13 +22,13 @@ import { colors } from '@/constants/theme';
 import { useHome, useServices } from '@/hooks/queries/catalog';
 import { useUnreadNotificationCount } from '@/hooks/queries/user';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { ORDER_STATE_TONE } from '@/lib/orders';
+import { ORDER_STATE_TONE, waitingForDrawings } from '@/lib/orders';
 import { routes } from '@/lib/routes';
 import type { Service } from '@/types';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -189,37 +189,36 @@ export default function HomeScreen() {
               {home?.activeOrder ? (
                 <Pressable
                   onPress={() => router.push(routes.order(home.activeOrder!.id))}
-                  className="mt-4 flex-row items-center gap-3 rounded-3xl p-3"
+                  className="mt-4 gap-2 rounded-3xl p-3"
                   style={{ backgroundColor: authColors.icon }}
                 >
-                  <View className="h-10 w-10 items-center justify-center rounded-2xl bg-white">
-                    <OrderServiceIcon
-                      serviceIcon={home.activeOrder.serviceIcon}
-                      serviceName={home.activeOrder.serviceName}
-                      fallback={home.activeOrder.icon}
-                      size={20}
-                    />
-                  </View>
-                  <View className="flex-1">
+                  <View className="flex-row flex-wrap items-center justify-between gap-2">
                     <AppText variant="label">{t('home.activeOrder')}</AppText>
-                    <View className="mt-0.5 flex-row items-center gap-2">
-                      <AppText variant="label" numberOfLines={1}>
-                        {tl(home.activeOrder.serviceName)}
+                    <View className="max-w-full flex-row items-center rounded-full bg-white px-2 py-2">
+                      <AppText className="shrink text-[11px] font-semibold" style={{ color: authColors.teal }}>
+                        {t('home.trackOrder')}
+                      </AppText>
+                      <AppIcon name="chevron-right" size={15} color={authColors.teal} />
+                    </View>
+                  </View>
+                  <View className="flex-row items-center gap-3">
+                    <View className="h-10 w-10 items-center justify-center rounded-2xl bg-white">
+                      <OrderServiceIcon
+                        serviceIcon={home.activeOrder.serviceIcon}
+                        serviceName={home.activeOrder.serviceName}
+                        fallback={home.activeOrder.icon}
+                        size={20}
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1 items-start gap-1">
+                      <AppText variant="label">
+                        {label(home.activeOrder.serviceName)}
                       </AppText>
                       <Badge
-                        label={t(`orders.state.${home.activeOrder.state}`)}
+                        label={t(waitingForDrawings(home.activeOrder) ? 'orders.state.awaitingDrawings' : `orders.state.${home.activeOrder.state}`)}
                         tone={ORDER_STATE_TONE[home.activeOrder.state]}
                       />
                     </View>
-                  </View>
-                  <View className="flex-row items-center rounded-full bg-white px-2 py-2">
-                    <AppText
-                      className="text-[11px] font-semibold"
-                      style={{ color: authColors.teal }}
-                    >
-                      {t('home.trackOrder')}
-                    </AppText>
-                    <AppIcon name="chevron-right" size={15} color={authColors.teal} />
                   </View>
                 </Pressable>
               ) : null}
@@ -227,10 +226,10 @@ export default function HomeScreen() {
 
             {coupons.length > 0 ? (
               <View className="mt-4 px-4">
-                <View className="mb-3 flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-2">
+                <View className="mb-3 flex-row flex-wrap items-center justify-between gap-2">
+                  <View className="max-w-full flex-row items-center gap-2">
                     <AppIcon name="gift-outline" size={21} color={authColors.teal} />
-                    <AppText variant="heading">{t('home.earlyBird')}</AppText>
+                    <AppText variant="heading" className="shrink">{t('home.earlyBird')}</AppText>
                   </View>
                   <AppText className="text-[11px] text-ink-400">{t('home.earlyBirdHint')}</AppText>
                 </View>

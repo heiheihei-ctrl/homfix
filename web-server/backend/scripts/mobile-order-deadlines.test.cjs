@@ -172,7 +172,7 @@ test('a confirmed legacy repair moves from waiting for payment to active repair 
   assert.equal(worker.view(order).status, 'waiting_confirm');
 });
 
-test('repair is only completed after payment, construction logs and customer acceptance', async () => {
+test('multi-day repair is only completed after payment, construction logs and customer acceptance', async () => {
   const line = { id: 'repair', amount: 80, status: 'pending' };
   const checkin = { at: new Date().toISOString() };
   const order = {
@@ -212,6 +212,8 @@ test('repair is only completed after payment, construction logs and customer acc
   });
   const technician = { technicianId: 101 };
   const account = { id: 'customer' };
+  current.taskData.repairDays = 2;
+  current.taskData.repairLogs = [{ date: '2025-01-01', description: 'First day' }];
   const complete = { action: 'complete', payload: { photos: ['/finished.jpg'] } };
   await assert.rejects(customer.action(account, current.orderNo, { action: 'accept_work' }), { status: 400 });
   await assert.rejects(worker.action(technician, '41', complete), { status: 409 });

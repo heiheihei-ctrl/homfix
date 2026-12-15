@@ -1,7 +1,7 @@
 import type { BadgeTone } from '@/components/ui/badge';
 import type { CertStatus, Task, TaskKind } from '@/types';
 
-export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 'waiting_acceptance' | 'rectification';
+export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 'waiting_acceptance' | 'waiting_team' | 'rectification';
 
 const CONSTRUCTION_ORDER_STATES = ['repairing', 'construction', 'repair_acceptance', 'acceptance'];
 
@@ -49,6 +49,7 @@ export function taskStage(task: Pick<Task,
   'constructionWork' | 'surveyReportSubmitted' | 'quote' | 'unableReview' | 'orderState' | 'archivedSurvey'
 > & TaskAcceptance): TaskStage {
   if (task.status === 'cancelled' || task.status === 'rejected') return 'cancelled';
+  if (task.status === 'todo') return 'todo';
   if (completedSurvey(task)) return 'done';
   if (task.unableReview?.status === 'pending') return 'unable_review';
   const { rectifying, awaitingAcceptance, accepted } = acceptanceProgress(task);
@@ -64,12 +65,17 @@ export function taskStage(task: Pick<Task,
       : 'done';
   }
   if (task.status !== 'doing') return task.status;
+  if (task.kind === 'design' && !task.warrantyRework) return 'doing';
   if (!task.checkin) return 'visit';
   return task.kind === 'survey' || task.taskCategory === 'survey' ? 'survey' : 'doing';
 }
 
 export function taskStatusDisplay(task: SurveyContext & Pick<Task, 'orderState' | 'warrantyRework'>, stage: TaskStage): TaskStage {
-  if (completedSurvey(task)) return stage;
+  // The order can be in construction before this particular worker accepts or arrives.
+  if (stage === 'todo' || stage === 'visit' || completedSurvey(task)) return stage;
+  if (stage === 'waiting_confirm' && task.orderState === 'construction' && task.constructionWork && !task.warrantyRework) {
+    return 'waiting_team';
+  }
   if (task.orderState === 'rectification' && !task.warrantyRework &&
       !['cancelled', 'unable', 'unable_review'].includes(stage)) return 'rectification';
   if (['rectification', 'waiting_acceptance', 'waiting_payment'].includes(stage)) return stage;
@@ -91,10 +97,14 @@ export function taskJobProgress(task: TaskAcceptance & Pick<Task, 'status'>, sta
     const current = stage === 'done' ? 5 : stage === 'waiting_confirm' ? 4 : 3;
     return { warranty: true, current, completed: current === 5, hasRectification: false, reviewFailed: false };
   }
-  if ((renovationSurvey(task) || task.kind === 'design') && !task.warrantyRework) {
+  if (task.kind === 'design' && !task.warrantyRework) {
+    const current = stage === 'done' ? 3 : task.status === 'todo' ? 1 : 2;
+    return { current, completed: current === 3, hasRectification: false, reviewFailed: false };
+  }
+  if (renovationSurvey(task) && !task.warrantyRework) {
     const completed = stage === 'done';
     const current = completed ? 4 : task.status === 'todo' ? 1 : stage === 'visit' ? 2 : 3;
-    return { survey: task.kind !== 'design', current, completed, hasRectification: false, reviewFailed: false };
+    return { survey: true, current, completed, hasRectification: false, reviewFailed: false };
   }
   if (stage === 'done' && completedSurvey(task)) {
     return { current: 5, completed: true, hasRectification: false, reviewFailed: false };
@@ -117,6 +127,7 @@ export const STATUS_TONE: Record<TaskStage, BadgeTone> = {
   rectification: 'sun',
   survey: 'sky',
   waiting_confirm: 'sun',
+  waiting_team: 'sun',
   waiting_payment: 'sun',
   waiting_acceptance: 'sun',
   done: 'brand',
@@ -133,6 +144,7 @@ export const STATUS_DOT: Record<TaskStage, string> = {
   rectification: 'bg-sun-500',
   survey: 'bg-sky-500',
   waiting_confirm: 'bg-sun-500',
+  waiting_team: 'bg-sun-500',
   waiting_payment: 'bg-sun-500',
   waiting_acceptance: 'bg-sun-500',
   done: 'bg-brand-500',

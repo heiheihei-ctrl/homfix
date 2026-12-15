@@ -318,7 +318,7 @@ export default function OrderDetailDrawer({
     ? 'rectification' : storedState;
   const isRenovation = String(mobile.type ?? "") === "renovation";
   const team = constructionTeam(order);
-  const activeTeam = team.filter((member) => member.status !== 'todo' && member.status !== 'rejected');
+  const activeTeam = team.filter((member) => member.status !== 'rejected');
   const finishedTasks = activeTeam.filter((member) => member.status === 'waiting_confirm' || member.status === 'done').length;
   const activeTasks = activeTeam.length;
   const designFiles = stringArray(mobile.designFiles ?? task.designFiles);
@@ -893,7 +893,8 @@ export default function OrderDetailDrawer({
                     {isRenovation ? translate('局改') : translate('维修')}
                   </Descriptions.Item>
                   <Descriptions.Item label={translate('服务师傅')}>
-                    {order.technicianName ?? translate('未派单')}
+                    {team.filter(member => member.status !== 'rejected').map(member => member.assigneeName).join('、') ||
+                      order.technicianName || translate('未派单')}
                   </Descriptions.Item>
                   <Descriptions.Item label={translate('服务城市')}>
                     {order.city}

@@ -49,7 +49,12 @@ export function orderAwaitsUnableReview(order: Pick<Order, 'status' | 'unableRev
   return order.status === 'PROCESSING' && order.unableReview?.status === 'pending';
 }
 
-export function orderStatusLabelKey(order: Pick<Order, 'state' | 'status' | 'technician' | 'additions' | 'unableReview'>) {
+export function waitingForDrawings(order: Pick<Order, 'state' | 'designFiles'>) {
+  return order.state === 'design_confirm' && !order.designFiles?.some(file => file.trim());
+}
+
+export function orderStatusLabelKey(order: Pick<Order, 'state' | 'status' | 'technician' | 'additions' | 'unableReview' | 'designFiles'>) {
+  if (waitingForDrawings(order)) return 'orders.state.awaitingDrawings';
   if (orderAwaitsUnableReview(order)) return 'orderDetail.unableReviewStatus';
   if (orderAwaitsAdditionConfirmation(order)) return 'orders.tabs.confirmation';
   if (order.state === 'repair_pending') {

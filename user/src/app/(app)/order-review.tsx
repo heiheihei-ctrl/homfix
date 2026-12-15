@@ -18,7 +18,7 @@ import { toast } from '@/stores/toast';
 export default function OrderReviewScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { t } = useTranslation();
-  const { tl } = useLocalized();
+  const { label: tl } = useLocalized();
   const query = useOrder(orderId);
   const review = useSubmitReview(orderId);
   const order = query.data;

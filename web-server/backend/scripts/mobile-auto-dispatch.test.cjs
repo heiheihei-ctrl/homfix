@@ -134,11 +134,11 @@ test('grab listings use the dispatch distance and omit it when the destination h
   };
   const worker = new MobileWorkerService(db);
   const jobs = await worker.grab({ technicianId: 1 });
-  assert.equal(jobs[0].address, 'QA');
+  assert.equal(jobs[0].address, 'QA Road****');
   assert.equal(jobs[0].photos, undefined);
   assert.equal(jobs[0].phone, undefined);
   const detail = await worker.grabDetail({ technicianId: 1 }, '1');
-  assert.equal(detail.address, 'QA Road 1');
+  assert.equal(detail.address, 'QA Road****');
   assert.equal(detail.notes, 'Leaking pipe');
   assert.deepEqual(detail.photos, ['/uploads/qa.jpg']);
   assert.equal(await worker.grabDetail({ technicianId: 1 }, '999'), null);

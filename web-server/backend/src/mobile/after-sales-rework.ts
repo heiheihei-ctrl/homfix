@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { Order, Prisma } from '@prisma/client';
-import { orderForWorker } from './construction-team';
+import { orderForWorker, serviceTeamIds } from './construction-team';
 import { pushOrderNotification } from './mobile-notification';
 import { document, type Document, json, records } from './mobile.utils';
 
@@ -9,25 +9,34 @@ export function originalTechnician(order: Order) {
   if (!order.technicianId || task.phase === 'design' || task.phase === 'survey' ||
       task.status === 'rejected') return null;
   const assigned = orderForWorker(order, order.technicianId);
-  return assigned && { technicianId: order.technicianId, technicianName: assigned.technicianName || order.technicianName };
+  const technicianIds = serviceTeamIds(order);
+  const names = technicianIds.map(id => orderForWorker(order, id)?.technicianName).filter(Boolean);
+  return assigned && {
+    technicianId: order.technicianId, technicianName: names.join('、') || order.technicianName,
+    technicianIds,
+  };
 }
 
 export async function originalWorker(db: Prisma.TransactionClient, order: Order) {
   const technician = originalTechnician(order);
   if (!technician) throw new BadRequestException('该订单没有可派单的原维修技师');
-  const [worker, profile] = await Promise.all([
-    db.mobileAccount.findUnique({
-      where: { technicianId: technician.technicianId }, select: { id: true, kind: true, blocked: true },
-    }),
-    db.technician.findUnique({
-      where: { id: technician.technicianId }, select: { role: true, status: true },
-    }),
-  ]);
-  if (!worker || worker.blocked || worker.kind !== 'worker' || !profile || profile.role === 'DESIGNER' ||
-      !['AVAILABLE', 'BUSY'].includes(profile.status)) {
-    throw new BadRequestException('原技师账号暂不可用，请核实后重试');
+  const workerIds: string[] = [];
+  for (const id of technician.technicianIds) {
+    const [worker, profile] = await Promise.all([
+      db.mobileAccount.findUnique({
+        where: { technicianId: id }, select: { id: true, kind: true, blocked: true },
+      }),
+      db.technician.findUnique({
+        where: { id }, select: { role: true, status: true },
+      }),
+    ]);
+    if (!worker || worker.blocked || worker.kind !== 'worker' || !profile || profile.role === 'DESIGNER' ||
+        !['AVAILABLE', 'BUSY'].includes(profile.status)) {
+      throw new BadRequestException('原技师账号暂不可用，请核实后重试');
+    }
+    workerIds.push(worker.id);
   }
-  return { technician, workerId: worker.id };
+  return { technician, workerIds };
 }
 
 // The app books 09:00, 13:00 and 18:00 in UTC+8. Use instants on the
@@ -66,9 +75,9 @@ export async function scheduleRework(
       data.technicianId !== order.technicianId) {
     throw new ConflictException('The after-sales ticket has changed.');
   }
-  const { workerId } = await originalWorker(db, order);
+  const { workerIds, technician } = await originalWorker(db, order);
   const scheduledAt = new Date().toISOString();
-  const visit = { reworkStatus: 'SCHEDULED', appointmentAt: new Date(at).toISOString(), scheduledAt };
+  const visit = { ...technician, reworkStatus: 'SCHEDULED', appointmentAt: new Date(at).toISOString(), scheduledAt };
   details.afterSale = { ...claim, ...visit };
   await db.managementRecord.update({
     where: { id: ticket.id, updatedAt: ticket.updatedAt },
@@ -77,10 +86,12 @@ export async function scheduleRework(
       timeline: [...records(data.timeline), { at: scheduledAt, node: '返工预约', note: visit.appointmentAt }],
     }) },
   });
-  await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${workerId} FOR UPDATE`;
-  await pushOrderNotification(workerId, {
-    code: 'auto_dispatched', orderNo: order.orderNo,
-    params: { taskId: `rework-${order.id}-${ticket.id}` },
-    title: 'Warranty visit scheduled', body: order.serviceName,
-  }, db);
+  for (const workerId of workerIds.sort()) {
+    await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${workerId} FOR UPDATE`;
+    await pushOrderNotification(workerId, {
+      code: 'auto_dispatched', orderNo: order.orderNo,
+      params: { taskId: `rework-${order.id}-${ticket.id}` },
+      title: 'Warranty visit scheduled', body: order.serviceName,
+    }, db);
+  }
 }

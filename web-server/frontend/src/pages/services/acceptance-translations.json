@@ -1,0 +1,1047 @@
+{
+  "交付的配件已核对": {
+    "zh-TW": "交付的配件已核對",
+    "en": "Delivered accessories checked",
+    "ms": "Aksesori yang dihantar telah disemak"
+  },
+  "仍断电或跳闸": {
+    "zh-TW": "仍斷電或跳閘",
+    "en": "Power still cuts out or the breaker trips",
+    "ms": "Bekalan elektrik masih terputus atau pemutus litar terpelantik"
+  },
+  "仍有明显污渍": {
+    "zh-TW": "仍有明顯汙漬",
+    "en": "Visible stains remain",
+    "ms": "Kesan kotoran masih jelas"
+  },
+  "仍有渗水或异常震动": {
+    "zh-TW": "仍有滲水或異常震動",
+    "en": "Leaks or unusual vibration persist",
+    "ms": "Kebocoran atau getaran luar biasa masih berlaku"
+  },
+  "仍有渗漏": {
+    "zh-TW": "仍有滲漏",
+    "en": "Leaks persist",
+    "ms": "Kebocoran masih berlaku"
+  },
+  "位置或数量不符": {
+    "zh-TW": "位置或數量不符",
+    "en": "Incorrect position or quantity",
+    "ms": "Kedudukan atau kuantiti tidak tepat"
+  },
+  "使用时无明显返水": {
+    "zh-TW": "使用時無明顯返水",
+    "en": "No noticeable backflow during use",
+    "ms": "Tiada aliran balik yang ketara semasa digunakan"
+  },
+  "供水或排水异常": {
+    "zh-TW": "供水或排水異常",
+    "en": "Water supply or drainage problem",
+    "ms": "Masalah bekalan air atau saliran"
+  },
+  "供水或排水正常": {
+    "zh-TW": "供水或排水正常",
+    "en": "Water supply or drainage works normally",
+    "ms": "Bekalan air atau saliran berfungsi dengan baik"
+  },
+  "修补处平整": {
+    "zh-TW": "修補處平整",
+    "en": "Patched area is even",
+    "ms": "Permukaan tampalan rata"
+  },
+  "内胆和约定部件已清洁": {
+    "zh-TW": "內膽和約定部件已清潔",
+    "en": "Inner tank and agreed parts cleaned",
+    "ms": "Tangki dalaman dan bahagian yang dipersetujui telah dibersihkan"
+  },
+  "冲水不畅": {
+    "zh-TW": "沖水不暢",
+    "en": "Poor flushing",
+    "ms": "Pam tandas tidak lancar"
+  },
+  "出现返水": {
+    "zh-TW": "出現返水",
+    "en": "Water flows back",
+    "ms": "Air mengalir balik"
+  },
+  "出风异常": {
+    "zh-TW": "出風異常",
+    "en": "Abnormal airflow",
+    "ms": "Aliran udara tidak normal"
+  },
+  "制冷仍异常": {
+    "zh-TW": "製冷仍異常",
+    "en": "Cooling problem persists",
+    "ms": "Masalah penyejukan masih berlaku"
+  },
+  "制冷异常": {
+    "zh-TW": "製冷異常",
+    "en": "Cooling problem",
+    "ms": "Masalah penyejukan"
+  },
+  "制冷或排水异常": {
+    "zh-TW": "製冷或排水異常",
+    "en": "Cooling or drainage problem",
+    "ms": "Masalah penyejukan atau saliran"
+  },
+  "功能异常或未试用": {
+    "zh-TW": "功能異常或未試用",
+    "en": "Not working properly or not tested",
+    "ms": "Tidak berfungsi dengan baik atau belum diuji"
+  },
+  "加热异常": {
+    "zh-TW": "加熱異常",
+    "en": "Heating problem",
+    "ms": "Masalah pemanasan"
+  },
+  "原故障仍存在": {
+    "zh-TW": "原故障仍存在",
+    "en": "Original fault persists",
+    "ms": "Kerosakan asal masih berlaku"
+  },
+  "原故障已处理": {
+    "zh-TW": "原故障已處理",
+    "en": "Original fault addressed",
+    "ms": "Kerosakan asal telah ditangani"
+  },
+  "原故障已解决": {
+    "zh-TW": "原故障已解決",
+    "en": "Original fault resolved",
+    "ms": "Kerosakan asal telah dibaiki"
+  },
+  "原故障未再复现": {
+    "zh-TW": "原故障未再復現",
+    "en": "Original fault has not recurred",
+    "ms": "Kerosakan asal tidak berulang"
+  },
+  "台面和柜门安装稳固": {
+    "zh-TW": "檯面和櫃門安裝穩固",
+    "en": "Worktop and cabinet doors securely fitted",
+    "ms": "Permukaan kaunter dan pintu kabinet dipasang kukuh"
+  },
+  "台面或柜门松动": {
+    "zh-TW": "檯面或櫃門鬆動",
+    "en": "Loose worktop or cabinet doors",
+    "ms": "Permukaan kaunter atau pintu kabinet longgar"
+  },
+  "吸风异常": {
+    "zh-TW": "吸風異常",
+    "en": "Poor suction",
+    "ms": "Sedutan lemah"
+  },
+  "周边无残留污水": {
+    "zh-TW": "周邊無殘留汙水",
+    "en": "No wastewater left nearby",
+    "ms": "Tiada air kotor tertinggal di kawasan sekitar"
+  },
+  "周边有施工污渍": {
+    "zh-TW": "周邊有施工汙漬",
+    "en": "Work has left stains nearby",
+    "ms": "Kerja meninggalkan kesan kotoran di kawasan sekitar"
+  },
+  "地面和主要表面无明显污渍": {
+    "zh-TW": "地面和主要表面無明顯汙漬",
+    "en": "No visible stains on floors or main surfaces",
+    "ms": "Tiada kesan kotoran jelas pada lantai dan permukaan utama"
+  },
+  "地面排水顺畅": {
+    "zh-TW": "地面排水順暢",
+    "en": "Floor drains well",
+    "ms": "Air di lantai mengalir lancar"
+  },
+  "地面松动或不平": {
+    "zh-TW": "地面鬆動或不平",
+    "en": "Loose or uneven flooring",
+    "ms": "Lantai longgar atau tidak rata"
+  },
+  "地面积水": {
+    "zh-TW": "地面積水",
+    "en": "Water pooling on the floor",
+    "ms": "Air bertakung di lantai"
+  },
+  "垃圾未清理": {
+    "zh-TW": "垃圾未清理",
+    "en": "Rubbish not removed",
+    "ms": "Sampah belum dibuang"
+  },
+  "安装件固定牢靠": {
+    "zh-TW": "安裝件固定牢靠",
+    "en": "Fittings securely fastened",
+    "ms": "Kelengkapan dipasang kukuh"
+  },
+  "安装件松动": {
+    "zh-TW": "安裝件鬆動",
+    "en": "Loose fittings",
+    "ms": "Kelengkapan longgar"
+  },
+  "安装位置不符": {
+    "zh-TW": "安裝位置不符",
+    "en": "Incorrect installation location",
+    "ms": "Lokasi pemasangan tidak tepat"
+  },
+  "安装位置和设备数量符合方案": {
+    "zh-TW": "安裝位置和設備數量符合方案",
+    "en": "Locations and number of units match the plan",
+    "ms": "Lokasi dan bilangan unit mengikut pelan"
+  },
+  "室内外机固定牢靠": {
+    "zh-TW": "室內外機固定牢靠",
+    "en": "Indoor and outdoor units securely mounted",
+    "ms": "Unit dalam dan luar dipasang kukuh"
+  },
+  "已核对件数和外观": {
+    "zh-TW": "已核對件數和外觀",
+    "en": "Quantity and appearance checked",
+    "ms": "Kuantiti dan keadaan luaran telah disemak"
+  },
+  "已检查约定设备或点位": {
+    "zh-TW": "已檢查約定設備或點位",
+    "en": "Agreed equipment or locations inspected",
+    "ms": "Peralatan atau lokasi yang dipersetujui telah diperiksa"
+  },
+  "已确认复检结果或约定复检时间": {
+    "zh-TW": "已確認複檢結果或約定複檢時間",
+    "en": "Follow-up results confirmed or inspection time agreed",
+    "ms": "Keputusan pemeriksaan semula disahkan atau masa pemeriksaan dipersetujui"
+  },
+  "已确认开机制冷趋势": {
+    "zh-TW": "已確認開機制冷趨勢",
+    "en": "Cooling confirmed after start-up",
+    "ms": "Penyejukan disahkan selepas dihidupkan"
+  },
+  "已说明后续处理建议": {
+    "zh-TW": "已說明後續處理建議",
+    "en": "Recommended next steps explained",
+    "ms": "Cadangan tindakan susulan telah diterangkan"
+  },
+  "已说明晾干方式": {
+    "zh-TW": "已說明晾乾方式",
+    "en": "Drying instructions explained",
+    "ms": "Cara pengeringan telah diterangkan"
+  },
+  "已说明现场检测结果": {
+    "zh-TW": "已說明現場檢測結果",
+    "en": "On-site findings explained",
+    "ms": "Hasil pemeriksaan di lokasi telah diterangkan"
+  },
+  "底座和连接处无渗漏": {
+    "zh-TW": "底座和連接處無滲漏",
+    "en": "No leaks at the base or joints",
+    "ms": "Tiada kebocoran pada tapak atau sambungan"
+  },
+  "底座或连接处漏水": {
+    "zh-TW": "底座或連接處漏水",
+    "en": "Leak at the base or joints",
+    "ms": "Kebocoran pada tapak atau sambungan"
+  },
+  "座位或靠背漏洗": {
+    "zh-TW": "座位或靠背漏洗",
+    "en": "Seat or backrest missed during cleaning",
+    "ms": "Tempat duduk atau penyandar terlepas semasa pembersihan"
+  },
+  "开合卡滞": {
+    "zh-TW": "開合卡滯",
+    "en": "Sticks when opening or closing",
+    "ms": "Tersekat semasa dibuka atau ditutup"
+  },
+  "开机制冷和排水正常": {
+    "zh-TW": "開機制冷和排水正常",
+    "en": "Cooling and drainage normal after start-up",
+    "ms": "Penyejukan dan saliran normal selepas dihidupkan"
+  },
+  "开机后出风正常": {
+    "zh-TW": "開機後出風正常",
+    "en": "Airflow normal after start-up",
+    "ms": "Aliran udara normal selepas dihidupkan"
+  },
+  "开机和约定功能已测试": {
+    "zh-TW": "開機和約定功能已測試",
+    "en": "Start-up and agreed functions tested",
+    "ms": "Peranti telah dihidupkan dan fungsi yang dipersetujui telah diuji"
+  },
+  "开机画面和声音已试验": {
+    "zh-TW": "開機畫面和聲音已試驗",
+    "en": "Picture and sound tested after start-up",
+    "ms": "Gambar dan bunyi diuji selepas dihidupkan"
+  },
+  "技师已展示调试结果": {
+    "zh-TW": "技師已展示調試結果",
+    "en": "Technician demonstrated the test results",
+    "ms": "Juruteknik telah menunjukkan hasil ujian"
+  },
+  "技师已说明使用注意事项": {
+    "zh-TW": "技師已說明使用注意事項",
+    "en": "Technician explained precautions for use",
+    "ms": "Juruteknik telah menerangkan langkah berjaga-jaga semasa penggunaan"
+  },
+  "技师已说明检漏结果": {
+    "zh-TW": "技師已說明檢漏結果",
+    "en": "Technician explained the leak test results",
+    "ms": "Juruteknik telah menerangkan hasil ujian kebocoran"
+  },
+  "拆装部件已复位": {
+    "zh-TW": "拆裝部件已復位",
+    "en": "Removed parts refitted",
+    "ms": "Bahagian yang ditanggalkan telah dipasang semula"
+  },
+  "拼缝和边缘收口完整": {
+    "zh-TW": "拼縫和邊緣收口完整",
+    "en": "Joints and edges fully finished",
+    "ms": "Kemasan sambungan dan tepi lengkap"
+  },
+  "拼缝或收口有缺陷": {
+    "zh-TW": "拼縫或收口有缺陷",
+    "en": "Defective joints or finishing",
+    "ms": "Kecacatan pada sambungan atau kemasan"
+  },
+  "排水仍慢或堵塞": {
+    "zh-TW": "排水仍慢或堵塞",
+    "en": "Drain still slow or blocked",
+    "ms": "Saliran masih perlahan atau tersumbat"
+  },
+  "排水口无明显返水": {
+    "zh-TW": "排水口無明顯返水",
+    "en": "No noticeable backflow at the drain",
+    "ms": "Tiada aliran balik ketara di saluran keluar"
+  },
+  "搁架与抽屉已装回": {
+    "zh-TW": "擱架與抽屜已裝回",
+    "en": "Shelves and drawers refitted",
+    "ms": "Rak dan laci dipasang semula"
+  },
+  "搁架或抽屉未装回": {
+    "zh-TW": "擱架或抽屜未裝回",
+    "en": "Shelves or drawers not refitted",
+    "ms": "Rak atau laci belum dipasang semula"
+  },
+  "操作时无明显异常噪声": {
+    "zh-TW": "操作時無明顯異常噪聲",
+    "en": "No noticeable unusual noise during use",
+    "ms": "Tiada bunyi luar biasa yang ketara semasa digunakan"
+  },
+  "支架或线缆固定不牢": {
+    "zh-TW": "支架或線纜固定不牢",
+    "en": "Loose brackets or cables",
+    "ms": "Pendakap atau kabel longgar"
+  },
+  "收口或现场清理未完成": {
+    "zh-TW": "收口或現場清理未完成",
+    "en": "Finishing or site cleanup incomplete",
+    "ms": "Kemasan atau pembersihan lokasi belum selesai"
+  },
+  "改动部位功能异常": {
+    "zh-TW": "改動部位功能異常",
+    "en": "Modified part not working properly",
+    "ms": "Bahagian yang diubah suai tidak berfungsi dengan baik"
+  },
+  "改动部位功能试用正常": {
+    "zh-TW": "改動部位功能試用正常",
+    "en": "Modified part works correctly when tested",
+    "ms": "Bahagian yang diubah suai berfungsi dengan baik semasa diuji"
+  },
+  "改造项目遗漏": {
+    "zh-TW": "改造項目遺漏",
+    "en": "Renovation work missing",
+    "ms": "Ada kerja ubah suai yang tertinggal"
+  },
+  "放水测试排水畅通": {
+    "zh-TW": "放水測試排水暢通",
+    "en": "Water drains freely during testing",
+    "ms": "Air mengalir lancar semasa ujian"
+  },
+  "无新增异响或滴水": {
+    "zh-TW": "無新增異響或滴水",
+    "en": "No new unusual noises or drips",
+    "ms": "Tiada bunyi pelik atau titisan air baharu"
+  },
+  "无法开机或原故障仍存在": {
+    "zh-TW": "無法開機或原故障仍存在",
+    "en": "Will not start or original fault persists",
+    "ms": "Tidak dapat dihidupkan atau kerosakan asal masih berlaku"
+  },
+  "无法开锁或反锁": {
+    "zh-TW": "無法開鎖或反鎖",
+    "en": "Cannot unlock or lock from inside",
+    "ms": "Tidak boleh membuka kunci atau mengunci dari dalam"
+  },
+  "无法进水或排水": {
+    "zh-TW": "無法進水或排水",
+    "en": "Water will not fill or drain",
+    "ms": "Air tidak dapat masuk atau keluar"
+  },
+  "有区域漏做": {
+    "zh-TW": "有區域漏做",
+    "en": "Some areas were missed",
+    "ms": "Ada kawasan yang tertinggal"
+  },
+  "有异响或滴水": {
+    "zh-TW": "有異響或滴水",
+    "en": "Unusual noise or dripping",
+    "ms": "Bunyi luar biasa atau air menitis"
+  },
+  "有故障提示": {
+    "zh-TW": "有故障提示",
+    "en": "Error warning displayed",
+    "ms": "Amaran ralat dipaparkan"
+  },
+  "有部件遗漏或损坏": {
+    "zh-TW": "有部件遺漏或損壞",
+    "en": "Parts missing or damaged",
+    "ms": "Bahagian hilang atau rosak"
+  },
+  "有部位漏洗": {
+    "zh-TW": "有部位漏洗",
+    "en": "Some parts were not cleaned",
+    "ms": "Ada bahagian yang tidak dibersihkan"
+  },
+  "未安排复检或复检仍渗漏": {
+    "zh-TW": "未安排複檢或複檢仍滲漏",
+    "en": "No follow-up arranged or leak persists on reinspection",
+    "ms": "Pemeriksaan semula belum diatur atau kebocoran masih berlaku"
+  },
+  "未提供处理建议": {
+    "zh-TW": "未提供處理建議",
+    "en": "No recommendations provided",
+    "ms": "Tiada cadangan tindakan diberikan"
+  },
+  "未提供调试结果": {
+    "zh-TW": "未提供調試結果",
+    "en": "Test results not provided",
+    "ms": "Hasil ujian tidak diberikan"
+  },
+  "未说明使用注意事项": {
+    "zh-TW": "未說明使用注意事項",
+    "en": "Precautions for use not explained",
+    "ms": "Langkah berjaga-jaga semasa penggunaan tidak diterangkan"
+  },
+  "未说明检漏结果": {
+    "zh-TW": "未說明檢漏結果",
+    "en": "Leak test results not explained",
+    "ms": "Hasil ujian kebocoran tidak diterangkan"
+  },
+  "板材和边角收口完整": {
+    "zh-TW": "板材和邊角收口完整",
+    "en": "Panels and edges fully finished",
+    "ms": "Kemasan panel dan tepi lengkap"
+  },
+  "板材或边角有缺陷": {
+    "zh-TW": "板材或邊角有缺陷",
+    "en": "Defects in panels or edges",
+    "ms": "Kecacatan pada panel atau tepi"
+  },
+  "柜体固定牢靠并与约定尺寸相符": {
+    "zh-TW": "櫃體固定牢靠並與約定尺寸相符",
+    "en": "Cabinets secure and match the agreed dimensions",
+    "ms": "Kabinet kukuh dan mengikut ukuran yang dipersetujui"
+  },
+  "柜体松动或尺寸不符": {
+    "zh-TW": "櫃體鬆動或尺寸不符",
+    "en": "Loose cabinets or incorrect dimensions",
+    "ms": "Kabinet longgar atau ukuran tidak tepat"
+  },
+  "柜门和抽屉开合顺畅": {
+    "zh-TW": "櫃門和抽屜開合順暢",
+    "en": "Cabinet doors and drawers open and close smoothly",
+    "ms": "Pintu kabinet dan laci boleh dibuka dan ditutup dengan lancar"
+  },
+  "桌椅床柜组装完整": {
+    "zh-TW": "桌椅床櫃組裝完整",
+    "en": "Tables, chairs, beds and cabinets fully assembled",
+    "ms": "Meja, kerusi, katil dan almari siap dipasang"
+  },
+  "桶体或滤网仍有污垢": {
+    "zh-TW": "桶體或濾網仍有汙垢",
+    "en": "Drum or filter still dirty",
+    "ms": "Dram atau penapis masih kotor"
+  },
+  "检测点位遗漏": {
+    "zh-TW": "檢測點位遺漏",
+    "en": "Inspection points missed",
+    "ms": "Ada lokasi pemeriksaan yang tertinggal"
+  },
+  "检测结果和疑似漏点已说明": {
+    "zh-TW": "檢測結果和疑似漏點已說明",
+    "en": "Findings and suspected leak locations explained",
+    "ms": "Hasil pemeriksaan dan lokasi kebocoran yang disyaki telah diterangkan"
+  },
+  "检测结果未说明": {
+    "zh-TW": "檢測結果未說明",
+    "en": "Findings not explained",
+    "ms": "Hasil pemeriksaan tidak diterangkan"
+  },
+  "残渣未清理": {
+    "zh-TW": "殘渣未清理",
+    "en": "Debris not removed",
+    "ms": "Sisa belum dibuang"
+  },
+  "水槽漏水或排水异常": {
+    "zh-TW": "水槽漏水或排水異常",
+    "en": "Sink leaks or drains poorly",
+    "ms": "Sinki bocor atau saliran tidak lancar"
+  },
+  "水槽通水及排水无异常": {
+    "zh-TW": "水槽通水及排水無異常",
+    "en": "Sink water supply and drainage normal",
+    "ms": "Bekalan air dan saliran sinki normal"
+  },
+  "污水未清理": {
+    "zh-TW": "汙水未清理",
+    "en": "Wastewater not cleared",
+    "ms": "Air kotor belum dibersihkan"
+  },
+  "洁具固定牢靠并试用正常": {
+    "zh-TW": "潔具固定牢靠並試用正常",
+    "en": "Sanitary fittings secure and working when tested",
+    "ms": "Kelengkapan sanitari kukuh dan berfungsi semasa diuji"
+  },
+  "洁具松动或漏水": {
+    "zh-TW": "潔具鬆動或漏水",
+    "en": "Loose or leaking sanitary fittings",
+    "ms": "Kelengkapan sanitari longgar atau bocor"
+  },
+  "测试1": {
+    "zh-TW": "測試1",
+    "en": "Test 1",
+    "ms": "Ujian 1"
+  },
+  "测试2": {
+    "zh-TW": "測試2",
+    "en": "Test 2",
+    "ms": "Ujian 2"
+  },
+  "涂层覆盖均匀": {
+    "zh-TW": "塗層覆蓋均勻",
+    "en": "Coating applied evenly",
+    "ms": "Salutan disapu sekata"
+  },
+  "清洁剂残留": {
+    "zh-TW": "清潔劑殘留",
+    "en": "Cleaning product residue",
+    "ms": "Sisa bahan pencuci"
+  },
+  "清洁垃圾已收走": {
+    "zh-TW": "清潔垃圾已收走",
+    "en": "Cleaning waste removed",
+    "ms": "Sampah selepas pembersihan telah dibuang"
+  },
+  "清洁残留未处理": {
+    "zh-TW": "清潔殘留未處理",
+    "en": "Cleaning residue not removed",
+    "ms": "Sisa pembersihan belum dibuang"
+  },
+  "清洗区域无残留污水": {
+    "zh-TW": "清洗區域無殘留汙水",
+    "en": "No wastewater left in the cleaned area",
+    "ms": "Tiada air kotor tertinggal di kawasan yang dibersihkan"
+  },
+  "清洗后出现滴水": {
+    "zh-TW": "清洗後出現滴水",
+    "en": "Dripping after cleaning",
+    "ms": "Air menitis selepas pembersihan"
+  },
+  "滤网和出风口已清洁": {
+    "zh-TW": "濾網和出風口已清潔",
+    "en": "Filter and air outlet cleaned",
+    "ms": "Penapis dan saluran keluar udara telah dibersihkan"
+  },
+  "滤网和油盒装回到位": {
+    "zh-TW": "濾網和油盒裝回到位",
+    "en": "Filter and grease collector refitted correctly",
+    "ms": "Penapis dan bekas minyak dipasang semula dengan betul"
+  },
+  "滤网或出风口仍有污垢": {
+    "zh-TW": "濾網或出風口仍有汙垢",
+    "en": "Filter or air outlet still dirty",
+    "ms": "Penapis atau saluran keluar udara masih kotor"
+  },
+  "漏涂或色差明显": {
+    "zh-TW": "漏塗或色差明顯",
+    "en": "Missed spots or noticeable colour differences",
+    "ms": "Ada bahagian tidak dicat atau perbezaan warna yang ketara"
+  },
+  "漏点遗漏": {
+    "zh-TW": "漏點遺漏",
+    "en": "Leak points missed",
+    "ms": "Ada lokasi kebocoran yang terlepas"
+  },
+  "灯具、开关或插座功能正常": {
+    "zh-TW": "燈具、開關或插座功能正常",
+    "en": "Lights, switches or sockets work normally",
+    "ms": "Lampu, suis atau soket berfungsi dengan baik"
+  },
+  "灯具或开关插座失灵": {
+    "zh-TW": "燈具或開關插座失靈",
+    "en": "Lights, switches or sockets not working",
+    "ms": "Lampu, suis atau soket tidak berfungsi"
+  },
+  "灶具和连接部件已复位": {
+    "zh-TW": "灶具和連接部件已復位",
+    "en": "Stove and connectors refitted",
+    "ms": "Dapur dan penyambung dipasang semula"
+  },
+  "灶具或连接部件未复位": {
+    "zh-TW": "灶具或連接部件未復位",
+    "en": "Stove or connectors not refitted",
+    "ms": "Dapur atau penyambung belum dipasang semula"
+  },
+  "点火异常": {
+    "zh-TW": "點火異常",
+    "en": "Ignition problem",
+    "ms": "Masalah pencucuhan"
+  },
+  "物品按清单送达指定地点": {
+    "zh-TW": "物品按清單送達指定地點",
+    "en": "Listed items delivered to the designated location",
+    "ms": "Barang dalam senarai dihantar ke lokasi yang ditetapkan"
+  },
+  "物品按约定位置摆放": {
+    "zh-TW": "物品按約定位置擺放",
+    "en": "Items placed as agreed",
+    "ms": "Barang diletakkan di tempat yang dipersetujui"
+  },
+  "物品损坏": {
+    "zh-TW": "物品損壞",
+    "en": "Items damaged",
+    "ms": "Barang rosak"
+  },
+  "物品未按约定摆放": {
+    "zh-TW": "物品未按約定擺放",
+    "en": "Items not placed as agreed",
+    "ms": "Barang tidak diletakkan seperti yang dipersetujui"
+  },
+  "物品缺失": {
+    "zh-TW": "物品缺失",
+    "en": "Items missing",
+    "ms": "Barang hilang"
+  },
+  "现场已试用或检查": {
+    "zh-TW": "現場已試用或檢查",
+    "en": "Tested or inspected on site",
+    "ms": "Telah diuji atau diperiksa di lokasi"
+  },
+  "玻璃仍有明显污迹": {
+    "zh-TW": "玻璃仍有明顯汙跡",
+    "en": "Visible stains remain on the glass",
+    "ms": "Kesan kotoran masih jelas pada kaca"
+  },
+  "玻璃或窗框漏做": {
+    "zh-TW": "玻璃或窗框漏做",
+    "en": "Glass or window frames missed",
+    "ms": "Kaca atau bingkai tingkap tidak dibersihkan"
+  },
+  "玻璃无明显水痕或污迹": {
+    "zh-TW": "玻璃無明顯水痕或汙跡",
+    "en": "No visible water marks or stains on the glass",
+    "ms": "Tiada kesan air atau kotoran yang jelas pada kaca"
+  },
+  "画面或声音异常": {
+    "zh-TW": "畫面或聲音異常",
+    "en": "Picture or sound problem",
+    "ms": "Masalah gambar atau bunyi"
+  },
+  "疏通残渣已清理": {
+    "zh-TW": "疏通殘渣已清理",
+    "en": "Debris from drain clearing removed",
+    "ms": "Sisa kerja membuka saliran tersumbat telah dibuang"
+  },
+  "窗台无残留污水": {
+    "zh-TW": "窗臺無殘留汙水",
+    "en": "No wastewater left on the windowsill",
+    "ms": "Tiada air kotor tertinggal di ambang tingkap"
+  },
+  "窗台污水未清理": {
+    "zh-TW": "窗臺汙水未清理",
+    "en": "Wastewater left on the windowsill",
+    "ms": "Air kotor masih ada di ambang tingkap"
+  },
+  "管件或阀门固定牢靠": {
+    "zh-TW": "管件或閥門固定牢靠",
+    "en": "Pipe fittings or valves secure",
+    "ms": "Penyambung paip atau injap dipasang kukuh"
+  },
+  "管件松动": {
+    "zh-TW": "管件鬆動",
+    "en": "Loose pipe fittings",
+    "ms": "Penyambung paip longgar"
+  },
+  "管线收口整齐": {
+    "zh-TW": "管線收口整齊",
+    "en": "Pipework neatly finished",
+    "ms": "Kemasan paip kemas"
+  },
+  "管线收口未完成": {
+    "zh-TW": "管線收口未完成",
+    "en": "Pipework finishing incomplete",
+    "ms": "Kemasan paip belum selesai"
+  },
+  "约定功能无法使用": {
+    "zh-TW": "約定功能無法使用",
+    "en": "Agreed functions unavailable",
+    "ms": "Fungsi yang dipersetujui tidak boleh digunakan"
+  },
+  "约定功能未恢复": {
+    "zh-TW": "約定功能未恢復",
+    "en": "Agreed functions not restored",
+    "ms": "Fungsi yang dipersetujui belum dipulihkan"
+  },
+  "约定功能试机正常": {
+    "zh-TW": "約定功能試機正常",
+    "en": "Agreed functions work when tested",
+    "ms": "Fungsi yang dipersetujui berfungsi semasa diuji"
+  },
+  "约定加热功能试用正常": {
+    "zh-TW": "約定加熱功能試用正常",
+    "en": "Agreed heating function works when tested",
+    "ms": "Fungsi pemanasan yang dipersetujui berfungsi semasa diuji"
+  },
+  "约定区域已全部清洁": {
+    "zh-TW": "約定區域已全部清潔",
+    "en": "All agreed areas cleaned",
+    "ms": "Semua kawasan yang dipersetujui telah dibersihkan"
+  },
+  "约定座位和靠背已清洁": {
+    "zh-TW": "約定座位和靠背已清潔",
+    "en": "Agreed seats and backrests cleaned",
+    "ms": "Tempat duduk dan penyandar yang dipersetujui telah dibersihkan"
+  },
+  "约定改造项目逐项完成": {
+    "zh-TW": "約定改造項目逐項完成",
+    "en": "All agreed renovation tasks completed",
+    "ms": "Semua kerja ubah suai yang dipersetujui telah selesai"
+  },
+  "约定桶体和滤网已清洁": {
+    "zh-TW": "約定桶體和濾網已清潔",
+    "en": "Agreed drum and filter cleaned",
+    "ms": "Dram dan penapis yang dipersetujui telah dibersihkan"
+  },
+  "约定检修点已逐一试用": {
+    "zh-TW": "約定檢修點已逐一試用",
+    "en": "Each agreed repair point tested",
+    "ms": "Setiap titik pembaikan yang dipersetujui telah diuji"
+  },
+  "约定漏点已处理": {
+    "zh-TW": "約定漏點已處理",
+    "en": "Agreed leaks addressed",
+    "ms": "Kebocoran yang dipersetujui telah ditangani"
+  },
+  "约定炉头点火功能已试验": {
+    "zh-TW": "約定爐頭點火功能已試驗",
+    "en": "Ignition tested on the agreed burners",
+    "ms": "Pencucuhan penunu yang dipersetujui telah diuji"
+  },
+  "约定点位已检测": {
+    "zh-TW": "約定點位已檢測",
+    "en": "Agreed locations inspected",
+    "ms": "Lokasi yang dipersetujui telah diperiksa"
+  },
+  "约定玻璃和窗框已清洁": {
+    "zh-TW": "約定玻璃和窗框已清潔",
+    "en": "Agreed glass and window frames cleaned",
+    "ms": "Kaca dan bingkai tingkap yang dipersetujui telah dibersihkan"
+  },
+  "约定管路或部件已清洗": {
+    "zh-TW": "約定管路或部件已清洗",
+    "en": "Agreed pipes or parts cleaned",
+    "ms": "Paip atau bahagian yang dipersetujui telah dibersihkan"
+  },
+  "约定解锁方式失效": {
+    "zh-TW": "約定解鎖方式失效",
+    "en": "Agreed unlocking method does not work",
+    "ms": "Kaedah membuka kunci yang dipersetujui tidak berfungsi"
+  },
+  "约定输入源或功能可用": {
+    "zh-TW": "約定輸入源或功能可用",
+    "en": "Agreed input source or function available",
+    "ms": "Sumber input atau fungsi yang dipersetujui boleh digunakan"
+  },
+  "约定部位漏洗": {
+    "zh-TW": "約定部位漏洗",
+    "en": "Agreed parts not cleaned",
+    "ms": "Bahagian yang dipersetujui tidak dibersihkan"
+  },
+  "结构松动或摇晃": {
+    "zh-TW": "結構鬆動或搖晃",
+    "en": "Structure loose or wobbly",
+    "ms": "Struktur longgar atau bergoyang"
+  },
+  "维修处固定牢靠": {
+    "zh-TW": "維修處固定牢靠",
+    "en": "Repaired area secure",
+    "ms": "Bahagian yang dibaiki kukuh"
+  },
+  "维修处通水后无渗漏": {
+    "zh-TW": "維修處通水後無滲漏",
+    "en": "No leaks in the repaired area when water runs",
+    "ms": "Tiada kebocoran di bahagian yang dibaiki apabila air mengalir"
+  },
+  "脱水异常": {
+    "zh-TW": "脫水異常",
+    "en": "Spin cycle problem",
+    "ms": "Masalah kitaran perahan"
+  },
+  "表面不平或开裂": {
+    "zh-TW": "表面不平或開裂",
+    "en": "Surface uneven or cracked",
+    "ms": "Permukaan tidak rata atau retak"
+  },
+  "表面无明显清洁残留": {
+    "zh-TW": "表面無明顯清潔殘留",
+    "en": "No visible cleaning residue on the surface",
+    "ms": "Tiada sisa pembersihan yang jelas pada permukaan"
+  },
+  "表面无明显破损": {
+    "zh-TW": "表面無明顯破損",
+    "en": "No visible surface damage",
+    "ms": "Tiada kerosakan jelas pada permukaan"
+  },
+  "表面无清洁剂残留": {
+    "zh-TW": "表面無清潔劑殘留",
+    "en": "Surface free of detergent residue",
+    "ms": "Permukaan bebas daripada sisa pencuci"
+  },
+  "表面有破损": {
+    "zh-TW": "表面有破損",
+    "en": "Surface damaged",
+    "ms": "Permukaan rosak"
+  },
+  "设备和滤芯已安装到位": {
+    "zh-TW": "設備和濾芯已安裝到位",
+    "en": "Equipment and filter cartridge correctly installed",
+    "ms": "Peralatan dan kartrij penapis dipasang dengan betul"
+  },
+  "设备或挂件位置符合约定": {
+    "zh-TW": "設備或掛件位置符合約定",
+    "en": "Equipment or fittings positioned as agreed",
+    "ms": "Peralatan atau kelengkapan dipasang di lokasi yang dipersetujui"
+  },
+  "设备或点位漏检": {
+    "zh-TW": "設備或點位漏檢",
+    "en": "Equipment or locations missed during inspection",
+    "ms": "Peralatan atau lokasi terlepas semasa pemeriksaan"
+  },
+  "设备支架和线缆已固定": {
+    "zh-TW": "設備支架和線纜已固定",
+    "en": "Equipment brackets and cables secured",
+    "ms": "Pendakap peralatan dan kabel dipasang kukuh"
+  },
+  "设备无异常提示": {
+    "zh-TW": "設備無異常提示",
+    "en": "No error warnings on the equipment",
+    "ms": "Tiada amaran ralat pada peralatan"
+  },
+  "设备松动": {
+    "zh-TW": "設備鬆動",
+    "en": "Equipment loose",
+    "ms": "Peralatan longgar"
+  },
+  "试冲后排水畅通": {
+    "zh-TW": "試衝後排水暢通",
+    "en": "Drains freely after a test flush",
+    "ms": "Saliran lancar selepas ujian siraman"
+  },
+  "试机出水正常并完成冲洗": {
+    "zh-TW": "試機出水正常並完成沖洗",
+    "en": "Water output normal during testing and flushing completed",
+    "ms": "Aliran air keluar normal semasa ujian dan pembilasan selesai"
+  },
+  "试机出风和制冷正常": {
+    "zh-TW": "試機出風和製冷正常",
+    "en": "Airflow and cooling normal during testing",
+    "ms": "Aliran udara dan penyejukan normal semasa ujian"
+  },
+  "试机功能异常": {
+    "zh-TW": "試機功能異常",
+    "en": "Malfunction during testing",
+    "ms": "Kerosakan semasa ujian"
+  },
+  "试机吸风正常": {
+    "zh-TW": "試機吸風正常",
+    "en": "Suction normal during testing",
+    "ms": "Sedutan normal semasa ujian"
+  },
+  "试机无渗水或异常震动": {
+    "zh-TW": "試機無滲水或異常震動",
+    "en": "No leaks or unusual vibration during testing",
+    "ms": "Tiada kebocoran atau getaran luar biasa semasa ujian"
+  },
+  "试机进水、排水和脱水正常": {
+    "zh-TW": "試機進水、排水和脫水正常",
+    "en": "Filling, draining and spinning normal during testing",
+    "ms": "Pengisian air, saliran dan perahan normal semasa ujian"
+  },
+  "试运行异常": {
+    "zh-TW": "試運行異常",
+    "en": "Problem during trial run",
+    "ms": "Masalah semasa percubaan"
+  },
+  "试运行无明显异常": {
+    "zh-TW": "試運行無明顯異常",
+    "en": "No noticeable problems during trial run",
+    "ms": "Tiada masalah ketara semasa percubaan"
+  },
+  "试运转和排水正常": {
+    "zh-TW": "試運轉和排水正常",
+    "en": "Operation and drainage normal during testing",
+    "ms": "Operasi dan saliran normal semasa ujian"
+  },
+  "边角收口完整，现场已清理": {
+    "zh-TW": "邊角收口完整，現場已清理",
+    "en": "Edges finished and site cleaned",
+    "ms": "Kemasan tepi selesai dan lokasi dibersihkan"
+  },
+  "运行异响": {
+    "zh-TW": "運行異響",
+    "en": "Unusual noise during operation",
+    "ms": "Bunyi luar biasa semasa operasi"
+  },
+  "运行或排水异常": {
+    "zh-TW": "運行或排水異常",
+    "en": "Operation or drainage problem",
+    "ms": "Masalah operasi atau saliran"
+  },
+  "运行无异常噪声": {
+    "zh-TW": "運行無異常噪聲",
+    "en": "No abnormal operating noise",
+    "ms": "Tiada bunyi luar biasa semasa operasi"
+  },
+  "运行有异响": {
+    "zh-TW": "運行有異響",
+    "en": "Unusual noise while running",
+    "ms": "Bunyi pelik semasa beroperasi"
+  },
+  "连接处无渗漏": {
+    "zh-TW": "連接處無滲漏",
+    "en": "No leaks at the joints",
+    "ms": "Tiada kebocoran pada sambungan"
+  },
+  "连接处渗漏": {
+    "zh-TW": "連接處滲漏",
+    "en": "Leaking joints",
+    "ms": "Sambungan bocor"
+  },
+  "连接牢固、摆放平稳": {
+    "zh-TW": "連接牢固、擺放平穩",
+    "en": "Joints secure and furniture stable",
+    "ms": "Sambungan kukuh dan perabot stabil"
+  },
+  "通水后接头无渗漏": {
+    "zh-TW": "通水後接頭無滲漏",
+    "en": "No leaks at the joints when water runs",
+    "ms": "Tiada kebocoran pada sambungan apabila air mengalir"
+  },
+  "邻近区域无明显污染": {
+    "zh-TW": "鄰近區域無明顯汙染",
+    "en": "No visible soiling of nearby areas",
+    "ms": "Tiada kotoran ketara di kawasan berdekatan"
+  },
+  "部件未复位": {
+    "zh-TW": "部件未復位",
+    "en": "Parts not returned to position",
+    "ms": "Bahagian belum dikembalikan ke kedudukan asal"
+  },
+  "部件未装回": {
+    "zh-TW": "部件未裝回",
+    "en": "Parts not refitted",
+    "ms": "Bahagian belum dipasang semula"
+  },
+  "配件缺失": {
+    "zh-TW": "配件缺失",
+    "en": "Accessories missing",
+    "ms": "Aksesori hilang"
+  },
+  "钥匙或约定解锁方式可用": {
+    "zh-TW": "鑰匙或約定解鎖方式可用",
+    "en": "Key or agreed unlocking method works",
+    "ms": "Kunci atau kaedah membuka kunci yang dipersetujui berfungsi"
+  },
+  "铺装平整、踩踏无明显松动": {
+    "zh-TW": "鋪裝平整、踩踏無明顯鬆動",
+    "en": "Flooring even and stable underfoot",
+    "ms": "Lantai rata dan stabil apabila dipijak"
+  },
+  "锁体固定牢靠": {
+    "zh-TW": "鎖體固定牢靠",
+    "en": "Lock body securely fitted",
+    "ms": "Badan kunci dipasang kukuh"
+  },
+  "锁体松动": {
+    "zh-TW": "鎖體鬆動",
+    "en": "Lock body loose",
+    "ms": "Badan kunci longgar"
+  },
+  "锁扣可正常使用": {
+    "zh-TW": "鎖釦可正常使用",
+    "en": "Latch works normally",
+    "ms": "Selak berfungsi dengan baik"
+  },
+  "锁扣失灵": {
+    "zh-TW": "鎖釦失靈",
+    "en": "Latch not working",
+    "ms": "Selak tidak berfungsi"
+  },
+  "门板或抽屉卡滞": {
+    "zh-TW": "門板或抽屜卡滯",
+    "en": "Doors or drawers stick",
+    "ms": "Pintu atau laci tersekat"
+  },
+  "门板或抽屉可正常开合": {
+    "zh-TW": "門板或抽屜可正常開合",
+    "en": "Doors or drawers open and close properly",
+    "ms": "Pintu atau laci boleh dibuka dan ditutup dengan baik"
+  },
+  "门窗开合顺畅": {
+    "zh-TW": "門窗開合順暢",
+    "en": "Doors and windows open and close smoothly",
+    "ms": "Pintu dan tingkap boleh dibuka dan ditutup dengan lancar"
+  },
+  "门窗或配件松动": {
+    "zh-TW": "門窗或配件鬆動",
+    "en": "Loose doors, windows or fittings",
+    "ms": "Pintu, tingkap atau kelengkapan longgar"
+  },
+  "门锁开关和反锁正常": {
+    "zh-TW": "門鎖開關和反鎖正常",
+    "en": "Door lock and inside locking mechanism work normally",
+    "ms": "Kunci pintu dan mekanisme kunci dari dalam berfungsi dengan baik"
+  },
+  "防水层及边缘收口完整": {
+    "zh-TW": "防水層及邊緣收口完整",
+    "en": "Waterproofing layer and edges fully finished",
+    "ms": "Lapisan kalis air dan kemasan tepi lengkap"
+  },
+  "防水层或收口有缺陷": {
+    "zh-TW": "防水層或收口有缺陷",
+    "en": "Defective waterproofing or finishing",
+    "ms": "Kecacatan pada lapisan kalis air atau kemasan"
+  },
+  "面料出现损伤": {
+    "zh-TW": "面料出現損傷",
+    "en": "Fabric damaged",
+    "ms": "Fabrik rosak"
+  },
+  "面板松动或有外露线头": {
+    "zh-TW": "面板鬆動或有外露線頭",
+    "en": "Loose panel or exposed wire ends",
+    "ms": "Panel longgar atau hujung wayar terdedah"
+  },
+  "面板牢固且无外露线头": {
+    "zh-TW": "面板牢固且無外露線頭",
+    "en": "Panel secure with no exposed wire ends",
+    "ms": "Panel kukuh tanpa hujung wayar terdedah"
+  },
+  "饰面和接缝收口完整": {
+    "zh-TW": "飾面和接縫收口完整",
+    "en": "Surface and joint finishing complete",
+    "ms": "Kemasan permukaan dan sambungan lengkap"
+  },
+  "饰面或收口缺陷": {
+    "zh-TW": "飾面或收口缺陷",
+    "en": "Defective surface or finishing",
+    "ms": "Kecacatan pada permukaan atau kemasan"
+  },
+  "饰面破损或收口未完成": {
+    "zh-TW": "飾面破損或收口未完成",
+    "en": "Surface damaged or finishing incomplete",
+    "ms": "Permukaan rosak atau kemasan belum selesai"
+  }
+}

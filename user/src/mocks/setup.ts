@@ -3,7 +3,7 @@ import MockAdapter from 'axios-mock-adapter';
 
 import { MOCK_OTP_CODE } from '@/constants/auth';
 import { validReworkTime } from '@/lib/appointment-slots';
-import { canRequestOrderAfterSale, orderAwaitsAdditionConfirmation } from '@/lib/orders';
+import { canRequestOrderAfterSale, orderAwaitsAdditionConfirmation, waitingForDrawings } from '@/lib/orders';
 import type {
   AppNotification,
   AuthSession,
@@ -91,12 +91,13 @@ const filterOrders = (filter: OrderFilter): Order[] => {
     case 'confirmation':
       return sorted.filter((order) =>
         orderAwaitsAdditionConfirmation(order) ||
-        ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote'].includes(order.state),
+        (!waitingForDrawings(order) && ['plan_confirm', 'design_confirm', 'material_confirm', 'repair_quote'].includes(order.state)),
       );
     case 'pay':
       return sorted.filter((order) => order.state === 'pay_first');
     case 'service':
       return sorted.filter((order) => !orderAwaitsAdditionConfirmation(order) && (
+        waitingForDrawings(order) ||
         (order.state === 'repair_pending' && (order.status === 'PROCESSING' || Boolean(order.technician))) ||
         [
           'construction',

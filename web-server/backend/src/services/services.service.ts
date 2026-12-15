@@ -133,6 +133,7 @@ function localizedName(name: string, nameEn?: string): Document {
 }
 
 const TRANSLATABLE_SERVICE_FIELDS = {
+  acceptanceItems: 200, acceptanceIssueOptions: 200,
   name: 64, summary: 200, description: 4000, warranty: 64,
   homeShortcutBadge: 8, homeBadge: 16, features: 100, bookingSteps: 4000,
 } as const;
@@ -158,12 +159,14 @@ function applyServiceTranslations(details: Document, value: unknown): void {
     for (const locale of SERVICE_TRANSLATION_LOCALES) {
       const translation = row[locale];
       if (translation === undefined) continue;
-      if (field === 'features' || field === 'bookingSteps') {
-        if (!Array.isArray(translation) || translation.length > 30 ||
+      const acceptance = field === 'acceptanceItems' || field === 'acceptanceIssueOptions';
+      if (acceptance || field === 'features' || field === 'bookingSteps') {
+        if (!Array.isArray(translation) || (acceptance ? translation.length !== acceptanceItems(details[field]).length : translation.length > 30) ||
             translation.some((item) => typeof item !== 'string' || item.length > limit)) {
           throw new BadRequestException('Invalid service translation list.');
         }
-        result[locale] = translation.map((item: string) => item.trim()).filter(Boolean);
+        const list = translation.map((item: string) => item.trim());
+        result[locale] = acceptance ? list : list.filter(Boolean);
       } else {
         if (typeof translation !== 'string' || translation.length > limit) {
           throw new BadRequestException('Invalid service translation.');
@@ -425,7 +428,6 @@ export class ServicesService {
           ? englishName
           : String(previousName.ms ?? '').trim()) || englishName,
     };
-    applyServiceTranslations(details, dto.localizedContent);
     setLocalized(details, 'summary', dto.summary);
     setLocalized(details, 'description', dto.description);
     if (dto.businessType !== undefined) details.businessType = dto.businessType;
@@ -459,10 +461,18 @@ export class ServicesService {
     if (dto.features !== undefined) details.features = dto.features;
     if (dto.bookingSteps !== undefined) details.bookingSteps = dto.bookingSteps;
     if (dto.storeIds !== undefined) details.storeIds = dto.storeIds;
-    if (dto.acceptanceItems !== undefined) details.acceptanceItems = acceptanceItems(dto.acceptanceItems);
-    if (dto.acceptanceIssueOptions !== undefined) {
-      details.acceptanceIssueOptions = acceptanceItems(dto.acceptanceIssueOptions);
+    for (const field of ['acceptanceItems', 'acceptanceIssueOptions'] as const) {
+      if (dto[field] === undefined) continue;
+      const previous = acceptanceItems(details[field]);
+      const next = acceptanceItems(dto[field]);
+      const stored = document(document(details.localizedContent)[field]);
+      for (const locale of SERVICE_TRANSLATION_LOCALES) {
+        const list = stored[locale];
+        if (Array.isArray(list)) stored[locale] = next.map(item => list[previous.indexOf(item)] ?? '');
+      }
+      details[field] = next;
     }
+    applyServiceTranslations(details, dto.localizedContent);
     if (dto.paymentNodes !== undefined)
       details.paymentNodes = validatePaymentNodes(dto.paymentNodes, details.businessType);
     if (dto.laborFee !== undefined) details.laborFee = dto.laborFee;
