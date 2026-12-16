@@ -1139,6 +1139,8 @@
         "body_COMPENSATE": "已申请红包赔偿 {{amount}}，请在订单详情查看原订单退款进度。"
       },
       "after_sale_refunded": { "title": "售后已退款", "body": "原订单已退还 {{amount}}。" },
+      "construction_completed": {"title": "施工已完成，待验收", "body": "施工任务均已完成，请在订单详情验收。"},
+      "rectification_completed": {"title": "整改已完成，待重新验收", "body": "整改已完成，请在订单详情重新验收。"},
       "rework_completed": { "title": "返工已完成", "body": "请检查返工结果，确认后在订单详情中点击“已解决”。" },
       "repair_quote_submitted": { "title": "勘测报告和报价待确认", "body": "技师已提交勘测报告、材料清单和维修报价，请在订单详情确认。" },
       "repair_quote_auto_confirmed": { "title": "报价已自动确认", "body": "确认时限已结束，请打开订单查看下一步。" },

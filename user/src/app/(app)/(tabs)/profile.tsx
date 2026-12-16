@@ -23,7 +23,7 @@ import { toast } from '@/stores/toast';
 import type { User } from '@/types';
 
 const orderShortcuts = [
-  { filter: 'todo', label: 'profile.orderTodo', icon: 'clock-outline', color: '#974A00', background: '#FFEAC7' },
+  { filter: 'confirmation', label: 'profile.orderTodo', icon: 'clock-outline', color: '#974A00', background: '#FFEAC7' },
   { filter: 'pay', label: 'orders.tabs.pay', icon: 'file-document-outline', color: '#B73914', background: '#FFDFD1' },
   { filter: 'service', label: 'orders.tabs.service', icon: 'wrench-outline', color: '#1957AD', background: '#DCEAFF' },
   { filter: 'after_sale', label: 'orders.tabs.afterSale', icon: 'shield-check-outline', color: '#7138B8', background: '#EDDDFF' },
@@ -39,7 +39,7 @@ function ProfileHero({ user, onPress }: { user: User | null; onPress: () => void
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('profile.edit')}
+      accessibilityLabel={t('profileEditor.title')}
       disabled={!user}
       onPress={onPress}
       className="overflow-hidden rounded-3xl"
@@ -66,6 +66,13 @@ function ProfileHero({ user, onPress }: { user: User | null; onPress: () => void
               </AppText>
             ) : null}
           </View>
+          {user ? (
+            <View className="min-h-[44px] max-w-[42%] justify-center rounded-full border border-white px-3 py-2">
+              <AppText variant="label" className="text-center" style={{ color: authColors.white }}>
+                {t('profileEditor.title')}
+              </AppText>
+            </View>
+          ) : null}
         </View>
         {user ? (
           <View className="self-start">
@@ -152,11 +159,11 @@ function ProfileOrders() {
   const { t } = useTranslation();
   const router = useRouter();
   const focused = useIsFocused();
-  const todo = useOrders('todo', focused);
+  const confirmations = useOrders('confirmation', focused);
   const pay = useOrders('pay', focused);
   const tickets = useOrders('after_sale', focused);
   const counts = {
-    todo: todo.data?.total ?? 0,
+    confirmation: confirmations.data?.total ?? 0,
     pay: pay.data?.total ?? 0,
     service: 0,
     after_sale: tickets.data?.items.filter(({ afterSale }) =>

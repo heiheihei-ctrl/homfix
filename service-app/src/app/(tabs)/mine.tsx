@@ -56,7 +56,7 @@ export default function MineScreen() {
           style={{ borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 999, backgroundColor: 'transparent' }}
         >
           <AppText variant="label" tone="inverse" className="text-center">
-            {t('profileEditor.completeProfile')}
+            {t('profileEditor.title')}
           </AppText>
         </Pressable>
       </LinearGradient>

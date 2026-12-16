@@ -129,9 +129,11 @@ export function TechnicianCard({
             {`${technician.rating} · ${t('orderDetail.jobsDone', { count: technician.jobs })}`}
           </AppText>
         </View>
-        <AppText variant="caption" tone="muted">
-          {technician.skills.map((skill) => label(skill, '')).filter(Boolean).join(' · ')}
-        </AppText>
+        {technician.skills.length > 0 ? (
+          <AppText variant="caption" tone="muted">
+            {technician.skills.map((skill) => label(skill, '')).filter(Boolean).join(' · ')}
+          </AppText>
+        ) : null}
       </View>
       <AppButton
         label={t('orderDetail.call')}

@@ -1149,6 +1149,8 @@
         "body_COMPENSATE": "A refund of {{amount}} has been requested for your original order. Check the order for updates."
       },
       "after_sale_refunded": { "title": "Refund issued", "body": "A refund of {{amount}} has been issued for your original order." },
+      "construction_completed": {"title": "Work completed, awaiting inspection", "body": "All work is complete. Open the order details to inspect and approve the work."},
+      "rectification_completed": {"title": "Corrections completed, awaiting reinspection", "body": "Open the order details to review and approve the corrections."},
       "rework_completed": { "title": "Follow-up repair completed", "body": "Check the repair and tap “Resolved” in the order if the issue is fixed." },
       "repair_quote_submitted": { "title": "Survey report and quote awaiting confirmation", "body": "Open the order to review and confirm the survey report, materials, and repair quote." },
       "repair_quote_auto_confirmed": { "title": "Quote confirmed automatically", "body": "The confirmation period ended. Open your order to see the next step." },

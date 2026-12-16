@@ -113,7 +113,7 @@ test('grab listings use the dispatch distance and omit it when the destination h
   const db = {
     technician: { findUniqueOrThrow: async () => ({ id: 1, city: 'QA', status: 'AVAILABLE', skills: [] }) },
     order: { findMany: async ({ where }) => [
-      { ...order, city: 'QA', address: 'QA Road 1', phone: '0123456789',
+      { ...order, city: 'QA', address: 'QA Road 1', customerName: 'Alice', phone: '0123456789',
         mobileData: { ...order.mobileData, notes: 'Leaking pipe', photos: ['/uploads/qa.jpg'] } },
       { ...order, id: 2, mobileData: {} },
       { ...order, id: 3, address: 'QA Avenue, Shenzhen', customerId: 'qa-customer', mobileData: {} },
@@ -136,8 +136,11 @@ test('grab listings use the dispatch distance and omit it when the destination h
   const jobs = await worker.grab({ technicianId: 1 });
   assert.equal(jobs[0].address, 'QA Road****');
   assert.equal(jobs[0].photos, undefined);
+  assert.equal(jobs[0].customerName, 'A***');
   assert.equal(jobs[0].phone, undefined);
   const detail = await worker.grabDetail({ technicianId: 1 }, '1');
+  assert.equal(detail.customerName, 'A***');
+  assert.equal(detail.phone, '012****6789');
   assert.equal(detail.address, 'QA Road****');
   assert.equal(detail.notes, 'Leaking pipe');
   assert.deepEqual(detail.photos, ['/uploads/qa.jpg']);

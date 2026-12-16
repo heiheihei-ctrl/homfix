@@ -1149,6 +1149,8 @@
         "body_COMPENSATE": "Bayaran balik {{amount}} telah dimohon untuk pesanan asal. Semak status di butiran pesanan."
       },
       "after_sale_refunded": { "title": "Bayaran balik dibuat", "body": "Bayaran balik {{amount}} telah dibuat untuk pesanan asal anda." },
+      "construction_completed": {"title": "Kerja selesai, menunggu pemeriksaan", "body": "Semua kerja telah selesai. Buka butiran pesanan untuk menyemak dan mengesahkan kerja."},
+      "rectification_completed": {"title": "Pembetulan selesai, menunggu pemeriksaan semula", "body": "Buka butiran pesanan untuk menyemak semula dan mengesahkan pembetulan."},
       "rework_completed": { "title": "Pembaikan semula selesai", "body": "Semak pembaikan dan ketik “Selesai” di butiran pesanan jika masalah telah diatasi." },
       "repair_quote_submitted": { "title": "Laporan tinjauan dan sebut harga menunggu pengesahan", "body": "Buka pesanan untuk menyemak dan mengesahkan laporan tinjauan, bahan dan sebut harga pembaikan." },
       "repair_quote_auto_confirmed": { "title": "Sebut harga disahkan secara automatik", "body": "Tempoh pengesahan telah tamat. Buka pesanan untuk melihat langkah seterusnya." },

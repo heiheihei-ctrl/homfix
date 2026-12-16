@@ -38,6 +38,7 @@ export async function pushOrderNotification(
     if (String(item.code ?? '') !== input.code) return false;
     if (String(item.orderId ?? '') !== orderNo) return false;
     const params = document(item.params);
+    if (input.code === 'construction_completed' && params.stage !== input.params?.stage) return false;
     if (input.code === 'after_sale_handled' &&
         (params.decision !== input.params?.decision || params.refundStatus !== input.params?.refundStatus)) return false;
     if (input.code === 'auto_dispatched' && params.taskId !== input.params?.taskId) return false;

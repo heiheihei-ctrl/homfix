@@ -243,7 +243,7 @@ export class MobileWorkerService {
         ...(survey ? [this.surveyView(survey, requiredSkills[index])] : []),
         ...(design ? [design] : []),
         ...(cancelled ? [cancelled] : []),
-      ].map((task) => ({ ...workerAddressView(task), title: names.get(row.id), city: workerCity(row.city) }));
+      ].map((task) => ({ ...workerContactView(task), title: names.get(row.id), city: workerCity(row.city) }));
     })
       .filter((task) => !status || task.status === status)
       .filter((task) => role === 'designer' ? task.kind === 'design' :
@@ -323,7 +323,7 @@ export class MobileWorkerService {
     const archivedSurvey = document(document(original?.taskData).surveyArchive);
     const surveyLogs = assigned && archivedSurvey.assigneeId === technicianId ? archivedSurvey.logs : undefined;
     return {
-      ...workerAddressView(view),
+      ...workerContactView(view),
       title: names.get(order.id),
       logs: workerTimeline(view.logs, survey ? [] : details.logs, view.kind === 'design' ? [] : surveyLogs,
         order.technicianName, view.kind === 'design'),
@@ -453,10 +453,10 @@ export class MobileWorkerService {
         title: names.get(row.id) ?? text(row.serviceName),
         city: workerCity(row.city),
         orderType: details.type ?? 'repair',
-        customerName: row.customerName,
+        customerName: namePreview(row.customerName),
         address: streetPreview(row.address),
         ...(orderId === undefined ? {} : {
-          phone: row.phone,
+          phone: phonePreview(row.phone),
           urgent: details.urgent === true,
           notes: typeof details.notes === 'string' ? details.notes.trim() : '',
           photos: [...new Set([...strings(details.photos), ...strings(document(details.photoWall).user)])],
@@ -936,6 +936,7 @@ export class MobileWorkerService {
       if ((body.action === 'complete' || (teamTask && rejected)) && ['acceptance', 'repair_acceptance'].includes(String(details.state)) && order.customerId) {
         await pushOrderNotification(order.customerId, {
           code: 'construction_completed',
+          params: { stage: task.orderState === 'rectification' ? 'rectification' : 'construction' },
           title: task.orderState === 'rectification' ? '整改已完成，待重新验收' : '施工已完成，待验收',
           body: task.orderState === 'rectification' ? '整改已完成，请在订单详情重新验收。' : '施工任务均已完成，请在订单详情验收。',
           orderNo: order.orderNo,
@@ -950,7 +951,7 @@ export class MobileWorkerService {
         });
         await syncTechnicianStats(transaction, technicianId);
       }
-      return workerAddressView(rejected ? task : this.view(orderForWorker(updated, technicianId) ?? updated, requiredSkills));
+      return workerContactView(rejected ? task : this.view(orderForWorker(updated, technicianId) ?? updated, requiredSkills));
     }, accepting ? { timeout: 15_000 } : undefined).catch((error: unknown) => {
       if (accepting) return rethrowWorkerAcceptError(error);
       throw error;
@@ -1307,10 +1308,27 @@ function laborRange(task: Document) {
   return { laborMin: money(Math.max(0, price - step)), laborMax: money(price + step) };
 }
 
-// Apply at the response boundary so accepting a task never saves a redacted address.
-function workerAddressView(task: Document): Document {
+function namePreview(value: unknown) {
+  const name = Array.from(String(value ?? '').trim());
+  if (!name.length) return '';
+  return name.length === 1 ? '***' : name[0] + '***';
+}
+
+function phonePreview(value: unknown) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.length < 10 ? '****' : digits.slice(0, 3) + '****' + digits.slice(-4);
+}
+
+// Redact only responses so accepting a task preserves the original contact details.
+function workerContactView(task: Document): Document {
   if (!['todo', 'rejected', 'cancelled'].includes(String(task.status))) return task;
-  return { ...task, address: streetPreview(String(task.address ?? '')) };
+  return {
+    ...task,
+    customerName: namePreview(task.customerName),
+    phone: phonePreview(task.phone),
+    address: streetPreview(String(task.address ?? '')),
+  };
 }
 
 function saveRepairQuote(task: Document, details: Document, fees: Document, items: Document[]) {

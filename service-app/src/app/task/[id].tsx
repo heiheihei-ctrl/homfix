@@ -208,25 +208,27 @@ export default function TaskDetailScreen() {
             </>
           ) : <Skeleton height={110} />}
           {/* Contact + navigation: 44pt targets, the three things done on arrival. */}
-          <View className="flex-row gap-2">
-            <QuickAction
-              icon="phone-outline"
-              label={t('taskDetail.call')}
-              onPress={() => task && void Linking.openURL(buildCallUrl(task.phone))}
-            />
-            <QuickAction
-              icon="whatsapp"
-              label={t('support.whatsapp')}
-              onPress={() => task && void Linking.openURL(`https://wa.me/${task.phone.replace(/\D/g, '')}`)}
-            />
-            {MAP_NAVIGATION_ENABLED && !hideAddress ? (
+          {!hideAddress ? (
+            <View className="flex-row gap-2">
               <QuickAction
-                icon="navigation-variant-outline"
-                label={t('taskDetail.navigate')}
-                onPress={() => task && void openAddressInMaps(task.address)}
+                icon="phone-outline"
+                label={t('taskDetail.call')}
+                onPress={() => task && void Linking.openURL(buildCallUrl(task.phone))}
               />
-            ) : null}
-          </View>
+              <QuickAction
+                icon="whatsapp"
+                label={t('support.whatsapp')}
+                onPress={() => task && void Linking.openURL(`https://wa.me/${task.phone.replace(/\D/g, '')}`)}
+              />
+              {MAP_NAVIGATION_ENABLED ? (
+                <QuickAction
+                  icon="navigation-variant-outline"
+                  label={t('taskDetail.navigate')}
+                  onPress={() => task && void openAddressInMaps(task.address)}
+                />
+              ) : null}
+            </View>
+          ) : null}
 
           {task?.acceptanceIssue ? (
             <Card>

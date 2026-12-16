@@ -6,6 +6,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { orderServiceSkills } from '../common/utils/order-skills';
 import { loadTechnicianStats, syncTechnicianStats } from '../technicians/technician-stats';
 import { AssurePayClient, PAYMENT_CURRENCY } from './assure-pay-client';
 import { MobileCatalogService } from './mobile-catalog.service';
@@ -191,14 +192,18 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const profiles = ids.length === 1
       ? [await this.prisma.technician.findUnique({ where: { id: ids[0] } })]
       : await this.prisma.technician.findMany({ where: { id: { in: ids } } });
-    const stats = await loadTechnicianStats(this.prisma, ids);
+    const [stats, requiredSkills] = await Promise.all([
+      loadTechnicianStats(this.prisma, ids),
+      orderServiceSkills(this.prisma, order),
+    ]);
+    const relevant = new Set(requiredSkills.map(skill => skill.trim().toLowerCase()));
     return ids.flatMap(id => {
       const person = profiles.find(entry => entry?.id === id);
       if (!person) return [];
       return [{
         id: String(id), name: person.name, phone: person.phone,
         rating: stats.get(id)?.rating ?? 0, jobs: stats.get(id)?.orderCount ?? 0,
-        skills: person.skills.map(text),
+        skills: person.skills.filter(skill => relevant.has(skill.trim().toLowerCase())).map(text),
       }];
     });
   }

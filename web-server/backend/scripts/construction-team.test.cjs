@@ -190,6 +190,21 @@ test('worker profiles expose only the identities assigned in personnel managemen
   }
 });
 
+test('customer sees only technician skills matching the ordered service', async () => {
+  const service = { skills: ['plumbing', 'painting'] };
+  const customer = new MobileOrdersService({
+    order: { findMany: async () => [] },
+    technician: { findUnique: async () => ({ id: 101, skills: ['Plumbing', 'Electrical'] }) },
+    serviceItem: { findUnique: async () => ({ mobileData: service }) },
+  });
+  const order = { technicianId: 101, mobileData: { serviceId: 7 } };
+  const [person] = await customer.teamProfiles(order);
+  assert.equal(person.skills.length, 1);
+  assert.match(JSON.stringify(person.skills), /Plumbing/);
+  service.skills = [];
+  assert.deepEqual((await customer.teamProfiles(order))[0].skills, []);
+});
+
 test('a technician can see cancelled task details and management events from their own history', async () => {
   const oldPhoto = '/previous-worker.jpg';
   const adminAt = '2026-12-10T09:00:00.000Z';
@@ -216,8 +231,8 @@ test('a technician can see cancelled task details and management events from the
   assert.equal(listed.address, 'QA Road****');
   assert.equal(listed.amount, order.amount);
   const detail = await worker.taskDetail(account, listed.id);
-  assert.equal(detail.customerName, order.customerName);
-  assert.equal(detail.phone, order.phone);
+  assert.equal(detail.customerName, 'Q***');
+  assert.equal(detail.phone, '012****6789');
   assert.deepEqual(detail.photos.before, [oldPhoto]);
   assert.equal(detail.logs[0].at, adminAt);
   assert.equal(detail.logs[0].source, 'management');

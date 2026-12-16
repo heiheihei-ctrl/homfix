@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Dialog, Portal } from 'react-native-paper';
 
 import { GrabCard } from '@/components/task-card';
@@ -14,7 +14,6 @@ import { SkeletonList } from '@/components/ui/skeleton';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { buildCallUrl } from '@/lib/navigation/maps';
 import { routes } from '@/lib/routes';
 import { streetPreview } from '@/lib/street-preview';
 import { useAuthStore } from '@/stores/auth';
@@ -101,10 +100,6 @@ export default function GrabDetailScreen() {
                 <AppText variant="subtitle">{t('pro.customerVisit')}</AppText>
                 <AppText>{[job.customerName, job.phone].filter(Boolean).join(' · ')}</AppText>
                 <AppText tone="muted">{streetPreview(job.address)}</AppText>
-                {job.phone ? (
-                  <ProButton outline label={t('taskDetail.call')}
-                    onPress={() => void Linking.openURL(buildCallUrl(job.phone!)).catch(() => toast(t('common.somethingWentWrong')))} />
-                ) : null}
                 {job.notes ? <AppText tone="muted">{job.notes}</AppText> : null}
                 {job.photos?.length ? <View className="flex-row flex-wrap gap-2">
                   {job.photos.map((uri) => <RemoteImage key={uri} uri={uri} style={{ width: 96, height: 96, borderRadius: 12 }} preview />)}
