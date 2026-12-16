@@ -11,6 +11,21 @@ export interface PaymentNode {
   percent: number;
 }
 
+// 仅在读取服务配置和创建新订单时补默认值，历史订单沿用下单时的付款计划。
+export function servicePaymentNodes(value: unknown, type: string): PaymentNode[] {
+  if (value == null || (Array.isArray(value) && !value.length)) {
+    if (type === 'RENOVATION') {
+      return [
+        { name: '首付款', percent: 20 },
+        { name: '二期材料付款', percent: 30 },
+        { name: '尾款', percent: 50 },
+      ];
+    }
+    if (type === 'REPAIR') return [{ name: '首付款', percent: 70 }, { name: '尾款', percent: 30 }];
+  }
+  return readPaymentNodes(value, type);
+}
+
 export function readPaymentNodes(value: unknown, type: unknown): PaymentNode[] {
   const required = NODES.filter((node) => node.id !== 'material' || type === 'RENOVATION');
   if (!Array.isArray(value) || value.length !== required.length) return [];

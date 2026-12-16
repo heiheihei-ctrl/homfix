@@ -54,7 +54,7 @@ test('customer cannot cancel a visit or revive terminal orders by signing or app
   await assert.rejects(service.review({ id: 'customer' }, 'TEST', { rating: 5, review: 'again' }), { status: 409 });
 });
 
-test('repair survey cannot skip inspection, issue an excessive quote or bypass the task type', async () => {
+test('repair survey requires inspection, a positive labour fee and the right task type', async () => {
   const order = { id: 1, technicianId: 7, status: 'PROCESSING', amount: 100,
     mobileData: { type: 'repair', state: 'repair_dispatched' },
     taskData: { status: 'doing', checkin: { at: 'now' }, verification: {} } };
@@ -66,7 +66,9 @@ test('repair survey cannot skip inspection, issue an excessive quote or bypass t
   await assert.rejects(run('main-material'), { status: 409 });
   await assert.rejects(run('quote', { laborFee: 100, solution: 'test' }), { status: 409 });
   order.taskData.detection = { result: 'inspection' };
-  await assert.rejects(run('quote', { laborFee: 50000, solution: 'test' }), /service limit/);
+  for (const laborFee of [0, -1, NaN, Infinity, '100']) {
+    await assert.rejects(run('quote', { laborFee, solution: 'test' }), { status: 400 });
+  }
 });
 
 const fix = { latitude: 3.139, longitude: 101.6869, accuracy: 12 };
@@ -131,10 +133,11 @@ test('PostgreSQL keeps redemption, credentials, assignments, practical results a
   });
   const order = await db.order.create({ data: {
     orderNo: key, customerId: customer.id, customerName: 'Buyer', phone: key, serviceName: 'AC', category: 'AIRCON',
-    status: 'PROCESSING', city: 'Test', address: 'Test', amount: 100, mobileData: { state: 'repair_quote', centerId: '2' },
+    status: 'PROCESSING', city: 'Test', address: 'Test', amount: 100,
+    mobileData: { type: 'renovation', state: 'repair_quote', centerId: '2' },
     taskData: { quote: { laborFee: 100, urgentFee: 0, auxFee: 0, status: 'waiting_confirm' } },
   } });
-  const catalog = { settings: async () => ({ contractThreshold: 20 }), service: async () => ({}) };
+  const catalog = { service: async () => ({}) };
   const personal = new MobilePersonalService(db, catalog);
   const orders = new MobileOrdersService(db, catalog);
   const admin = new OrdersService(db);

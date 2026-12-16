@@ -315,17 +315,15 @@ function IconPicker({
   );
 }
 
-/** 预约流程：数组与文本框互相转换（每行一个步骤） */
-
 function paymentNodeNames(type?: string): string[] {
   return type === 'RENOVATION' ? ['首付款', '二期材料付款', '尾款'] : ['首付款', '尾款'];
 }
 
 function configuredNodes(type?: string, previous: ServicePaymentNode[] = []): ServicePaymentNode[] {
-  return paymentNodeNames(type).map((name) => ({
+  const defaults = type === 'RENOVATION' ? [20, 30, 50] : [70, 30];
+  return paymentNodeNames(type).map((name, index) => ({
     name,
-    percent: previous.find((node) => node.name === name)?.percent ??
-      (previous.length === 0 && name === '首付款' ? 100 : 0),
+    percent: previous.find((node) => node.name === name)?.percent ?? defaults[index],
   }));
 }
 
@@ -414,6 +412,7 @@ export default function ServiceCatalogPage({
   const [editing, setEditing] = useState<ServiceItem | 'new' | null>(null);
   const [cityTarget, setCityTarget] = useState<ServiceItem | null>(null);
   const citiesEdited = useRef(false);
+  const paymentDrafts = useRef<Record<string, ServicePaymentNode[]>>({});
   const dictionary = useSkillDictionary();
   const skillOptions = skillChoices(dictionary.data?.items[0]?.skills,
     editing && editing !== 'new' ? editing.skills : undefined);
@@ -471,6 +470,7 @@ export default function ServiceCatalogPage({
 
   const openEditor = (item: ServiceItem | 'new'): void => {
     citiesEdited.current = false;
+    paymentDrafts.current = {};
     setAcceptanceOpen(false);
     setEditing(item);
     setStep(0);
@@ -1014,8 +1014,9 @@ export default function ServiceCatalogPage({
               form.setFieldValue('cities', citiesForStores(changed.storeIds ?? []));
             }
             if (changed.businessType) {
+              if (businessType) paymentDrafts.current[businessType] = form.getFieldValue('paymentNodes');
               form.setFieldValue('paymentNodes', configuredNodes(
-                changed.businessType, form.getFieldValue('paymentNodes'),
+                changed.businessType, paymentDrafts.current[changed.businessType],
               ));
             }
           }}

@@ -1,5 +1,5 @@
 import { readServiceWorkflow } from '../services/service-workflow';
-import { readPaymentNodes, scheduledPayments } from '../services/service-payment-nodes';
+import { servicePaymentNodes, scheduledPayments } from '../services/service-payment-nodes';
 import { hasPendingPayment, releasePayment } from './mobile-payment-plan';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
@@ -487,7 +487,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
 
     const isRenovation = serviceData.businessType === 'RENOVATION' ||
       (!serviceData.businessType && service.categoryId === 'renovation');
-    const paymentPlan = readPaymentNodes(
+    const paymentPlan = servicePaymentNodes(
       serviceData.paymentNodes, isRenovation ? 'RENOVATION' : 'REPAIR',
     );
     const details = {
@@ -580,13 +580,9 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
             ),
           } }
           : body;
-    const [settings, warranty] = await Promise.all([
-      this.catalog.settings(),
-      body.action === 'accept_work'
-        ? this.catalog.warranty(String(document(preview.mobileData).serviceId ?? ''), preview.category)
-        : { days: 0, terms: '' },
-    ]);
-    const threshold = Number(settings.contractThreshold ?? 10000);
+    const warranty = body.action === 'accept_work'
+      ? await this.catalog.warranty(String(document(preview.mobileData).serviceId ?? ''), preview.category)
+      : { days: 0, terms: '' };
     const result = await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE order_no = ${id} FOR UPDATE`;
       const order = await transaction.order.findFirst({
@@ -637,7 +633,6 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         details,
         task,
         body: actionBody,
-        threshold: Number.isFinite(threshold) ? threshold : 10000,
         warranty,
         accountState,
       });
@@ -721,7 +716,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         await syncTechnicianStats(transaction, order.technicianId);
       }
 
-      // 大额订单确认报价时生成电子合同，签署后写入客户账户的合同列表
+      // 保存报价用券结果或局改合同状态。
       if (updatesAccount) {
         await transaction.mobileAccount.update({
           where: { id: account.id },
@@ -800,7 +795,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       if (!cancellationDue && details.type === 'renovation' && details.designConfirmed !== true) {
         throw new BadRequestException('请确认设计图后再支付首付款。');
       }
-      if (!cancellationDue && details.contractNo && details.contractSigned !== true) {
+      if (!cancellationDue && details.type === 'renovation' && details.contractNo && details.contractSigned !== true) {
         throw new BadRequestException('Sign the service contract before payment.');
       }
       const entries = records(details.payments)
@@ -1128,6 +1123,9 @@ function assertCustomerActionStage(order: Order, action: string) {
       (order.status !== OrderStatus.PROCESSING || !allowedStates[action].includes(state))) {
     throw new ConflictException('The order is no longer in the expected stage.');
   }
+  if (action === 'sign_contract' && details.type !== 'renovation') {
+    throw new ConflictException('Only renovation orders require a contract.');
+  }
   // Renovations can await construction dispatch while the customer confirms materials.
   if (action === 'confirm_material' &&
       (!['PENDING', 'PROCESSING'].includes(order.status) || details.type !== 'renovation' ||
@@ -1141,11 +1139,10 @@ function customerAction(input: {
   details: Document;
   task: Document;
   body: Document;
-  threshold: number;
   warranty: { days: number; terms: string };
   accountState: Document;
 }): Prisma.OrderUpdateInput {
-  const { order, details, task, body, threshold, warranty, accountState } = input;
+  const { order, details, task, body, warranty, accountState } = input;
   const payload = document(body.payload);
   const change: Prisma.OrderUpdateInput = {};
   if (body.action === 'reschedule') {
@@ -1189,8 +1186,7 @@ function customerAction(input: {
     const firstDue = details.type !== 'renovation' &&
       (repairPayment ? total > 0 : releasePayment(details, 'first'));
 
-    // 金额超过后台阈值时生成电子合同，签署后才允许进入支付/施工
-    if (details.type === 'renovation' || total > threshold) {
+    if (details.type === 'renovation') {
       const contractNo = `HT-${order.orderNo.replace(/[^0-9]/g, '').slice(-10)}`;
       details.contractNo = contractNo;
       details.contractSigned = false;
@@ -1226,12 +1222,11 @@ function customerAction(input: {
     details.contractSigned = true;
     details.contractSignedAt = new Date().toISOString();
     details.contractSignature = String(payload.signature ?? order.customerName);
-    if (details.type === 'renovation' && details.designConfirmed !== true) {
+    if (details.designConfirmed !== true) {
       details.state = 'design_confirm';
     } else {
       releasePayment(details, 'first');
-      details.state = hasPendingPayment(details) ? 'pay_first' :
-        details.type === 'renovation' ? 'material_confirm' : 'repairing';
+      details.state = hasPendingPayment(details) ? 'pay_first' : 'material_confirm';
     }
     accountState.contracts = records(accountState.contracts).map((entry) =>
       String(entry.id) === String(details.contractNo)

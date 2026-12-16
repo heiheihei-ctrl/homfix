@@ -27,7 +27,7 @@ test('bank data is encrypted, only its summary is returned, and both accept path
     getOrThrow: () => 'test-key',
   });
   const worker = new MobileWorkerService(db);
-  worker.grab = async () => [{ id: '1' }];
+  worker.grab = async () => [{ id: '1', role: 'tech' }];
   const account = { id: 'worker-1', technicianId: 1 };
   const requiresBank = (error) =>
     error.getStatus() === 409 && error.getResponse().code === 'worker_bank_required';

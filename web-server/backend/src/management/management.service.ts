@@ -195,7 +195,6 @@ const MODULES: Record<string, ModuleSpec> = {
   },
   settings: {
     fields: [
-      'contractThreshold',
       'defaultWarrantyDays',
       'urgentFee',
       'cancellationFeeHours',
@@ -203,7 +202,6 @@ const MODULES: Record<string, ModuleSpec> = {
       'quoteNote',
     ],
     numbers: [
-      'contractThreshold',
       'defaultWarrantyDays',
       'urgentFee',
       'cancellationFeeHours',

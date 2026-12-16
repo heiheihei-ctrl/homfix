@@ -1,3 +1,5 @@
+import type { AxiosProgressEvent } from 'axios';
+
 import { api } from '@/lib/api/client';
 import i18n from '@/lib/i18n';
 import type {
@@ -156,12 +158,13 @@ export const workerApi = {
         | 'select-materials'
         | 'submit-survey-quote';
     } & Record<string, unknown>,
+    onUploadProgress?: (event: AxiosProgressEvent) => void,
   ) {
     const { taskId, action, ...payload } = input;
     const { data } = await api.post<Task>(`/worker/tasks/${taskId}/actions`, {
       action,
       payload,
-    });
+    }, { onUploadProgress });
     return data;
   },
 

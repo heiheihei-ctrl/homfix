@@ -14,6 +14,7 @@ test('warranty progress follows the visit independently of the completed order',
 });
 import {
   EXAM_PASS_RATIO,
+  parseLaborFee,
   quoteLaborRange,
   REJECT_CREDIT_PENALTY,
   acceptBlockReason,
@@ -23,7 +24,6 @@ import {
   earningsSummary,
   isTrainingComplete,
   nextStatusAfterAction,
-  quoteNeedsReview,
   quoteRepairFee,
   quoteTotal,
   repairLogDate,
@@ -239,14 +239,21 @@ test('repair fee excludes the call-out fee, total includes it', () => {
   assert.equal(quoteRepairFee({ visitFee: 0, laborFee: 0, auxFee: 0, urgentFee: 0 }), 0);
 });
 
-test('labour outside the reference range needs review; boundaries are inclusive', () => {
+test('labour reference ranges are calculated for display', () => {
   for (const [price, min, max] of [[0, 0, 1], [8, 7, 9], [99.95, 89.95, 109.95],
     [100, 0, 200], [360, 260, 460], [4800, 3800, 5800], [12600, 2600, 22600]]) {
     assert.deepEqual(quoteLaborRange(price), { min, max });
-    assert.equal(quoteNeedsReview(min, price), false);
-    assert.equal(quoteNeedsReview(max, price), false);
-    assert.equal(quoteNeedsReview(min - 0.01, price), true);
-    assert.equal(quoteNeedsReview(max + 0.01, price), true);
+  }
+});
+
+test('labour input keeps the entered amount above and below the suggested range', () => {
+  assert.deepEqual(quoteLaborRange(3800), { min: 2800, max: 4800 });
+  for (const value of ['0.01', '2799.99', '2800', '4800', '4800.01', '42000']) {
+    assert.equal(parseLaborFee(value), Number(value));
+  }
+  assert.equal(parseLaborFee('0.00'), 0);
+  for (const invalid of [undefined, '', '0.001', '-1', '1e4', 'abc', '9'.repeat(400)]) {
+    assert.equal(parseLaborFee(invalid), null);
   }
 });
 

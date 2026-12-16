@@ -560,7 +560,7 @@ export default function OrderDetailDrawer({
       if (order.status === "PENDING") return translate('待派勘测任务');
       return task.status === "doing" ? translate('待上门勘测') : translate('待接勘测任务');
     }
-    if (state === "pay_first" && mobile.contractNo && mobile.contractSigned !== true) {
+    if (isRenovation && state === "pay_first" && mobile.contractNo && mobile.contractSigned !== true) {
       return translate('待签约');
     }
     if (state === "design_confirm") {
@@ -878,8 +878,7 @@ export default function OrderDetailDrawer({
         <Row gutter={[16, 16]} align="top">
           <Col xs={24} lg={14} xl={15}>
             <Space direction="vertical" size={16} style={{ display: "flex" }}>
-              {/* 服务与合同信息 */}
-              <Card size="small" title={translate('服务与合同信息')}>
+              <Card size="small" title={isRenovation ? translate('服务与合同信息') : translate('服务信息')}>
                 <Descriptions
                   column={{ xs: 1, sm: 2 }}
                   size="small"
@@ -936,22 +935,26 @@ export default function OrderDetailDrawer({
                   <Descriptions.Item label={translate('客户备注')} span={2}>
                     {String(mobile.notes ?? "") || "-"}
                   </Descriptions.Item>
-                  <Descriptions.Item label={translate('合同号')}>
-                    {readText(mobile.contractNo) || translate('未生成')}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={translate('合同状态')}>
-                    {mobile.contractSigned
-                      ? translate('已签署')
-                      : mobile.contractNo
-                        ? translate('待签署')
-                        : translate('未生成')}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={translate('签署时间')}>
-                    {dateText(mobile.contractSignedAt)}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={translate('合同金额')}>
-                    {formatCurrency(order.amount, 2)}
-                  </Descriptions.Item>
+                  {isRenovation && (
+                    <>
+                      <Descriptions.Item label={translate('合同号')}>
+                        {readText(mobile.contractNo) || translate('未生成')}
+                      </Descriptions.Item>
+                      <Descriptions.Item label={translate('合同状态')}>
+                        {mobile.contractSigned
+                          ? translate('已签署')
+                          : mobile.contractNo
+                            ? translate('待签署')
+                            : translate('未生成')}
+                      </Descriptions.Item>
+                      <Descriptions.Item label={translate('签署时间')}>
+                        {dateText(mobile.contractSignedAt)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label={translate('合同金额')}>
+                        {formatCurrency(order.amount, 2)}
+                      </Descriptions.Item>
+                    </>
+                  )}
                   <Descriptions.Item label={translate('电子工单')}>
                     {readText(worksheet.no) || translate('未生成')}
                   </Descriptions.Item>

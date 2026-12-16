@@ -42,7 +42,6 @@ export function mobileOrderState(order: Pick<Order, 'status' | 'mobileData' | 't
     return 'pay_first';
   }
   if (state === 'repair_quote' && confirmedQuote && details.type !== 'renovation' &&
-      (!details.contractNo || details.contractSigned === true) &&
       payments.some((entry) => entry.id === 'repair' && entry.status === 'paid')) {
     return 'repairing';
   }

@@ -1,4 +1,4 @@
-import { validatePaymentNodes } from './service-payment-nodes';
+import { servicePaymentNodes, validatePaymentNodes } from './service-payment-nodes';
 import {
   BadRequestException,
   ConflictException,
@@ -291,6 +291,7 @@ export class ServicesService {
   async create(dto: CreateServiceDto): Promise<ServiceView> {
     const managed = await this.resolveCategory(dto.categoryId);
     const legacy = legacyCategoryOf(managed.id);
+    const businessType = serviceBusinessType(dto.businessType, managed.id);
     const name = dto.name.trim();
     const details: Document = {
       name: localizedName(name, dto.nameEn),
@@ -303,8 +304,9 @@ export class ServicesService {
       acceptanceItems: acceptanceItems(dto.acceptanceItems),
       acceptanceIssueOptions: acceptanceItems(dto.acceptanceIssueOptions),
       defaultVisitFee: dto.defaultVisitFee ?? 20,
-      paymentNodes: dto.paymentNodes === undefined ? [] :
-        validatePaymentNodes(dto.paymentNodes, dto.businessType),
+      paymentNodes: dto.paymentNodes === undefined
+        ? servicePaymentNodes(undefined, businessType)
+        : validatePaymentNodes(dto.paymentNodes, businessType),
       popular: dto.popular === true,
       laborFee: dto.laborFee ?? DEFAULT_COMMISSION.laborFee,
       designerMode: dto.designerMode ?? DEFAULT_COMMISSION.designerMode,
@@ -470,8 +472,10 @@ export class ServicesService {
       details[field] = next;
     }
     applyServiceTranslations(details, dto.localizedContent);
-    if (dto.paymentNodes !== undefined)
-      details.paymentNodes = validatePaymentNodes(dto.paymentNodes, details.businessType);
+    if (dto.paymentNodes !== undefined) {
+      const categoryId = dto.categoryId === undefined ? exists.categoryId : dto.categoryId;
+      details.paymentNodes = validatePaymentNodes(dto.paymentNodes, serviceBusinessType(details.businessType, categoryId));
+    }
     if (dto.laborFee !== undefined) details.laborFee = dto.laborFee;
     if (dto.designerMode !== undefined) details.designerMode = dto.designerMode;
     if (dto.designerFixedAmount !== undefined)
@@ -627,8 +631,13 @@ export class ServicesService {
   }
 }
 
+function serviceBusinessType(type: unknown, categoryId: string | null): string {
+  return stringOf(type) || (categoryId === 'renovation' ? 'RENOVATION' : 'REPAIR');
+}
+
 function toView(item: ServiceItem): ServiceView {
   const details = document(item.mobileData);
+  const businessType = serviceBusinessType(details.businessType, item.categoryId);
   const name = document(details.name);
   const originalPriceRaw = Number(details.originalPrice);
   return {
@@ -638,7 +647,7 @@ function toView(item: ServiceItem): ServiceView {
     localizedContent: serviceTranslations(details),
     summary: plainText(details.summary),
     description: plainText(details.description),
-    businessType: stringOf(details.businessType) || (item.categoryId === 'renovation' ? 'RENOVATION' : 'REPAIR'),
+    businessType,
     fulfillmentMode: stringOf(details.fulfillmentMode),
     skills: strings(details.skills),
     coverImage: stringOf(details.coverImage),
@@ -671,12 +680,7 @@ function toView(item: ServiceItem): ServiceView {
       : [],
     acceptanceItems: acceptanceItems(details.acceptanceItems),
     acceptanceIssueOptions: acceptanceItems(details.acceptanceIssueOptions),
-    paymentNodes: Array.isArray(details.paymentNodes)
-      ? details.paymentNodes.map((raw) => {
-          const node = document(raw);
-          return { name: stringOf(node.name), percent: Number(node.percent) };
-        })
-      : [],
+    paymentNodes: servicePaymentNodes(details.paymentNodes, businessType),
     ...readServiceWorkflow(details),
     ...readCommission(details),
   };

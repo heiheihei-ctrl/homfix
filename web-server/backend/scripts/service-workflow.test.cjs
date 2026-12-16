@@ -111,6 +111,47 @@ test('worker detects configured items and cannot override the order call-out fee
   assert.ok(!timeline.some((event) => event.code === 'worker_quote'));
 });
 
+test('repair labour references are display-only for both drafts and submitted quotes', async () => {
+  for (const laborFee of [1, 42000]) {
+    let order = {
+      id: 6,
+      orderNo: 'REPAIR-6',
+      amount: 3800,
+      technicianId: 22,
+      status: 'PROCESSING',
+      mobileData: { serviceId: 2, state: 'repair_dispatched', type: 'repair' },
+      taskData: {
+        phase: 'survey',
+        status: 'doing',
+        checkin: { at: '2026-12-16T00:00:00.000Z' },
+        verification: { complete: true },
+        detection: { result: 'Leak found' },
+      },
+    };
+    const prisma = {
+      $transaction: async (action) => action(prisma),
+      $queryRaw: async () => [],
+      order: {
+        findUnique: async () => structuredClone(order),
+        update: async ({ data }) => structuredClone((order = { ...order, ...data })),
+      },
+      serviceItem: { findUnique: async () => ({ basePrice: 3800, mobileData: {} }) },
+      managementRecord: { deleteMany: async () => ({ count: 0 }) },
+    };
+    const worker = new MobileWorkerService(prisma);
+    const act = (action, payload) => worker.action({ technicianId: 22 }, '6', { action, payload });
+    const { quoteDraft } = await act('quote', { laborFee, solution: 'Replace seal', draft: true });
+    assert.equal(quoteDraft.laborFee, laborFee);
+    assert.equal(quoteDraft.laborMin, 2800);
+    assert.equal(quoteDraft.laborMax, 4800);
+    await act('submit-survey-quote', { revision: quoteDraft.revision });
+    assert.equal(order.mobileData.repairQuote.laborFee, laborFee);
+    assert.equal(order.mobileData.repairQuote.total, laborFee);
+    assert.equal(order.mobileData.repairQuote.status, 'waiting_confirm');
+    assert.equal(order.mobileData.state, 'repair_quote');
+  }
+});
+
 test('customer history is newest first and shows submitted quotes, including genuine revisions', () => {
   const log = (id, action, time) => ({ id, text: { en: action }, at: `2026-12-12T${time}+08:00` });
   const draft = log('draft', 'quote', '14:59:00');

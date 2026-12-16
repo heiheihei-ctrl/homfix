@@ -397,19 +397,6 @@ export default function OrderDetailScreen() {
                 </AppText>
                 <AppText variant="label">{formatBookingDateTime(order.scheduledAt)}</AppText>
               </View>
-              {cancellable ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={cancelOrder}
-                  disabled={busy}
-                  className="min-h-[44px] justify-center self-start rounded-full border px-6"
-                  style={{ borderColor: authColors.line }}
-                >
-                  <AppText variant="label" style={{ color: authColors.teal }}>
-                    {t('orderDetail.cancelOrder')}
-                  </AppText>
-                </Pressable>
-              ) : null}
             </Card>
             {!order.technician ? (
               <Card className="gap-2" style={{ borderColor: authColors.tint }}>

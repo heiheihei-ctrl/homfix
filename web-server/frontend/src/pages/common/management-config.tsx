@@ -993,16 +993,9 @@ export const settingsConfig: ManagementPageProps = {
   title: translate('交易设置'),
   parents: [translate('计价与风控')],
   description:
-    translate('全局交易参数，系统读取第一条记录：大额合同阈值、默认质保天数、加急费与 AI 问价提示'),
+    translate('系统使用第一条记录中的交易设置。仅局改订单需要签署合同。'),
   addLabel: translate('新增配置'),
   fields: [
-    {
-      key: 'contractThreshold',
-      label: translate('大额合同阈值 (RM)'),
-      type: 'number',
-      precision: 2,
-      initialValue: 10000,
-    },
     { key: 'defaultWarrantyDays', label: translate('默认质保天数'), type: 'number', initialValue: 30 },
     { key: 'urgentFee', label: translate('加急费 (RM)'), type: 'number', precision: 2, initialValue: 50 },
     {
@@ -1027,13 +1020,6 @@ export const settingsConfig: ManagementPageProps = {
     },
   ],
   columns: [
-    {
-      key: 'contractThreshold',
-      title: translate('大额合同阈值'),
-      width: 160,
-      align: 'right',
-      render: money,
-    },
     { key: 'defaultWarrantyDays', title: translate('默认质保天数'), width: 150, align: 'right' },
     { key: 'urgentFee', title: translate('加急费'), width: 120, align: 'right', render: money },
     {

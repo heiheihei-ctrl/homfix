@@ -83,6 +83,16 @@ function rethrowWorkerAcceptError(error: unknown): never {
   throw error;
 }
 
+function grabRole(order: Order) {
+  const task = document(order.taskData);
+  if (task.phase === 'construction') return null;
+  if (task.phase !== 'design') return 'tech';
+  const details = document(order.mobileData);
+  return details.state === 'design_confirm' && details.contractSigned === true &&
+    details.designConfirmed !== true && !strings(details.designFiles).length &&
+    (task.status ?? 'todo') === 'todo' ? 'designer' : null;
+}
+
 @Injectable()
 export class MobileWorkerService {
   constructor(private readonly prisma: PrismaService) {}
@@ -408,34 +418,39 @@ export class MobileWorkerService {
     return order ? orderForWorker(order, technicianId) : null;
   }
 
-  async grabDetail(account: MobileAccount, id: string) {
+  async grabDetail(account: MobileAccount, id: string, role?: unknown) {
     const orderId = Number(id);
     if (!Number.isInteger(orderId) || orderId <= 0 || orderId > 2147483647) return null;
-    const [job] = await this.grab(account, orderId);
+    const [job] = await this.grab(account, orderId, role);
     return job ?? null;
   }
 
-  async grab(account: MobileAccount, orderId?: number) {
+  async grab(account: MobileAccount, orderId?: number, role?: unknown) {
     const technician = await this.prisma.technician.findUniqueOrThrow({
       where: { id: account.technicianId ?? -1 },
     });
     await assertNotBlacklisted(this.prisma, technician.id, technician.phone);
-    if (technician.status !== 'AVAILABLE' || technician.role === 'DESIGNER') return [];
+    if (technician.status !== 'AVAILABLE') return [];
+    const { roles } = workerIdentity(technician.role);
     const [rows, origin] = await Promise.all([
       this.prisma.order.findMany({
         where: { id: orderId, status: 'PENDING', technicianId: null, technicianName: null, city: technician.city },
       }),
       recentDispatchLocation(this.prisma, technician.id),
     ]);
-    const available = rows
-      .filter((row) => !this.rejectedTask(row, technician.id))
-      .filter((row) => !['construction', 'design'].includes(String(document(row.taskData).phase)));
+    const available = rows.flatMap((row) => {
+      const jobRole = grabRole(row);
+      if (!jobRole || !roles.includes(jobRole) || (role !== undefined && role !== jobRole) ||
+          this.hasRejection(row, technician.id)) return [];
+      return [{ row, jobRole }];
+    });
+    const orders = available.map(({ row }) => row);
     const [skills, names] = await Promise.all([
-      orderServiceSkillsForList(this.prisma, available),
-      workerServiceNames(this.prisma, available),
+      orderServiceSkillsForList(this.prisma, orders),
+      workerServiceNames(this.prisma, orders),
     ]);
     const eligible = available
-      .map((row, index) => ({ row, requiredSkills: skills[index] }))
+      .map(({ row, jobRole }, index) => ({ row, jobRole, requiredSkills: jobRole === 'designer' ? [] : skills[index] }))
       .filter(({ requiredSkills }) => skillMatched(technician.skills, requiredSkills));
     const customerIds = origin ? [...new Set(eligible.flatMap(({ row }) =>
       row.customerId && !orderDestination(row, null) ? [row.customerId] : [],
@@ -445,7 +460,7 @@ export class MobileWorkerService {
       select: { id: true, state: true },
     }) : [];
     const stateByCustomer = new Map(customers.map(({ id, state }) => [id, state]));
-    return Promise.all(eligible.map(async ({ row, requiredSkills }) => {
+    return Promise.all(eligible.map(async ({ row, jobRole, requiredSkills }) => {
       const destination = origin
         ? await resolveOrderDestination(row, stateByCustomer.get(row.customerId ?? ''))
         : null;
@@ -453,6 +468,7 @@ export class MobileWorkerService {
       const details = document(row.mobileData);
       return {
         id: String(row.id),
+        role: jobRole,
         title: names.get(row.id) ?? text(row.serviceName),
         city: workerCity(row.city),
         orderType: details.type ?? 'repair',
@@ -478,18 +494,18 @@ export class MobileWorkerService {
     if (!Number.isInteger(orderId) || orderId <= 0 || orderId > 2147483647) {
       throw new BadRequestException('Invalid job ID.');
     }
-    const jobs = await this.grab(account, orderId);
-    if (!jobs.some((job) => job.id === id))
+    const [job] = await this.grab(account, orderId);
+    if (!job || job.id !== id)
       throw new ConflictException('Job unavailable or skills do not match.');
     await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE NOWAIT`;
       const order = await transaction.order.findFirst({
         where: { id: orderId, status: 'PENDING', technicianId: null, technicianName: null },
       });
-      if (!order || ['construction', 'design'].includes(String(document(order.taskData).phase)) ||
-          this.rejectedTask(order, account.technicianId ?? -1)) throw new ConflictException('Job unavailable.');
+      if (!order || grabRole(order) !== job.role ||
+          this.hasRejection(order, account.technicianId ?? -1)) throw new ConflictException('Job unavailable.');
       const technician = await eligibleWorker(transaction, order, account.technicianId ?? -1, account.id);
-      await this.assertCredit(account, transaction);
+      if (job.role !== 'designer') await this.assertCredit(account, transaction);
       const task = this.view(order);
       workerAction({ task, details: document(order.mobileData), body: { action: 'accept' }, actor: technician.name });
       const [acceptLog, ...previousLogs] = records(task.logs);
@@ -498,7 +514,7 @@ export class MobileWorkerService {
         where: { id: orderId },
         data: {
           technicianId: technician.id, technicianName: technician.name, status: 'PROCESSING',
-          taskData: json({ status: task.status, worksheet: task.worksheet, logs }),
+          taskData: json({ ...document(order.taskData), status: task.status, worksheet: task.worksheet, logs }),
         },
       });
       await syncTechnicianStats(transaction, technician.id);
@@ -508,7 +524,7 @@ export class MobileWorkerService {
 
   async declineGrab(account: MobileAccount, id: string) {
     const technicianId = account.technicianId ?? -1;
-    const available = (await this.grab(account)).some((job) => job.id === id);
+    const job = await this.grabDetail(account, id);
     return this.prisma.$transaction(async (transaction) => {
       const orderId = Number(id) || -1;
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
@@ -517,12 +533,14 @@ export class MobileWorkerService {
         const current = await transaction.mobileAccount.findUnique({ where: { id: account.id } });
         return { creditScore: creditBalance(current?.profile, await readCreditSettings(transaction)) };
       }
-      if (!available || !order || order.status !== 'PENDING' || order.technicianId) {
+      if (!job || !order || order.status !== 'PENDING' || order.technicianId || order.technicianName ||
+          grabRole(order) !== job.role) {
         throw new ConflictException('Job is no longer available.');
       }
       const details = document(order.mobileData);
       details.rejectedTechnicians = {
-        ...document(details.rejectedTechnicians), [technicianId]: { status: 'rejected' },
+        ...document(details.rejectedTechnicians),
+        [technicianId]: { status: 'rejected', kind: job.role === 'designer' ? 'design' : 'repair' },
       };
       await transaction.order.update({ where: { id: order.id }, data: { mobileData: json(details) } });
       const creditScore = await applyTechnicianCredit(transaction, {
@@ -951,7 +969,7 @@ export class MobileWorkerService {
     const courses = await loadCourses(this.prisma, account);
     const worker = await this.profile(account);
     const earnings = await loadWorkboardEarnings(this.prisma, account);
-    const grabJobs = role === 'designer' ? [] : await this.grab(account);
+    const grabJobs = await this.grab(account, undefined, role);
     const requiredCourses = courses.filter((course) => course.type === 'required');
     // 收入按服务分账规则实时计算，覆盖账号初始化时的静态统计
     const stats = {
@@ -1298,8 +1316,8 @@ export class MobileWorkerService {
 function validateLaborFee(task: Document, amount: unknown) {
   if (!document(task.detection).result) throw new ConflictException('Complete the inspection before quoting.');
   const fee = money(amount);
-  if (!fee || fee > laborRange(task).laborMax) {
-    throw new BadRequestException('Labour fee must be positive and within the service limit.');
+  if (!Number.isFinite(fee) || fee <= 0) {
+    throw new BadRequestException('Labour fee must be positive.');
   }
   return fee;
 }

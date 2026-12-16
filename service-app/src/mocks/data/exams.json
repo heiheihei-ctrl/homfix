@@ -66,11 +66,11 @@
       "id": "GEN-Q2",
       "prompt": { "en": "Labour above the reference range…", "ms": "Upah melebihi julat rujukan…", "zh": "手工费超出参考区间时……" },
       "options": [
-        { "en": "Is sent straight to the customer", "ms": "Terus dihantar kepada pelanggan", "zh": "直接发给用户" },
+        { "en": "Can be submitted for customer confirmation", "ms": "Boleh dihantar untuk pengesahan pelanggan", "zh": "可以正常提交给用户确认" },
         { "en": "Needs operations review first", "ms": "Perlu semakan operasi dahulu", "zh": "需先经业务中心审核" },
         { "en": "Is not allowed at all", "ms": "Tidak dibenarkan langsung", "zh": "完全不允许" }
       ],
-      "answerIndex": 1
+      "answerIndex": 0
     },
     {
       "id": "GEN-Q3",

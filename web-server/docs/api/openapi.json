@@ -3356,10 +3356,6 @@
                         "title": "settings",
                         "type": "object",
                         "properties": {
-                          "contractThreshold": {
-                            "type": "number",
-                            "minimum": 0
-                          },
                           "defaultWarrantyDays": {
                             "type": "number",
                             "minimum": 0
@@ -4374,10 +4370,6 @@
                         "title": "settings",
                         "type": "object",
                         "properties": {
-                          "contractThreshold": {
-                            "type": "number",
-                            "minimum": 0
-                          },
                           "defaultWarrantyDays": {
                             "type": "number",
                             "minimum": 0
@@ -16665,7 +16657,7 @@
                     "required": [
                       "action"
                     ],
-                    "description": "确认当前报价。有版本号时回传 revision，couponSelection 为券 ID 或 null",
+                    "description": "确认当前报价。有版本号时回传 revision，couponSelection 为券 ID 或 null。维修单无需签约，确认后支付首款，首款为零时直接施工。局改单进入签约流程。",
                     "title": "approve_quote"
                   },
                   {
@@ -16705,7 +16697,7 @@
                     "required": [
                       "action"
                     ],
-                    "description": "签约，未传签名时使用客户姓名",
+                    "description": "仅限局改订单签约，未传签名时使用客户姓名",
                     "title": "sign_contract"
                   },
                   {

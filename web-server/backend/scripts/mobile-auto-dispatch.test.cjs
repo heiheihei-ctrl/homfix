@@ -156,6 +156,76 @@ test('manual grab accepts same-city jobs with no GPS or a distant GPS fix', asyn
   assert.deepEqual(await service.grab(account), []);
 });
 
+test('designer board and detail match dispatch eligibility and preserve the design task on claim', async () => {
+  const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+  const { MobileController } = require('../dist/mobile/mobile.controller');
+  const account = { id: 'worker', technicianId: 4, kind: 'worker' };
+  const worker = { id: 4, name: 'YY', city: 'Kuala Lumpur', status: 'AVAILABLE', skills: [], role: 'DESIGNER' };
+  const design = {
+    id: 138, orderNo: 'KL-138', city: worker.city, serviceName: 'Renovation', amount: 4500,
+    createdAt: new Date(), status: 'PENDING',
+    address: 'PETRONAS Twin Towers, Kuala Lumpur City Centre, 50088, Kuala Lumpur, Kuala Lumpur',
+    mobileData: { type: 'renovation', state: 'design_confirm', contractSigned: true, serviceId: 73 },
+    taskData: { phase: 'design', status: 'todo', surveyArchive: { assigneeId: 25 },
+      quote: { status: 'confirmed' }, repairDays: 3, materialSelection: { items: [] } },
+  };
+  const rows = [
+    design,
+    { ...design, id: 136, taskData: {}, mobileData: { state: 'repair_pending' } },
+    { ...design, id: 139, taskData: { phase: 'construction' } },
+    ...[{ contractSigned: false }, { designFiles: ['plan'] }, { designConfirmed: true },
+      { rejectedTechnicians: { 4: { status: 'rejected' } } }, { state: 'material_confirm' }]
+      .map((patch, index) => ({ ...design, id: 140 + index, mobileData: { ...design.mobileData, ...patch } })),
+  ];
+  const db = eligibleDb();
+  db.$transaction = fn => fn(db);
+  db.technician.findUniqueOrThrow = db.technician.findUnique = async () => worker;
+  db.technician.updateMany = async () => ({ count: 1 });
+  db.managementRecord.findUnique = async () => null;
+  db.serviceItem.findMany = async () => [{ id: 73, mobileData: { skills: ['carpentry'] } }];
+  db.serviceItem.findUnique = async () => (await db.serviceItem.findMany())[0];
+  let saved;
+  db.order = {
+    findMany: async ({ where }) => rows.filter(row => !where.id || where.id === row.id),
+    findFirst: async () => design,
+    findUnique: async () => ({ ...design, ...saved }),
+    update: async ({ data }) => { saved = data; },
+  };
+  const service = new MobileWorkerService(db);
+  const controller = new MobileController(null, null, null, null, service);
+  const get = (role, ...ids) => controller.workerRoute({
+    account, method: 'GET', path: ['grab', ...ids], query: { role },
+  });
+  const board = await get('designer');
+  assert.deepEqual(board.map(job => job.id), ['138']);
+  assert.equal(board[0].address, 'PETRONAS Twin Towers, Kuala Lumpur City****');
+  const detail = await get('designer', '138');
+  assert.equal(detail.address, board[0].address);
+  assert.deepEqual(detail.requiredSkills, []);
+  assert.equal(await get('designer', '136'), null);
+  assert.deepEqual(await get('tech'), []);
+  worker.role = 'TECHNICIAN';
+  assert.equal(await get('designer', '138'), null);
+  await assert.rejects(service.acceptGrab(account, '138'), { status: 409 });
+  worker.role = 'BOTH';
+  assert.deepEqual((await get('tech')).map(job => job.id), ['136']);
+  assert.deepEqual((await get('designer')).map(job => job.id), ['138']);
+  worker.role = 'DESIGNER';
+  db.order.findFirst = async () => ({ ...design, mobileData: { ...design.mobileData, designFiles: ['plan'] } });
+  await assert.rejects(service.acceptGrab(account, '138'), { status: 409 });
+  assert.equal(saved, undefined);
+  db.order.findFirst = async () => design;
+  const { task } = await service.acceptGrab(account, '138');
+  assert.equal(saved.technicianId, worker.id);
+  assert.equal(saved.status, 'PROCESSING');
+  assert.equal(task.kind, 'design');
+  assert.equal(task.status, 'doing');
+  assert.equal(task.address, design.address);
+  for (const key of ['phase', 'surveyArchive', 'quote', 'materialSelection', 'repairDays']) {
+    assert.deepEqual(saved.taskData[key], design.taskData[key]);
+  }
+});
+
 test('a failed atomic claim does not emit a dispatch message', async () => {
   const updatedAt = new Date('2026-12-11T04:00:00.000Z');
   const cutoff = new Date('2026-12-11T04:05:00.000Z');

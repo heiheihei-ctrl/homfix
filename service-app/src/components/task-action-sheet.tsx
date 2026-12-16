@@ -12,7 +12,8 @@ import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi, type AdditionCatalogItem } from '@/lib/api/worker';
 import { useLocalized } from '@/lib/i18n/use-localized';
-import { quoteLaborRange, repairLogDate, type TaskAction } from '@/lib/tasks';
+import { checkinProgress } from '@/lib/photo-upload-policy';
+import { parseLaborFee, quoteLaborRange, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { toast } from '@/stores/toast';
 import type { Task } from '@/types';
 
@@ -92,6 +93,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
   const urgentCalloutFee = task.urgentCalloutFee ?? task.quote?.urgentFee
     ?? task.quoteDraft?.urgentFee ?? 0;
   const [saving, setSaving] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [uploadFraction, setUploadFraction] = useState<number>();
+  const checkin = checkinProgress(preparing, saving, uploadFraction);
   const submitting = useRef(false);
   const [rows, setRows] = useState(() => [additionRow(0, 'service')]);
   const lastKind = rows.at(-1)?.kind ?? 'service';
@@ -102,7 +106,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
   const toNumber = (key: string) => Number(text[key]?.replace(/[^\d.]/g, '') ?? 0) || 0;
 
   const submit = async () => {
-    if (submitting.current) return;
+    if (submitting.current || preparing) return;
     let payload: Record<string, unknown>;
     switch (action) {
       case 'checkin': {
@@ -112,10 +116,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
       }
       case 'quote': {
         if (!task.detection?.result) return toast(t('complete.needDetection'));
-        if (!/^\d+(?:\.\d{1,2})?$/.test(text.laborFee ?? '')) return toast(t('quote.invalid'));
-        const range = quoteLaborRange(task.serviceBasePrice ?? task.amount ?? 0);
-        if (Number(text.laborFee) > range.max) return toast(t('quote.rangeHint', range));
-        if (toNumber('laborFee') <= 0) return toast(t('quote.laborTooLow'));
+        const laborFee = parseLaborFee(text.laborFee);
+        if (laborFee === null) return toast(t('quote.invalid'));
+        if (laborFee === 0) return toast(t('quote.laborTooLow'));
         if (task.kind === 'repair' && !text.solution?.trim()) {
           return toast(t('surveyQuote.solutionRequired'));
         }
@@ -125,7 +128,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         }
         payload = {
           repairDays,
-          laborFee: toNumber('laborFee'),
+          laborFee,
           ...(task.kind === 'repair' ? { draft: true, solution: text.solution } : {}),
         };
         break;
@@ -211,6 +214,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
     }
 
     submitting.current = true;
+    setUploadFraction(undefined);
     setSaving(true);
     try {
       let updatedTask = task;
@@ -224,7 +228,10 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
           setRows((current) => current.filter((item) => item.key !== row.key));
         }
       } else {
-        updatedTask = await workerApi.taskAction({ taskId: task.id, action, ...payload });
+        updatedTask = await workerApi.taskAction(
+          { taskId: task.id, action, ...payload },
+          action === 'checkin' ? ({ progress }) => setUploadFraction(progress) : undefined,
+        );
       }
       if (action === 'quote' && task.kind === 'repair' && !updatedTask.quoteDraft) {
         toast(t('surveyQuote.draftNotSaved'));
@@ -273,8 +280,8 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         action === 'checkin' ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ busy: saving, disabled: saving }}
-            disabled={saving}
+            accessibilityState={{ busy: checkin.busy, disabled: checkin.busy }}
+            disabled={checkin.busy}
             onPress={() => void submit()}
             style={{
               alignItems: 'center',
@@ -282,11 +289,11 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
               minHeight: 50,
               borderRadius: 25,
               backgroundColor: colors.brand,
-              opacity: saving ? 0.65 : 1,
+              opacity: checkin.busy ? 0.65 : 1,
             }}
           >
             <AppText weight="bold" tone="inverse">
-              {t(saving ? 'common.loading' : 'actions.checkin')}
+              {t(checkin.key, { percent: checkin.percent })}
             </AppText>
           </Pressable>
         ) : (
@@ -305,6 +312,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
       <View className="gap-3">
         {action === 'checkin' ? (
           <PhotoField
+            purpose="checkin"
+            disabled={saving}
+            onProcessingChange={setPreparing}
             photos={photos}
             onChange={setPhotos}
             label={t(photos.length ? 'taskDetail.photosBefore' : 'checkin.needPhoto')}

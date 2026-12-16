@@ -8,7 +8,7 @@
  * Mirrors the prototype's business rules:
  * - required training gates accepting/grab jobs
  * - check-in requires at least one photo taken before work begins
- * - repair quote splits visit fee from repair fee, labour has a review band
+ * - repair quotes separate the visit fee and show a suggested labour range
  * - completion needs after photos (technicians) or design files (designers)
  * - rejecting a job costs credit
  */
@@ -102,17 +102,18 @@ export function quoteTotal(quote: QuoteInput): number {
   return Math.max(0, quote.visitFee) + quoteRepairFee(quote);
 }
 
+export function parseLaborFee(input: string | undefined): number | null {
+  if (!input || !/^\d+(?:\.\d{1,2})?$/.test(input)) return null;
+  const fee = Number(input);
+  return Number.isFinite(fee) ? fee : null;
+}
+
 export function quoteLaborRange(price: number) {
   const step = 10 ** (String(Math.trunc(price)).length - 1);
   return {
     min: Math.max(0, Math.round((price - step) * 100) / 100),
     max: Math.round((price + step) * 100) / 100,
   };
-}
-
-export function quoteNeedsReview(laborFee: number, price: number): boolean {
-  const { min, max } = quoteLaborRange(price);
-  return laborFee < min || laborFee > max;
 }
 
 export function completionGaps(input: CompletionInput): CompletionGap[] {

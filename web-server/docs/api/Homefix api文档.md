@@ -514,9 +514,9 @@ Invoke-RestMethod "$api/orders?page=1&pageSize=10&status=PENDING" -Headers $head
 | --- | --- | --- |
 | `reschedule` | { `scheduledAt` date-time } | 可改约至当前未结束的时段或未来时间，加急订单仅限马来西亚当天 |
 | `cancel` | { `reason?` string，`note?` string } | 申请取消，可能产生取消费或退款审核 |
-| `approve_quote` | { `revision?` string，`couponSelection?` string 或 null } | 确认当前报价。有版本号时回传 revision，couponSelection 为券 ID 或 null |
+| `approve_quote` | { `revision?` string，`couponSelection?` string 或 null } | 确认当前报价。有版本号时回传 revision，couponSelection 为券 ID 或 null。维修单无需签约，确认后支付首款，首款为零时直接施工。局改单进入签约流程。 |
 | `decline_repair` | — | 报价阶段拒绝维修。若产生上门费，仍需支付该笔费用 |
-| `sign_contract` | { `signature?` string } | 签约，未传签名时使用客户姓名 |
+| `sign_contract` | { `signature?` string } | 仅限局改订单签约，未传签名时使用客户姓名 |
 | `confirm_design` | — | 确认设计方案 |
 | `confirm_material` | — | 确认装修主材，需已签约并确认设计 |
 | `confirm_selected_materials` | { `selectionId` string } | 确认独立材料清单，随报价提交的清单改用 approve_quote |
@@ -650,7 +650,7 @@ Invoke-RestMethod "$api/orders?page=1&pageSize=10&status=PENDING" -Headers $head
 | `pricing-rules` | { `name` string，`kind?` string，`key?` string，`amount?` number ≥0，`status?` string } |
 | `risk-control` | { `name` string，`orderNo?` string，`kind?` string，`score?` number ≥0，`result?` string，`owner?` string，`status?` string，`note?` string } |
 | `blacklist` | { `name?` string，`phone?` string，`technicianId?` number ≥0，`type?` string，`reason?` string，`status?` string } |
-| `settings` | { `contractThreshold?` number ≥0，`defaultWarrantyDays?` number ≥0，`urgentFee?` number ≥0，`cancellationFeeHours?` number ≥0，`cancellationFeeRate?` number ≥0，`quoteNote?` string } |
+| `settings` | { `defaultWarrantyDays?` number ≥0，`urgentFee?` number ≥0，`cancellationFeeHours?` number ≥0，`cancellationFeeRate?` number ≥0，`quoteNote?` string } |
 | `cert-applications` | { `name` string，`candidate?` string，`phone?` string，`courseId?` string，`courseName?` JSON，`centerId?` string，`sessionId?` string，`examType?` string，`status?` string，`certNumber?` string，`examAt?` JSON，`examPhoto?` JSON，`note?` string，`technicianId?` JSON，`createdAt?` JSON } |
 | `cert-sessions` | { `name` string，`centerName?` string，`date?` string，`time?` string，`capacity?` number ≥0，`enrolled?` number ≥0，`status?` string } |
 | `cert-centers` | { `name?` string，`city?` string，`nextSession?` string，`status?` string } |

@@ -103,11 +103,17 @@ export class MobileCatalogService {
     const curatedCategoryId =
       typeof details.categoryId === 'string' ? details.categoryId : '';
     // center 分类已从后台移除，落到最接近的图片分类
-    const categoryId =
+    const configuredCategoryId =
       item.categoryId ||
       (curatedCategoryId === 'center'
         ? (CENTER_BY_CODE[item.code] ?? fallbackCategoryId)
         : curatedCategoryId || fallbackCategoryId);
+    // 局改按后台业务类型分组，未设置类型的旧服务仍沿用原分类。
+    const categoryId = details.businessType === 'RENOVATION'
+      ? 'renovation'
+      : details.businessType === 'REPAIR' && configuredCategoryId === 'renovation'
+        ? 'house-repair'
+        : configuredCategoryId;
     const summaryText = localizedPlain(details.summary) || item.name;
     const descriptionText = localizedPlain(details.description) || summaryText;
     const translations = document(details.localizedContent);

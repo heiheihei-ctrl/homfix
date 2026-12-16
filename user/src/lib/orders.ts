@@ -113,17 +113,17 @@ export function orderStageKeys(order: OrderProgress): readonly string[] {
 }
 
 export function orderAwaitsContractSignature(
-  order: Pick<Order, 'state' | 'status' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
+  order: Pick<Order, 'type' | 'state' | 'status' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
 ): boolean {
-  return order.status === 'PROCESSING' && order.state === 'pay_first' && !order.cancellationFeePending &&
-    Boolean(order.contractNo) && !order.contractSigned;
+  return order.type === 'renovation' && order.status === 'PROCESSING' && order.state === 'pay_first' &&
+    !order.cancellationFeePending && Boolean(order.contractNo) && !order.contractSigned;
 }
 
 export function orderStageIndex(
   order: OrderProgress & Pick<Order, 'status' | 'unableReview' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
 ): number {
   if (orderAwaitsUnableReview(order)) return orderStageKeys(order).indexOf('quote');
-  if (order.type === 'renovation' && orderAwaitsContractSignature(order)) {
+  if (orderAwaitsContractSignature(order)) {
     return RENOVATION_STAGES.indexOf('contract');
   }
   const stages = orderStageKeys(order);

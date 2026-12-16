@@ -9,7 +9,6 @@ import {
   earningsSummary,
   isTrainingComplete,
   quoteLaborRange,
-  quoteNeedsReview,
   quoteRepairFee,
   quoteTotal,
   repairLogDate,
@@ -375,18 +374,11 @@ export function setupMocks(api: AxiosInstance) {
         };
         task.quote = quote;
         task.auxMaterials = materials;
-        const needsReview = quoteNeedsReview(quote.laborFee, price);
         pushLog(
           task,
-          needsReview
-            ? `Quote submitted for review (labour outside RM ${quote.laborMin}–${quote.laborMax}).`
-            : 'Quote submitted. Waiting for the customer to approve.',
-          needsReview
-            ? `Sebut harga dihantar untuk semakan (upah di luar RM ${quote.laborMin}–${quote.laborMax}).`
-            : 'Sebut harga dihantar. Menunggu kelulusan pelanggan.',
-          needsReview
-            ? `报价已提交待审核（手工费超出 RM ${quote.laborMin}–${quote.laborMax} 区间）。`
-            : '报价已提交，等待用户确认。',
+          'Quote submitted. Waiting for the customer to approve.',
+          'Sebut harga dihantar. Menunggu kelulusan pelanggan.',
+          '报价已提交，等待用户确认。',
           'warning',
         );
         return [200, task];

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { colors } from '@/constants/theme';
+import type { PhotoPurpose } from '@/lib/photo-upload-policy';
 import { prepareUploadPhoto } from '@/lib/upload-photo';
 
 import { AppIcon } from './app-icon';
@@ -15,16 +16,26 @@ interface PhotoFieldProps {
   label: string;
   hint?: string;
   max?: number;
+  purpose?: PhotoPurpose;
+  disabled?: boolean;
+  onProcessingChange?: (processing: boolean) => void;
 }
 
 const DEFAULT_MAX = 6;
 const THUMB_SIZE = 'h-[76px] w-[76px]';
 
-export function PhotoField({ photos, onChange, label, hint, max = DEFAULT_MAX }: PhotoFieldProps) {
+export function PhotoField({
+  photos, onChange, label, hint, max = DEFAULT_MAX, purpose, disabled, onProcessingChange,
+}: PhotoFieldProps) {
   const { t } = useTranslation();
   const photoPicker = usePhotoPicker(async (asset) => {
-    const photo = await prepareUploadPhoto(asset);
-    onChange([...photos, photo].slice(0, max));
+    onProcessingChange?.(true);
+    try {
+      const photo = await prepareUploadPhoto(asset, purpose);
+      onChange([...photos, photo].slice(0, max));
+    } finally {
+      onProcessingChange?.(false);
+    }
   }, { base64: false, quality: 1 });
 
   return (
@@ -44,7 +55,7 @@ export function PhotoField({ photos, onChange, label, hint, max = DEFAULT_MAX }:
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Remove photo"
-              disabled={photoPicker.processing}
+              disabled={disabled || photoPicker.processing}
               onPress={() => onChange(photos.filter((_, i) => i !== index))}
               className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full"
               style={{ backgroundColor: colors.destructiveSurface }}
@@ -59,7 +70,7 @@ export function PhotoField({ photos, onChange, label, hint, max = DEFAULT_MAX }:
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('photoPicker.title')}
-            disabled={photoPicker.processing}
+            disabled={disabled || photoPicker.processing}
             onPress={photoPicker.open}
             className={`${photos.length ? THUMB_SIZE : 'min-h-[88px] w-full gap-2 px-3 py-3'} items-center justify-center rounded-2xl bg-brand-50`}
           >

@@ -199,8 +199,7 @@ export class MobileController {
       return this.autoDispatch.notifications(account);
     if (resource === 'grab') {
       if (method === 'GET') {
-        if (query.role === 'designer') return id ? null : [];
-        return id ? this.worker.grabDetail(account, id) : this.worker.grab(account);
+        return id ? this.worker.grabDetail(account, id, query.role) : this.worker.grab(account, undefined, query.role);
       }
       if (method === 'POST' && action === 'accept') return this.worker.acceptGrab(account, id);
       if (method === 'POST' && action === 'decline')
