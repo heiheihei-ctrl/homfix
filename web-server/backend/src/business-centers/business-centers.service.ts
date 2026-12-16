@@ -1,3 +1,4 @@
+import { centerOrderWhere } from '../common/types/authenticated-user';
 import {
   ConflictException,
   Injectable,
@@ -11,17 +12,11 @@ import {
   Prisma,
   Role,
 } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { decimalToNumber, startOfTodayMY } from '../common/utils/number';
 import type { CreateBusinessCenterDto, UpdateBusinessCenterDto } from './dto/business-center.dto';
-
-/** 业务中心默认密码规则：账号 + 123456（与 seed 的 kl / kl123456 一致） */
-const DEFAULT_PASSWORD_SUFFIX = '123456';
-
-function defaultPassword(username: string): string {
-  return `${username}${DEFAULT_PASSWORD_SUFFIX}`;
-}
 
 export interface BusinessCenterAccount {
   username: string;
@@ -102,12 +97,11 @@ export class BusinessCentersService implements OnModuleInit {
   async list(): Promise<BusinessCenterView[]> {
     const [centers, orders, technicians, accounts] = await Promise.all([
       this.prisma.businessCenter.findMany({ orderBy: { id: 'asc' } }),
-      this.prisma.order.groupBy({
-        by: ['city'],
-        where: { status: { not: OrderStatus.CANCELLED } },
-        _count: { _all: true },
-        _sum: { amount: true },
-      }),
+      this.prisma.$queryRaw<Array<{ centerId: string; city: string; count: number; amount: number }>>`
+        SELECT mobile_data->>'centerId' AS "centerId", city, count(*)::int AS count,
+               sum(amount)::float8 AS amount
+        FROM orders WHERE status <> 'CANCELLED'
+        GROUP BY mobile_data->>'centerId', city`,
       this.prisma.technician.groupBy({ by: ['city'], _count: { _all: true } }),
       this.prisma.user.findMany({
         where: { role: Role.branch, businessCenterId: { not: null } },
@@ -116,7 +110,7 @@ export class BusinessCentersService implements OnModuleInit {
       }),
     ]);
 
-    const orderMap = new Map(orders.map((row) => [row.city, row]));
+    const orderMap = new Map(orders.map((row) => [row.centerId + '/' + row.city, row]));
     const techMap = new Map(technicians.map((row) => [row.city, row._count._all]));
     const accountMap = new Map(
       accounts
@@ -136,8 +130,8 @@ export class BusinessCentersService implements OnModuleInit {
       latitude: center.latitude,
       longitude: center.longitude,
       createdAt: center.createdAt,
-      orderCount: orderMap.get(center.city)?._count._all ?? 0,
-      contractAmount: decimalToNumber(orderMap.get(center.city)?._sum.amount),
+      orderCount: orderMap.get(center.id + '/' + center.city)?.count ?? 0,
+      contractAmount: orderMap.get(center.id + '/' + center.city)?.amount ?? 0,
       technicianCount: techMap.get(center.city) ?? 0,
       account: accountMap.has(center.id)
         ? { username: accountMap.get(center.id) as string }
@@ -153,19 +147,20 @@ export class BusinessCentersService implements OnModuleInit {
 
     const today = startOfTodayMY();
     const cityWhere = { city: center.city };
+    const orderWhere = centerOrderWhere(center.city, center.id);
     const orderNos = (
-      await this.prisma.order.findMany({ where: cityWhere, select: { orderNo: true } })
+      await this.prisma.order.findMany({ where: orderWhere, select: { orderNo: true } })
     ).map((row) => row.orderNo);
 
     const [statusGroups, contractAmount, todayReceived, leads, technicians, recent] =
       await Promise.all([
         this.prisma.order.groupBy({
           by: ['status'],
-          where: cityWhere,
+          where: orderWhere,
           _count: { _all: true },
         }),
         this.prisma.order.aggregate({
-          where: { ...cityWhere, status: { not: OrderStatus.CANCELLED } },
+          where: { ...orderWhere, status: { not: OrderStatus.CANCELLED } },
           _sum: { amount: true },
         }),
         this.prisma.payment.aggregate({
@@ -179,7 +174,7 @@ export class BusinessCentersService implements OnModuleInit {
         this.prisma.lead.count({ where: cityWhere }),
         this.prisma.technician.count({ where: cityWhere }),
         this.prisma.order.findMany({
-          where: cityWhere,
+          where: orderWhere,
           orderBy: { createdAt: 'desc' },
           take: 5,
         }),
@@ -203,7 +198,7 @@ export class BusinessCentersService implements OnModuleInit {
       },
       stats: {
         todayOrders: await this.prisma.order.count({
-          where: { ...cityWhere, createdAt: { gte: today } },
+          where: { ...orderWhere, createdAt: { gte: today } },
         }),
         pendingOrders: countOf(OrderStatus.PENDING),
         processingOrders: countOf(OrderStatus.PROCESSING),
@@ -264,7 +259,7 @@ export class BusinessCentersService implements OnModuleInit {
     throw new ConflictException('业务中心编码生成失败，请稍后重试');
   }
 
-  /** 重置业务中心账号密码为默认规则（账号 + 123456），没有账号则补建 */
+  /** 随机重置业务中心账号密码，没有账号则补建 */
   async resetPassword(id: number): Promise<BusinessCenterAccount & { password: string }> {
     const center = await this.prisma.businessCenter.findUnique({ where: { id } });
     if (!center) throw new NotFoundException('业务中心不存在');
@@ -278,10 +273,10 @@ export class BusinessCentersService implements OnModuleInit {
       return { username: login.username, password: login.password };
     }
 
-    const password = defaultPassword(existing.username);
+    const password = randomBytes(18).toString('base64url');
     await this.prisma.user.update({
       where: { id: existing.id },
-      data: { password: await bcrypt.hash(password, 10) },
+      data: { password: await bcrypt.hash(password, 10), mustChangePassword: true, tokenVersion: { increment: 1 } },
     });
     return { username: existing.username, password };
   }
@@ -300,16 +295,13 @@ export class BusinessCentersService implements OnModuleInit {
 
     for (const center of centers) {
       if (hasAccount.has(center.id)) continue;
-      const login = await this.createAccount(this.prisma, center.id, center.code);
-      console.log(
-        `[business-centers] 已为 ${center.code} 补建登录账号 ${login.username} / ${login.password}`,
-      );
+      await this.createAccount(this.prisma, center.id, center.code);
     }
   }
 
   /**
    * 账号规则：中心编码小写去符号（KL → kl、BC-01 → bc01），重名时追加序号；
-   * 初始密码固定为「账号 + 123456」。
+   * 初始密码只在创建时返回，首次登录必须更新。
    */
   private async createAccount(
     client: Prisma.TransactionClient | PrismaService,
@@ -317,11 +309,12 @@ export class BusinessCentersService implements OnModuleInit {
     code: string,
   ): Promise<BusinessCenterAccount & { password: string }> {
     const username = await this.nextUsername(client, code, centerId);
-    const password = defaultPassword(username);
+    const password = randomBytes(18).toString('base64url');
     await client.user.create({
       data: {
         username,
         password: await bcrypt.hash(password, 10),
+        mustChangePassword: true,
         role: Role.branch,
         businessCenterId: centerId,
       },

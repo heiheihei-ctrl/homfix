@@ -3,8 +3,8 @@ import { Role } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { PageResult } from '../common/dto/pagination.dto';
-import { scopeCity, type AuthenticatedUser } from '../common/types/authenticated-user';
-import { AssignOrderDto, QueryOrderDto, ReviewOrderRefundDto, UpdateOrderStatusDto } from './dto/order.dto';
+import { scopeBranchWhere, scopeCity, type AuthenticatedUser } from '../common/types/authenticated-user';
+import { ReassignOrderDto, WorkerExceptionDto, AssignOrderDto, QueryOrderDto, ReviewOrderRefundDto, UpdateOrderStatusDto } from './dto/order.dto';
 import { OrdersService, type OrderView } from './orders.service';
 
 @Controller('orders')
@@ -17,13 +17,13 @@ export class OrdersController {
     @Query() query: QueryOrderDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PageResult<OrderView>> {
-    return this.ordersService.list(query, scopeCity(user));
+    return this.ordersService.list(query, scopeBranchWhere(user));
   }
 
   /** GET /api/orders/summary 各状态订单数 */
   @Get('summary')
   summary(@CurrentUser() user: AuthenticatedUser): ReturnType<OrdersService['summary']> {
-    return this.ordersService.summary(scopeCity(user));
+    return this.ordersService.summary(scopeBranchWhere(user));
   }
 
   @Get(':id')
@@ -31,7 +31,7 @@ export class OrdersController {
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<OrderView> {
-    return this.ordersService.detail(id, scopeCity(user));
+    return this.ordersService.detail(id, scopeBranchWhere(user));
   }
 
   /** 派单 */
@@ -42,7 +42,19 @@ export class OrdersController {
     @Body() dto: AssignOrderDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<OrderView> {
-    return this.ordersService.assign(id, dto, scopeCity(user), user.username);
+    return this.ordersService.assign(id, dto, scopeBranchWhere(user), user.username);
+  }
+
+  @Patch(':id/reassign')
+  @Roles(Role.admin, Role.manager, Role.branch)
+  reassign(@Param('id', ParseIntPipe) id: number, @Body() dto: ReassignOrderDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.ordersService.reassign(id, dto, scopeBranchWhere(user), user.username);
+  }
+
+  @Patch(':id/checkin-approval')
+  @Roles(Role.admin, Role.manager, Role.staff, Role.branch)
+  approveCheckin(@Param('id', ParseIntPipe) id: number, @Body() dto: WorkerExceptionDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.ordersService.approveCheckin(id, dto, scopeBranchWhere(user), user.username);
   }
 
   @Patch(':id/design')
@@ -97,6 +109,6 @@ export class OrdersController {
     @Body() dto: UpdateOrderStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<OrderView> {
-    return this.ordersService.updateStatus(id, dto, scopeCity(user), user.username);
+    return this.ordersService.updateStatus(id, dto, scopeBranchWhere(user), user.username);
   }
 }

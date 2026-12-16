@@ -34,7 +34,7 @@ export class BusinessCentersController {
     return this.service.create(dto);
   }
 
-  /** 重置该业务中心登录账号的密码（默认规则：账号 + 123456） */
+  /** 重置该业务中心登录账号的密码（随机初始密码） */
   @Post(':id/reset-password')
   @Roles(Role.admin)
   resetPassword(

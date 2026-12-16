@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
+import { AuthModule } from '../auth/auth.module';
 import { ConfigService } from '@nestjs/config';
 import { ManagementModule } from '../management/management.module';
 import { AssurePayClient } from './assure-pay-client';
@@ -22,6 +23,7 @@ import { MobileDiagnosisService } from './mobile-diagnosis.service';
 @Module({
   imports: [
     ManagementModule,
+    AuthModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

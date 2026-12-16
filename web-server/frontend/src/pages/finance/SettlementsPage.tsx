@@ -8,16 +8,22 @@ import FinanceOverviewCards from './FinanceOverviewCards';
 
 const { Text } = Typography;
 
+function settlementLabel(status: Settlement['status']) {
+  if (status === 'WITHDRAWING') return translate('提现审核中');
+  return status === 'SETTLED' ? translate('已结算') : translate('待结算');
+}
+
 /** 导出 CSV（纯前端） */
 function exportCsv(rows: Settlement[]): void {
-  const header = [translate('师傅'), translate('完成订单'), translate('订单总额(RM)'), translate('平台管理费(RM)'), translate('应结算(RM)'), translate('状态')];
+  const header = ['ID', translate('师傅'), translate('完成订单'), translate('订单总额(RM)'), translate('平台管理费(RM)'), translate('应结算(RM)'), translate('状态')];
   const body = rows.map((row) => [
+    row.technicianId,
     row.technicianName,
     row.orderCount,
     row.grossAmount.toFixed(2),
     row.commission.toFixed(2),
     row.payable.toFixed(2),
-    row.status === 'SETTLED' ? translate('已结算') : translate('待结算'),
+    settlementLabel(row.status),
   ]);
   const csv = [header, ...body].map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' });
@@ -41,7 +47,7 @@ export default function SettlementsPage(): JSX.Element {
     <PageContainer
       title={translate('结算单')}
       parents={[translate('财务中心')]}
-      description={translate('按师傅汇总已完成订单，按服务分账规则计算应结算金额')}
+      description={translate('仅统计已收齐款项的完工订单。应结算金额已扣除已付金额，提现审核中的订单暂不结算。')}
       extra={
         <Button
           icon={<DownloadOutlined />}
@@ -69,13 +75,14 @@ export default function SettlementsPage(): JSX.Element {
         }
       >
         <Table<Settlement>
-          rowKey="technicianName"
+          rowKey="technicianId"
           size="middle"
           loading={isLoading}
           dataSource={data}
           pagination={{ pageSize: 10, showTotal: (total) => translate('共 {0} 位师傅', [total]) }}
           columns={[
-            { title: translate('师傅'), dataIndex: 'technicianName' },
+            { title: translate('师傅'), dataIndex: 'technicianName',
+              render: (name: string, record) => `#${record.technicianId} ${name}` },
             { title: translate('完成订单'), dataIndex: 'orderCount', align: 'right', sorter: (a, b) => a.orderCount - b.orderCount },
             {
               title: translate('订单总额'),
@@ -102,10 +109,13 @@ export default function SettlementsPage(): JSX.Element {
               filters: [
                 { text: translate('已结算'), value: 'SETTLED' },
                 { text: translate('待结算'), value: 'PENDING' },
+                { text: translate('提现审核中'), value: 'WITHDRAWING' },
               ],
               onFilter: (value, record) => record.status === value,
               render: (value: Settlement['status']) =>
-                value === 'SETTLED' ? <Tag color="success">{translate('已结算')}</Tag> : <Tag color="warning">{translate('待结算')}</Tag>,
+                <Tag color={value === 'SETTLED' ? 'success' : value === 'WITHDRAWING' ? 'processing' : 'warning'}>
+                  {settlementLabel(value)}
+                </Tag>,
             },
             {
               title: translate('操作'),
@@ -114,11 +124,12 @@ export default function SettlementsPage(): JSX.Element {
               render: (_: unknown, record) =>
                 record.status === 'PENDING' ? (
                   <Popconfirm
-                    title={translate('确认将该师傅的已完成订单标记为已结算？')}
+                    title={translate('确认将以下金额标记为已结算？')}
+                    description={`#${record.technicianId} ${record.technicianName} · ${formatCurrency(record.payable, 2)}`}
                     okText={translate('确认')}
                     cancelText={translate('取消')}
                     onConfirm={() =>
-                      settle.mutateAsync(record.technicianName).then(() => message.success(translate('已结算')))
+                      settle.mutateAsync(record).then(() => message.success(translate('已结算')))
                     }
                   >
                     <Button type="link" size="small" loading={settle.isPending}>

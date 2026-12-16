@@ -7,6 +7,7 @@ import {
   TechnicianStatus,
   WorkerRole,
 } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { ELECTIVE_COURSES } from './elective-courses';
 import { applyCidbCurriculum } from './cidb-curriculum';
@@ -146,26 +147,29 @@ async function seedUsers(): Promise<void> {
 
   const users: Array<{
     username: string;
-    password: string;
     role: Role;
     businessCenterId?: number | null;
   }> = [
-    { username: 'admin', password: 'admin123', role: Role.admin },
-    { username: 'manager', password: 'manager123', role: Role.manager },
-    { username: 'finance', password: 'finance123', role: Role.finance },
-    { username: 'staff', password: 'staff123', role: Role.staff },
-    { username: 'penang', password: 'penang123', role: Role.branch, businessCenterId: centerId('PG') },
-    { username: 'kl', password: 'kl123456', role: Role.branch, businessCenterId: centerId('KL') },
-    // 业务中心账号默认规则：账号 = 中心编码小写，密码 = 账号 + 123456
-    { username: 'jb', password: 'jb123456', role: Role.branch, businessCenterId: centerId('JB') },
-    { username: 'ip', password: 'ip123456', role: Role.branch, businessCenterId: centerId('IP') },
+    { username: 'admin', role: Role.admin },
+    { username: 'manager', role: Role.manager },
+    { username: 'finance', role: Role.finance },
+    { username: 'staff', role: Role.staff },
+    { username: 'penang', role: Role.branch, businessCenterId: centerId('PG') },
+    { username: 'kl', role: Role.branch, businessCenterId: centerId('KL') },
+    { username: 'jb', role: Role.branch, businessCenterId: centerId('JB') },
+    { username: 'ip', role: Role.branch, businessCenterId: centerId('IP') },
   ];
   for (const item of users) {
-    const hashed = await bcrypt.hash(item.password, 10);
+    if (await prisma.user.findUnique({ where: { username: item.username }, select: { id: true } })) continue;
+    const password = item.role === Role.admin ? process.env.SEED_ADMIN_PASSWORD : randomBytes(18).toString('base64url');
+    if (!password || password.trim().length < 12 || password.length > 64 || Buffer.byteLength(password) > 72) {
+      throw new Error('首次初始化请设置 SEED_ADMIN_PASSWORD，长度为 12 至 64 位且不超过 72 字节');
+    }
+    const hashed = await bcrypt.hash(password, 10);
     await prisma.user.upsert({
       where: { username: item.username },
-      update: { password: hashed, role: item.role, businessCenterId: item.businessCenterId ?? null },
-      create: { ...item, password: hashed, businessCenterId: item.businessCenterId ?? null },
+      update: {},
+      create: { ...item, password: hashed, mustChangePassword: item.role === Role.branch },
     });
   }
   console.log(`✓ 后台账号 ${users.length} 个`);

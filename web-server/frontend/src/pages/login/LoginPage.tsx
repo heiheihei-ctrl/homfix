@@ -18,6 +18,7 @@ export default function LoginPage(): JSX.Element {
   const setAuth = useAuthStore((state) => state.setAuth);
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,12 +34,13 @@ export default function LoginPage(): JSX.Element {
     setError(null);
     try {
       // 只提交后端 DTO 声明的字段（remember 仅为前端偏好）
-      const result = await authApi.login({ username: values.username, password: values.password });
+      const result = await authApi.login({ username: values.username, password: values.password, newPassword: values.newPassword });
       setAuth(result.accessToken, result.user);
       message.success(translate('欢迎回来，{0}', [result.user.username]));
       // 换账号登录时，旧账号留下的?redirect= 可能指向另一种角色的页面，需要按新角色纠正
       navigate(safeRedirect(result.user.role, redirect), { replace: true });
     } catch (err) {
+      if (err instanceof ApiError && err.body?.code === 'password_change_required') setChangingPassword(true);
       setError(err instanceof ApiError ? err.message : translate('登录失败，请稍后重试'));
     } finally {
       setLoading(false);
@@ -134,7 +136,8 @@ export default function LoginPage(): JSX.Element {
             layout="vertical"
             size="large"
             style={{ marginTop: 20 }}
-            initialValues={{ username: 'admin', password: 'admin123', remember: true }}
+            initialValues={{ remember: true }}
+            onValuesChange={(values) => { if ('username' in values) setChangingPassword(false); }}
             onFinish={(values) => void handleSubmit(values)}
           >
             <Form.Item
@@ -160,6 +163,13 @@ export default function LoginPage(): JSX.Element {
               />
             </Form.Item>
 
+            {changingPassword && (
+              <Form.Item name="newPassword" label={translate('新密码')} preserve={false}
+                rules={[{ required: true, min: 8, max: 64, message: translate('新密码需为 8 至 64 位') }]}>
+                <Input.Password prefix={<LockOutlined />} autoComplete="new-password" />
+              </Form.Item>
+            )}
+
             <Form.Item name="remember" valuePropName="checked" style={{ marginBottom: 12 }}>
               <Checkbox>{translate('记住我')}</Checkbox>
             </Form.Item>
@@ -169,9 +179,7 @@ export default function LoginPage(): JSX.Element {
             </Button>
           </Form>
 
-          <Text type="secondary" style={{ display: 'block', marginTop: 16, fontSize: 12 }}>
-            {translate('默认管理员账号：admin / admin123（业务中心：penang / penang123）')}
-          </Text>
+
         </Card>
       </div>
     </div>

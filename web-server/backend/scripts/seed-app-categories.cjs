@@ -27,10 +27,11 @@ const CATEGORIES = [
 }));
 
 async function main() {
+  if (!process.env.HOMFIX_ADMIN_PASSWORD) throw new Error('HOMFIX_ADMIN_PASSWORD is required');
   const login = await fetch(`${base}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'admin', password: 'admin123' }),
+    body: JSON.stringify({ username: 'admin', password: process.env.HOMFIX_ADMIN_PASSWORD }),
   });
   if (!login.ok) throw new Error(`login ${login.status}`);
   const token = (await login.json()).accessToken;

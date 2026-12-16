@@ -18,8 +18,8 @@ export type LoginInput = PhoneLoginInput | EmailLoginInput;
 export interface RegisterInput {
   name: string;
   phone: string;
-  code?: string;
-  password?: string;
+  code: string;
+  password: string;
 }
 
 export const authApi = {

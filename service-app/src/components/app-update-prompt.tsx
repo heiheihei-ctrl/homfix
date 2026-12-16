@@ -9,6 +9,7 @@ import { ProgressBar } from 'react-native-paper';
 import { AppText } from '@/components/ui/app-text';
 import { colors } from '@/constants/theme';
 import {
+  ApkIntegrityError,
   downloadAndroidUpdate,
   installAndroidUpdate,
   type DownloadProgress,
@@ -21,6 +22,7 @@ interface Release {
   version: string;
   notes: string;
   url: string;
+  sha256?: string;
 }
 
 type UpdatePhase = 'idle' | 'downloading' | 'installing';
@@ -62,7 +64,9 @@ export function AppUpdatePrompt() {
       })
       .then(({ data: { release: available } }) => {
         if (controller.signal.aborted || !available?.url.startsWith('https://')) return;
-        if (promptedVersion.current === available.version) return;
+        if (platform === 'android' && !/^[a-f0-9]{64}$/i.test(available.sha256 ?? '')) return;
+        if (promptedVersion.current === available.version || updating.current) return;
+        setApk(null);
         promptedVersion.current = available.version;
         setRelease(available);
       })
@@ -109,12 +113,15 @@ export function AppUpdatePrompt() {
         setPhase('downloading');
         setProgress(null);
         uri = await downloadAndroidUpdate(release.url, setProgress);
-        setApk(uri);
       }
       setPhase('installing');
-      await installAndroidUpdate(uri);
-    } catch {
-      setError(uri ? 'appUpdate.installFailed' : 'appUpdate.downloadFailed');
+      await installAndroidUpdate(uri, release.sha256 ?? '');
+      setApk(uri);
+    } catch (cause) {
+      setApk(null);
+      setError(cause instanceof ApkIntegrityError
+        ? 'appUpdate.integrityFailed'
+        : uri ? 'appUpdate.installFailed' : 'appUpdate.downloadFailed');
     } finally {
       updating.current = false;
       setPhase('idle');

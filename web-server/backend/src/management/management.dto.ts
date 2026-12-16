@@ -5,6 +5,16 @@ export class ManagementRecordDto {
   data!: Record<string, unknown>;
 }
 
+export class ReviewWithdrawalDto {
+  @IsIn(['PAID', 'REJECTED'])
+  status!: 'PAID' | 'REJECTED';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
 export class HandleAfterSaleDto {
   @IsIn(['DECLINE', 'REWORK', 'COMPENSATE'])
   decision!: 'DECLINE' | 'REWORK' | 'COMPENSATE';

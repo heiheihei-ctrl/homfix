@@ -260,12 +260,15 @@ export function setupMocks(api: AxiosInstance) {
     return task ? [200, task] : fail(404, 'not_found', 'Task not found.');
   });
 
+  const additions = {
+    material: { id: 'material-pipe-tape', name: 'Thread seal tape', detail: 'Plumbing · 1 roll', amount: 2.5 },
+    service: { id: '1', name: 'Leak repair', detail: 'PLUMBING', amount: 80 },
+  };
+
   mock.onGet(/\/worker\/tasks\/[^/]+\/addition-catalog$/).reply((config) => {
     const task = tasks.find((entry) => entry.id === segments(config)[2]);
     if (!task) return fail(404, 'not_found', 'Task not found.');
-    return [200, param(config, 'kind') === 'material'
-      ? [{ id: 'material-pipe-tape', name: 'Thread seal tape', detail: 'Plumbing · 1 roll', amount: 2.5 }]
-      : [{ id: '1', name: 'Leak repair', detail: 'PLUMBING', amount: 80 }]];
+    return [200, [param(config, 'kind') === 'material' ? additions.material : additions.service]];
   });
 
   mock.onPost(/\/worker\/tasks\/[^/]+\/arrival$/).reply((config) => {
@@ -434,7 +437,9 @@ export function setupMocks(api: AxiosInstance) {
 
       case 'addition': {
         const input = payload as unknown as AdditionInput;
-        if (!input.name || !input.amount || !input.reason) {
+        const item = additions[input.kind];
+        if (!item || item.id !== input.catalogId || !Number.isInteger(input.quantity) ||
+            input.quantity < 1 || input.quantity > 100 || !input.reason) {
           return fail(400, 'addition_required', 'Additional work details are incomplete.');
         }
         const matched = skillMatch(
@@ -443,8 +448,8 @@ export function setupMocks(api: AxiosInstance) {
         );
         const addition: TaskAddition = {
           id: `add-${Date.now()}`,
-          name: text(input.name, input.name, input.name),
-          amount: input.amount,
+          name: text(item.name, item.name, item.name),
+          amount: item.amount * input.quantity,
           reason: text(input.reason, input.reason, input.reason),
           skillMatched: matched,
           requiredSkill: task.requiredSkills[0],
@@ -455,12 +460,12 @@ export function setupMocks(api: AxiosInstance) {
         pushLog(
           task,
           matched
-            ? `Additional work raised: ${input.name}.`
-            : `Additional work "${input.name}" needs another trade and was handed over.`,
+            ? `Additional work raised: ${item.name}.`
+            : `Additional work "${item.name}" needs another trade and was handed over.`,
           matched
-            ? `Kerja tambahan dilaporkan: ${input.name}.`
-            : `Kerja tambahan "${input.name}" memerlukan bidang lain dan diserahkan.`,
-          matched ? `已发起增项：${input.name}。` : `增项“${input.name}”需其他工种技能，已转交其他技师处理。`,
+            ? `Kerja tambahan dilaporkan: ${item.name}.`
+            : `Kerja tambahan "${item.name}" memerlukan bidang lain dan diserahkan.`,
+          matched ? `已发起增项：${item.name}。` : `增项“${item.name}”需其他工种技能，已转交其他技师处理。`,
           'warning',
         );
         return [200, task];

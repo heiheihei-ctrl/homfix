@@ -1,3 +1,5 @@
+import { loadCourses } from '../mobile/mobile-courses';
+import { readPrivateImage } from '../mobile/mobile-uploads';
 import { practicalSession, resolvePracticalSession } from './practical-sessions';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { categoryNames, initializeMaterialCategories, MATERIAL_CATEGORY_MODULE, materialCategoryFields } from '../common/utils/material-categories';
@@ -187,7 +189,8 @@ const MODULES: Record<string, ModuleSpec> = {
     strings: ['name', 'orderNo', 'kind', 'result', 'owner', 'status', 'note'],
   },
   blacklist: {
-    fields: ['name', 'phone', 'type', 'reason', 'status'],
+    fields: ['name', 'phone', 'technicianId', 'type', 'reason', 'status'],
+    numbers: ['technicianId'],
     strings: ['name', 'phone', 'type', 'reason', 'status'],
   },
   settings: {
@@ -352,9 +355,9 @@ export class ManagementService {
   }
 
   async list(module: string, summary = false): Promise<{ items: Array<Document & { id: string }>; total: number }> {
-    if (summary && WORKER_REVIEW_MODULES.has(module)) {
+    if (WORKER_REVIEW_MODULES.has(module)) {
       const rows = await this.prisma.$queryRaw<Array<{ id: string; data: unknown; createdAt: Date; photoCount: number }>>`
-        SELECT id, data - 'photos' AS data, "createdAt",
+        SELECT id, data - 'photos' - 'idNumberHash' AS data, "createdAt",
           CASE WHEN jsonb_typeof(data->'photos') = 'array'
             THEN jsonb_array_length(data->'photos') ELSE 0 END AS "photoCount"
         FROM management_records
@@ -362,7 +365,10 @@ export class ManagementService {
         ORDER BY "createdAt" DESC
       `;
       const items = rows.map(({ id, data, createdAt, photoCount }) => ({
-        ...document(data), id, createdAt: createdAt.toISOString(), photoCount,
+        ...Object.fromEntries(Object.entries(document(data)).map(([key, value]) =>
+          ['idNumber', 'policyNo', 'number'].includes(key) && typeof value === 'string'
+            ? [key, value.length > 4 ? '****' + value.slice(-4) : '****'] : [key, value])),
+        id, createdAt: createdAt.toISOString(), photoCount,
       }));
       return { items, total: items.length };
     }
@@ -407,7 +413,12 @@ export class ManagementService {
       SELECT data->'photos' AS photos FROM management_records WHERE module = ${module} AND id = ${id}
     `;
     if (!row) throw new NotFoundException();
-    return { photos: Array.isArray(row.photos) ? row.photos : [] };
+    const photos = await Promise.all(strings(row.photos).map(async ref => {
+      if (!ref.startsWith('private:')) return ref.startsWith('data:image/') ? ref : '';
+      const { type, bytes } = await readPrivateImage(ref);
+      return 'data:' + type + ';base64,' + bytes.toString('base64');
+    }));
+    return { photos: photos.filter(Boolean) };
   }
 
   private async localizeCertApplications(items: Document[]) {
@@ -506,6 +517,7 @@ export class ManagementService {
       if (!updated) throw new ConflictException('记录已审核或不存在，请刷新后查看。');
       return { id: updated.id, createdAt: updated.createdAt.toISOString(), status, rejectReason };
     }
+    if (WORKER_REVIEW_MODULES.has(module)) throw new BadRequestException('仅可审核已提交的证件。');
     const cleaned: Document = {};
 
     for (const field of spec.fields) {
@@ -631,6 +643,9 @@ export class ManagementService {
       Object.assign(cleaned, await materialCategoryFields(this.prisma, cleaned, id));
     }
 
+    if (module === 'blacklist' && cleaned.type === 'TECHNICIAN' && !cleaned.technicianId && !cleaned.phone) {
+      throw new BadRequestException('请提供技师编号或手机号。');
+    }
     const name = cleaned.name;
     if (NAME_REQUIRED.has(module) && (typeof name !== 'string' || !name)) {
       throw new BadRequestException('名称不能为空');
@@ -712,12 +727,41 @@ export class ManagementService {
       const merged = { ...document(existing.data), ...cleaned };
       if (module === 'cert-applications') {
         const previous = { ...document(existing.data) };
+        merged.courseId = previous.courseId;
+        merged.technicianId = previous.technicianId;
         merged.sessionId = previous.sessionId;
         merged.centerId = previous.centerId;
         previous.examAt = await this.practicalExamTime(previous);
         merged.examAt = previous.examAt;
         merged.createdAt = previous.createdAt ?? existing.createdAt.toISOString();
         validatePracticalReview(merged, previous, id);
+      }
+      if (module === 'cert-applications' && merged.status === 'PASSED' && document(existing.data).status !== 'PASSED') {
+        return this.prisma.$transaction(async db => {
+          // Older applications only have the server-generated ID in the worker's application list.
+          const linked = await db.mobileAccount.findFirst({
+            where: { kind: 'worker', state: { path: ['certApplications'], array_contains: [{ id }] } },
+          });
+          if (!linked?.technicianId) throw new ConflictException('未找到关联的技师报名记录。');
+          await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${linked.id} FOR UPDATE`;
+          const account = await db.mobileAccount.findUniqueOrThrow({ where: { id: linked.id } });
+          const application = records(document(account.state).certApplications).find(item => item.id === id);
+          const course = (await loadCourses(db, account)).find(item => item.id === merged.courseId);
+          if (!course?.examPassed || !course.completed || application?.courseId !== course.id ||
+              account.technicianId !== linked.technicianId) throw new ConflictException('须先通过对应课程的理论考试。');
+          const technicianId = linked.technicianId;
+          await db.$queryRaw`SELECT id FROM technicians WHERE id = ${technicianId} FOR UPDATE`;
+          const worker = await db.technician.findUniqueOrThrow({ where: { id: technicianId } });
+          const owned = new Set(worker.skills.map(skill => skill.trim().toLowerCase()));
+          const earned = normalizeSkillList(course.skills).filter(skill => !owned.has(skill.toLowerCase()));
+          if (earned.length) await db.technician.update({
+            where: { id: technicianId }, data: { skills: { push: earned } },
+          });
+          const reviewed = await db.managementRecord.update({
+            where: { id, updatedAt: existing.updatedAt }, data: { data: json(merged) },
+          });
+          return { ...merged, id, createdAt: reviewed.createdAt.toISOString() };
+        });
       }
       const updated = module === 'after-sales'
         ? await this.prisma.$transaction(async (transaction) => {

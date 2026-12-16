@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role, type Prisma } from '@prisma/client';
 
 /** JWT 校验通过后挂载在 request.user 上的用户信息 */
 export interface AuthenticatedUser {
@@ -19,4 +19,13 @@ export function scopeCity(user: AuthenticatedUser | undefined): string | undefin
     return user.city ?? '__no_city__';
   }
   return undefined;
+}
+
+export function centerOrderWhere(city: string, centerId: number): Prisma.OrderWhereInput {
+  return { city, mobileData: { path: ['centerId'], equals: String(centerId) } };
+}
+
+export function scopeBranchWhere(user?: AuthenticatedUser): Prisma.OrderWhereInput {
+  if (user?.role !== Role.branch) return {};
+  return user.city && user.businessCenterId ? centerOrderWhere(user.city, user.businessCenterId) : { id: -1 };
 }

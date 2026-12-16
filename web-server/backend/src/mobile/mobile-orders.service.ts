@@ -166,8 +166,18 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
               await reviewUnableOrder(transaction, order, { decision: 'approved', actor: 'System', automatic: true });
             });
           } else if (row.customerId) {
-            const customer = await this.prisma.mobileAccount.findUnique({ where: { id: row.customerId } });
-            if (customer) await this.action(customer, row.orderNo, { action: 'approve_quote' }, true);
+            await this.prisma.$transaction(async (tx) => {
+              const order = await this.lockOrder(tx, row.orderNo);
+              const details = document(order.mobileData);
+              if (order.status !== 'PROCESSING' || !order.customerId || details.state !== 'repair_quote' ||
+                  !isReviewDue(details.quoteConfirmBy) || document(details.unableReview).status === 'pending') return;
+              delete details.quoteConfirmBy;
+              await tx.order.update({ where: { id: order.id }, data: { mobileData: json(details) } });
+              await pushOrderNotification(order.customerId, {
+                code: 'repair_quote_reminder', title: '报价待确认',
+                body: '请查看勘测报告和报价，确认后才会继续服务。', orderNo: order.orderNo,
+              }, tx);
+            });
           }
         } catch (error) {
           this.deadlineLogger.warn(`Unable to process order deadline ${row.id}: ${String(error)}`);
@@ -213,10 +223,13 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     accountState?: Document,
     serviceIcons?: Awaited<ReturnType<MobileCatalogService['orderServiceIcons']>>,
   ): Promise<Document> {
-    const center = await this.prisma.businessCenter.findFirst({ where: { city: order.city } });
+    const centerId = Number(document(order.mobileData).centerId);
+    const center = await this.prisma.businessCenter.findFirst({
+      where: { city: order.city, ...(Number.isSafeInteger(centerId) && centerId > 0 ? { id: centerId } : {}) },
+    });
     const technicians = await this.teamProfiles(order);
     const {
-      serviceSplit: _serviceSplit, serviceWorkflow: _serviceWorkflow,
+      serviceSplit: _serviceSplit, crewSettlements: _crewSettlements, checkinApprovals: _checkinApprovals, serviceWorkflow: _serviceWorkflow,
       rejectedTechnicians: _rejectedTechnicians, lastWorkerRejection: _lastWorkerRejection,
       ...details
     } = document(order.mobileData);
@@ -438,6 +451,11 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         message: 'Enter a contact name and phone number.',
       });
     }
+    const address = serviceAddress(house);
+    if (contactName.length > 64 || contactPhone.length > 24 || address.length > 200 || center.city.length > 32 ||
+        [contactName, contactPhone, address].some(value => value.includes('\0'))) {
+      throw new BadRequestException('Contact or service address exceeds the allowed length.');
+    }
     const serviceData = document(item.mobileData);
     const workflow = readServiceWorkflow(serviceData);
     const urgentCalloutFee = input.urgent === true ? workflow.urgentCalloutFee : 0;
@@ -451,7 +469,6 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const paymentPlan = readPaymentNodes(
       serviceData.paymentNodes, isRenovation ? 'RENOVATION' : 'REPAIR',
     );
-    const address = serviceAddress(house);
     const details = {
       serviceCountryCode: house.countryCode,
       serviceLocation: coordinates(house) ?? await geocodeChinaAddress(address, house),
@@ -496,16 +513,16 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       },
     });
 
-    await pushOrderNotification(account.id, {
+    await this.prisma.$transaction((tx) => pushOrderNotification(account.id, {
       code: 'order_submitted',
       title: 'Order submitted',
       body: 'Your booking has been received. We are arranging a technician for you.',
       orderNo: order.orderNo,
-    }, this.prisma);
+    }, tx));
     return this.view(order);
   }
 
-  async action(account: MobileAccount, id: string, body: Document, automatic = false) {
+  async action(account: MobileAccount, id: string, body: Document) {
     if (id.startsWith('ticket-')) {
       if (!['schedule_after_sale', 'cancel_after_sale', 'resolve_after_sale'].includes(String(body.action))) {
         throw new BadRequestException('Invalid ticket action.');
@@ -537,7 +554,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
           ? { ...body, payload: {
             ...document(body.payload),
             photos: await storeImages(
-              strings(document(body.payload).photos).slice(0, 6),
+              strings(document(body.payload).photos),
               'orders/' + preview.orderNo + '/acceptance',
             ),
           } }
@@ -555,6 +572,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         where: { orderNo: id, customerId: account.id },
       });
       if (!order) throw new NotFoundException('Order not found.');
+      assertCustomerActionStage(order, String(actionBody.action));
       const previousState = mobileOrderState(order);
       const details = document(order.mobileData);
       if (actionBody.action === 'request_after_sale') {
@@ -565,10 +583,6 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       if (activeClaim(details) &&
           !['schedule_after_sale', 'cancel_after_sale', 'resolve_after_sale'].includes(String(actionBody.action))) {
         throw new ConflictException('An after-sales request is active.');
-      }
-      if (automatic && (order.status !== OrderStatus.PROCESSING || details.state !== 'repair_quote' ||
-          !isReviewDue(details.quoteConfirmBy) || document(details.unableReview).status === 'pending')) {
-        return { order, action: String(actionBody.action) };
       }
       if (document(details.unableReview).status === 'pending') {
         throw new ConflictException('The repair cancellation is awaiting review.');
@@ -601,13 +615,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         order,
         details,
         task,
-        body: automatic
-          ? { ...actionBody, payload: { revision: document(task.quote).revision, couponSelection: null } }
-          : actionBody,
+        body: actionBody,
         threshold: Number.isFinite(threshold) ? threshold : 10000,
         warranty,
         accountState,
-        automatic,
       });
       if (confirmsQuote && details.couponId && !previousCouponId) {
         await redeemQuoteCoupon(transaction, accountState, String(details.couponId), order.orderNo);
@@ -696,12 +707,6 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
           data: { state: json(accountState) },
         });
       }
-      if (automatic) await pushOrderNotification(account.id, {
-        code: 'repair_quote_auto_confirmed',
-        title: 'Repair quote confirmed',
-        body: 'The confirmation period ended. Review your order for the next step.',
-        orderNo: order.orderNo,
-      }, transaction);
 
       if (actionBody.action === 'cancel_after_sale' || actionBody.action === 'resolve_after_sale') {
         const afterSale = document(details.afterSale);
@@ -945,6 +950,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       }
 
       const details = document(order.mobileData);
+      if (document(order.taskData).checkin || details.surveyCheckinAt || details.contractSigned ||
+          details.acceptedAt || !['repair_pending', 'repair_dispatched'].includes(String(mobileOrderState(order)))) {
+        throw new ConflictException('Service has already started. Contact support to cancel.');
+      }
       if (details.state === 'after_sale') throw new ConflictException('Withdraw the after-sales request instead.');
       if (details.cancellationFeePending === true) return order;
       if (document(details.unableReview).status === 'pending') {
@@ -1018,14 +1027,14 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('Complete the order before reviewing.');
     const structured = body.service !== undefined;
     const service = parseReview(structured ? body.service : { rating: body.rating, comment: body.review });
-    const reviewPhotos = await storeImages(strings(body.photos), `orders/${order.orderNo}`);
     const updated = await this.prisma.$transaction(async (transaction) => {
       const current = await this.lockOrder(transaction, order.orderNo, account.id);
       if (current.status !== 'COMPLETED') {
         throw new BadRequestException('Complete the order before reviewing.');
       }
       const details = document(current.mobileData);
-      if (details.reviewBundle) throw new ConflictException('This order has already been reviewed.');
+      if (details.reviewBundle || details.reviewedAt) throw new ConflictException('This order has already been reviewed.');
+      const reviewPhotos = await storeImages(strings(body.photos), `orders/${order.orderNo}`);
       const targets = reviewTargets(current);
       const input = document(body.people);
       if (Object.keys(input).some((id) => !targets.some((target) => String(target.id) === id))) {
@@ -1084,6 +1093,28 @@ function assertAfterSaleAvailable(order: Order, details: Document): void {
   }
 }
 
+function assertCustomerActionStage(order: Order, action: string) {
+  const details = document(order.mobileData);
+  const state = String(mobileOrderState(order));
+  const allowedStates: Record<string, string[]> = {
+    approve_quote: ['repair_quote'], decline_repair: ['repair_quote'],
+    sign_contract: ['pay_first'],
+    approve_addition: ['repairing', 'construction'], reject_addition: ['repairing', 'construction'],
+    confirm_selected_materials: ['repair_dispatched', 'repair_quote', 'material_confirm', 'construction', 'repairing'],
+  };
+
+  if (Object.hasOwn(allowedStates, action) &&
+      (order.status !== OrderStatus.PROCESSING || !allowedStates[action].includes(state))) {
+    throw new ConflictException('The order is no longer in the expected stage.');
+  }
+  // Renovations can await construction dispatch while the customer confirms materials.
+  if (action === 'confirm_material' &&
+      (!['PENDING', 'PROCESSING'].includes(order.status) || details.type !== 'renovation' ||
+        !details.contractSigned || !details.designConfirmed)) {
+    throw new ConflictException('Materials are not awaiting confirmation.');
+  }
+}
+
 function customerAction(input: {
   order: Order;
   details: Document;
@@ -1092,7 +1123,6 @@ function customerAction(input: {
   threshold: number;
   warranty: { days: number; terms: string };
   accountState: Document;
-  automatic?: boolean;
 }): Prisma.OrderUpdateInput {
   const { order, details, task, body, threshold, warranty, accountState } = input;
   const payload = document(body.payload);
@@ -1125,8 +1155,8 @@ function customerAction(input: {
     change.amount = total;
     const confirmedAt = new Date().toISOString();
     task.quote = { ...quote, status: 'confirmed', confirmedAt };
+    if (details.type !== 'renovation') details.repairConfirmedAt = confirmedAt;
     delete details.quoteConfirmBy;
-    if (input.automatic) details.quoteConfirmedAutomatically = true;
     const materialSelection = document(details.materialSelection);
     if (materialSelection.bundledWithQuote === true && materialSelection.status === 'pending') {
       const confirmed = { ...materialSelection, status: 'confirmed', confirmedAt };
@@ -1247,7 +1277,8 @@ function customerAction(input: {
       }
     }
   } else if (body.action === 'confirm_design') {
-    if (details.state !== 'design_confirm')
+    if (!['PENDING', 'PROCESSING'].includes(order.status) || details.type !== 'renovation' ||
+        mobileOrderState(order) !== 'design_confirm')
       throw new BadRequestException('No design awaiting confirmation.');
     if (!strings(details.designFiles ?? task.designFiles).filter(file => file.trim()).length) {
       throw new BadRequestException('请先上传设计图。');
@@ -1347,7 +1378,6 @@ function customerAction(input: {
   } else if (body.action === 'decline_repair') {
     if (details.state !== 'repair_quote')
       throw new BadRequestException('No quote awaiting approval.');
-    if (isReviewDue(details.quoteConfirmBy)) throw new ConflictException('The quote confirmation period has ended.');
     const visitFee = money(Number(document(task.quote).visitFee ?? 0));
     delete details.quoteConfirmBy;
     change.amount = visitFee;
@@ -1357,9 +1387,12 @@ function customerAction(input: {
     details.cancellationFeePending = visitFee > 0;
     task.status = 'rejected';
     task.quote = { ...document(task.quote), status: 'rejected' };
-    details.payments = visitFee > 0
-      ? [{ id: CANCELLATION_FEE_ID, name: text('Call-out fee'), amount: visitFee, status: 'pending' }]
-      : [];
+    details.payments = records(details.payments).map((line) =>
+      ['pending', 'scheduled'].includes(String(line.status)) ? { ...line, status: 'skipped' } : line);
+    if (visitFee > 0) {
+      details.payments = [...records(details.payments),
+        { id: CANCELLATION_FEE_ID, name: text('Call-out fee'), amount: visitFee, status: 'pending' }];
+    }
   } else {
     throw new BadRequestException('Unknown action.');
   }
@@ -1367,8 +1400,8 @@ function customerAction(input: {
   logs.unshift({
     id: randomUUID(),
     time: new Date().toISOString(),
-    actor: input.automatic ? 'System' : order.customerName,
-    text: text(input.automatic ? 'quote_auto_confirmed' : String(body.action)),
+    actor: order.customerName,
+    text: text(String(body.action)),
     type: 'info',
   });
   details.logs = logs;

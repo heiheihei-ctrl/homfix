@@ -29,6 +29,7 @@ import { useSearchParams } from 'react-router-dom';
 import PageContainer from '@/components/PageContainer';
 import {
   useAssignOrder,
+  useWorkerException,
   useAvailableTechnicians,
   useOrders,
   useOrderDetail,
@@ -101,6 +102,24 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   });
   const [keywordInput, setKeywordInput] = useState('');
   const [detail, setDetail] = useState<Order | null>(null);
+  const [exception, setException] = useState<{ order: Order; action: 'reassign' | 'checkin-approval' }>();
+  const [workerId, setWorkerId] = useState<number>();
+  const [replacementId, setReplacementId] = useState<number>();
+  const [reason, setReason] = useState('');
+  const exceptionMutation = useWorkerException();
+  const replacing = exception?.action === 'reassign';
+  const target = exception?.order;
+  const members = target ? constructionTeam(target).filter(member => member.status !== 'rejected') : [];
+  const currentIds = members.length ? members.map(member => member.assigneeId) :
+    target?.technicianId ? [target.technicianId] : [];
+  const isDesign = target?.taskData?.phase === 'design';
+  const replacements = useAvailableTechnicians(target?.city, isDesign ? undefined : target?.requiredSkills, replacing);
+  const openException = (order: Order, action: 'reassign' | 'checkin-approval') => {
+    setWorkerId(order.technicianId ?? undefined);
+    setReplacementId(undefined);
+    setReason('');
+    setException({ order, action });
+  };
   const [assignTarget, setAssignTarget] = useState<Order | null>(null);
   const [selectedTech, setSelectedTech] = useState<number>();
   const [selectedTeam, setSelectedTeam] = useState<number[]>([]);
@@ -258,10 +277,10 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
       {
         title: translate('操作'),
         key: 'action',
-        width: 216,
+        width: 246,
         fixed: 'right',
         render: (_, record) => (
-          <Space size={4}>
+          <Space size={4} wrap>
             <Button type="link" size="small" onClick={() => setDetail(record)}>
               {translate('详情')}
             </Button>
@@ -279,7 +298,19 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
                 {canDispatchConstruction(record) ? translate('派施工任务') : translate('派单')}
               </Button>
             )}
-            {(record.status === 'PENDING' || record.status === 'PROCESSING') && canChangeStatus && (
+            {record.status === 'PROCESSING' && canChangeStatus && record.technicianId &&
+              !record.mobileData?.acceptedAt && !['waiting_confirm', 'done', 'unable'].includes(String(record.taskData?.status)) && (
+              <Button type="link" size="small" onClick={() => openException(record, 'reassign')}>{translate('改派')}</Button>
+            )}
+            {canAssign && record.technicianId &&
+              ((record.status === 'PROCESSING' && record.taskData?.status === 'doing' &&
+                (!record.taskData.checkin || constructionTeam(record).length > 0)) ||
+                (record.mobileData?.afterSale as { status?: string })?.status === 'PROCESSING') && (
+              <Button type="link" size="small" onClick={() => openException(record, 'checkin-approval')}>{translate('打卡报备')}</Button>
+            )}
+            {(record.status === 'PENDING' || record.status === 'PROCESSING') && canChangeStatus &&
+              !record.mobileData?.acceptedAt && !record.mobileData?.cancellationFeePending &&
+              !readPayments(record).some(line => line.status === 'paid' && Number(line.amount) > 0) && (
               <Popconfirm
                 title={translate('确定取消该订单？')}
                 okButtonProps={{ danger: true }}
@@ -405,6 +436,37 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
         onDispatchConstruction={canAssign ? setAssignTarget : undefined}
       />
 
+      <Modal
+        open={!!exception}
+        title={replacing ? translate('改派任务') : translate('批准例外打卡（15 分钟内一次）')}
+        confirmLoading={exceptionMutation.isPending}
+        okButtonProps={{ disabled: !workerId || !reason.trim() || (replacing && !replacementId) }}
+        onCancel={() => setException(undefined)}
+        onOk={async () => {
+          if (!exception || !workerId) return;
+          await exceptionMutation.mutateAsync({
+            action: exception.action, id: exception.order.id, technicianId: workerId, reason: reason.trim(),
+            ...(replacing ? { replacementId } : {}),
+          });
+          message.success(replacing ? translate('已改派') : translate('已批准例外打卡'));
+          setException(undefined);
+        }}
+      >
+        <Space direction="vertical" style={{ width: '100%' }}>
+          <Text>{target?.orderNo} · {target?.serviceName}</Text>
+          <Select style={{ width: '100%' }} value={workerId} onChange={setWorkerId}
+            options={currentIds.map(id => ({
+              value: id, label: (members.find(member => member.assigneeId === id)?.assigneeName ?? target?.technicianName) + ' #' + id,
+            }))} />
+          {replacing && <Select style={{ width: '100%' }} placeholder={translate('选择接替人员')}
+            value={replacementId} onChange={setReplacementId} loading={replacements.isLoading}
+            options={replacements.data?.filter(person => !currentIds.includes(person.id) &&
+              (person.role === 'BOTH' || person.role === (isDesign ? 'DESIGNER' : 'TECHNICIAN')))
+              .map(person => ({ value: person.id, label: person.name + ' #' + person.id }))} />}
+          <Input.TextArea maxLength={200} value={reason} onChange={event => setReason(event.target.value)}
+            placeholder={translate('填写原因')} />
+        </Space>
+      </Modal>
       {/* 派单 */}
       <Modal
         title={

@@ -270,7 +270,7 @@ export const workerApi = {
     return data;
   },
 
-  async withdraw(input: { amount: number; method?: string; account?: string }) {
+  async withdraw(input: { amount: number }) {
     const { data } = await api.post<{ id: string; amount: number; status: string }>(
       '/worker/withdrawals',
       input,

@@ -309,6 +309,9 @@ export function AdditionsCard({
               </AppText>
             </View>
             <AppText variant="caption" tone="muted" className="mt-1">
+              {addition.unitPrice != null && addition.quantity
+                ? formatCurrency(addition.unitPrice) + ' × ' + addition.quantity + ' · '
+                : ''}
               {tl(addition.description)}
             </AppText>
             <View className="mt-1.5 flex-row items-center gap-1">

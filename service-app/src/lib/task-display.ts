@@ -1,6 +1,11 @@
 import type { BadgeTone } from '@/components/ui/badge';
 import type { CertStatus, Task, TaskKind } from '@/types';
 
+export function hideCustomerDetails(task: Pick<Task, 'id' | 'status' | 'orderState' | 'phone'>) {
+  return ['todo', 'rejected', 'cancelled', 'unable'].includes(task.status) ||
+    task.orderState === 'cancelled' || task.id.startsWith('design-') || task.phone?.includes('*');
+}
+
 export type TaskStage = Task['status'] | 'visit' | 'survey' | 'unable_review' | 'waiting_acceptance' | 'waiting_team' | 'rectification';
 
 const CONSTRUCTION_ORDER_STATES = ['repairing', 'construction', 'repair_acceptance', 'acceptance'];

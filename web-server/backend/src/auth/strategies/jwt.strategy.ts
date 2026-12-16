@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from '../../common/types/authenticated-user';
 
 export interface JwtPayload {
   sub: number;
+  tokenVersion: number;
   username: string;
   role: Role;
 }
@@ -34,7 +35,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       where: { id: payload.sub },
       include: { businessCenter: true },
     });
-    if (!user) {
+    if (!user || user.mustChangePassword || payload.tokenVersion !== user.tokenVersion || payload.role !== user.role) {
       throw new UnauthorizedException('登录状态已失效，请重新登录');
     }
     return {

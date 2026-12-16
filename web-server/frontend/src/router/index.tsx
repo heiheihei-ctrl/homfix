@@ -136,7 +136,7 @@ const protectedRoutes: RouteConfig[] = [
   {
     path: 'admin/risk-control',
     element: <ManagementTablePage {...riskConfig} />,
-    roles: ['admin', 'manager', 'staff'],
+    roles: ['admin', 'manager'],
   },
   {
     path: 'admin/blacklist',
@@ -172,17 +172,17 @@ const protectedRoutes: RouteConfig[] = [
   {
     path: 'admin/worker-credentials',
     element: <ManagementTablePage {...workerCredentialConfig} />,
-    roles: ['admin', 'manager', 'staff'],
+    roles: ['admin', 'manager'],
   },
   {
     path: 'admin/worker-certs',
     element: <ManagementTablePage {...workerCertConfig} />,
-    roles: ['admin', 'manager', 'staff'],
+    roles: ['admin', 'manager'],
   },
   {
     path: 'admin/withdrawals',
     element: <ManagementTablePage {...withdrawalConfig} />,
-    roles: ['admin', 'manager', 'finance'],
+    roles: ['admin', 'finance'],
   },
   { path: 'admin/finance', element: <ReceiptsPage />, roles: ['admin', 'manager', 'finance'] },
   { path: 'admin/system', element: <RolesPage />, roles: ['admin'] },

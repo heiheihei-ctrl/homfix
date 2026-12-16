@@ -212,7 +212,7 @@
     },
     "accepted": "驗收已通過，現在可以支付尾款。"
   },
-  "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結","downloading":"正在下載更新…","downloadedSize":"已下載 {{size}} MB","openingInstaller":"正在開啟安裝程式…","install":"安裝更新","installHint":"下載完成，請在 Android 系統提示中確認安裝。","downloadFailed":"下載更新失敗，請檢查網路後重試。","installFailed":"無法開啟安裝程式。請在 Android 設定中允許此應用程式安裝更新，然後重試。"},
+  "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結","downloading":"正在下載更新…","downloadedSize":"已下載 {{size}} MB","openingInstaller":"正在開啟安裝程式…","install":"安裝更新","installHint":"下載完成，請在 Android 系統提示中確認安裝。","downloadFailed":"下載更新失敗，請檢查網路後重試。","integrityFailed":"更新套件驗證失敗，已停止安裝。請重新下載或聯絡客服。","installFailed":"無法開啟安裝程式。請在 Android 設定中允許此應用程式安裝更新，然後重試。"},
   "materials": {
     "title": "材料清單",
     "pending": "請確認師傅提交的材料清單",
@@ -226,6 +226,7 @@
     "settlement": "費用結算",
     "paid": "已支付金額",
     "visitFee": "到府檢測費",
+    "visitFeeWaived": "上門檢測費（已減免）",
     "amount": "申請退款金額（RM）",
     "amountError": "請輸入 0 至 {{max}} 的金額，最多兩位小數。",
     "expected": "預計退回",
@@ -382,6 +383,7 @@
     "invalidEmail": "請輸入有效的郵箱地址。",
     "invalidCode": "驗證碼為 6 位數字。",
     "passwordHint": "至少 6 個字元",
+    "newPasswordHint": "至少 8 個字元",
     "codeSent": "驗證碼已傳送至 {{phone}}。",
     "demoHint": "演示：任意有效手機號 + 驗證碼 {{code}}",
     "loginFailed": "登入失敗，請重試。",
@@ -530,7 +532,7 @@
     }
   },
   "orderDetail": {
-    "quoteAutoConfirmBy": "若未操作，系統將在 {{time}} 自動確認報價。",
+    "quoteReminder": "請於 {{time}} 前查看報價。只有您確認後才會開始維修。",
     "unableReviewPending": "無法維修申請審核中。",
     "unableReviewStatus": "無法維修審核中",
     "visitFeeDue": "取消申請已通過。支付上門費後，訂單將自動取消。",
@@ -1143,6 +1145,7 @@
       "rectification_completed": {"title": "整改已完成，待重新驗收", "body": "整改已完成，請在訂單詳情重新驗收。"},
       "rework_completed": { "title": "返工已完成", "body": "請檢查返工結果，確認後在訂單詳情中點選「已解決」。" },
       "repair_quote_submitted": { "title": "勘測報告和報價待確認", "body": "技師已提交勘測報告、材料清單和維修報價，請在訂單詳情確認。" },
+      "repair_quote_reminder": { "title": "報價待確認", "body": "請查看勘測報告和報價，確認後才會繼續服務。" },
       "repair_quote_auto_confirmed": { "title": "報價已自動確認", "body": "確認時限已結束，請開啟訂單查看下一步。" },
       "unable_visit_fee_due": { "title": "待支付上門費", "body": "技師無法維修，請支付上門費以完成取消。" },
       "unable_cancelled": { "title": "訂單已取消", "body": "技師無法維修，訂單已取消。" },

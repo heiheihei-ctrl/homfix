@@ -13,6 +13,8 @@ async function bootstrap(): Promise<void> {
     bufferLogs: false,
     bodyParser: false,
   });
+  // Compose has one trusted Nginx hop. Direct deployments ignore forwarded IPs.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 0));
   app.use(json({ limit: '20mb' }));
 
   // 后台上传的图片（分类图标等）以静态文件方式提供，避免把 base64 塞进接口

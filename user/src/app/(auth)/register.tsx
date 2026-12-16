@@ -37,7 +37,7 @@ export default function RegisterScreen() {
     try {
       const { demoCode } = await authApi.sendOtp(phone);
       countdown.start();
-      toast(demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
+      toast(__DEV__ && demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
     } catch (cause) {
       setError(authRequestIssue(cause, 'sendCode'));
     }
@@ -49,7 +49,7 @@ export default function RegisterScreen() {
     }
     if (!phoneValid) return setError({ key: 'auth.invalidPhone', fields: ['phone'] });
     if (!/^\d{6}$/.test(code)) return setError({ key: 'authFeedback.invalidCode', fields: ['code'] });
-    if (password.length < 6) return setError({ key: 'auth.passwordHint', fields: ['password'] });
+    if (password.length < 8) return setError({ key: 'auth.newPasswordHint', fields: ['password'] });
 
     setSubmitting(true);
     setError(null);
@@ -110,7 +110,7 @@ export default function RegisterScreen() {
               autoComplete="new-password"
             />
             <Text style={styles.hint}>
-              {t('auth.passwordHint')}
+              {t('auth.newPasswordHint')}
               {USE_MOCK ? ' \u00b7 ' + t('auth.demoHint', { code: MOCK_OTP_CODE }) : ''}
             </Text>
           </View>

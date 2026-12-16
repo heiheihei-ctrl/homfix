@@ -13,6 +13,7 @@ import { Request } from 'express';
 import { Public } from '../common/decorators/public.decorator';
 import { MobileAutoDispatchService } from './mobile-auto-dispatch.service';
 import { MobileAndroidPush } from './mobile-android-push';
+import { RateLimitService } from '../auth/rate-limit.service';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobileOrdersService } from './mobile-orders.service';
@@ -21,7 +22,7 @@ import { MobileWorkerService } from './mobile-worker.service';
 import { MobilePersonalService } from './mobile-personal.service';
 import { MobileLearningService } from './mobile-learning.service';
 import { MobileDiagnosisService } from './mobile-diagnosis.service';
-import { Document, document, records } from './mobile.utils';
+import { Document, document, records, phoneNumber, required } from './mobile.utils';
 
 @Public()
 @Controller('mobile')
@@ -37,6 +38,7 @@ export class MobileController {
     private readonly personal: MobilePersonalService,
     private readonly learning: MobileLearningService,
     private readonly diagnosis: MobileDiagnosisService,
+    private readonly limits: RateLimitService,
   ) {}
 
   @All('*path')
@@ -52,10 +54,16 @@ export class MobileController {
     const method = request.method;
     const body = document(rawBody);
     if (method === 'POST') {
-      if (route === 'auth/otp/send') return this.auth.sendOtp(body);
-      if (route === 'auth/login') return this.auth.login(body, 'customer');
-      if (route === 'auth/register') return this.auth.login(body, 'customer', true);
-      if (route === 'auth/worker-login') return this.auth.login(body, 'worker');
+      if (route === 'auth/otp/send') {
+        await this.limits.otp(request, phoneNumber(body.phone));
+        return this.auth.sendOtp(body);
+      }
+      if (['auth/login', 'auth/register', 'auth/worker-login'].includes(route)) {
+        const kind = route === 'auth/worker-login' ? 'worker' : 'customer';
+        const register = route === 'auth/register';
+        const id = body.mode === 'email' && !register ? required(body.email, 'email') : phoneNumber(body.phone);
+        return this.limits.login(request.ip, kind + ':' + id, () => this.auth.login(body, kind, register));
+      }
       if (route === 'auth/account-recovery') return this.personal.requestRecovery(body, request.ip);
     }
     const account = await this.auth.authenticate(authorization);
@@ -65,6 +73,9 @@ export class MobileController {
     if (method === 'GET' && route === 'auth/email-change/status')
       return this.auth.emailChangeStatus(account);
     if (method === 'POST') {
+      if (/^auth\/(email|phone)-change\/(current|new)\/send$/.test(route)) {
+        await this.limits.otp(request, account.id);
+      }
       if (route === 'auth/email-change/current/send' || route === 'auth/email-change/current/verify')
         return this.auth.emailChangeIdentity(account, body, path[3] === 'verify');
       if (route === 'auth/email-change/new/send' || route === 'auth/email-change/new/verify')
@@ -86,6 +97,9 @@ export class MobileController {
     }
     if (path[0] === 'worker' || route === 'auth/worker-session')
       throw new ForbiddenException('Worker account required.');
+    if (method === 'POST' && ['diagnosis', 'diagnosis/transcribe', 'diagnosis/transcribe/live'].includes(route)) {
+      await this.limits.diagnosis(account.id, route === 'diagnosis' ? 'ai' : 'asr');
+    }
     if (method === 'POST' && route === 'diagnosis') return this.diagnosis.diagnose(body);
     if (method === 'POST' && route === 'diagnosis/transcribe') return this.diagnosis.transcribe(body);
     if (method === 'POST' && route === 'diagnosis/transcribe/live') return this.diagnosis.liveTranscription(body);

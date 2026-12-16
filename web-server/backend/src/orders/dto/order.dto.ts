@@ -48,3 +48,20 @@ export class ReviewOrderRefundDto {
   @IsIn(['approved', 'rejected'])
   decision!: 'approved' | 'rejected';
 }
+
+export class WorkerExceptionDto {
+  @IsInt()
+  @Min(1)
+  technicianId!: number;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  reason!: string;
+}
+
+export class ReassignOrderDto extends WorkerExceptionDto {
+  @IsInt()
+  @Min(1)
+  replacementId!: number;
+}

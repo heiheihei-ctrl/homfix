@@ -8,6 +8,15 @@ const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 test('bank data is encrypted, only its summary is returned, and both accept paths require it', async () => {
   const values = new Map();
   const db = {
+    $transaction: async (run) => run(db), $queryRaw: async () => [],
+    mobileAccount: { findUnique: async () => ({ ...account, kind: 'worker' }) },
+    technician: { findUnique: async () => ({ id: 1, status: 'AVAILABLE' }) },
+    managementRecord: { findMany: async () => [] },
+    serviceItem: { findMany: async () => [] },
+    order: {
+      findFirst: async () => ({ id: 1, status: 'PENDING' }),
+      findUnique: async () => ({ id: 1, status: 'PROCESSING', technicianId: 1 }),
+    },
     mobileContent: {
       findUnique: async ({ where }) => values.get(where.key),
       upsert: async ({ where, create }) => values.set(where.key, create),
@@ -18,7 +27,8 @@ test('bank data is encrypted, only its summary is returned, and both accept path
     getOrThrow: () => 'test-key',
   });
   const worker = new MobileWorkerService(db);
-  const account = { id: 'worker-1' };
+  worker.grab = async () => [{ id: '1' }];
+  const account = { id: 'worker-1', technicianId: 1 };
   const requiresBank = (error) =>
     error.getStatus() === 409 && error.getResponse().code === 'worker_bank_required';
   await assert.rejects(worker.acceptGrab(account, '1'), requiresBank);
@@ -60,7 +70,7 @@ test('a technician can grab an available job without a location report', async (
       findMany: async () => [order],
       findFirst: async () => order,
       findUnique: async () => order,
-      updateMany: async ({ data }) => {
+      update: async ({ data }) => {
         order = { ...order, ...data };
         return { count: 1 };
       },
@@ -72,12 +82,13 @@ test('a technician can grab an available job without a location report', async (
       update: async () => technician,
       updateMany: async () => ({ count: 1 }),
     },
-    mobileAccount: { findUnique: async () => null },
+    mobileAccount: { findUnique: async () => ({ ...account, kind: 'worker' }) },
     mobileContent: { findUnique: async () => ({
       value: { bank: 'QA Bank', last4: '1234', encryptedAccount: 'record' },
     }) },
     managementRecord: {
       findUnique: async () => null,
+      findFirst: async ({ where }) => (await db.managementRecord.findMany({ where, take: 1 }))[0],
       findMany: async ({ where, take }) => {
         if (where.module === 'courses') return [{ id: 'required-course', data: {} }];
         if (where.module !== 'worker-credentials') return [];
@@ -103,7 +114,11 @@ test('a technician can grab an available job without a location report', async (
   for (const status of [undefined, 'PENDING', 'REJECTED']) {
     identityStatus = status;
     await assert.rejects(worker.acceptGrab(account, '1'), requiresIdentity);
+    order.status = 'PROCESSING';
+    order.technicianId = 1;
     await assert.rejects(worker.action(account, '1', { action: 'accept' }), requiresIdentity);
+    order.status = 'PENDING';
+    order.technicianId = null;
   }
   assert.equal(order.status, 'PENDING');
   identityStatus = 'APPROVED';

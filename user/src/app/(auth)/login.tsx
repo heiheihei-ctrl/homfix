@@ -51,7 +51,7 @@ export default function LoginScreen() {
     try {
       const { demoCode } = await authApi.sendOtp(phone);
       countdown.start();
-      toast(demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
+      toast(__DEV__ && demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
     } catch (cause) {
       setError(authRequestIssue(cause, 'sendCode'));
     }

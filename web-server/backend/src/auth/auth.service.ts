@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -45,7 +45,26 @@ export class AuthService {
       throw new UnauthorizedException('该账号尚未绑定业务中心，请联系管理员');
     }
 
-    const payload: JwtPayload = { sub: user.id, username: user.username, role: user.role };
+    if (user.mustChangePassword) {
+      if (!dto.newPassword) {
+        throw new BadRequestException({ code: 'password_change_required', message: '首次登录请设置新密码' });
+      }
+      if (dto.newPassword.trim().length < 8 || Buffer.byteLength(dto.newPassword) > 72 ||
+          await bcrypt.compare(dto.newPassword, user.password)) {
+        throw new BadRequestException('请设置与初始密码不同的新密码，至少 8 位且不超过 72 字节');
+      }
+      const changed = await this.prisma.user.updateMany({
+        where: { id: user.id, tokenVersion: user.tokenVersion, mustChangePassword: true },
+        data: {
+          password: await bcrypt.hash(dto.newPassword, 10),
+          tokenVersion: { increment: 1 },
+          mustChangePassword: false,
+        },
+      });
+      if (!changed.count) throw new UnauthorizedException('账号已更新，请重新登录');
+      user.tokenVersion++;
+    }
+    const payload: JwtPayload = { sub: user.id, username: user.username, role: user.role, tokenVersion: user.tokenVersion };
 
     return {
       accessToken: await this.jwt.signAsync(payload),

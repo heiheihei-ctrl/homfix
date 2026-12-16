@@ -71,11 +71,23 @@ test('auto dispatch matches every required skill, then ranks by distance and rat
   assert.equal(assigned, 4);
 });
 
+function eligibleDb(status = 'APPROVED') {
+  return {
+    $queryRaw: async () => [],
+    mobileAccount: { findUnique: async () => ({ id: 'worker', technicianId: 4, kind: 'worker', state: {} }) },
+    technician: { findUnique: async () => ({ id: 4, name: 'Worker', skills: [], status: 'AVAILABLE' }) },
+    mobileContent: { findUnique: async () => ({ value: { bank: 'Test', last4: '1234', encryptedAccount: 'ok' } }) },
+    serviceItem: { findMany: async () => [] },
+    managementRecord: { findFirst: async () => ({ data: { status } }), findMany: async () => [] },
+  };
+}
+
 test('a failed atomic claim does not emit a dispatch message', async () => {
   const updatedAt = new Date('2026-12-11T04:00:00.000Z');
   const cutoff = new Date('2026-12-11T04:05:00.000Z');
   const prisma = {
     $transaction: (callback) => callback({
+      ...eligibleDb(),
       order: {
         updateMany: async ({ where }) => {
           assert.equal(where.status, 'PENDING');
@@ -87,19 +99,19 @@ test('a failed atomic claim does not emit a dispatch message', async () => {
     }),
   };
   const service = new MobileAutoDispatchService(prisma, { assertRealNameVerified: async () => {} });
-  await service.claim({ id: 18, updatedAt }, { technicianId: 4 }, 'Worker', cutoff);
+  await service.claim({ id: 18, updatedAt }, { technicianId: 4, id: 'worker' }, cutoff);
 });
 
 test('automatic dispatch leaves the order untouched without approved real-name credentials', async () => {
   const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
   const prisma = {
     $transaction: (callback) => callback(prisma),
-    managementRecord: { findMany: async () => [{ data: { technicianId: 4, kind: 'real-name', status: 'PENDING' } }] },
+    ...eligibleDb('PENDING'),
     order: { updateMany: async () => assert.fail('unverified worker must not receive the order') },
   };
   const service = new MobileAutoDispatchService(prisma, new MobileWorkerService(prisma));
   await assert.rejects(
-    service.claim({ id: 18 }, { technicianId: 4 }, 'Worker', new Date()),
+    service.claim({ id: 18 }, { technicianId: 4, id: 'worker' }, new Date()),
     (error) => error.getResponse().code === 'worker_realname_required',
   );
 });
@@ -233,6 +245,7 @@ test('booking stores resolved coordinates and stays available if Amap is unavail
   });
   const created = [];
   const service = new MobileOrdersService({
+    $transaction(run) { return run(this); }, $queryRaw: async () => [],
     serviceItem: { findUniqueOrThrow: async () => ({
       name: 'Pipe repair', category: 'PLUMBING', mobileData: {}, cities: ['深圳市'], basePrice: 40,
     }) },
@@ -284,11 +297,13 @@ test('house search returns selectable coordinates and manual address edits repla
         { name: '无坐标', location: [] },
       ] });
     }
-    return Response.json({ status: '1', geocodes: [{ level: '门牌号', location: '114.081159,22.583919' }] });
+    const location = url.searchParams.get('address').endsWith('12号') ? '114.061159,22.543919' : '114.081159,22.583919';
+    return Response.json({ status: '1', geocodes: [{ level: '门牌号', location }] });
   });
   const account = { id: 'buyer', state: { houses: [] } };
   const personal = new MobilePersonalService({
-    mobileAccount: { update: async ({ data }) => { account.state = data.state; } },
+    $transaction(run) { return run(this); }, $queryRaw: async () => [],
+    mobileAccount: { findUniqueOrThrow: async () => account, update: async ({ data }) => { account.state = data.state; } },
   });
   const [suggestion] = await personal.handle({
     account, method: 'GET', path: ['houses', 'suggestions'], body: {},
@@ -299,16 +314,17 @@ test('house search returns selectable coordinates and manual address edits repla
   const body = {
     countryCode: 'CN', city: '深圳市', state: '广东省', addressLine: '测试街12号',
     streetAddress: '测试街12号', contactName: 'Buyer', phone: '13800000000',
-    latitude: suggestion.latitude, longitude: suggestion.longitude,
+    latitude: 0, longitude: 0, injected: 'ignored',
   };
   const created = await personal.handle({ account, method: 'POST', path: ['houses'], body, query: {} });
   assert.equal(created.latitude, suggestion.latitude);
-  assert.equal(requests.mock.callCount(), 1);
+  assert.equal(created.injected, undefined);
+  assert.equal(requests.mock.callCount(), 2);
   const edited = await personal.handle({
     account, method: 'PATCH', path: ['houses', created.id],
     body: { addressLine: '测试街13号', streetAddress: '测试街13号' }, query: {},
   });
   assert.ok(Math.abs(edited.latitude - created.latitude) > 0.01);
   assert.equal(account.state.houses[0].latitude, edited.latitude);
-  assert.equal(requests.mock.callCount(), 2);
+  assert.equal(requests.mock.callCount(), 3);
 });

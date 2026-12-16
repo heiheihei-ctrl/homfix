@@ -10,9 +10,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppUpdatePrompt } from '@/components/app-update-prompt';
 import { DispatchLocation } from '@/components/dispatch-location';
+import { OfflineSession } from '@/components/offline-session';
 import { BootScreen } from '@/components/ui/boot-screen';
 import { ToastHost } from '@/components/ui/toast-host';
 import { paperTheme } from '@/constants/theme';
+import { setUnauthorizedHandler } from '@/lib/api/client';
 import { startAndroidPush, unregisterAndroidPush } from '@/lib/device/android-push';
 import { configureNotificationHandler, ensureAndroidChannel } from '@/lib/device/notifications';
 import { queryClient } from '@/lib/query/client';
@@ -44,9 +46,11 @@ export default function RootLayout() {
   }, [worker, activeRole]);
 
   useEffect(() => {
+    setUnauthorizedHandler(() => useAuthStore.getState().signOut(true));
     void hydrate();
     void configureNotificationHandler();
     void ensureAndroidChannel();
+    return () => setUnauthorizedHandler(null);
   }, [hydrate]);
 
   useEffect(() => {
@@ -59,6 +63,14 @@ export default function RootLayout() {
 
   if (status === 'idle' || status === 'loading') {
     return <><StatusBar style="dark" /><BootScreen /></>;
+  }
+
+  if (status === 'offline') {
+    return (
+      <PaperProvider theme={paperTheme}>
+        <OfflineSession />
+      </PaperProvider>
+    );
   }
 
   return (

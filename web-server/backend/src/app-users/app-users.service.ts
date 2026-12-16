@@ -61,9 +61,17 @@ export class AppUsersService {
   async update(id: string, dto: UpdateAppUserDto): Promise<AppUserView> {
     const account = await this.prisma.mobileAccount.findUnique({ where: { id } });
     if (!account) throw new NotFoundException('App 用户不存在');
-    const updated = await this.prisma.mobileAccount.update({
-      where: { id },
-      data: { blocked: dto.blocked },
+    const updated = await this.prisma.$transaction(async db => {
+      const saved = await db.mobileAccount.update({
+        where: { id }, data: { blocked: dto.blocked, tokenVersion: { increment: 1 } },
+      });
+      if (saved.technicianId && saved.kind === 'worker') {
+        await db.technician.updateMany({
+          where: { id: saved.technicianId, status: dto.blocked ? { in: ['AVAILABLE', 'BUSY'] } : 'DISABLED' },
+          data: { status: dto.blocked ? 'DISABLED' : 'AVAILABLE' },
+        });
+      }
+      return saved;
     });
     const orderCount = await this.prisma.order.count({ where: { customerId: id } });
     return this.toView(updated, new Map([[id, orderCount]]));

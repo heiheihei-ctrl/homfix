@@ -90,6 +90,7 @@ export class UsersService {
           role: dto.role,
           businessCenterId: dto.role === Role.branch ? dto.businessCenterId : null,
           password: await bcrypt.hash(dto.password, 10),
+          mustChangePassword: dto.role === Role.branch,
         },
         select: SAFE_SELECT,
       });
@@ -114,6 +115,8 @@ export class UsersService {
       where: { id },
       data: {
         role: dto.role,
+        tokenVersion: { increment: 1 },
+        mustChangePassword: dto.password || user.role !== role ? role === Role.branch : undefined,
         businessCenterId: role === Role.branch ? businessCenterId : null,
         password: dto.password ? await bcrypt.hash(dto.password, 10) : undefined,
       },

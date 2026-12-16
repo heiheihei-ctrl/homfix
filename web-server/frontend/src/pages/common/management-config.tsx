@@ -521,6 +521,8 @@ export const ticketConfig: ManagementPageProps = {
 // ------------------------------------------------------------
 export const afterSaleConfig: ManagementPageProps = {
   module: 'after-sales',
+  allowCreate: false,
+  allowDelete: false,
   title: translate('售后工单'),
   parents: [translate('售后与质保')],
   description: translate('查看客户提交的资料，选择不予处理、返工维修或红包赔偿。'),
@@ -849,6 +851,8 @@ export const blacklistConfig: ManagementPageProps = {
 // ------------------------------------------------------------
 export const workerCredentialConfig: ManagementPageProps = {
   module: 'worker-credentials',
+  allowCreate: false,
+  allowDelete: false,
   review: true,
   title: translate('实名与保险审核'),
   parents: [translate('就业辅导')],
@@ -918,6 +922,8 @@ export const workerCredentialConfig: ManagementPageProps = {
 
 export const workerCertConfig: ManagementPageProps = {
   module: 'worker-certs',
+  allowCreate: false,
+  allowDelete: false,
   review: true,
   title: translate('证书审核'),
   parents: [translate('就业辅导')],
@@ -1256,7 +1262,9 @@ export const withdrawalConfig: ManagementPageProps = {
   title: translate('提现审核'),
   parents: [translate('财务中心')],
   description: translate('师傅在 App 提交的提现申请，审核通过后由财务线下打款'),
-  addLabel: translate('新增提现记录'),
+  allowCreate: false,
+  allowDelete: false,
+  review: true,
   fields: [
     { key: 'technicianName', label: translate('师傅姓名'), required: true },
     { key: 'amount', label: translate('提现金额 (RM)'), type: 'number', precision: 2 },
@@ -1309,6 +1317,9 @@ export const withdrawalConfig: ManagementPageProps = {
         REJECTED: { label: translate('已驳回'), color: 'error' },
       }),
     },
+    { key: 'reviewer', title: translate('审核人'), width: 120 },
+    { key: 'reviewedAt', title: translate('审核时间'), width: 180, render: value => value ? dayjs(String(value)).format('YYYY-MM-DD HH:mm') : '-' },
+    { key: 'reviewNote', title: translate('审核备注'), width: 180 },
     { key: 'requestedAt', title: translate('申请时间'), width: 180, render: (value) => (value ? dayjs(String(value)).format('YYYY-MM-DD HH:mm') : '-') },
   ],
   stats: [

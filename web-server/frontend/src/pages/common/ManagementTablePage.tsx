@@ -275,6 +275,7 @@ export default function ManagementTablePage({
   const [reviewId, setReviewId] = useState<string>();
   const [ticketDialog, setTicketDialog] = useState<{ id: string; mode: 'view' | 'handle' }>();
   const [rejectReason, setRejectReason] = useState("");
+  const withdrawal = module === "withdrawals";
   const summary = module === "worker-certs" || module === "worker-credentials";
   const { data, isLoading } = useManagementRecords(module, summary);
   const save = useSaveManagementRecord(module);
@@ -286,7 +287,7 @@ export default function ManagementTablePage({
   const photoQuery = useManagementReviewPhotos(module, needsPhotos ? reviewId : undefined);
   const photosReady = !needsPhotos || photoQuery.isSuccess;
   const canReview = Boolean(
-    reviewRecord && (!reviewRecord.status || reviewRecord.status === "PENDING"),
+    reviewRecord && ((!withdrawal && !reviewRecord.status) || reviewRecord.status === "PENDING"),
   );
   const photos = needsPhotos ? photoQuery.data?.photos : reviewRecord?.photos;
   const reviewPhotos = Array.isArray(photos)
@@ -302,7 +303,10 @@ export default function ManagementTablePage({
     try {
       await save.mutateAsync({
         id: reviewRecord.id,
-        data: {
+        data: withdrawal ? {
+          status: status === "APPROVED" ? "PAID" : "REJECTED",
+          note: rejectReason.trim(),
+        } : {
           // Older servers require the existing certificate name on review requests.
           ...(module === "worker-certs" && typeof reviewRecord.name === "string"
             ? { name: reviewRecord.name }
@@ -311,7 +315,7 @@ export default function ManagementTablePage({
           rejectReason: status === "REJECTED" ? rejectReason.trim() : "",
         },
       });
-      message.success(status === "APPROVED" ? translate('审核通过') : translate('已驳回'));
+      message.success(status === "REJECTED" ? translate('已驳回') : withdrawal ? translate('已打款') : translate('审核通过'));
       setReviewId(undefined);
     } catch {
       // The API client displays the failure. Keep the dialog open for another attempt.
@@ -455,7 +459,7 @@ export default function ManagementTablePage({
             ),
           }}
           pagination={{ pageSize: 10, showTotal: (total) => translate('共 {0} 条', [total]) }}
-          locale={{ emptyText: translate('暂无数据，点击右上角新增') }}
+          locale={{ emptyText: allowCreate && !readOnly ? translate('暂无数据，点击右上角新增') : translate('暂无数据') }}
           columns={readOnly ? tableColumns.filter((column) => column.key !== "actions") : tableColumns}
         />
       </Card>
@@ -497,7 +501,7 @@ export default function ManagementTablePage({
                   loading={save.isPending}
                   onClick={() => void decideReview("APPROVED")}
                 >
-                  {translate('审核通过')}
+                  {withdrawal ? translate('确认已打款') : translate('审核通过')}
                 </Button>,
               ]
             ) : (
@@ -549,8 +553,8 @@ export default function ManagementTablePage({
               ) : null}
               {canReview ? (
                 <Input.TextArea
-                  aria-label={translate('驳回原因')}
-                  placeholder={translate('驳回原因（选填）')}
+                  aria-label={withdrawal ? translate('审核备注') : translate('驳回原因')}
+                  placeholder={withdrawal ? translate('审核备注') : translate('驳回原因（选填）')}
                   maxLength={500}
                   value={rejectReason}
                   onChange={(event) => setRejectReason(event.target.value)}

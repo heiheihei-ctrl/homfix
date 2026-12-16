@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface RoleMenus {
   role: Role;
   menus: string[];
+  assignableMenus: string[];
 }
 
 /** 后台菜单叶子节点（与 frontend/src/config/menu.tsx 保持一致） */
@@ -65,14 +66,14 @@ function normalizeMenus(menus: string[]): string[] {
 }
 
 function isRoleMenu(role: Role, menu: string): boolean {
-  return (role === Role.branch ? BRANCH_MENUS : ADMIN_MENUS).includes(menu);
+  return role === Role.staff && menu === '/admin/after-sales' || DEFAULT_MENUS[role].includes(menu);
 }
 
 /** 未保存过自定义权限时的默认菜单 */
 const DEFAULT_MENUS: Record<Role, string[]> = {
   admin: ADMIN_MENUS,
   manager: ADMIN_MENUS.filter(
-    (menu) => !['/admin/users', '/admin/app-users', '/admin/system', '/admin/system/releases', '/admin/system/auto-dispatch'].includes(menu),
+    (menu) => !['/admin/withdrawals', '/admin/users', '/admin/app-users', '/admin/system', '/admin/system/releases', '/admin/system/auto-dispatch'].includes(menu),
   ),
   finance: ['/admin/home', '/admin/orders', '/admin/finance', '/admin/withdrawals'],
   staff: [
@@ -93,11 +94,25 @@ const ROLES: Role[] = [Role.admin, Role.manager, Role.finance, Role.staff, Role.
 export class RolePermissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private assignableMenus(role: Role): string[] {
+    return (role === Role.branch ? BRANCH_MENUS : ADMIN_MENUS).filter(menu => isRoleMenu(role, menu));
+  }
+
+  async requireAny(role: Role, menus: string[]): Promise<void> {
+    if (role === Role.admin) return;
+    const stored = await this.prisma.rolePermission.findUnique({ where: { role } });
+    const allowed = normalizeMenus(stored?.menus ?? DEFAULT_MENUS[role]);
+    if (!menus.some(menu => isRoleMenu(role, menu) && allowed.includes(menu))) {
+      throw new ForbiddenException('当前角色没有该菜单权限');
+    }
+  }
+
   async list(): Promise<RoleMenus[]> {
     const rows = await this.prisma.rolePermission.findMany();
     const stored = new Map(rows.map((row) => [row.role, row.menus]));
     return ROLES.map((role) => ({
       role,
+      assignableMenus: this.assignableMenus(role),
       // 历史权限里的旧菜单（服务管理 / 分类管理）自动合并到「服务与配置管理」，并过滤已下线菜单
       menus: normalizeMenus(role === Role.admin ? ADMIN_MENUS : (stored.get(role) ?? DEFAULT_MENUS[role])).filter((menu) =>
         isRoleMenu(role, menu),
@@ -112,6 +127,6 @@ export class RolePermissionsService {
       create: { role, menus: cleaned },
       update: { menus: cleaned },
     });
-    return { role: updated.role, menus: updated.menus };
+    return { role: updated.role, menus: updated.menus, assignableMenus: this.assignableMenus(role) };
   }
 }

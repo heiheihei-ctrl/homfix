@@ -52,10 +52,10 @@ export default function BasicLayout(): JSX.Element {
   const permissionsQuery = useRolePermissions();
 
   const allowedMenus = useMemo(() => {
-    if (!user) return null;
+    if (!user || !permissionsQuery.isSuccess) return new Set<string>();
     const entry = permissionsQuery.data?.find((item) => item.role === user.role);
-    return entry ? new Set(entry.menus) : null;
-  }, [permissionsQuery.data, user]);
+    return new Set(entry?.menus ?? []);
+  }, [permissionsQuery.data, permissionsQuery.isSuccess, user]);
 
   const visibleTree = useMemo(
     () => filterMenuTree(getMenuTree(user?.role), allowedMenus),

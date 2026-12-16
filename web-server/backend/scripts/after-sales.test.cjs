@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { png, location, serviceLocation } = require('./worker-image-fixture.cjs');
 const { effectiveWarrantyUntil, isWithinWarranty, resolveWarranty } = require('../dist/mobile/mobile-warranty');
 
 test('the latest explicit service rule caps a historical warranty from acceptance time', () => {
@@ -115,6 +116,7 @@ test('independent repair ticket goes through dispatch, evidence and customer rei
   order.mobileData.state = 'completed';
   delete order.mobileData.afterSale;
   order.serviceName = 'Pipe repair';
+  order.mobileData.serviceLocation = serviceLocation;
   const original = structuredClone(order.taskData);
   db.serviceItem = { findMany: async () => [] };
   db.managementRecord.create = async ({ data }) => Object.assign(ticket, data);
@@ -149,10 +151,10 @@ test('independent repair ticket goes through dispatch, evidence and customer rei
   await check(3, 'SCHEDULED');
   const visits = async () => (await tech.list(worker, 'after_sale', 'tech')).items;
   assert.equal((await visits())[0].id, visitId);
-  await tech.action(worker, visitId, { action: 'checkin', payload: { photos: ['/before.jpg'] } });
+  await tech.action(worker, visitId, { action: 'checkin', payload: { photos: [png], location } });
   await check(3, 'IN_PROGRESS');
   await assert.rejects(act('resolve_after_sale'), { status: 409 });
-  await tech.action(worker, visitId, { action: 'complete', payload: { photos: ['/after.jpg'] } });
+  await tech.action(worker, visitId, { action: 'complete', payload: { photos: [png] } });
   await check(4, 'COMPLETED');
   assert.equal((await visits())[0].status, 'waiting_confirm');
   const result = await act('resolve_after_sale');

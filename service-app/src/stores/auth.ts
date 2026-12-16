@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isAxiosError } from 'axios';
 import { create } from 'zustand';
 
@@ -12,23 +13,29 @@ import {
 } from '@/lib/storage/secure-store';
 import type { WorkerProfile, WorkerSession } from '@/types';
 
-type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated';
+type AuthStatus = 'idle' | 'loading' | 'offline' | 'authenticated' | 'unauthenticated';
 
 interface AuthState {
   status: AuthStatus;
+  offlineRole: WorkerProfile['role'] | null;
   worker: WorkerProfile | null;
   token: string | null;
   hydrate: () => Promise<void>;
   signIn: (input: { phone: string; code: string }) => Promise<WorkerSession>;
-  signOut: () => Promise<void>;
+  signOut: (expired?: boolean) => Promise<void>;
   refreshSession: () => Promise<void>;
   patchWorker: (patch: Partial<WorkerProfile>) => void;
 }
 
+// Keep only the role for the offline screen. Never cache profile or financial data.
+const snapshotKey = 'homfixpro.workerRole';
+const saveRole = (worker: WorkerProfile) =>
+  AsyncStorage.setItem(snapshotKey, worker.role).catch(() => undefined);
 let hydrating = false;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'idle',
+  offlineRole: null,
   worker: null,
   token: null,
 
@@ -44,16 +51,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
       const session = await workerApi.session();
-      set({ status: 'authenticated', token, worker: session.worker });
+      if (get().status !== 'loading') return;
+      await saveRole(session.worker);
+      set({ status: 'authenticated', token, worker: session.worker, offlineRole: null });
     } catch (error) {
-      const unauthorized = isAxiosError(error) && error.response?.status === 401;
-      if (unauthorized) {
-        await clearSessionTokens();
-        set({ status: 'unauthenticated', token: null, worker: null });
+      if (get().status !== 'loading') return;
+      if (isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) {
+        await get().signOut(true);
         return;
       }
-      const token = await getAccessToken();
-      set({ status: token ? 'authenticated' : 'unauthenticated', token, worker: get().worker });
+      const role = await AsyncStorage.getItem(snapshotKey).catch(() => null);
+      set({
+        status: 'offline',
+        offlineRole: role === 'tech' || role === 'designer' ? role : null,
+        token: null,
+        worker: null,
+      });
     } finally {
       hydrating = false;
     }
@@ -65,6 +78,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await Promise.all([
         setAccessToken(session.accessToken),
         setRefreshToken(session.refreshToken),
+        saveRole(session.worker),
       ]);
       set({
         status: 'authenticated',
@@ -78,17 +92,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signOut: async () => {
-    await unregisterAndroidPush();
-    await clearSessionTokens();
-    queryClient.clear();
-    set({ status: 'unauthenticated', token: null, worker: null });
+  signOut: async (expired = false) => {
+    // A 401 can originate in push registration itself. Don't await that request here.
+    if (expired) void unregisterAndroidPush();
+    else await unregisterAndroidPush();
+    try {
+      await Promise.all([clearSessionTokens(), AsyncStorage.removeItem(snapshotKey)]);
+    } finally {
+      queryClient.clear();
+      set({ status: 'unauthenticated', token: null, worker: null, offlineRole: null });
+    }
   },
 
   refreshSession: async () => {
+    const token = get().token;
+    if (!token) return;
     try {
       const session = await workerApi.session();
+      if (get().token !== token) return;
       set({ worker: session.worker, status: 'authenticated' });
+      await saveRole(session.worker);
     } catch {
       // Keep the cached worker while offline.
     }

@@ -28,6 +28,7 @@ test('queue sends only to the signed-in account and opens the corresponding orde
   };
   const queued = [];
   const db = {
+    $queryRaw: async () => [],
     mobileAccount: {
       findUnique: async ({ where }) => accounts[where.id],
       update: async ({ where, data }) => Object.assign(accounts[where.id], data),

@@ -20,7 +20,7 @@ function inScope(user: AuthenticatedUser, order: Order | null, ticket: Document)
   if (user.role !== Role.branch) return true;
   const center = document(order?.mobileData).centerId;
   return (order?.city ?? ticket.city) === scopeCity(user) &&
-    (center == null || String(center) === String(user.businessCenterId));
+    (center != null && user.businessCenterId != null && String(center) === String(user.businessCenterId));
 }
 
 // Only a captured gateway checkout with a matching successful finance receipt

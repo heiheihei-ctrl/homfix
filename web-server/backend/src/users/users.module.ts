@@ -5,6 +5,7 @@ import { RolePermissionsController } from './role-permissions.controller';
 import { RolePermissionsService } from './role-permissions.service';
 
 @Module({
+  exports: [RolePermissionsService],
   controllers: [UsersController, RolePermissionsController],
   providers: [UsersService, RolePermissionsService],
 })

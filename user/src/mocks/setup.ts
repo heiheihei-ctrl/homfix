@@ -244,6 +244,9 @@ export function setupMocks(api: AxiosInstance) {
     if (body.code !== MOCK_OTP_CODE) {
       return [400, { statusCode: 400, message: 'Invalid test verification code.' }];
     }
+    if (!body.password || body.password.length < 8) {
+      return [400, { statusCode: 400, message: 'Password must be at least 8 characters.' }];
+    }
     return [201, makeSession({ name: body.name, phone: body.phone })];
   });
 

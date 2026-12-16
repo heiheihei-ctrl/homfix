@@ -140,6 +140,16 @@ export function useAssignOrder() {
   });
 }
 
+export function useWorkerException() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action, ...data }: {
+      id: number; action: 'reassign' | 'checkin-approval'; technicianId: number; reason: string; replacementId?: number;
+    }) => request({ url: `/orders/${id}/${action}`, method: 'PATCH', data }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['orders'] }),
+  });
+}
+
 export function useUpdateOrderStatus() {
   const client = useQueryClient();
   return useMutation({
@@ -559,12 +569,13 @@ export interface PaymentQuery extends PageQuery {
 }
 
 export interface Settlement {
+  technicianId: number;
   technicianName: string;
   orderCount: number;
   grossAmount: number;
   commission: number;
   payable: number;
-  status: 'SETTLED' | 'PENDING';
+  status: 'SETTLED' | 'PENDING' | 'WITHDRAWING';
 }
 
 export interface Statement {
@@ -606,13 +617,13 @@ export function useSettlements() {
 export function useSettleTechnician() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (technicianName: string) =>
+    mutationFn: ({ technicianId, payable }: Settlement) =>
       request<Settlement[]>({
         url: '/finance/settlements/settle',
         method: 'POST',
-        data: { technicianName },
+        data: { technicianId, expectedPayable: payable },
       }),
-    onSuccess: () => {
+    onSettled: () => {
       void client.invalidateQueries({ queryKey: ['finance', 'settlements'] });
       void client.invalidateQueries({ queryKey: ['finance', 'overview'] });
     },
@@ -735,6 +746,7 @@ export function useDeleteUser() {
 export interface RoleMenus {
   role: RoleValue;
   menus: string[];
+  assignableMenus?: string[];
 }
 
 export function useRolePermissions() {
@@ -885,7 +897,7 @@ export function useCreateBusinessCenter() {
   });
 }
 
-/** 重置业务中心登录密码为默认规则（账号 + 123456） */
+/** 随机重置业务中心登录密码 */
 export function useResetBusinessCenterPassword() {
   const client = useQueryClient();
   return useMutation({
@@ -1017,7 +1029,13 @@ export function useSaveManagementRecord(module: string) {
       id?: string;
       data: Record<string, unknown>;
     }) =>
-      id
+      module === 'withdrawals' && id
+        ? request<ManagementRecord>({
+            url: '/management/withdrawals/' + encodeURIComponent(id) + '/review',
+            method: 'PATCH',
+            data: { status: data.status, note: data.note },
+          })
+        : id
         ? request<ManagementRecord>({
             url: `/management/${module}/${id}`,
             method: 'PATCH',
@@ -1030,6 +1048,9 @@ export function useSaveManagementRecord(module: string) {
           }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['management', module] });
+      if (module === 'withdrawals') {
+        void client.invalidateQueries({ queryKey: ['finance', 'settlements'] });
+      }
       if (module === 'material-categories') {
         void client.invalidateQueries({ queryKey: ['management', 'materials'] });
       }

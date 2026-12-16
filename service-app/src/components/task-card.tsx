@@ -6,16 +6,17 @@ import { proColors } from '@/components/ui/pro-surface';
 import { formatCurrency, formatSlot } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { streetPreview } from '@/lib/street-preview';
-import { KIND_ICON, STATUS_TONE, taskStage, taskStatusDisplay, ticketStatusKey } from '@/lib/task-display';
+import { hideCustomerDetails, KIND_ICON, STATUS_TONE, taskStage, taskStatusDisplay, ticketStatusKey } from '@/lib/task-display';
 import type { GrabJob, Task } from '@/types';
 
 export function TaskCard({ task, onPress }: { task: Task; onPress?: () => void }) {
   const { t, tSkill } = useLocalized();
   const stage = taskStatusDisplay(task, taskStage(task));
+  const hidden = hideCustomerDetails(task);
   return (
     <JobCard id={task.ticketId && onPress ? `${task.orderId}\n${t('tickets.title')} · ${task.ticketId}` : task.orderId}
-      title={task.title} address={['todo', 'rejected', 'cancelled'].includes(task.status) ? streetPreview(task.address) : task.address}
-      city={task.city} time={task.scheduledAt} customer={task.customerName}
+      title={task.title} address={hidden ? streetPreview(task.address) : task.address}
+      city={task.city} time={task.scheduledAt} customer={hidden ? undefined : task.customerName}
       details={task.requiredSkills.map(tSkill).filter(Boolean).slice(0, 3)} statusTone={STATUS_TONE[stage]}
       amount={task.amount} icon={KIND_ICON[task.kind]}
       status={task.warrantyRework ? t(ticketStatusKey(stage)) : t(`status.${stage}`)}

@@ -231,6 +231,8 @@ export interface QuoteCoupon {
 }
 
 export interface OrderAddition {
+  quantity?: number;
+  unitPrice?: number;
   kind?: 'service' | 'material';
   id: string;
   name: LocalizedText;
@@ -357,7 +359,8 @@ export interface Order {
   technician?: Technician;
   technicians?: Technician[];
   checkInTime?: string;
-  cancellationSettlement?: { paid: number; visitFee: number };
+  surveyCheckinAt?: string;
+  cancellationSettlement?: { paid: number; visitFee: number; visitFeeWaived?: boolean };
   cancellationFeePending?: boolean;
   quoteConfirmBy?: string;
   unableReview?: { status: 'pending' | 'approved' | 'rejected'; dueAt: string };

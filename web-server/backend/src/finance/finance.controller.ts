@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import { Roles } from '../common/decorators/roles.decorator';
 import { QueryPaymentDto, SettleTechnicianDto } from './dto/finance.dto';
 import { FinanceService } from './finance.service';
@@ -26,8 +28,8 @@ export class FinanceController {
   }
 
   @Post('settlements/settle')
-  settle(@Body() body: SettleTechnicianDto): ReturnType<FinanceService['settleTechnician']> {
-    return this.financeService.settleTechnician(body.technicianName);
+  settle(@Body() body: SettleTechnicianDto, @CurrentUser() user: AuthenticatedUser): ReturnType<FinanceService['settleTechnician']> {
+    return this.financeService.settleTechnician(body.technicianId, user, body.expectedPayable);
   }
 
   @Get('statements')

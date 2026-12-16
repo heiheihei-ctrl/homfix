@@ -3,6 +3,8 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import i18n from '@/lib/i18n';
+import { productionBaseUrl } from '@/lib/production-api';
+import { otpDeviceId } from '@/lib/storage/otp-device';
 import { clearSessionTokens, getAccessToken } from '@/lib/storage/secure-store';
 import { setupMocks } from '@/mocks/setup';
 import type { ApiErrorBody } from '@/types';
@@ -20,9 +22,8 @@ function devHostBaseUrl(): string | null {
 }
 
 function resolveBaseUrl(): string {
-  // Local Gradle releases also read .env.local, which normally points at Metro's LAN.
-  if (!__DEV__ && Platform.OS !== 'web') return 'https://101.96.217.132:18443/api';
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (!__DEV__) return productionBaseUrl(configured, Platform.OS === 'web');
   if (__DEV__ && Platform.OS === 'web' && configured) return '/api';
   const isLocal = !configured || /^(https?:\/\/)?(localhost|127\.0\.0\.1)[:/]/.test(configured);
   if (__DEV__ && isLocal) {
@@ -53,6 +54,9 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 }
 
 api.interceptors.request.use(async (config) => {
+  if (/^\/auth\/(otp|(email|phone)-change\/(current|new))\/send$/.test(config.url ?? '')) {
+    config.headers['X-Device-Id'] = await otpDeviceId();
+  }
   const token = await getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

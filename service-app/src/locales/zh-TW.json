@@ -185,7 +185,7 @@
     "return": "返回個人中心"
   },
   "repairWork": {"dayUnit":"天","days":"計劃維修天數","invalidDays":"請輸入有效的維修天數","before":"當天維修前照片","after":"當天維修後照片","photosRequired":"請上傳維修前和維修後的照片","chooseKind":"請選擇服務或材料","service":"服務","material":"材料","progress":"維修記錄 {{count}} / {{days}} 天"},
-  "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結","downloading":"正在下載更新…","downloadedSize":"已下載 {{size}} MB","openingInstaller":"正在開啟安裝程式…","install":"安裝更新","installHint":"下載完成，請在 Android 系統提示中確認安裝。","downloadFailed":"下載更新失敗，請檢查網路後重試。","installFailed":"無法開啟安裝程式。請在 Android 設定中允許此應用程式安裝更新，然後重試。"},
+  "appUpdate": {"title":"發現新版本 {{version}}","later":"稍後","download":"下載更新","store":"前往 App Store","openFailed":"無法開啟更新連結","downloading":"正在下載更新…","downloadedSize":"已下載 {{size}} MB","openingInstaller":"正在開啟安裝程式…","install":"安裝更新","installHint":"下載完成，請在 Android 系統提示中確認安裝。","downloadFailed":"下載更新失敗，請檢查網路後重試。","integrityFailed":"更新套件驗證失敗，已停止安裝。請重新下載或聯絡客服。","installFailed":"無法開啟安裝程式。請在 Android 設定中允許此應用程式安裝更新，然後重試。"},
   "surveyQuote": {
     "materialsReady": "材料已儲存，可提交勘測報告和報價。",
     "materialsNeedQuote": "材料已儲存，請完成標準檢測並儲存報價草稿。",
@@ -540,7 +540,7 @@
     "title": "現場打卡",
     "hint": "請拍攝或上傳到場前的現場照片。",
     "locating": "正在取得你的位置…",
-    "needLocation": "需要位置資訊才能打卡，請開啟定位。",
+    "needLocation": "請在服務地址附近開啟精確定位後重試，無法定位請聯絡客服報備。",
     "needPhoto": "請至少上傳一張到場前照片。",
     "locationFailed": "無法讀取你的位置，請到空曠處重試或檢查 GPS。",
     "confirm": "確認打卡",
@@ -585,7 +585,7 @@
     "urgentFee": "急件出勤",
     "materials": "材料明細",
     "pickMaterials": "從供應鏈挑選材料",
-    "rangeHint": "參考區間 RM {{min}} – RM {{max}}，超出區間需營運團隊核准。",
+    "rangeHint": "手工費參考區間 RM {{min}} – RM {{max}}，不可超過上限。",
     "outOfRange": "工資超出參考區間，需營運團隊審核後才會提供給客戶。",
     "repairFee": "維修費",
     "total": "維修總價",
@@ -639,7 +639,7 @@
     "crossSkillHint": "若需要其他工種，任務會轉交符合技能的技師。",
     "submit": "送出追加項目",
     "submitted": "追加項目已送交客戶確認。",
-    "required": "請填寫項目名稱、金額與原因。"
+    "required": "請從目錄選擇增項，填寫數量（1–100）和原因。"
   },
   "complete": {
     "title": "申請完工",
@@ -867,6 +867,7 @@
     "pendingRow": "待結算"
   },
   "withdraw": {
+    "linkAccount": "綁定收款銀行卡",
     "action": "申請提領",
     "available": "可提領金額",
     "history": "提領紀錄",
@@ -921,7 +922,7 @@
     "unauthorized": "登入已逾時，請重新登入。",
     "notFound": "找不到這個頁面。",
     "timeout": "連線逾時，請再試一次。"
-  },
+  },
   "pro": {
     "available": "可接單",
     "viewJob": "查看工單",

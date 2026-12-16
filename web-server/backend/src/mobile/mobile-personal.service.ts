@@ -113,10 +113,25 @@ export class MobilePersonalService {
         changes.avatar = await storeImageDataUrl(body.avatar, 'mobile/avatars');
       }
       if (Object.keys(changes).length) {
-        const [updated] = await this.prisma.$queryRaw<{ profile: unknown }[]>`
-          UPDATE mobile_accounts SET profile = profile || ${JSON.stringify(changes)}::jsonb
-          WHERE id = ${account.id} RETURNING profile
-        `;
+        const [updated] = await this.prisma.$transaction(async db => {
+          if (account.kind === 'worker' && changes.gender !== undefined) {
+            await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+            const current = await db.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
+            if (changes.gender !== document(current.profile).gender && await db.managementRecord.findFirst({
+              where: { module: 'worker-credentials', AND: [
+                { data: { path: ['kind'], equals: 'real-name' } },
+                { OR: [current.technicianId, String(current.technicianId)].map(value => ({
+                  data: { path: ['technicianId'], equals: value ?? -1 },
+                })) },
+                { OR: ['APPROVED', 'PENDING'].map(status => ({ data: { path: ['status'], equals: status } })) },
+              ] },
+            })) throw new BadRequestException('Gender is locked during and after verification.');
+          }
+          return db.$queryRaw<{ profile: unknown }[]>`
+            UPDATE mobile_accounts SET profile = profile || ${JSON.stringify(changes)}::jsonb
+            WHERE id = ${account.id} RETURNING profile
+          `;
+        });
         if (!updated) throw new NotFoundException('Account not found.');
         profile = document(updated.profile);
       }
@@ -141,18 +156,24 @@ export class MobilePersonalService {
     query: Document;
   }): Promise<unknown> {
     const { account, method, path, body, query } = input;
-    const [resource, id, action] = path;
+    const [resource, id] = path;
     if (resource === 'profile') return this.profile(account, method === 'PATCH' ? body : undefined);
     if (resource === 'houses' && id === 'suggestions' && method === 'GET') {
       return suggestChinaAddresses(query);
     }
+    if (resource === 'favorites' && method === 'POST') await this.catalog.service(id);
+    const run = (current: MobileAccount) => this.handleState(current, method, path, body, query);
+    return method === 'GET' ? run(account) : this.updateState(account.id, run);
+  }
+
+  private async handleState(account: MobileAccount, method: string, path: string[], body: Document, query: Document) {
+    const [resource, id, action] = path;
     const state = document(account.state);
     let result: unknown;
     if (resource === 'houses') result = await this.houses({ state, method, id, action, body });
     else if (resource === 'favorites') {
       let favorites = strings(state.favorites);
       if (method === 'POST') {
-        await this.catalog.service(id);
         favorites = favorites.includes(id)
           ? favorites.filter((value) => value !== id)
           : [...favorites, id];
@@ -200,7 +221,6 @@ export class MobilePersonalService {
             ? { success: true }
             : page(notifications);
     } else throw new NotFoundException('Endpoint not found.');
-    if (method !== 'GET') await this.save(account.id, state);
     return result;
   }
 
@@ -249,27 +269,34 @@ export class MobilePersonalService {
     });
   }
 
-  async save(id: string, state: Document) {
-    await this.prisma.mobileAccount.update({ where: { id }, data: { state: json(state) } });
+  async updateState<T>(id: string, mutate: (current: MobileAccount, db: Prisma.TransactionClient) => Promise<T>) {
+    return this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${id} FOR UPDATE`;
+      const current = await db.mobileAccount.findUniqueOrThrow({ where: { id } });
+      const result = await mutate(current, db);
+      await db.mobileAccount.update({ where: { id }, data: { state: json(current.state) } });
+      return result;
+    }, { timeout: 15_000 });
   }
 
   /** 记录服务浏览足迹：同一服务只保留最近一次，最多保存 50 条 */
   async recordFootprint(account: MobileAccount, service: Document): Promise<void> {
     const serviceId = String(service.id ?? '');
     if (!serviceId) return;
-    const state = document(account.state);
-    const items = records(state.footprints).filter(
-      (item) => String(item.serviceId ?? '') !== serviceId,
-    );
-    items.unshift({
-      serviceId,
-      name: document(service.name),
-      price: Number(service.price ?? 0),
-      icon: String(service.icon ?? 'wrench'),
-      visitedAt: new Date().toISOString(),
+    await this.updateState(account.id, async current => {
+      const state = document(current.state);
+      const items = records(state.footprints).filter(
+        (item) => String(item.serviceId ?? '') !== serviceId,
+      );
+      items.unshift({
+        serviceId,
+        name: document(service.name),
+        price: Number(service.price ?? 0),
+        icon: String(service.icon ?? 'wrench'),
+        visitedAt: new Date().toISOString(),
+      });
+      state.footprints = items.slice(0, 50);
     });
-    state.footprints = items.slice(0, 50);
-    await this.save(account.id, state);
   }
 
   private async houses(input: {
@@ -290,18 +317,30 @@ export class MobilePersonalService {
         item.isDefault = item.id === id;
       });
     else {
-      const house: Document = { ...existing, ...body, id: existing?.id ?? randomUUID() };
+      const house: Document = { id: existing?.id ?? randomUUID() };
+      for (const [key, limit] of Object.entries({
+        label: 64, contactName: 64, phone: 24, addressLine: 200, countryCode: 2,
+        streetAddress: 200, unit: 64, city: 32, state: 64, postcode: 12,
+      })) {
+        const value = body[key] === undefined ? existing?.[key] : body[key];
+        if (value === undefined) continue;
+        if (typeof value !== 'string' || value.length > limit || value.includes('\0')) {
+          throw new BadRequestException('Invalid address field: ' + key);
+        }
+        house[key] = value.trim();
+      }
+      house.isDefault = body.isDefault === undefined ? existing?.isDefault === true : body.isDefault === true;
       validateHouseAddress(house, existing);
-      const locationChanged = !existing ||
+      if (serviceAddress(house).length > 200) throw new BadRequestException('Service address is too long.');
+      const locationChanged = !existing || serviceAddress(house) !== serviceAddress(existing) ||
         (house.streetAddress ?? house.addressLine) !== (existing.streetAddress ?? existing.addressLine) ||
         ['city', 'state', 'countryCode'].some((key) => house[key] !== existing[key]);
-      const point = coordinates(body) ??
-        (locationChanged ? null : coordinates(existing ?? {})) ??
+      const point = (locationChanged ? null : coordinates(existing ?? {})) ??
         await geocodeChinaAddress(serviceAddress(house), house);
       delete house.latitude;
       delete house.longitude;
       if (point) Object.assign(house, point);
-      if (body.isDefault)
+      if (house.isDefault)
         houses.forEach((item) => {
           item.isDefault = false;
         });

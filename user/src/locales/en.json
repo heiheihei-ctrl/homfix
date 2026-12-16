@@ -212,7 +212,7 @@
     },
     "accepted": "Acceptance confirmed. You can now pay the balance."
   },
-  "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link","downloading":"Downloading update…","downloadedSize":"{{size}} MB downloaded","openingInstaller":"Opening installer…","install":"Install update","installHint":"Download complete. Confirm the installation when Android prompts you.","downloadFailed":"Could not download the update. Check your connection and try again.","installFailed":"Could not open the installer. Allow this app to install updates in Android settings, then try again."},
+  "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link","downloading":"Downloading update…","downloadedSize":"{{size}} MB downloaded","openingInstaller":"Opening installer…","install":"Install update","installHint":"Download complete. Confirm the installation when Android prompts you.","downloadFailed":"Could not download the update. Check your connection and try again.","integrityFailed":"Update verification failed. Installation stopped. Download again or contact support.","installFailed":"Could not open the installer. Allow this app to install updates in Android settings, then try again."},
   "materials": {
     "title": "Material list",
     "pending": "Review the technician’s material list",
@@ -226,6 +226,7 @@
     "settlement": "Settlement",
     "paid": "Amount paid",
     "visitFee": "Inspection fee",
+    "visitFeeWaived": "Visit fee (waived)",
     "amount": "Requested refund (RM)",
     "amountError": "Enter an amount from 0 to {{max}}, with up to two decimal places.",
     "expected": "Estimated refund",
@@ -392,6 +393,7 @@
     "invalidEmail": "Enter a valid email address.",
     "invalidCode": "The code must be 6 digits.",
     "passwordHint": "At least 6 characters",
+    "newPasswordHint": "At least 8 characters",
     "codeSent": "We sent a code to {{phone}}.",
     "demoHint": "Demo: any valid phone number + code {{code}}",
     "loginFailed": "Sign-in failed. Please try again.",
@@ -540,7 +542,7 @@
     }
   },
   "orderDetail": {
-    "quoteAutoConfirmBy": "If you take no action, the quote will be confirmed automatically at {{time}}.",
+    "quoteReminder": "Please review the quote by {{time}}. Work starts only after your approval.",
     "unableReviewPending": "The technician’s unable-to-repair report is under review.",
     "unableReviewStatus": "Repair report under review",
     "visitFeeDue": "Cancellation approved. Your order will be cancelled after you pay the visit fee.",
@@ -1153,6 +1155,7 @@
       "rectification_completed": {"title": "Corrections completed, awaiting reinspection", "body": "Open the order details to review and approve the corrections."},
       "rework_completed": { "title": "Follow-up repair completed", "body": "Check the repair and tap “Resolved” in the order if the issue is fixed." },
       "repair_quote_submitted": { "title": "Survey report and quote awaiting confirmation", "body": "Open the order to review and confirm the survey report, materials, and repair quote." },
+      "repair_quote_reminder": { "title": "Quote awaiting confirmation", "body": "Review the inspection report and confirm your quote to continue." },
       "repair_quote_auto_confirmed": { "title": "Quote confirmed automatically", "body": "The confirmation period ended. Open your order to see the next step." },
       "unable_visit_fee_due": { "title": "Call-out fee due", "body": "The technician could not repair the issue. Pay the call-out fee to complete cancellation." },
       "unable_cancelled": { "title": "Order cancelled", "body": "The technician could not repair the issue and the order has been cancelled." },

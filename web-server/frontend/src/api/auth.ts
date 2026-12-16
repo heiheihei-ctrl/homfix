@@ -4,6 +4,7 @@ import type { UserInfo } from '@/stores/auth';
 export interface LoginParams {
   username: string;
   password: string;
+  newPassword?: string;
 }
 
 export interface LoginResult {

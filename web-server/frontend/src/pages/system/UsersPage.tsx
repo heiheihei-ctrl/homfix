@@ -212,11 +212,11 @@ export default function UsersPage(): JSX.Element {
             label={editing === 'new' ? translate('密码') : translate('密码（留空则不修改）')}
             rules={
               editing === 'new'
-                ? [{ required: true, message: translate('请输入密码') }, { min: 6, message: translate('至少 6 位') }]
-                : [{ min: 6, message: translate('至少 6 位') }]
+                ? [{ required: true, message: translate('请输入密码') }, { min: 8, message: translate('至少 8 位') }]
+                : [{ min: 8, message: translate('至少 8 位') }]
             }
           >
-            <Input.Password placeholder={editing === 'new' ? translate('至少 6 位') : translate('不修改请留空')} />
+            <Input.Password placeholder={editing === 'new' ? translate('至少 8 位') : translate('不修改请留空')} />
           </Form.Item>
           <Form.Item name="role" label={translate('角色')} rules={[{ required: true }]}>
             <Select options={ROLE_OPTIONS} />

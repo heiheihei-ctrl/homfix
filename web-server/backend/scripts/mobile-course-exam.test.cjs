@@ -54,6 +54,8 @@ test('grading uses configured weights and pass percentage and persists the resul
   data.exam = { questions, passScore: 91 };
   await assert.rejects(request('exams', [0]), { status: 400 });
   assert.equal((await request('exams', [0, 0])).passed, false);
+  await assert.rejects(request('exams', [0, 0]), /Wait 10 minutes/);
+  account.state.courses[0].examAttempts[0].takenAt = new Date(Date.now() - 11 * 60_000).toISOString();
   data.exam.passScore = 90;
   assert.deepEqual(await request('exams', [0, 0]), { correct: 1, total: 2, ratio: 0.9, passed: true });
   assert.equal(account.state.courses[0].examAttempts[0].score, 90);
@@ -72,7 +74,7 @@ test('registration excludes past, started and closed sessions but keeps later sl
 });
 
 test('expired centers disappear and a stale application cannot be submitted', async () => {
-  const account = { id: 'worker', state: {} };
+  const account = { id: 'worker', technicianId: 1, state: { courses: [{ id: 'water', completed: true, examPassed: true }] } };
   const sessions = [
     { id: 'past', data: { centerName: 'A', date: '2001-01-01', time: '10:00' } },
     { id: 'future', data: { centerName: 'B', date: '2099-01-01', time: '10:00-12:00', name: 'Morning' } },

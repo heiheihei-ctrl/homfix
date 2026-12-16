@@ -60,6 +60,8 @@ model User {
   username         String          @unique @db.VarChar(64)
   /// bcrypt 哈希后的密码，禁止明文存储
   password         String
+  tokenVersion     Int             @default(0)
+  mustChangePassword Boolean       @default(false)
   role             Role            @default(staff)
   /// 业务中心账号归属
   businessCenterId Int?            @map("business_center_id")
@@ -263,6 +265,7 @@ model MobileAccount {
   phone        String
   email        String?  @unique
   passwordHash String?
+  tokenVersion Int      @default(0)
   technicianId Int?     @unique
   /// 后台禁用后，App 端无法登录与调用接口
   blocked      Boolean  @default(false)
@@ -288,6 +291,16 @@ model MobileContent {
   value Json
 
   @@map("mobile_content")
+}
+
+model RateLimitCounter {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+  blockedUntil DateTime?
+
+  @@index([expiresAt])
+  @@map("rate_limit_counters")
 }
 
 model MobileOtp {

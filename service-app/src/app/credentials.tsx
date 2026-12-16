@@ -150,7 +150,7 @@ export default function CredentialsScreen() {
     const current = realNameQuery.data;
     setName(current?.name ?? '');
     setIdType(current?.idType ?? 'mykad');
-    setIdNumber(current?.idNumber ?? '');
+    setIdNumber('');
     setIdPhotos([]);
     setRealNameOpen(true);
   };
@@ -223,7 +223,7 @@ export default function CredentialsScreen() {
               {t('realName.verifiedAt', { date: formatDate(realName.verifiedAt) })}
             </AppText>
           ) : null}
-          {realName?.status !== 'verified' ? (
+          {realName?.status === 'unverified' ? (
             <AppButton label={t('realName.cta')} variant="outline" onPress={openRealName} />
           ) : null}
         </Card>

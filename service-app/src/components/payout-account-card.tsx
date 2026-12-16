@@ -14,6 +14,16 @@ interface PayoutSummary {
   last4: string;
 }
 
+const path = '/worker/payout-account';
+
+export function usePayoutAccount(accountId?: string) {
+  return useQuery({
+    queryKey: ['worker-payout', accountId],
+    queryFn: async () => (await api.get<PayoutSummary | null>(path)).data,
+    enabled: Boolean(accountId),
+  });
+}
+
 export function PayoutAccountCard({ accountId, onNumberFocus }: {
   accountId: string;
   onNumberFocus?: (focused: boolean) => void;
@@ -24,11 +34,7 @@ export function PayoutAccountCard({ accountId, onNumberFocus }: {
   const [bank, setBank] = useState('');
   const [number, setNumber] = useState('');
   const queryKey = ['worker-payout', accountId];
-  const path = '/worker/payout-account';
-  const account = useQuery({
-    queryKey,
-    queryFn: async () => (await api.get<PayoutSummary | null>(path)).data,
-  });
+  const account = usePayoutAccount(accountId);
   const save = useMutation({
     mutationFn: async () => (await api.put<PayoutSummary>(path, { bank, number })).data,
     onSuccess: (summary) => {

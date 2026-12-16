@@ -1,3 +1,4 @@
+import { readPrivateImage } from '../mobile/mobile-uploads';
 import { NotFoundException, StreamableFile } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
@@ -9,7 +10,7 @@ function photoReferences(data: Prisma.Sql, url: Prisma.Sql): Prisma.Sql {
     CASE WHEN jsonb_typeof(${data}) = 'object' THEN
       ${data} || jsonb_build_object('photos', COALESCE((
         SELECT jsonb_agg(
-          CASE WHEN photo.value #>> '{}' ~* '^data:image/' THEN
+          CASE WHEN photo.value #>> '{}' ~* '^(data:image/|private:)' THEN
             to_jsonb(${url} || '/' || (photo.position - 1)::text)
           ELSE photo.value END
           ORDER BY photo.position
@@ -87,6 +88,10 @@ export async function loadCredentialPhoto(
     `;
   }
 
+  if (rows[0]?.photo?.startsWith('private:')) {
+    const { bytes, type } = await readPrivateImage(rows[0].photo);
+    return new StreamableFile(bytes, { type });
+  }
   const match = INLINE_IMAGE.exec(rows[0]?.photo ?? '');
   if (!match) throw new NotFoundException();
   const format = match[1].toLowerCase().replace(/^jpg$/, 'jpeg');

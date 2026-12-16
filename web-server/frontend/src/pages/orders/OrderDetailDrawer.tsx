@@ -1,3 +1,4 @@
+import { cancelledRepairStep, firstPaymentReceived } from './cancelled-repair-step';
 import { translate } from '@/i18n';
 import { afterSaleOutcome } from '@/pages/common/AfterSaleDialog';
 import { canDispatchConstruction, constructionTeam } from './construction';
@@ -335,7 +336,18 @@ export default function OrderDetailDrawer({
   // ---------------- 流程节点 ----------------
   const awaitingAcceptance = state === 'acceptance' || state === 'repair_acceptance';
   const rectifying = state === 'rectification';
+  const paidFirst = firstPaymentReceived(payments);
   const stateRank = (() => {
+    if (!isRenovation && (order.status === "CANCELLED" || state === "refund_pending")) {
+      return cancelledRepairStep({
+        paidFirst,
+        confirmed: repairQuote.status === "confirmed" || Boolean(mobile.repairConfirmedAt || mobile.quoteAmount),
+        submitted: Boolean(task.surveyReportSubmitted || surveyTask.surveyReportSubmitted || repairQuote.submittedAt),
+        construction: task.phase === "construction",
+        finished: Boolean(mobile.acceptedAt || (task.phase === "construction" && task.completedAt)),
+        rectification: hasRejectedAcceptance && !mobile.acceptedAt,
+      });
+    }
     if (isRenovation) {
       if (state === "repair_dispatched") return 0;
       if (state === "repair_quote") return 2;
@@ -365,12 +377,7 @@ export default function OrderDetailDrawer({
   const finalSettled = !finalPayment || ["paid", "skipped"].includes(String(finalPayment.status));
   const inConstruction = ["construction", "repairing", "acceptance", "repair_acceptance", "rectification"].includes(state);
   const acceptanceFailed = rectifying && order.status !== "CANCELLED" && lastAcceptanceDecision !== 'accept_work';
-  const paidFirst = payments.some(
-    (payment) =>
-      String(payment.status) === "paid" &&
-      ["service", "repair", "first", "deposit"].includes(String(payment.id)),
-  );
-  const surveySubmitted = state === "repair_quote" || stateRank > 2;
+  const surveySubmitted = state === "repair_quote" || stateRank >= 2;
   const quoteDone =
     String(quote.status) === "confirmed" ||
     Boolean(mobile.quoteAmount) ||
@@ -386,7 +393,7 @@ export default function OrderDetailDrawer({
     : Boolean(mobile.secondPaymentPaid) ||
       paidPayments.length >= 2 ||
       stateRank > 7;
-  const workDone = stateRank >= (isRenovation ? 9 : 4);
+  const workDone = stateRank >= (isRenovation ? 9 : 5);
   const acceptanceDone =
     order.status === "COMPLETED" ||
     Boolean(mobile.acceptedAt);
@@ -437,10 +444,10 @@ export default function OrderDetailDrawer({
       title: translate('付首付款'),
       done:
         paidFirst ||
-        firstPayment?.status === "skipped" ||
+        (firstPayment?.status === "skipped" && !numberValue(firstPayment.amount)) ||
         stateRank > (isRenovation ? 5 : 3),
       detail:
-        firstPayment?.status === "skipped"
+        (firstPayment?.status === "skipped" && !numberValue(firstPayment.amount))
           ? translate('首付款为 RM 0.00，无需支付')
           : paidFirst
             ? translate('已收 {0}', [formatCurrency(
@@ -476,7 +483,9 @@ export default function OrderDetailDrawer({
     {
       title: translate('施工'),
       done: workDone,
-      detail: order.status === 'PENDING' && state === 'construction'
+      detail: order.status === 'CANCELLED' && !isRenovation && stateRank === 4
+        ? STATE_LABEL[state] ?? translate('已取消')
+        : order.status === 'PENDING' && state === 'construction'
         ? translate('待派施工任务')
         : activeTasks > 0
           ? translate('已完工 {0}/{1} 人', [finishedTasks, activeTasks])
@@ -587,7 +596,7 @@ export default function OrderDetailDrawer({
   const quoteGross = visitFee + laborFee + auxFee + mainMaterialFee + urgentFee;
   const discount = quotePreview?.discount ?? numberValue(mobile.discount);
   const displayedPayments = quotePreview?.payments ?? payments;
-  const visitFeeWaived = Boolean(quotePreview) || quote.status === "confirmed";
+  const visitFeeWaived = Boolean(quotePreview || mobile.repairConfirmedAt) || repairQuote.status === "confirmed";
   const approvedAdditionTotal = additions
     .filter((addition) => String(addition.status) === "approved")
     .reduce((sum, addition) => sum + numberValue(addition.amount), 0);

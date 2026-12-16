@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 
 import { PersonalProfile } from '@/components/personal-profile';
@@ -12,11 +12,17 @@ export default function PersonalProfileScreen() {
   const { tl } = useLocalized();
   const worker = useAuthStore((state) => state.worker);
   const queryClient = useQueryClient();
+  const realName = useQuery({
+    queryKey: ['real-name', worker?.role],
+    queryFn: () => workerApi.realName(worker!.role),
+    enabled: Boolean(worker),
+  });
   if (!worker) return null;
 
   return (
     <PersonalProfile
       key={worker.id}
+      genderLocked={realName.data?.status !== 'unverified'}
       profile={{
         ...worker,
         name: worker.nickname ?? tl(worker.name),

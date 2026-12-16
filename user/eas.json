@@ -15,10 +15,10 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "autoIncrement": true,
       "env": {
         "EAS_GRADLE_CACHE": "1",
-        "EXPO_PUBLIC_API_URL": "https://101.96.217.132:18443/api",
         "EXPO_PUBLIC_USE_MOCK": "false"
       },
       "distribution": "internal",
@@ -27,8 +27,8 @@
       }
     },
     "production": {
+      "environment": "production",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://101.96.217.132:18443/api",
         "EXPO_PUBLIC_USE_MOCK": "false"
       },
       "autoIncrement": true

@@ -1,12 +1,13 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { png, savedPhoto, location, serviceLocation } = require('./worker-image-fixture.cjs');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 const { scheduleRework } = require('../dist/mobile/after-sales-rework');
 
 const worker = { technicianId: 101 };
 const rework = 'rework-42-ticket-1';
-const before = { action: 'checkin', payload: { photos: ['/visit.jpg'] } };
-const complete = { action: 'complete', payload: { photos: ['/fixed.jpg'], note: ' Fixed ' } };
+const before = { action: 'checkin', payload: { photos: [png], location } };
+const complete = { action: 'complete', payload: { photos: [png], note: ' Fixed ' } };
 
 function fixture() {
   const claim = {
@@ -25,6 +26,7 @@ function fixture() {
       },
     },
     mobileData: {
+      serviceLocation,
       type: 'renovation', state: 'after_sale', afterSale: claim, warrantyUntil: '2027-01-01T00:00:00.000Z',
       payments: [{ amount: 90, status: 'paid' }], serviceSplit: { original: true },
       photoWall: { before: ['/original.jpg'] },
@@ -132,7 +134,8 @@ test('warranty evidence is separate from the completed job and leaves the claim 
   delete order.taskData.constructionAssignments[102];
   const original = structuredClone(order);
   await assert.rejects(api.action(worker, rework, complete), { status: 409 });
-  await assert.rejects(api.action(worker, rework, { action: 'checkin' }), { status: 400 });
+  await assert.rejects(api.action(worker, rework, { action: 'checkin', payload: { photos: [png] } }), { status: 409 });
+  await assert.rejects(api.action(worker, rework, { action: 'checkin', payload: { location } }), { status: 400 });
   const checked = await api.action(worker, rework, before);
   assert.equal(checked.checkin.photoCount, 1);
   assert.equal(ticket.data.reworkStatus, 'IN_PROGRESS');
@@ -147,8 +150,9 @@ test('warranty evidence is separate from the completed job and leaves the claim 
   assert.equal(order.status, 'PROCESSING');
   assert.equal(order.mobileData.state, 'after_sale');
   assert.equal(account.state.notifications[0].code, 'rework_completed');
-  assert.deepEqual(submitted.photos.before, ['/visit.jpg']);
-  assert.deepEqual(submitted.photos.after, ['/fixed.jpg']);
+  assert.notEqual(savedPhoto(submitted.photos.before), savedPhoto(submitted.photos.after));
+  assert.deepEqual(submitted.photos.before, checked.photos.before);
+  assert.deepEqual(submitted.photos.after, ticket.data.reworkCompletion.photos);
   assert.deepEqual(order.taskData, original.taskData);
   for (const key of ['photoWall', 'payments', 'serviceSplit']) {
     assert.deepEqual(order.mobileData[key], original.mobileData[key]);
@@ -175,24 +179,26 @@ test('all three technicians receive visits and submit independent evidence befor
   order.mobileData.warrantyUntil = new Date(+appointment + 86400000).toISOString();
   await scheduleRework(db, order, order.mobileData, { ticketId: ticket.id, appointmentAt: appointment.toISOString() });
   assert.deepEqual(ticket.data.technicianIds, ids);
+  const evidence = [];
   for (const technicianId of ids) {
     assert.equal(users.get(String(technicianId)).state.notifications[0].params.taskId, rework);
     const actor = { technicianId };
     assert.equal((await api.taskDetail(actor, rework)).checkin, undefined);
     await assert.rejects(api.action(actor, rework, complete), { status: 409 });
     await api.action(actor, rework, before);
-    const result = await api.action(actor, rework, { action: 'complete', payload: { photos: ['/' + technicianId + '.jpg'] } });
+    const result = await api.action(actor, rework, { action: 'complete', payload: { photos: [png] } });
     assert.equal(result.status, 'waiting_confirm');
-    assert.deepEqual(result.photos.after, ['/' + technicianId + '.jpg']);
+    evidence.push(savedPhoto(result.photos.after));
     if (technicianId !== 103) {
       assert.equal(ticket.data.reworkStatus, 'IN_PROGRESS');
       assert.equal(account.state.notifications, undefined);
     }
   }
   assert.equal(ticket.data.reworkStatus, 'COMPLETED');
-  assert.deepEqual(ticket.data.reworkCompletion.photos, ['/101.jpg', '/102.jpg', '/103.jpg']);
+  assert.equal(new Set(evidence).size, 3);
+  assert.deepEqual(ticket.data.reworkCompletion.photos, evidence);
   assert.equal(account.state.notifications.length, 1);
-  assert.deepEqual((await api.taskDetail(worker, rework)).photos.after, ['/101.jpg']);
+  assert.deepEqual((await api.taskDetail(worker, rework)).photos.after, [evidence[0]]);
 });
 
 test('cancelled, resolved and superseded claims cannot be acted on', async () => {

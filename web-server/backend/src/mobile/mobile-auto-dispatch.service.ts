@@ -1,3 +1,4 @@
+import { eligibleWorker } from './worker-eligibility';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { MobileAccount, Order, Prisma } from '@prisma/client';
@@ -154,9 +155,7 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
           creditBalance(account.profile, settings) < settings.threshold ||
           !(await hasWorkerPayoutAccount(this.prisma, account.id))) continue;
       try {
-        await this.worker.assertNotBlacklisted(worker.name, worker.phone);
-        await this.worker.requireTraining(account);
-        await this.claim(order, account, worker.name, cutoff);
+        await this.claim(order, account, cutoff);
       } catch (error) {
         if (error instanceof ConflictException) continue;
         throw error;
@@ -165,9 +164,10 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
     }
   }
 
-  private async claim(order: Order, account: MobileAccount, name: string, cutoff: Date) {
+  private async claim(order: Order, account: MobileAccount, cutoff: Date) {
     await this.prisma.$transaction(async (db) => {
-      await this.worker.assertRealNameVerified(account, db);
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
+      const { name } = await eligibleWorker(db, order, account.technicianId ?? -1, account.id);
       const task = document(order.taskData);
       const updated = await db.order.updateMany({
         where: { ...MARKET_ORDERS, id: order.id, updatedAt: { equals: order.updatedAt, lte: cutoff } },

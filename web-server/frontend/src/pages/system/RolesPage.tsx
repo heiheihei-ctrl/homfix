@@ -5,7 +5,7 @@ import { CheckCircleOutlined, SafetyOutlined } from '@ant-design/icons';
 import PageContainer from '@/components/PageContainer';
 import { useRolePermissions, useRoles, useSaveRolePermissions, type RoleDefinition } from '@/api/modules';
 import { ROLE, type RoleValue } from '@/constants/enums';
-import { ADMIN_MENU_TREE, BRANCH_MENU_TREE, menuLeafKeys, type MenuNode } from '@/config/menu';
+import { ADMIN_MENU_TREE, BRANCH_MENU_TREE, filterMenuTree, menuLeafKeys, type MenuNode } from '@/config/menu';
 
 const { Text } = Typography;
 
@@ -36,7 +36,10 @@ export default function RolesPage(): JSX.Element {
     return map;
   }, [permissionsQuery.data]);
 
-  const treeNodes = assignRole === 'branch' ? BRANCH_MENU_TREE : ADMIN_MENU_TREE;
+  const treeNodes = useMemo(() => {
+    const allowed = permissionsQuery.data?.find(item => item.role === assignRole)?.assignableMenus;
+    return filterMenuTree(assignRole === 'branch' ? BRANCH_MENU_TREE : ADMIN_MENU_TREE, new Set(allowed ?? []));
+  }, [assignRole, permissionsQuery.data]);
   const treeData = useMemo(() => toTreeData(treeNodes), [treeNodes]);
   const validMenus = useMemo(() => new Set(menuLeafKeys(treeNodes)), [treeNodes]);
 
@@ -65,7 +68,7 @@ export default function RolesPage(): JSX.Element {
   };
 
   const submitAssign = async (): Promise<void> => {
-    if (!assignRole) return;
+    if (!assignRole || !validMenus.size) return;
     try {
       await saveMutation.mutateAsync({
         role: assignRole,
@@ -82,7 +85,7 @@ export default function RolesPage(): JSX.Element {
     <PageContainer
       title={translate('角色权限')}
       parents={[translate('系统管理')]}
-      description={translate('为每个角色分配可见菜单；修改后对应角色重新登录或刷新页面即可生效（接口仍由后端 @Roles() 守卫控制）')}
+      description={translate('分配角色可访问的菜单。保存后接口权限立即生效，刷新页面可更新菜单。')}
     >
       <div
         style={{

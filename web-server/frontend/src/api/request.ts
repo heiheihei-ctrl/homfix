@@ -6,6 +6,7 @@ import { getMessageApi } from '@/components/MessageBridge';
 /** 后端统一错误结构（见 backend ApiExceptionFilter） */
 export interface ApiErrorBody {
   statusCode: number;
+  code?: string;
   error: string;
   message: string | string[];
   path?: string;

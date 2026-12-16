@@ -22,14 +22,16 @@ async function request(route, options = {}) {
   return body;
 }
 async function login(phone, worker = false) {
-  await request('/mobile/auth/otp/send', { method: 'POST', body: { phone } });
+  const { demoCode } = await request('/mobile/auth/otp/send', { method: 'POST', body: { phone } });
+  if (!demoCode) throw new Error('This integration test requires local demo OTP mode.');
   return request(worker ? '/mobile/auth/worker-login' : '/mobile/auth/login', {
     method: 'POST',
-    body: { mode: 'phone', phone, code: process.env.LOCAL_OTP_CODE },
+    body: { mode: 'phone', phone, code: demoCode },
   });
 }
 
 async function main() {
+  if (!process.env.HOMFIX_ADMIN_PASSWORD) throw new Error('HOMFIX_ADMIN_PASSWORD is required');
   const suffix = String(Date.now()).slice(-8);
   const phone = '+6019' + suffix;
   const secondPhone = '+6018' + suffix;
@@ -68,7 +70,7 @@ async function main() {
   });
   const admin = await request('/auth/login', {
     method: 'POST',
-    body: { username: 'admin', password: 'admin123' },
+    body: { username: 'admin', password: process.env.HOMFIX_ADMIN_PASSWORD },
   });
   const stored = await prisma.order.findUniqueOrThrow({ where: { orderNo: order.id } });
   const technician = await prisma.technician.findFirstOrThrow({

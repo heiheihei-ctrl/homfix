@@ -44,13 +44,18 @@ export async function cancellationSettlement(db: CancellationStore, order: Cance
       .filter((entry) => entry.status === 'paid' && entry.id !== CANCELLATION_FEE_ID)
       .reduce((sum, entry) => sum + money(entry.amount), 0),
   );
+  const quote = document(task.quote);
+  const confirmed = quote.status === 'confirmed' || document(details.repairQuote).status === 'confirmed' ||
+    document(document(task.surveyArchive).quote).status === 'confirmed' || details.repairConfirmedAt;
+  if (confirmed && details.type !== 'renovation' && !details.cancellationFeePending) {
+    return { paid, visitFee: 0, visitFeeWaived: true };
+  }
   if (!document(task.checkin).at && !details.surveyCheckinAt) return { paid, visitFee: 0 };
 
   const lockedFee =
     details.cancellationFeePending === true || details.cancelledAt
       ? configuredAmount(details.cancellationFee)
       : undefined;
-  const quote = document(task.quote);
   const quotedFee =
     configuredAmount(quote.visitFee) ?? configuredAmount(document(details.repairQuote).visitFee);
   const visitFee = lockedFee ?? quotedFee ?? (await defaultVisitFee(db, order, details.serviceId));

@@ -20,7 +20,9 @@ values.JWT_SECRET ||= crypto.randomBytes(48).toString('hex');
 values.JWT_EXPIRES_IN = '1d';
 values.PORT = '3000';
 values.TZ = 'Asia/Kuala_Lumpur';
-values.LOCAL_OTP_CODE = '123456';
+values.WORKER_PAYOUT_ENCRYPTION_SECRET ||= crypto.randomBytes(48).toString('hex');
+values.ALLOW_DEMO_OTP ||= 'false';
+delete values.LOCAL_OTP_CODE;
 values.CORS_ORIGINS = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',

@@ -217,10 +217,10 @@ export function availableActions(input: {
   }
 
   const actions: TaskAction[] = [];
-  if (input.kind === 'repair' || input.kind === 'construction') {
+  if (input.kind === 'repair') {
     // 维修必须先提交标准检测结果，再报价/完工
     if (!input.detected) actions.push('detect');
-    if (!input.quoteAccepted) actions.push('quote');
+    else if (!input.quoteAccepted) actions.push('quote');
   }
   actions.push('unable');
   return actions;

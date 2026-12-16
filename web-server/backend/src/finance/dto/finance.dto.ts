@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsPositive } from 'class-validator';
 import { PaymentMethod, PaymentStatus } from '@prisma/client';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
@@ -26,8 +26,11 @@ export class QueryPaymentDto extends PaginationQueryDto {
 }
 
 export class SettleTechnicianDto {
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(64)
-  technicianName!: string;
+  @IsInt()
+  @IsPositive()
+  technicianId!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive()
+  expectedPayable!: number;
 }

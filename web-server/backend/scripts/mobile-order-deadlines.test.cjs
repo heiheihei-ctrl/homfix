@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { png } = require('./worker-image-fixture.cjs');
 const { reviewDeadline, isReviewDue, reviewUnableOrder } =
   require('../dist/mobile/mobile-order-deadlines');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
@@ -214,12 +215,12 @@ test('multi-day repair is only completed after payment, construction logs and cu
   const account = { id: 'customer' };
   current.taskData.repairDays = 2;
   current.taskData.repairLogs = [{ date: '2025-01-01', description: 'First day' }];
-  const complete = { action: 'complete', payload: { photos: ['/finished.jpg'] } };
+  const complete = { action: 'complete', payload: { photos: [png] } };
   await assert.rejects(customer.action(account, current.orderNo, { action: 'accept_work' }), { status: 400 });
   await assert.rejects(worker.action(technician, '41', complete), { status: 409 });
   await worker.action(technician, '41', {
     action: 'log',
-    payload: { description: 'Repaired the appliance', photos: ['/before.jpg'], afterPhotos: ['/finished.jpg'] },
+    payload: { description: 'Repaired the appliance', photos: [png], afterPhotos: [png] },
   });
   await worker.action(technician, '41', complete);
   assert.equal(current.mobileData.state, 'repair_acceptance');
@@ -236,7 +237,7 @@ test('multi-day repair is only completed after payment, construction logs and cu
   assert.deepEqual(rework.repairLogs, []);
   await worker.action(technician, '41', {
     action: 'log',
-    payload: { description: 'Reworked the repair', photos: ['/before.jpg'], afterPhotos: ['/finished.jpg'] },
+    payload: { description: 'Reworked the repair', photos: [png], afterPhotos: [png] },
   });
   await worker.action(technician, '41', complete);
   await customer.action(account, current.orderNo, { action: 'accept_work' });
@@ -264,7 +265,7 @@ test('repair with a pending addition appears under confirmation until it is deci
 });
 
 for (const type of ['repair', 'renovation']) {
-  test(`deadline processor confirms the latest ${type} quote without charging or using a coupon`, async () => {
+  test(`deadline processor reminds once without confirming the ${type} quote or using a coupon`, async () => {
     const account = { id: 'customer', state: {
       coupons: [{ id: 'no-minimum', status: 'unused', minSpend: 0, value: 30 }],
     } };
@@ -297,14 +298,17 @@ for (const type of ['repair', 'renovation']) {
     };
     const service = new MobileOrdersService(prisma, { settings: async () => ({}) });
     await service.processDeadlines();
-    assert.equal(order.taskData.quote.status, 'confirmed');
+    assert.equal(order.taskData.quote.status, 'waiting_confirm');
     assert.equal(order.taskData.quote.revision, 'latest');
-    assert.equal(order.mobileData.quoteConfirmedAutomatically, true);
-    assert.equal(order.mobileData.state, 'pay_first');
+    assert.equal(order.mobileData.quoteConfirmedAutomatically, undefined);
+    assert.equal(order.mobileData.quoteConfirmBy, undefined);
+    assert.equal(order.mobileData.state, 'repair_quote');
     assert.equal(order.status, 'PROCESSING');
     assert.equal(order.amount, 80);
     assert.equal(account.state.coupons[0].status, 'unused');
-    assert.equal(order.mobileData.payments.some((line) => line.status === 'paid' && line.amount > 0), false);
+    assert.equal(order.mobileData.payments, undefined);
+    assert.equal(account.state.notifications[0].code, 'repair_quote_reminder');
+    assert.equal(account.state.notifications[0].orderId, order.orderNo);
     assert.equal(account.state.notifications.length, 1);
     await service.processDeadlines();
     assert.equal(account.state.notifications.length, 1);

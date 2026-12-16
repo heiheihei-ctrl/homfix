@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Dialog, Portal, TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePayoutAccount } from '@/components/payout-account-card';
 import { AppBar } from '@/components/ui/app-bar';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
@@ -15,6 +17,8 @@ import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
+import { routes } from '@/lib/routes';
+import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 import { toast } from '@/stores/toast';
 
@@ -31,16 +35,18 @@ export default function EarningsScreen() {
 
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
-  const [account, setAccount] = useState('');
+  const workerId = useAuthStore((state) => state.worker?.id);
+  const payout = usePayoutAccount(workerId);
+  const account = payout.data;
+  const validAmount = /^\d+(?:\.\d{1,2})?$/.test(amount) &&
+    Number(amount) > 0 && Number(amount) <= withdrawable;
 
   const withdraw = useMutation({
-    mutationFn: () =>
-      workerApi.withdraw({ amount: Number(amount.replace(/[^\d.]/g, '')) || 0, account }),
+    mutationFn: () => workerApi.withdraw({ amount: Number(amount) }),
     onSuccess: () => {
       toast(t('withdraw.submitted'));
       setOpen(false);
       setAmount('');
-      setAccount('');
       void queryClient.invalidateQueries({ queryKey: ['earnings', role] });
     },
     onError: (submitError) => toast(getApiErrorMessage(submitError)),
@@ -76,9 +82,14 @@ export default function EarningsScreen() {
         </View>
 
         <Card className="gap-2">
+          {payout.isError ? (
+            <AppButton label={t('common.retry')} onPress={() => void payout.refetch()} />
+          ) : !payout.isPending && !account ? (
+            <AppButton label={t('withdraw.linkAccount')} onPress={() => router.push(routes.personalProfile)} />
+          ) : null}
           <AppButton
             label={t('withdraw.action')}
-            disabled={withdrawable <= 0}
+            disabled={!account || payout.isError || withdrawable <= 0 || withdraw.isPending}
             onPress={() => {
               setAmount(String(withdrawable));
               setOpen(true);
@@ -150,13 +161,9 @@ export default function EarningsScreen() {
                 left={<TextInput.Affix text="RM" />}
                 outlineStyle={{ borderRadius: 14 }}
               />
-              <TextInput
-                mode="outlined"
-                label={t('withdraw.account')}
-                value={account}
-                onChangeText={setAccount}
-                outlineStyle={{ borderRadius: 14 }}
-              />
+              {account ? (
+                <AppText>{t('withdraw.account')} · {account.bank} · •••• {account.last4}</AppText>
+              ) : null}
               <AppText variant="caption" tone="muted">
                 {t('withdraw.hint')}
               </AppText>
@@ -174,6 +181,7 @@ export default function EarningsScreen() {
               label={t('withdraw.submit')}
               fullWidth={false}
               compact
+              disabled={!account || payout.isError || !validAmount || withdraw.isPending}
               loading={withdraw.isPending}
               onPress={() => withdraw.mutate()}
             />

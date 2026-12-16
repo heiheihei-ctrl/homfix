@@ -94,6 +94,8 @@ export interface TaskQuote {
 export type AdditionStatus = 'pending' | 'approved' | 'rejected';
 
 export interface TaskAddition {
+  quantity?: number;
+  unitPrice?: number;
   id: string;
   name: LocalizedText;
   amount: number;
@@ -387,6 +389,7 @@ export interface WorkerSession {
 
 export interface CheckinInput {
   taskId: string;
+  location?: { latitude: number; longitude: number; accuracy: number };
   photos: string[];
 }
 
@@ -415,10 +418,10 @@ export interface SurveyInput {
 
 export interface AdditionInput {
   taskId: string;
-  name: string;
-  amount: number;
+  kind: 'service' | 'material';
+  catalogId: string;
+  quantity: number;
   reason: string;
-  photos: string[];
 }
 
 export interface CompletionInput {

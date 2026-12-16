@@ -61,7 +61,8 @@ test('order reviews separate the service, each worker and the designer', async (
 test('worker profile and session match the personal reviews list even with an outdated account score', async () => {
   const account = {
     id: 'worker', kind: 'worker', technicianId: 21,
-    profile: { stats: { avgRating: 0, completed: 7 } },
+    phone: '60123456789',
+    profile: { phone: 'old', skills: [], stats: { avgRating: 0, completed: 7 } },
   };
   const orders = [
     { technicianId: 21, mobileData: { rating: 5, reviewBundle: { people: { 21: { rating: 3 }, 22: { rating: 5 } } } } },
@@ -71,7 +72,7 @@ test('worker profile and session match the personal reviews list even with an ou
     { technicianId: 21, mobileData: {} },
   ].map((order, id) => ({ ...order, id, updatedAt: new Date() }));
   const prisma = {
-    technician: { findUnique: async () => ({ role: 'TECHNICIAN', rating: 0 }) },
+    technician: { findUnique: async () => ({ role: 'TECHNICIAN', rating: 0, skills: ['repair'] }) },
     managementRecord: { findUnique: async () => null, findMany: async () => [] },
     serviceItem: { findMany: async () => [] },
     payment: { groupBy: async () => [] },
@@ -86,8 +87,14 @@ test('worker profile and session match the personal reviews list even with an ou
   const worker = new MobileWorkerService(prisma);
   const auth = new MobileAuthService(prisma, { signAsync: async () => 'token' });
   assert.deepEqual((await worker.ratings(account)).items.map((item) => item.stars), [3, 4, 4]);
-  assert.deepEqual((await worker.profile(account)).stats, { avgRating: 3.7, completed: 7 });
-  assert.equal((await auth.session(account)).worker.stats.avgRating, 3.7);
+  const profile = await worker.profile(account);
+  const session = (await auth.session(account)).worker;
+  assert.deepEqual(profile.stats, { avgRating: 3.7, completed: 7 });
+  assert.equal(session.stats.avgRating, 3.7);
+  for (const view of [profile, session]) {
+    assert.equal(view.phone, account.phone);
+    assert.equal(view.skills[0].en, 'repair');
+  }
   let taskReadFinished = false;
   worker.listTaskViews = async () => {
     await Promise.resolve();

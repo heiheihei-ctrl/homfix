@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { validateSecurityConfig } from './auth/security-config';
 import { AuthModule } from './auth/auth.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -21,7 +22,7 @@ import { AppUsersModule } from './app-users/app-users.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env.local', '.env'] }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateSecurityConfig, envFilePath: ['.env.local', '.env'] }),
     PrismaModule,
     AuthModule,
     MobileModule,

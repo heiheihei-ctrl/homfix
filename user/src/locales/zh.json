@@ -212,7 +212,7 @@
     },
     "accepted": "验收已通过，现在可以支付尾款。"
   },
-  "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接","downloading":"正在下载更新…","downloadedSize":"已下载 {{size}} MB","openingInstaller":"正在打开安装程序…","install":"安装更新","installHint":"下载完成，请在 Android 系统提示中确认安装。","downloadFailed":"下载更新失败，请检查网络后重试。","installFailed":"无法打开安装程序。请在 Android 设置中允许此应用安装更新，然后重试。"},
+  "appUpdate": {"title":"发现新版本 {{version}}","later":"稍后","download":"下载更新","store":"前往 App Store","openFailed":"无法打开更新链接","downloading":"正在下载更新…","downloadedSize":"已下载 {{size}} MB","openingInstaller":"正在打开安装程序…","install":"安装更新","installHint":"下载完成，请在 Android 系统提示中确认安装。","downloadFailed":"下载更新失败，请检查网络后重试。","integrityFailed":"更新包校验失败，已停止安装。请重新下载或联系客服。","installFailed":"无法打开安装程序。请在 Android 设置中允许此应用安装更新，然后重试。"},
   "materials": {
     "title": "材料清单",
     "pending": "请确认技师提交的材料清单",
@@ -226,6 +226,7 @@
     "settlement": "费用结算",
     "paid": "已支付金额",
     "visitFee": "上门检测费",
+    "visitFeeWaived": "上门检测费（已减免）",
     "amount": "申请退款金额（RM）",
     "amountError": "请输入 0 至 {{max}} 的金额，最多两位小数。",
     "expected": "预计退回",
@@ -382,6 +383,7 @@
     "invalidEmail": "请输入有效的邮箱地址。",
     "invalidCode": "验证码为 6 位数字。",
     "passwordHint": "至少 6 个字符",
+    "newPasswordHint": "至少 8 个字符",
     "codeSent": "验证码已发送至 {{phone}}。",
     "demoHint": "演示：任意有效手机号 + 验证码 {{code}}",
     "loginFailed": "登录失败，请重试。",
@@ -530,7 +532,7 @@
     }
   },
   "orderDetail": {
-    "quoteAutoConfirmBy": "若未操作，系统将在 {{time}} 自动确认报价。",
+    "quoteReminder": "请于 {{time}} 前查看报价。只有您确认后才会开始维修。",
     "unableReviewPending": "无法维修申请审核中。",
     "unableReviewStatus": "无法维修审核中",
     "visitFeeDue": "取消申请已通过。支付上门费后，订单将自动取消。",
@@ -1143,6 +1145,7 @@
       "rectification_completed": {"title": "整改已完成，待重新验收", "body": "整改已完成，请在订单详情重新验收。"},
       "rework_completed": { "title": "返工已完成", "body": "请检查返工结果，确认后在订单详情中点击“已解决”。" },
       "repair_quote_submitted": { "title": "勘测报告和报价待确认", "body": "技师已提交勘测报告、材料清单和维修报价，请在订单详情确认。" },
+      "repair_quote_reminder": { "title": "报价待确认", "body": "请查看勘测报告和报价，确认后才会继续服务。" },
       "repair_quote_auto_confirmed": { "title": "报价已自动确认", "body": "确认时限已结束，请打开订单查看下一步。" },
       "unable_visit_fee_due": { "title": "待支付上门费", "body": "技师无法维修，请支付上门费以完成取消。" },
       "unable_cancelled": { "title": "订单已取消", "body": "技师无法维修，订单已取消。" },

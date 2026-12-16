@@ -40,11 +40,13 @@ import {
 import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-availability';
 import { useOpenServiceDetail } from '@/hooks/use-service-detail';
 import { getApiErrorMessage } from '@/lib/api/client';
+import { canCancelOrder } from '@/lib/can-cancel-order';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl } from '@/lib/navigation/maps';
 import {
   confirmedRepairQuoteAmount,
+  orderAwaitsAdditionConfirmation,
   orderAwaitsContractSignature,
   orderAwaitsUnableReview,
   orderStageIndex,
@@ -290,13 +292,10 @@ export default function OrderDetailScreen() {
     return null;
   })();
 
-  const cancellable =
-    (order.status === 'PENDING' || order.status === 'PROCESSING') &&
-    order.state !== 'after_sale' &&
-    !order.cancellationFeePending && order.unableReview?.status !== 'pending';
+  const cancellable = canCancelOrder(order);
   const awaitingUnableReview = orderAwaitsUnableReview(order);
   const awaitingAssignment = order.state === 'repair_pending' && !awaitingUnableReview;
-  const baseQuote = order.state === 'repair_quote' && !awaitingUnableReview ? order.repairQuote : undefined;
+  const baseQuote = order.status === 'PROCESSING' && order.state === 'repair_quote' && !awaitingUnableReview ? order.repairQuote : undefined;
   const quoteKey = JSON.stringify([order.id, baseQuote?.revision, baseQuote?.beforeCoupon]);
   const requestedCoupon = couponChoice?.quoteKey === quoteKey ? couponChoice.id : undefined;
   const chosenCoupon = baseQuote?.couponOptions?.find(
@@ -440,7 +439,7 @@ export default function OrderDetailScreen() {
               </AppText>
               {order.quoteConfirmBy ? (
                 <AppText tone="muted">
-                  {t('orderDetail.quoteAutoConfirmBy', { time: formatDateTime(order.quoteConfirmBy) })}
+                  {t('orderDetail.quoteReminder', { time: formatDateTime(order.quoteConfirmBy) })}
                 </AppText>
               ) : null}
             </View>
@@ -547,7 +546,7 @@ export default function OrderDetailScreen() {
         ) : null}
 
         <AdditionsCard
-          additions={order.additions}
+          additions={orderAwaitsAdditionConfirmation(order) ? order.additions : []}
           busy={busy}
           approvingId={pendingAction?.action === 'approve_addition' ? pendingAdditionId : undefined}
           rejectingId={pendingAction?.action === 'reject_addition' ? pendingAdditionId : undefined}

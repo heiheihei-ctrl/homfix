@@ -53,7 +53,7 @@ export class AppReleasesController {
   async publish(
     @Param('app') app: string,
     @Param('platform') platform: string,
-    @Body() body: { version?: unknown; url?: unknown; notes?: unknown },
+    @Body() body: { version?: unknown; url?: unknown; notes?: unknown; sha256?: unknown },
   ) {
     const prefix = releasePrefix(app, platform);
     const key = prefix + versionKey(body?.version);
@@ -61,7 +61,12 @@ export class AppReleasesController {
     if (typeof body.notes !== 'string' || !body.notes.trim() || body.notes.length > 1000) {
       throw new BadRequestException('请填写 1–1000 字的更新说明');
     }
+    const sha256 = typeof body.sha256 === 'string' ? body.sha256.trim().toLowerCase() : '';
+    if (platform === 'android' && !/^[a-f0-9]{64}$/.test(sha256)) {
+      throw new BadRequestException('请填写 APK 的 64 位 SHA-256 十六进制摘要');
+    }
     const value = {
+      ...(platform === 'android' ? { sha256 } : {}),
       app, platform, version: String(body.version), url,
       notes: body.notes.trim(), publishedAt: new Date().toISOString(),
     };
@@ -114,6 +119,11 @@ export class AppReleasesController {
       where: { key: { startsWith: prefix, gt: currentKey } },
       orderBy: { key: 'desc' },
     });
-    return { release: row?.value ?? null };
+    const release = row?.value ?? null;
+    // Never advertise legacy APKs without an integrity check, even to older clients.
+    if (platform === 'android' && (!release || typeof release !== 'object' ||
+        Array.isArray(release) || typeof release.sha256 !== 'string' ||
+        !/^[a-f0-9]{64}$/i.test(release.sha256))) return { release: null };
+    return { release };
   }
 }

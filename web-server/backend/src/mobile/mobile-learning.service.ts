@@ -1,6 +1,6 @@
 import { availablePracticalSessions, resolvePracticalSession } from '../management/practical-sessions';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { MobileAccount } from '@prisma/client';
+import type { MobileAccount, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeSkillList } from '../common/utils/skills';
@@ -23,12 +23,22 @@ export class MobileLearningService {
     path: string[];
     body: Document;
   }): Promise<unknown> {
+    if (input.method === 'POST' && ['courses', 'certs', 'real-name', 'insurance'].includes(input.path[0])) {
+      return this.personal.updateState(input.account.id, (current, db) =>
+        this.handleCurrent({ ...input, account: current }, db));
+    }
+    return this.handleCurrent(input, this.prisma);
+  }
+
+  private async handleCurrent(input: {
+    account: MobileAccount; method: string; path: string[]; body: Document;
+  }, db: Prisma.TransactionClient): Promise<unknown> {
     const { account, method, path, body } = input;
     const [resource, id] = path;
     const state = document(account.state);
     let result: unknown;
     if (resource === 'courses') {
-      const courses = await loadCourses(this.prisma, account);
+      const courses = await loadCourses(db, account);
       const course = courses.find((entry) => String(entry.id) === id);
       if (method === 'POST') {
         if (!course) throw new NotFoundException('Course not found.');
@@ -53,7 +63,7 @@ export class MobileLearningService {
         result = page(courses.map(({ exam: _exam, ...item }) => item));
       }
     } else if (resource === 'exams') {
-      const courses = await loadCourses(this.prisma, account);
+      const courses = await loadCourses(db, account);
       const course = courses.find((entry) => String(entry.id) === id);
       if (!course) throw new NotFoundException('Course not found.');
       if (!course.hasExam || !course.completed) {
@@ -114,7 +124,7 @@ export class MobileLearningService {
       }
     } else if (resource === 'learning-exams') {
       const applications = await reviewedPracticalApplications(this.prisma, account);
-      result = (await loadCourses(this.prisma, account)).map((course) => {
+      result = (await loadCourses(db, account)).map((course) => {
         const application = applications.find(
           (entry) => String(entry.courseId) === String(course.id),
         );
@@ -224,7 +234,6 @@ export class MobileLearningService {
             });
     } else if (resource === 'aux-materials') result = [];
     else throw new NotFoundException('Endpoint not found.');
-    if (method !== 'GET') await this.personal.save(account.id, state);
     return result;
   }
 
@@ -232,10 +241,13 @@ export class MobileLearningService {
     return this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
       const current = await transaction.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
-      const course = (await loadCourses(this.prisma, current)).find(
+      const course = (await loadCourses(transaction, current)).find(
         (entry) => String(entry.id) === String(body.courseId),
       );
       if (!course) throw new NotFoundException('Course not found.');
+      if (!course.completed || !course.examPassed || !current.technicianId) {
+        throw new BadRequestException('Pass the online exam before registering for the practical exam.');
+      }
       const currentApplication = (await reviewedPracticalApplications(transaction, current))
         .find((entry) => String(entry.courseId) === String(course.id));
       if (currentApplication &&
@@ -277,6 +289,8 @@ export class MobileLearningService {
           module: 'cert-applications',
           data: json({
             name: `${courseName} · 线下实操考核`,
+            accountId: current.id,
+            technicianId: current.technicianId,
             courseId: course.id,
             courseName,
             candidate: application.name,
@@ -312,6 +326,13 @@ export class MobileLearningService {
       }
       const state = document(account.state);
       const previous = records(state.courses).find((item) => item.id === courseId);
+      const attempts = records(previous?.examAttempts);
+      const now = Date.now();
+      const dayStart = Math.floor((now + 8 * 3600000) / 86400000) * 86400000 - 8 * 3600000;
+      const times = attempts.map(item => Date.parse(String(item.takenAt)));
+      if (times.some(time => now - time < 10 * 60000) || times.filter(time => time >= dayStart).length >= 3) {
+        throw new BadRequestException({ code: 'exam_retry_limited', message: 'Wait 10 minutes between attempts. Maximum 3 attempts per day.' });
+      }
       saveCourseState(state, courseId, {
         examPassed: previous?.examPassed === true || attempt.passed,
         examAttempts: [attempt, ...records(previous?.examAttempts)].slice(0, 20),
@@ -325,7 +346,7 @@ export class MobileLearningService {
         });
       }
 
-      if (!attempt.passed || !skills.length || technicianId === null) return;
+      if (!required || !attempt.passed || !skills.length || technicianId === null) return;
       await transaction.$queryRaw`SELECT id FROM technicians WHERE id = ${technicianId} FOR UPDATE`;
       const technician = await transaction.technician.findUniqueOrThrow({ where: { id: technicianId } });
       const owned = new Set(technician.skills.map((skill) => skill.trim().toLowerCase()));

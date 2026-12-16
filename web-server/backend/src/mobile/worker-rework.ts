@@ -94,14 +94,15 @@ export async function recordRework(
   if (!photos.length) throw new BadRequestException('A photo of the warranty visit is required.');
   const at = new Date().toISOString();
   const folder = `orders/${order.orderNo}/rework/${ticket.id}`;
-  const evidence = { at, photos: await storeImages(photos, folder) };
+  const files = await storeImages([...photos, ...checkingIn ? [] : strings(payload.oldPartPhotos)], folder);
+  const evidence = { at, photos: files.slice(0, photos.length) };
   const visits = visitsFor(order, claim);
   const update = checkingIn
     ? { reworkCheckin: evidence }
     : {
       reworkCompletion: {
         ...evidence,
-        oldPartPhotos: await storeImages(strings(payload.oldPartPhotos), folder),
+        oldPartPhotos: files.slice(photos.length),
         note: typeof payload.note === 'string' ? payload.note.trim() : '',
       },
     };

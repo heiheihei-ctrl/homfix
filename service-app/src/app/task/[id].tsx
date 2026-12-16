@@ -26,7 +26,7 @@ import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl, MAP_NAVIGATION_ENABLED, openAddressInMaps } from '@/lib/navigation/maps';
 import { streetPreview } from '@/lib/street-preview';
-import { taskJobProgress, taskStage, taskStatusDisplay, ticketStatusKey } from '@/lib/task-display';
+import { hideCustomerDetails, taskJobProgress, taskStage, taskStatusDisplay, ticketStatusKey } from '@/lib/task-display';
 import { taskTimeline, TASK_HISTORY_DOT, visibleTaskPayments } from '@/lib/task-timeline';
 import { quoteRepairFee, quoteTotal, availableActions, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { usePreferencesStore } from '@/stores/preferences';
@@ -76,7 +76,7 @@ export default function TaskDetailScreen() {
     ? { ...phaseTask, status: 'done' as const, completedAt: phaseTask.completedAt ?? phaseTask.quote?.submittedAt }
     : phaseTask;
   const stage = task ? taskStage(task) : null;
-  const hideAddress = !task || ['todo', 'rejected', 'cancelled'].includes(task.status);
+  const hideAddress = !task || hideCustomerDetails(task);
   const displayStatus = task && stage ? taskStatusDisplay(task, stage) : null;
   const progress = task && stage ? taskJobProgress(task, stage) : undefined;
   const payments = visibleTaskPayments(task);
@@ -126,6 +126,8 @@ export default function TaskDetailScreen() {
         warrantyRework: task.warrantyRework,
         trainingComplete: role === 'tech' ? (boardQuery.data?.trainingComplete ?? true) : true,
       }).filter((action) =>
+        (action !== 'survey' || (task.orderType === 'renovation' &&
+          task.orderState === 'repair_dispatched' && !task.surveyReportSubmitted)) &&
         (!reviewBeforeCompletion || action !== 'complete') &&
         (!task.acceptanceIssue || action !== 'addition'),
       )
@@ -252,13 +254,13 @@ export default function TaskDetailScreen() {
           <Card>
             <AppText variant="micro">{t('taskDetail.customer')}</AppText>
             <View className="mt-2 flex-row items-center gap-3">
-              {task ? <Avatar uri={task.customerAvatar} size={40} /> : <Skeleton height={40} width={40} radius={20} />}
+              {task ? <Avatar uri={hideAddress ? undefined : task.customerAvatar} size={40} /> : <Skeleton height={40} width={40} radius={20} />}
               <View className="flex-1">
                 <AppText variant="subtitle" numberOfLines={1}>
-                  {task?.customerName ?? '—'}
+                  {hideAddress ? '—' : task.customerName}
                 </AppText>
                 <AppText variant="caption" tone="muted" numberOfLines={1}>
-                  {task?.phone ?? '—'}
+                  {hideAddress ? '—' : task.phone}
                 </AppText>
               </View>
               {!hideAddress ? <Pressable
@@ -450,6 +452,7 @@ export default function TaskDetailScreen() {
                     <View className="flex-row items-center justify-between gap-2">
                       <AppText variant="subtitle" className="flex-1" numberOfLines={1}>
                         {tl(addition.name)}
+                        {addition.quantity ? ' × ' + addition.quantity : ''}
                       </AppText>
                       <AppText variant="subtitle" tone="brand">
                         {formatCurrency(addition.amount, locale)}

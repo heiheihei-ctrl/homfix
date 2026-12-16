@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 
 import { translateErrorCode } from '@/lib/api/errors';
 import i18n from '@/lib/i18n';
+import { productionBaseUrl } from '@/lib/production-api';
+import { otpDeviceId } from '@/lib/storage/otp-device';
 import { clearSessionTokens, getAccessToken } from '@/lib/storage/secure-store';
 import { setupMocks } from '@/mocks/setup';
 import type { ApiErrorBody } from '@/types';
@@ -11,13 +13,13 @@ const fallbackBaseUrl = Platform.select({
   android: 'http://10.0.2.2:3000/api',
   default: 'http://localhost:3000/api',
 });
-const productionBaseUrl = 'https://101.96.217.132:18443/api';
+
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 const developmentBaseUrl = Platform.OS === 'web' && configuredBaseUrl
   ? '/api'
-  : configuredBaseUrl || fallbackBaseUrl || productionBaseUrl;
+  : configuredBaseUrl || fallbackBaseUrl || 'http://localhost:3000/api';
 
-export const API_BASE_URL = (__DEV__ ? developmentBaseUrl : productionBaseUrl).replace(/\/$/, '');
+export const API_BASE_URL = (__DEV__ ? developmentBaseUrl : productionBaseUrl(configuredBaseUrl, Platform.OS === 'web')).replace(/\/$/, '');
 
 export const USE_MOCK = __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK === 'true';
 
@@ -46,14 +48,18 @@ export const api = create({
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
 });
 
-let unauthorizedHandler: (() => void) | null = null;
+type UnauthorizedHandler = () => void | Promise<void>;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
 let handlingUnauthorized = false;
 
-export function setUnauthorizedHandler(handler: (() => void) | null) {
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   unauthorizedHandler = handler;
 }
 
 api.interceptors.request.use(async (config) => {
+  if (/^\/auth\/(otp|(email|phone)-change\/(current|new))\/send$/.test(config.url ?? '')) {
+    config.headers['X-Device-Id'] = await otpDeviceId();
+  }
   const token = await getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   config.headers['Accept-Language'] = i18n.language || 'en';
@@ -65,13 +71,20 @@ api.interceptors.response.use(
   async (error: AxiosError<ApiErrorBody>) => {
     const status = error.response?.status;
     const url = error.config?.url ?? '';
-    const isAuthRequest = url.includes('/auth/');
+    const isLogin = url === '/auth/worker-login' || url === '/auth/otp/send';
 
-    if (status === 401 && !isAuthRequest && !handlingUnauthorized) {
+    if (status === 401 && !isLogin && !handlingUnauthorized) {
       handlingUnauthorized = true;
-      await clearSessionTokens();
-      unauthorizedHandler?.();
-      handlingUnauthorized = false;
+      try {
+        // An in-flight request from a previous session cannot log out a new user.
+        const token = await getAccessToken();
+        if (!token || error.config?.headers.Authorization === 'Bearer ' + token) {
+          if (unauthorizedHandler) await unauthorizedHandler();
+          else await clearSessionTokens();
+        }
+      } finally {
+        handlingUnauthorized = false;
+      }
     }
 
     return Promise.reject(error);

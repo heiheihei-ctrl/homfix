@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { taskJobProgress, taskStage, taskStatusDisplay, ticketStatusKey } from '../src/lib/task-display.ts';
+import { hideCustomerDetails, taskJobProgress, taskStage, taskStatusDisplay, ticketStatusKey } from '../src/lib/task-display.ts';
 
 test('warranty progress follows the visit independently of the completed order', () => {
   for (const [stage, step, label] of [
@@ -347,4 +347,23 @@ test('task status transitions follow the action taken', () => {
   assert.equal(nextStatusAfterAction('doing', 'unable'), 'unable');
   assert.equal(nextStatusAfterAction('waiting_confirm', 'complete'), 'waiting_confirm');
   assert.equal(nextStatusAfterAction('done', 'accept'), 'done');
+});
+
+test('only inspected repair tasks can quote', () => {
+  const task = {
+    kind: 'repair', role: 'tech', status: 'doing', checkinDone: true,
+    verified: true, detected: false, quoteAccepted: false, trainingComplete: true,
+  } as const;
+  assert.deepEqual(availableActions(task), ['detect', 'unable']);
+  assert.deepEqual(availableActions({ ...task, detected: true }), ['quote', 'unable']);
+  assert.ok(!availableActions({ ...task, detected: true, kind: 'construction' }).includes('quote'));
+});
+
+test('contact actions disappear on closed visits and masked responses', () => {
+  const task = { id: '123', status: 'doing', phone: '6011111111' } as const;
+  assert.equal(hideCustomerDetails(task), false);
+  assert.equal(hideCustomerDetails({ ...task, status: 'unable' }), true);
+  assert.equal(hideCustomerDetails({ ...task, status: 'cancelled', id: 'rework-123' }), true);
+  assert.equal(hideCustomerDetails({ ...task, status: 'done', id: 'design-123' }), true);
+  assert.equal(hideCustomerDetails({ ...task, phone: '601*****' }), true);
 });

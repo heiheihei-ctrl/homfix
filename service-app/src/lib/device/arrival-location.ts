@@ -142,3 +142,23 @@ export function watchArrivalLocation(
     removeWatch?.();
   };
 }
+
+/** Require a fresh, precise fix for each check-in, including warranty visits. */
+export function checkinLocation() {
+  return new Promise<{ latitude: number; longitude: number; accuracy: number } | null>((resolve) => {
+    let stop: (() => void) | undefined;
+    const finish = (location: { latitude: number; longitude: number; accuracy: number } | null) => {
+      clearTimeout(timeout);
+      stop?.();
+      resolve(location);
+    };
+    const timeout = setTimeout(() => finish(null), FIRST_FIX_TIMEOUT_MS);
+    stop = watchArrivalLocation(({ coords }) => {
+      const { latitude, longitude, accuracy } = coords;
+      if (accuracy != null && accuracy > 0 && accuracy <= 100 &&
+          Number.isFinite(latitude) && Number.isFinite(longitude)) {
+        finish({ latitude, longitude, accuracy });
+      }
+    }, () => finish(null));
+  });
+}

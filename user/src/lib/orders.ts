@@ -40,8 +40,8 @@ export const ORDER_STATE_TONE: Record<OrderState, BadgeTone> = {
   after_sale: 'danger',
 };
 
-export function orderAwaitsAdditionConfirmation(order: Pick<Order, 'state' | 'additions'>) {
-  return (order.state === 'repairing' || order.state === 'construction') &&
+export function orderAwaitsAdditionConfirmation(order: Pick<Order, 'status' | 'state' | 'additions'>) {
+  return order.status === 'PROCESSING' && (order.state === 'repairing' || order.state === 'construction') &&
     order.additions?.some((addition) => addition.status === 'pending');
 }
 
@@ -113,9 +113,9 @@ export function orderStageKeys(order: OrderProgress): readonly string[] {
 }
 
 export function orderAwaitsContractSignature(
-  order: Pick<Order, 'state' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
+  order: Pick<Order, 'state' | 'status' | 'contractNo' | 'contractSigned' | 'cancellationFeePending'>,
 ): boolean {
-  return order.state === 'pay_first' && !order.cancellationFeePending &&
+  return order.status === 'PROCESSING' && order.state === 'pay_first' && !order.cancellationFeePending &&
     Boolean(order.contractNo) && !order.contractSigned;
 }
 

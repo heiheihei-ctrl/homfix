@@ -1,6 +1,11 @@
 const { withAndroidStyles } = require('expo/config-plugins');
 
+const { productionBaseUrl } = require('./src/lib/production-api');
+
 module.exports = ({ config }) => {
+  if (process.env.EAS_BUILD === 'true' && ['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE)) {
+    productionBaseUrl(process.env.EXPO_PUBLIC_API_URL?.trim());
+  }
   config = withAndroidStyles(config, (mod) => {
     for (const style of mod.modResults.resources.style ?? []) {
       if (!['AppTheme', 'Theme.App.SplashScreen'].includes(style.$.name)) continue;

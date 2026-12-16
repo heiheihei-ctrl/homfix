@@ -1,3 +1,5 @@
+import { loadCourses, requiredTrainingPassed } from './mobile-courses';
+import { assertNotBlacklisted, eligibleWorker } from './worker-eligibility';
 import { workerIdentity } from '../technicians/worker-roles';
 import { dispatchDistanceKm, recentDispatchLocation } from './mobile-dispatch-location';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
@@ -18,17 +20,17 @@ import {
 } from '@nestjs/common';
 import { MobileAccount, Order, Prisma } from '@prisma/client';
 import { readOrderWorkflow } from '../services/service-workflow';
-import { randomUUID } from 'node:crypto';
+import { validateOrderSplit } from '../services/order-commission';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { syncTechnicianStats } from '../technicians/technician-stats';
 import { applyTechnicianCredit, creditBalance, readCreditSettings, readTechnicianCredit } from '../technicians/technician-credit';
-import { loadWorkboardEarnings, loadWorkerEarnings } from '../common/utils/worker-earnings';
+import { loadSettlementLedger, loadWorkboardEarnings, loadWorkerEarnings, lockSettlementOrders } from '../common/utils/worker-earnings';
 import { orderServiceSkills, orderServiceSkillsForList } from '../common/utils/order-skills';
 import { skillMatched } from '../common/utils/skills';
-import { loadCourses, requiredTrainingPassed } from './mobile-courses';
 import { resolveOrderDestination } from './mobile-amap-geocode';
-import { clearArrival, orderDestination, updateArrival } from './mobile-arrival';
-import { storeImagesDeep } from './mobile-uploads';
+import { clearArrival, coordinates, orderDestination, updateArrival } from './mobile-arrival';
+import { storeImagesDeep, withPrivateImages } from './mobile-uploads';
 import { mobileOrderState } from './mobile-order-state';
 import { loadWorkerAverageRating, loadWorkerReviews } from './order-reviews';
 import { reviewDeadline } from './mobile-order-deadlines';
@@ -93,8 +95,9 @@ export class MobileWorkerService {
     const resumeRepair = needsRectificationReset(order, orderState);
     const surveySubmitted = task.surveyReportSubmitted === true ||
       Boolean(document(document(details.repairQuote).report).solution);
-    const surveyComplete = !isConstruction && task.phase !== 'design' && task.phase !== 'construction' && surveySubmitted;
-    const finishedSurvey = surveyComplete && details.type === 'renovation' && task.status !== 'unable';
+    const surveyComplete = details.type === 'renovation' && !isConstruction && task.phase !== 'design' &&
+      task.phase !== 'construction' && surveySubmitted;
+    const finishedSurvey = surveyComplete && task.status !== 'unable';
     const awaitingSurveyConfirmation = !isConstruction && orderState === 'repair_quote' &&
       document(task.quote).status === 'waiting_confirm';
     const repairActive = isConstruction && orderState === 'repairing' && task.status === 'waiting_confirm';
@@ -153,7 +156,7 @@ export class MobileWorkerService {
         awaitingSurveyConfirmation ? 'waiting_confirm' :
         !isConstruction && orderState === 'pay_first' && task.status !== 'unable' ? 'waiting_payment' :
         orderState === 'completed' ? 'done' :
-        repairActive || resumeRepair ? 'doing' : surveyComplete && task.status !== 'unable' ? 'done' : (task.status ?? 'todo'),
+        repairActive || resumeRepair ? 'doing' : (task.status ?? 'todo'),
     };
   }
 
@@ -200,7 +203,7 @@ export class MobileWorkerService {
       if (!order || !orderForWorker(order, technicianId) || (claim.status === 'PROCESSING' &&
           document(document(order.mobileData).afterSale).ticketId !== row.id)) return [];
       const visit = reworkTask({ ...order, mobileData: json({ ...document(order.mobileData), afterSale: claim }) as Prisma.JsonObject }, [], technicianId);
-      return visit ? [{ ...visit, title: names.get(order.id), city: workerCity(order.city) }] : [];
+      return visit ? [{ ...workerContactView(visit, order.status === 'CANCELLED'), title: names.get(order.id), city: workerCity(order.city) }] : [];
     });
   }
 
@@ -243,7 +246,7 @@ export class MobileWorkerService {
         ...(survey ? [this.surveyView(survey, requiredSkills[index])] : []),
         ...(design ? [design] : []),
         ...(cancelled ? [cancelled] : []),
-      ].map((task) => ({ ...workerContactView(task), title: names.get(row.id), city: workerCity(row.city) }));
+      ].map((task) => ({ ...workerContactView(task, row.status === 'CANCELLED'), title: names.get(row.id), city: workerCity(row.city) }));
     })
       .filter((task) => !status || task.status === status)
       .filter((task) => role === 'designer' ? task.kind === 'design' :
@@ -287,7 +290,7 @@ export class MobileWorkerService {
     if (id.startsWith('design-')) {
       const history = original && this.designHistory(original, technicianId, []);
       if (!history) throw new NotFoundException('Task not found.');
-      return history;
+      return workerContactView(history, original?.status === 'CANCELLED');
     }
     const assigned = original && !historical && !surveyHistory ? orderForWorker(original, technicianId) : null;
     if (reworkId) {
@@ -301,7 +304,7 @@ export class MobileWorkerService {
         return history;
       }
       const names = await workerServiceNames(this.prisma, [assigned]);
-      return { ...task, title: names.get(assigned.id), city: workerCity(assigned.city) };
+      return { ...workerContactView(task, assigned.status === 'CANCELLED'), title: names.get(assigned.id), city: workerCity(assigned.city) };
     }
     const survey = original && !historical && !assigned ? archivedSurveyForWorker(original, technicianId) : null;
     const order = historical ? original : assigned ?? survey;
@@ -322,15 +325,15 @@ export class MobileWorkerService {
     const details = document(order.mobileData);
     const archivedSurvey = document(document(original?.taskData).surveyArchive);
     const surveyLogs = assigned && archivedSurvey.assigneeId === technicianId ? archivedSurvey.logs : undefined;
-    return {
-      ...workerContactView(view),
+    return workerContactView({
+      ...view,
       title: names.get(order.id),
       logs: workerTimeline(view.logs, survey ? [] : details.logs, view.kind === 'design' ? [] : surveyLogs,
         order.technicianName, view.kind === 'design'),
       acceptanceRejections: survey ? [] : records(details.acceptanceRejections).map(({ submittedAt, reason }) => ({ submittedAt, reason })),
       ...pricing,
       customerAvatar: typeof customerAvatar === 'string' ? customerAvatar : undefined,
-    };
+    }, original?.status === 'CANCELLED');
   }
 
   private surveyView(order: Order, skills: string[]): Document {
@@ -416,7 +419,7 @@ export class MobileWorkerService {
     const technician = await this.prisma.technician.findUniqueOrThrow({
       where: { id: account.technicianId ?? -1 },
     });
-    await this.assertNotBlacklisted(technician.name, technician.phone);
+    await assertNotBlacklisted(this.prisma, technician.id, technician.phone);
     if (technician.status !== 'AVAILABLE' || technician.role === 'DESIGNER') return [];
     const [rows, origin] = await Promise.all([
       this.prisma.order.findMany({
@@ -475,38 +478,29 @@ export class MobileWorkerService {
     if (!Number.isInteger(orderId) || orderId <= 0 || orderId > 2147483647) {
       throw new BadRequestException('Invalid job ID.');
     }
-    await assertWorkerPayoutAccount(this.prisma, account.id);
-    await this.assertRealNameVerified(account);
-    await this.requireTraining(account);
     const jobs = await this.grab(account, orderId);
     if (!jobs.some((job) => job.id === id))
       throw new ConflictException('Job unavailable or skills do not match.');
-    const technician = await this.prisma.technician.findUniqueOrThrow({
-      where: { id: account.technicianId ?? -1 },
-    });
-    const order = await this.prisma.order.findFirst({
-      where: { id: orderId, status: 'PENDING', technicianName: null },
-    });
-    if (!order) throw new ConflictException('Job already assigned.');
-    const task = this.view(order);
-    workerAction({ task, details: document(order.mobileData), body: { action: 'accept' }, actor: technician.name });
-    const { status, worksheet } = task;
-    const [acceptLog, ...previousLogs] = records(task.logs);
-    const logs = [{ ...acceptLog, claimed: true }, ...previousLogs];
     await this.prisma.$transaction(async (transaction) => {
-      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE NOWAIT`;
-      await this.assertRealNameVerified(account, transaction);
-      await this.assertCredit(account, transaction);
-      const result = await transaction.order.updateMany({
-      where: { id: orderId, status: 'PENDING', technicianName: null },
-      data: {
-        technicianId: technician.id,
-        technicianName: technician.name,
-        status: 'PROCESSING',
-        taskData: json({ status, worksheet, logs }),
-      },
+      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE NOWAIT`;
+      const order = await transaction.order.findFirst({
+        where: { id: orderId, status: 'PENDING', technicianId: null, technicianName: null },
       });
-      if (!result.count) throw new ConflictException('Job already assigned.');
+      if (!order || ['construction', 'design'].includes(String(document(order.taskData).phase)) ||
+          this.rejectedTask(order, account.technicianId ?? -1)) throw new ConflictException('Job unavailable.');
+      const technician = await eligibleWorker(transaction, order, account.technicianId ?? -1, account.id);
+      await this.assertCredit(account, transaction);
+      const task = this.view(order);
+      workerAction({ task, details: document(order.mobileData), body: { action: 'accept' }, actor: technician.name });
+      const [acceptLog, ...previousLogs] = records(task.logs);
+      const logs = [{ ...acceptLog, claimed: true }, ...previousLogs];
+      await transaction.order.update({
+        where: { id: orderId },
+        data: {
+          technicianId: technician.id, technicianName: technician.name, status: 'PROCESSING',
+          taskData: json({ status: task.status, worksheet: task.worksheet, logs }),
+        },
+      });
       await syncTechnicianStats(transaction, technician.id);
     }, { timeout: 15_000 }).catch(rethrowWorkerAcceptError);
     return { task: await this.taskDetail(account, id), grabCount: 1 };
@@ -536,45 +530,6 @@ export class MobileWorkerService {
       });
       return { creditScore };
     });
-  }
-
-  async requireTraining(
-    account: MobileAccount,
-    db: Pick<Prisma.TransactionClient, 'technician' | 'managementRecord'> = this.prisma,
-  ) {
-    if (account.technicianId) {
-      const technician = await db.technician.findUnique({
-        where: { id: account.technicianId },
-        select: { role: true },
-      });
-      if (technician?.role === 'DESIGNER') return;
-    }
-    const courses = (await loadCourses(db, account)).filter(
-      (course) => course.type === 'required',
-    );
-    if (!requiredTrainingPassed(courses)) {
-      throw new ConflictException({
-        code: 'training_required',
-        message: 'Complete required training first.',
-      });
-    }
-  }
-
-  /** 命中后台「黑名单管理」中生效的师傅记录时禁止接单 */
-  async assertNotBlacklisted(name: string, phone: string) {
-    const rows = await this.prisma.managementRecord.findMany({
-      where: { module: 'blacklist' },
-    });
-    const blocked = rows
-      .map((row) => document(row.data))
-      .some(
-        (row) =>
-          String(row.status ?? 'ACTIVE') === 'ACTIVE' &&
-          String(row.type ?? 'TECHNICIAN') === 'TECHNICIAN' &&
-          ((row.phone && String(row.phone) === phone) ||
-            (row.name && String(row.name) === name)),
-      );
-    if (blocked) throw new ConflictException('Account restricted by risk control.');
   }
 
   async arrival(account: MobileAccount, id: string, body: Document) {
@@ -622,16 +577,11 @@ export class MobileWorkerService {
 
   async action(account: MobileAccount, id: string, body: Document) {
     const accepting = body.action === 'accept';
-    if (accepting) {
-      await assertWorkerPayoutAccount(this.prisma, account.id);
-      await this.assertRealNameVerified(account);
-    }
     const result = await this.prisma.$transaction(async (transaction) => {
       const reworkId = reworkOrderId(id);
       const orderId = reworkId ?? (Number(id) || -1);
       if (accepting) {
         await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE NOWAIT`;
-        await this.assertRealNameVerified(account, transaction);
       } else {
         await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
       }
@@ -653,17 +603,35 @@ export class MobileWorkerService {
         throw new ConflictException('The original order is already complete.');
       }
       const requiredSkills = await orderServiceSkills(transaction, order);
+      if (body.action === 'checkin') {
+        const location = document(document(body.payload).location);
+        const position = coordinates(location);
+        const accuracy = location.accuracy;
+        const customer = order.customerId && !orderDestination(order, null)
+          ? await transaction.mobileAccount.findUnique({ where: { id: order.customerId }, select: { state: true } })
+          : null;
+        const destination = orderDestination(order, customer?.state);
+        const approvals = document(document(order.mobileData).checkinApprovals);
+        const approval = document(approvals[technicianId]);
+        const authorized = approval.taskId === id && Date.parse(String(approval.expiresAt)) > Date.now();
+        delete approvals[technicianId];
+        if (!authorized && (!position || typeof accuracy !== 'number' || !Number.isFinite(accuracy) ||
+            accuracy <= 0 || accuracy > 100 || !destination || dispatchDistanceKm(position, destination) > 0.5)) {
+          throw new ConflictException({ code: 'checkin_location', message: '定位不准确或超出打卡范围，请重试或联系客服。' });
+        }
+      }
       if (reworkId) return recordRework(transaction, original!, id, body, requiredSkills, technicianId);
       const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
       if (resumeRepair) details.state = 'rectification';
+      if (body.action === 'checkin' && task.checkin) throw new ConflictException('Already checked in.');
       if (withdrawing && (task.status !== 'doing' || task.checkin || task.kind !== 'repair' ||
           task.constructionWork === true || task.surveyReportSubmitted === true)) {
         throw new ConflictException('Only an accepted survey task before check-in can be cancelled.');
       }
-      if (body.action === 'accept' && task.kind !== 'design') {
-        await this.requireTraining(account, transaction);
-        await this.assertCredit(account, transaction);
+      if (accepting) {
+        await eligibleWorker(transaction, order, technicianId, account.id);
+        if (task.kind !== 'design') await this.assertCredit(account, transaction);
       }
       if (document(details.unableReview).status === 'pending') {
         throw new ConflictException('The repair cancellation is awaiting review.');
@@ -686,10 +654,13 @@ export class MobileWorkerService {
       if (task.phase === 'design' && !['accept', 'reject', 'checkin', 'design'].includes(String(body.action))) {
         throw new ConflictException('设计任务仅用于上传设计图。');
       }
+      if (body.action === 'addition' && !['repairing', 'construction'].includes(String(task.orderState))) {
+        throw new ConflictException('Construction is not active.');
+      }
       if (body.action === 'addition' && records(details.acceptanceRejections).length) {
         throw new ConflictException('Rework after a failed acceptance cannot add charges.');
       }
-      if (task.orderState === 'rectification' && !['checkin', 'log', 'complete'].includes(String(body.action))) {
+      if (task.orderState === 'rectification' && !['accept', 'reject', 'checkin', 'log', 'complete'].includes(String(body.action))) {
         throw new ConflictException('Only rectification work can be submitted during rectification.');
       }
       const constructionActions = ['log', 'addition', 'complete'];
@@ -699,6 +670,13 @@ export class MobileWorkerService {
       if (task.constructionWork === true &&
           ['verify', 'detect', 'quote', 'design', 'survey', 'select-materials', 'submit-survey-quote', 'main-material'].includes(String(body.action))) {
         throw new ConflictException('施工任务不再受理勘测操作。');
+      }
+      if (body.action === 'survey' && (details.type !== 'renovation' || (task.phase && task.phase !== 'survey') ||
+          task.orderState !== 'repair_dispatched' || details.contractSigned || task.surveyReportSubmitted)) {
+        throw new ConflictException('Not an active renovation survey.');
+      }
+      if (body.action === 'main-material') {
+        throw new ConflictException('Use the material selection workflow.');
       }
       const needsVisitFee = body.action === 'quote' || body.action === 'submit-survey-quote';
       const pricing = needsVisitFee ? await servicePricing(transaction, order, details.serviceId) : null;
@@ -726,6 +704,7 @@ export class MobileWorkerService {
             (materialDraft.id ?? null) !== (payload.materialDraftId ?? null)) {
           throw new ConflictException('The draft changed. Refresh and review it again.');
         }
+        validateLaborFee(task, draft.laborFee);
         const diagnosis = required(detection.result, 'diagnosis');
         const solution = required(draft.solution, 'solution');
         const selection = document(task.materialDraft ?? task.materialSelection);
@@ -818,16 +797,22 @@ export class MobileWorkerService {
         return this.view(updated, requiredSkills);
       }
       const additionPayload = document(actionBody.payload);
-      if (body.action === 'addition' && additionPayload.catalogId !== undefined) {
+      if (body.action === 'addition') {
+        const quantity = additionPayload.quantity === undefined ? 1 : additionPayload.quantity;
+        if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+          throw new BadRequestException('Invalid addition quantity.');
+        }
+        let price: unknown;
         const catalogId = required(additionPayload.catalogId, 'catalogId');
         let name: unknown;
         if (additionPayload.kind === 'service' && /^\d+$/.test(catalogId) &&
             Number(catalogId) <= 2147483647) {
           const item = await transaction.serviceItem.findFirst({
             where: { id: Number(catalogId), enabled: true },
-            select: { name: true },
+            select: { name: true, basePrice: true },
           });
           name = item?.name;
+          price = Number(item?.basePrice);
         } else if (additionPayload.kind === 'material') {
           const record = await transaction.managementRecord.findUnique({
             where: { id: catalogId },
@@ -836,14 +821,21 @@ export class MobileWorkerService {
           const material = document(record?.data);
           if (record?.module === MATERIAL_MODULE && material.status === 'enabled') {
             name = material.name;
+            price = material.salePrice;
           }
         }
         if (typeof name !== 'string' || !name.trim()) {
           throw new BadRequestException('The selected catalog item is unavailable.');
         }
-        actionBody = { ...actionBody, payload: { ...additionPayload, name, catalogId } };
+        const unitPrice = money(price);
+        actionBody = { ...actionBody, payload: {
+          ...additionPayload, name, catalogId, quantity, unitPrice, amount: money(unitPrice * quantity),
+        } };
       }
-      const storedBody = await storeImagesDeep(actionBody, `orders/${order.orderNo}`);
+      const today = body.action === 'log'
+        ? records(task.repairLogs).find(entry => entry.date === repairDate()) : undefined;
+      const storedBody = await storeImagesDeep(actionBody, `orders/${order.orderNo}`,
+        [...strings(today?.beforePhotos), ...strings(today?.afterPhotos)]);
       const pricedMaterials = body.action === 'quote'
         ? await priceSelectedMaterials(transaction, details.materialSelection)
         : [];
@@ -872,14 +864,16 @@ export class MobileWorkerService {
         };
       }
       let replacement: Document | undefined;
+      let allRejected = false;
       if (teamTask) {
         assignments[technicianId] = task;
+        allRejected = rejected && Object.values(assignments).every((member) => member.status === 'rejected');
         if (rejected && original?.technicianId === technicianId) {
           replacement = Object.values(assignments).find(member => member.status !== 'rejected');
         }
         if (rejected && constructionTeamComplete(assignments)) beginHandover(details);
         aggregate.constructionAssignments = assignments;
-        aggregate.status = details.state === 'acceptance' ? 'waiting_confirm' : 'doing';
+        aggregate.status = allRejected ? 'todo' : details.state === 'acceptance' ? 'waiting_confirm' : 'doing';
         if (task.checkin && !aggregate.checkin) aggregate.checkin = task.checkin;
         if (task.worksheet && (!aggregate.worksheet || details.state === 'acceptance')) {
           aggregate.worksheet = task.worksheet;
@@ -912,7 +906,7 @@ export class MobileWorkerService {
             technicianId: Number(replacement.assigneeId), technicianName: String(replacement.assigneeName ?? ''),
           } : {}),
           ...(resumeRepair ? { status: 'PROCESSING' as const } : {}),
-          ...(rejected && !teamTask
+          ...(rejected && (!teamTask || allRejected)
             ? { technicianId: null, technicianName: null, status: 'PENDING' as const }
             : {}),
         },
@@ -997,6 +991,8 @@ export class MobileWorkerService {
     return {
       ...profile,
       id: account.id,
+      phone: account.phone,
+      ...(Array.isArray(technician?.skills) ? { skills: technician.skills.map(text) } : {}),
       ...workerIdentity(technician?.role),
       creditScore: creditBalance(account.profile, settings),
       stats: { ...document(profile.stats), avgRating },
@@ -1004,68 +1000,61 @@ export class MobileWorkerService {
   }
 
   async earnings(account: MobileAccount) {
-    const summary = await loadWorkerEarnings(this.prisma, account);
-    const withdrawalRows = await this.prisma.managementRecord.findMany({
-      where: { module: 'withdrawals' },
-      orderBy: { createdAt: 'desc' },
-    });
-    const withdrawals = withdrawalRows
-      .map((row) => ({ id: row.id, ...document(row.data) }) as Document)
-      .filter((row) => String(row.technicianId ?? '') === String(account.technicianId ?? ''));
-    const requested = withdrawals
-      .filter((row) => String(row.status ?? 'PENDING') !== 'REJECTED')
-      .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
-    return {
-      items: summary.items,
-      total: summary.total,
-      settled: summary.settled,
-      pending: summary.pending,
-      monthEarnings: summary.monthEarnings,
-      todayEarnings: summary.todayEarnings,
-      requested,
-      withdrawable: Math.max(0, Math.round((summary.withdrawalBase - requested) * 100) / 100),
-      withdrawals,
-    };
+    const { withdrawalBase, ...summary } = await loadWorkerEarnings(this.prisma, account);
+    return { ...summary, withdrawable: withdrawalBase };
   }
 
-  /** 师傅提现：写入后台「财务中心 → 提现审核」的 management_records */
   async withdraw(account: MobileAccount, body: Document) {
-    const summary = await this.earnings(account);
     const amount = money(body.amount);
-    if (!amount || amount <= 0) throw new BadRequestException('Enter a withdrawal amount.');
-    if (amount > summary.withdrawable)
-      throw new BadRequestException('Withdrawal exceeds the available balance.');
-    const technician = await this.prisma.technician.findUniqueOrThrow({
-      where: { id: account.technicianId ?? -1 },
+    const amountCents = Math.round(amount * 100);
+    if (!Number.isSafeInteger(amountCents) || amount <= 0 || amount !== body.amount) {
+      throw new BadRequestException('Enter a positive withdrawal amount with at most two decimal places.');
+    }
+    return this.prisma.$transaction(async db => {
+      const [locked] = await db.$queryRaw<{ technicianId: number | null; blocked: boolean }[]>
+        `SELECT "technicianId", blocked FROM mobile_accounts WHERE id = ${account.id} AND kind = 'worker' FOR UPDATE`;
+      if (!locked?.technicianId || locked.blocked || locked.technicianId !== account.technicianId) {
+        throw new ConflictException('Worker account is unavailable.');
+      }
+      const { bank, last4 } = await assertWorkerPayoutAccount(db, account.id);
+      const ids = await lockSettlementOrders(db, locked.technicianId);
+      const { entries } = await loadSettlementLedger(db, locked.technicianId, ids);
+      let remaining = amountCents;
+      let balance = 0;
+      const allocations: Array<{ orderNo: string; amount: number }> = [];
+      for (const entry of entries) {
+        balance += entry.available;
+        const applied = Math.min(remaining, entry.available);
+        if (applied <= 0) continue;
+        validateOrderSplit(entry.split);
+        const details = document(entry.order.mobileData);
+        if (!details.serviceSplit) {
+          await db.order.update({
+            where: { id: entry.order.id },
+            data: { mobileData: json({ ...details, serviceSplit: entry.split }), updatedAt: entry.order.updatedAt },
+          });
+        }
+        allocations.push({ orderNo: entry.order.orderNo, amount: applied / 100 });
+        remaining -= applied;
+      }
+      if (remaining > 0) throw new BadRequestException('Withdrawal exceeds the available balance.');
+      const record = await db.managementRecord.create({
+        data: {
+          module: 'withdrawals',
+          data: json({
+            technicianId: locked.technicianId,
+            technicianName: entries[0].technician.name,
+            amount,
+            allocations,
+            method: 'BANK_TRANSFER',
+            account: `${bank} ****${last4}`,
+            status: 'PENDING',
+            requestedAt: new Date().toISOString(),
+          }),
+        },
+      });
+      return { id: record.id, amount, status: 'PENDING', withdrawable: (balance - amountCents) / 100 };
     });
-    const record = await this.prisma.managementRecord.create({
-      data: {
-        module: 'withdrawals',
-        data: json({
-          technicianId: technician.id,
-          technicianName: technician.name,
-          amount,
-          method: String(body.method ?? 'BANK_TRANSFER'),
-          account: String(body.account ?? ''),
-          status: 'PENDING',
-          requestedAt: new Date().toISOString(),
-        }),
-      },
-    });
-    const state = document(account.state);
-    const list = records(state.withdrawals);
-    list.unshift({
-      id: record.id,
-      amount,
-      status: 'PENDING',
-      requestedAt: new Date().toISOString(),
-    });
-    state.withdrawals = list;
-    await this.prisma.mobileAccount.update({
-      where: { id: account.id },
-      data: { state: json(state) },
-    });
-    return { id: record.id, amount, status: 'PENDING', withdrawable: summary.withdrawable - amount };
   }
 
   /** 师傅实名认证：读取后台审核结果 */
@@ -1111,18 +1100,37 @@ export class MobileWorkerService {
       }
       idNumber = parsed.number;
     }
-    const photos = strings(body.photos);
-    if (!photos.length) throw new BadRequestException('Upload the ID document photo.');
-    await this.saveCredential(account, 'real-name', {
-      technicianId: technician.id,
-      technicianName: technician.name,
-      name,
-      idNumber,
-      idType,
-      photos,
-      status: 'PENDING',
-      submittedAt: new Date().toISOString(),
-    });
+    const normalized = idNumber.toUpperCase().replace(/[\s-]/g, '');
+    if (!normalized || normalized.length > 64) throw new BadRequestException('Invalid identity number.');
+    const idNumberHash = createHash('sha256').update(normalized).digest('hex');
+    await withPrivateImages(strings(body.photos), (photos) => this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+      const current = await db.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
+      const gender = document(current.profile).gender;
+      if (idType === 'mykad' && gender && parseMyKad(idNumber)?.gender !== gender) {
+        throw new BadRequestException('The MyKad number does not match the profile gender.');
+      }
+      const existing = await this.findCredential(current, 'real-name', db);
+      if (existing && existing.data.status !== 'REJECTED') {
+        throw new ConflictException('Identity verification already submitted.');
+      }
+      // Lock the normalized number across accounts, including rows written before hashes were added.
+      await db.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${idNumberHash}, 0))`;
+      const duplicate = await db.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM management_records
+        WHERE module = 'worker-credentials' AND data->>'kind' = 'real-name'
+          AND data->>'status' IN ('APPROVED', 'PENDING')
+          AND (data->>'idNumberHash' = ${idNumberHash} OR (NOT (data ? 'idNumberHash') AND
+            regexp_replace(upper(data->>'idNumber'), '[[:space:]-]', '', 'g') = ${normalized}))
+        LIMIT 1`;
+      if (duplicate.length) throw new ConflictException('Identity number already registered.');
+      const data = json({
+        technicianId: technician.id, technicianName: technician.name, kind: 'real-name',
+        name, idNumber, idNumberHash, idType, photos, status: 'PENDING', submittedAt: new Date().toISOString(),
+      });
+      if (existing) await db.managementRecord.update({ where: { id: existing.id }, data: { data } });
+      else await db.managementRecord.create({ data: { module: 'worker-credentials', data } });
+    }));
     return this.realName(account);
   }
 
@@ -1167,7 +1175,7 @@ export class MobileWorkerService {
     const number = required(body.number, 'number');
     const photos = strings(body.photos);
     if (!photos.length) throw new BadRequestException('Upload the certificate photo.');
-    const record = await this.prisma.managementRecord.create({
+    const record = await withPrivateImages(photos, (refs) => this.prisma.managementRecord.create({
       data: {
         module: 'worker-certs',
         data: json({
@@ -1177,12 +1185,12 @@ export class MobileWorkerService {
           name: required(body.name, 'name'),
           number,
           validUntil: String(body.validUntil ?? ''),
-          photos,
+          photos: refs,
           status: 'PENDING',
           submittedAt: new Date().toISOString(),
         }),
       },
-    });
+    }));
     return {
       id: record.id,
       kind: body.kind === 'other' ? 'other' : 'cidb',
@@ -1223,24 +1231,18 @@ export class MobileWorkerService {
     const policyNo = required(body.policyNo, 'policyNo');
     const photos = strings(body.photos);
     if (!photos.length) throw new BadRequestException('Upload the policy photo.');
-    await this.saveCredential(account, 'insurance', {
+    await withPrivateImages(photos, (refs) => this.saveCredential(account, 'insurance', {
       technicianId: technician.id,
       technicianName: technician.name,
       provider,
       policyNo,
       coverage: String(body.coverage ?? ''),
       validUntil: String(body.validUntil ?? ''),
-      photos,
+      photos: refs,
       status: 'PENDING',
       submittedAt: new Date().toISOString(),
-    });
+    }));
     return this.insurance(account);
-  }
-
-  async assertRealNameVerified(account: MobileAccount, db: Pick<Prisma.TransactionClient, 'managementRecord'> = this.prisma) {
-    const record = account.technicianId ? await this.findCredential(account, 'real-name', db) : undefined;
-    if (record?.data.status === 'APPROVED') return;
-    throw new ConflictException({ code: 'worker_realname_required', message: 'Complete identity verification before accepting a job.' });
   }
 
   private async findCredential(account: MobileAccount, kind: string, db: Pick<Prisma.TransactionClient, 'managementRecord'> = this.prisma) {
@@ -1302,6 +1304,15 @@ export class MobileWorkerService {
   }
 }
 
+function validateLaborFee(task: Document, amount: unknown) {
+  if (!document(task.detection).result) throw new ConflictException('Complete the inspection before quoting.');
+  const fee = money(amount);
+  if (!fee || fee > laborRange(task).laborMax) {
+    throw new BadRequestException('Labour fee must be positive and within the service limit.');
+  }
+  return fee;
+}
+
 function laborRange(task: Document) {
   const price = Number(task.serviceBasePrice ?? task.amount) || 0;
   const step = 10 ** (String(Math.trunc(price)).length - 1);
@@ -1321,14 +1332,23 @@ function phonePreview(value: unknown) {
 }
 
 // Redact only responses so accepting a task preserves the original contact details.
-function workerContactView(task: Document): Document {
-  if (!['todo', 'rejected', 'cancelled'].includes(String(task.status))) return task;
-  return {
-    ...task,
-    customerName: namePreview(task.customerName),
-    phone: phonePreview(task.phone),
-    address: streetPreview(String(task.address ?? '')),
-  };
+function workerContactView(task: Document, cancelled = false): Document {
+  if (!cancelled && !['todo', 'rejected', 'cancelled', 'unable'].includes(String(task.status))) return task;
+  // Stored task snapshots and team members may include the same contact fields.
+  function redact(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(redact);
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => {
+      if (key === 'customerName' || key === 'signedBy' || key === 'actor' && entry === task.customerName) {
+        return [key, namePreview(entry)];
+      }
+      if (key === 'phone') return [key, phonePreview(entry)];
+      if (key === 'address') return [key, streetPreview(String(entry ?? ''))];
+      if (key === 'customerAvatar') return [key, undefined];
+      return [key, redact(entry)];
+    }));
+  }
+  return document(redact(task));
 }
 
 function saveRepairQuote(task: Document, details: Document, fees: Document, items: Document[]) {
@@ -1502,8 +1522,7 @@ function performWork(input: {
     if (task.quote && (document(task.quote).status !== 'waiting_confirm' || details.state !== 'repair_quote')) {
       throw new ConflictException('This quote can no longer be edited.');
     }
-    const laborFee = money(payload.laborFee);
-    if (!laborFee) throw new BadRequestException('Labour fee must be above zero.');
+    const laborFee = validateLaborFee(task, payload.laborFee);
     if (records(payload.materials).length)
       throw new BadRequestException('Material catalog is not configured.');
     const fees = {
@@ -1578,6 +1597,8 @@ function performWork(input: {
       id: randomUUID(),
       name: text(required(payload.name, 'name')),
       catalogId: payload.catalogId,
+      quantity: payload.quantity,
+      unitPrice: payload.unitPrice,
       kind,
       amount,
       reason: text(required(payload.reason, 'reason')),
@@ -1625,10 +1646,7 @@ function performWork(input: {
       estimatedPrice: money(payload.estimatedPrice),
       submittedAt: new Date().toISOString(),
     };
-    task.surveyReportSubmitted = true;
-  } else if (action === 'main-material') {
-    task.mainMaterial = text(required(payload.model, 'model'));
-    details.state = 'material_confirm';
+    // The survey alone does not finish the visit. A priced report must still be submitted.
   } else throw new BadRequestException('Unknown action.');
 }
 

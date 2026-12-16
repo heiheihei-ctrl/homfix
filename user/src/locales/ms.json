@@ -212,7 +212,7 @@
     },
     "accepted": "Penerimaan disahkan. Anda kini boleh membayar baki."
   },
-  "appUpdate": {"title":"Versi {{version}} tersedia","later":"Kemudian","download":"Muat turun kemas kini","store":"Buka App Store","openFailed":"Pautan kemas kini tidak dapat dibuka","downloading":"Memuat turun kemas kini…","downloadedSize":"{{size}} MB telah dimuat turun","openingInstaller":"Membuka pemasang…","install":"Pasang kemas kini","installHint":"Muat turun selesai. Sahkan pemasangan apabila diminta oleh Android.","downloadFailed":"Kemas kini tidak dapat dimuat turun. Semak sambungan dan cuba lagi.","installFailed":"Pemasang tidak dapat dibuka. Benarkan aplikasi ini memasang kemas kini dalam tetapan Android dan cuba lagi."},
+  "appUpdate": {"title":"Versi {{version}} tersedia","later":"Kemudian","download":"Muat turun kemas kini","store":"Buka App Store","openFailed":"Pautan kemas kini tidak dapat dibuka","downloading":"Memuat turun kemas kini…","downloadedSize":"{{size}} MB telah dimuat turun","openingInstaller":"Membuka pemasang…","install":"Pasang kemas kini","installHint":"Muat turun selesai. Sahkan pemasangan apabila diminta oleh Android.","downloadFailed":"Kemas kini tidak dapat dimuat turun. Semak sambungan dan cuba lagi.","integrityFailed":"Pengesahan kemas kini gagal. Pemasangan dihentikan. Muat turun semula atau hubungi sokongan.","installFailed":"Pemasang tidak dapat dibuka. Benarkan aplikasi ini memasang kemas kini dalam tetapan Android dan cuba lagi."},
   "materials": {
     "title": "Senarai bahan",
     "pending": "Semak senarai bahan juruteknik",
@@ -226,6 +226,7 @@
     "settlement": "Penyelesaian bayaran",
     "paid": "Jumlah dibayar",
     "visitFee": "Caj pemeriksaan",
+    "visitFeeWaived": "Caj lawatan (dikecualikan)",
     "amount": "Bayaran balik dipohon (RM)",
     "amountError": "Masukkan jumlah antara 0 dan {{max}} dengan maksimum dua tempat perpuluhan.",
     "expected": "Anggaran bayaran balik",
@@ -392,6 +393,7 @@
     "invalidEmail": "Masukkan alamat e-mel yang sah.",
     "invalidCode": "Kod mesti 6 digit.",
     "passwordHint": "Sekurang-kurangnya 6 aksara",
+    "newPasswordHint": "Sekurang-kurangnya 8 aksara",
     "codeSent": "Kod dihantar ke {{phone}}.",
     "demoHint": "Demo: mana-mana nombor telefon sah + kod {{code}}",
     "loginFailed": "Log masuk gagal. Sila cuba lagi.",
@@ -540,7 +542,7 @@
     }
   },
   "orderDetail": {
-    "quoteAutoConfirmBy": "Jika tiada tindakan, sebut harga akan disahkan secara automatik pada {{time}}.",
+    "quoteReminder": "Sila semak sebut harga sebelum {{time}}. Kerja hanya bermula selepas kelulusan anda.",
     "unableReviewPending": "Laporan juruteknik bahawa pembaikan tidak dapat dilakukan sedang disemak.",
     "unableReviewStatus": "Laporan pembaikan sedang disemak",
     "visitFeeDue": "Pembatalan diluluskan. Pesanan akan dibatalkan selepas anda membayar caj lawatan.",
@@ -1153,6 +1155,7 @@
       "rectification_completed": {"title": "Pembetulan selesai, menunggu pemeriksaan semula", "body": "Buka butiran pesanan untuk menyemak semula dan mengesahkan pembetulan."},
       "rework_completed": { "title": "Pembaikan semula selesai", "body": "Semak pembaikan dan ketik “Selesai” di butiran pesanan jika masalah telah diatasi." },
       "repair_quote_submitted": { "title": "Laporan tinjauan dan sebut harga menunggu pengesahan", "body": "Buka pesanan untuk menyemak dan mengesahkan laporan tinjauan, bahan dan sebut harga pembaikan." },
+      "repair_quote_reminder": { "title": "Sebut harga menunggu pengesahan", "body": "Semak laporan pemeriksaan dan sahkan sebut harga untuk meneruskan." },
       "repair_quote_auto_confirmed": { "title": "Sebut harga disahkan secara automatik", "body": "Tempoh pengesahan telah tamat. Buka pesanan untuk melihat langkah seterusnya." },
       "unable_visit_fee_due": { "title": "Caj lawatan perlu dibayar", "body": "Juruteknik tidak dapat membuat pembaikan. Bayar caj lawatan untuk melengkapkan pembatalan." },
       "unable_cancelled": { "title": "Pesanan dibatalkan", "body": "Juruteknik tidak dapat membuat pembaikan dan pesanan telah dibatalkan." },

@@ -86,11 +86,14 @@ export default function BusinessCenterPage(): JSX.Element {
       if (formTarget === 'create') {
         const created = await createMutation.mutateAsync(values);
         const username = created.account?.username ?? '';
-        const password = created.initialPassword ?? `${username}123456`;
-        message.success(
-          translate('{0} 已创建，登录账号 {1}，初始密码 {2}', [values.name, username, password]),
-          8,
-        );
+        Modal.success({
+          title: translate('{0} 已创建', [values.name]),
+          content: <Space direction="vertical">
+            <Text>{translate('登录账号：')}<Text code>{username}</Text></Text>
+            <Text>{translate('初始密码：')}<Text code>{created.initialPassword}</Text></Text>
+            <Text type="secondary">{translate('初始密码仅显示一次，首次登录必须修改。')}</Text>
+          </Space>,
+        });
       } else if (formTarget) {
         await updateMutation.mutateAsync({ id: formTarget.id, data: values });
         message.success(translate('{0} 已更新', [values.name]));
@@ -115,7 +118,7 @@ export default function BusinessCenterPage(): JSX.Element {
               {translate('初始密码：')}<Text code>{result.password}</Text>
             </Text>
             <Text type="secondary" style={{ fontSize: 12 }}>
-              {translate('请把账号密码告知该中心负责人；如需更换可再次点击「重置密码」。')}
+              {translate('初始密码仅显示一次，首次登录必须修改。')}
             </Text>
           </Space>
         ),
@@ -224,7 +227,7 @@ export default function BusinessCenterPage(): JSX.Element {
                         </Button>
                         <Popconfirm
                           title={translate('重置登录密码？')}
-                          description={translate('账号 {0} 的密码将重置为「账号 + 123456」', [record.account?.username ?? '-'])}
+                          description={translate('账号 {0} 将获得随机初始密码，旧登录立即失效', [record.account?.username ?? '-'])}
                           okText={translate('重置')}
                           cancelText={translate('取消')}
                           onConfirm={() => void resetPassword(record)}
@@ -279,7 +282,7 @@ export default function BusinessCenterPage(): JSX.Element {
         >
           {formTarget === 'create' && (
             <Text type="secondary" style={{ display: 'block', marginTop: -4, marginBottom: 12, fontSize: 12 }}>
-              {translate('保存后自动开通该中心的登录账号：账号取中心编码小写（如 BC-03 → bc03），初始密码为「账号 + 123456」；若账号已存在会自动追加序号。')}
+              {translate('保存后自动开通中心账号，随机初始密码仅显示一次，首次登录必须修改。')}
             </Text>
           )}
           <Form.Item

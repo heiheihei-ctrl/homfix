@@ -14,6 +14,7 @@ import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 import { LoadingIndicator } from '@/components/ui/loading-screen';
 import { useOrder, useOrderAction, useOrderCheckout } from '@/hooks/queries/orders';
 import { getApiErrorMessage } from '@/lib/api/client';
+import { canCancelOrder } from '@/lib/can-cancel-order';
 import { formatCurrency } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
@@ -43,7 +44,8 @@ export default function OrderCancelScreen() {
       .filter((payment) => payment.status === 'paid')
       .reduce((total, payment) => total + payment.amount, 0) ??
     0;
-  const visitFee = order?.cancellationSettlement?.visitFee ?? 0;
+  const waived = order?.cancellationSettlement?.visitFeeWaived === true;
+  const visitFee = waived ? 0 : order?.cancellationSettlement?.visitFee ?? 0;
   const paidOrder = paid > 0;
   const enteredAmount = Number(amount.replace(',', '.'));
   const validAmount =
@@ -51,8 +53,7 @@ export default function OrderCancelScreen() {
     enteredAmount >= 0 &&
     Math.round(enteredAmount * 100) <= Math.round(paid * 100);
   const pendingFee = order?.cancellationFeePending === true;
-  const active = order?.state !== 'after_sale' &&
-    (order?.status === 'PENDING' || order?.status === 'PROCESSING');
+  const active = Boolean(order && (pendingFee || canCancelOrder(order)));
   const title = t(paidOrder ? 'cancelFlow.refundTitle' : 'orderDetail.cancelOrder');
   const finish = () => router.replace(routes.order(orderId));
 
@@ -110,7 +111,10 @@ export default function OrderCancelScreen() {
             <Card className="gap-3">
               <AppText weight="bold">{t('cancelFlow.settlement')}</AppText>
               <AmountRow label={t('cancelFlow.paid')} value={paid} />
-              <AmountRow label={t('cancelFlow.visitFee')} value={visitFee} />
+              <AmountRow
+                label={t(waived ? 'cancelFlow.visitFeeWaived' : 'cancelFlow.visitFee')}
+                value={visitFee}
+              />
               {paidOrder && active ? (
                 <>
                   <TextInput

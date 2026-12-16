@@ -31,8 +31,8 @@ COPY --chown=node:node default-category-icons/ ./default-category-icons/
 COPY default-home-icons/ ./default-home-icons/
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x ./docker-entrypoint.sh \
-  && mkdir -p /app/uploads \
-  && chown node:node /app/uploads
+  && mkdir -p /app/uploads /app/private-credentials \
+  && chown node:node /app/uploads /app/private-credentials
 
 USER node
 EXPOSE 3000

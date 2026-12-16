@@ -1,7 +1,8 @@
-import { completedCrew, crewShare } from '../common/utils/worker-earnings';
+import { crewShare, loadSettlementLedger, lockSettlementOrders } from '../common/utils/worker-earnings';
 import { orderCommissionReader, validateOrderSplit } from '../services/order-commission';
 import { document, json } from '../mobile/mobile.utils';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
+import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import { OrderStatus, PaymentStatus, Prisma, type Payment } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { skipTake, toPage, type PageResult } from '../common/dto/pagination.dto';
@@ -21,6 +22,7 @@ export interface FinanceOverview {
 }
 
 export interface SettlementView {
+  technicianId: number;
   technicianName: string;
   orderCount: number;
   grossAmount: number;
@@ -28,7 +30,7 @@ export interface SettlementView {
   commission: number;
   /** 应结算给师傅 */
   payable: number;
-  status: 'SETTLED' | 'PENDING';
+  status: 'SETTLED' | 'PENDING' | 'WITHDRAWING';
 }
 
 export interface StatementView {
@@ -130,119 +132,68 @@ export class FinanceService {
     } as PageResult<PaymentView> & { totalAmount: number };
   }
 
-  /** 按师傅生成结算单（已完成订单），结算状态来自 technician_settlements 表 */
   async settlements(): Promise<SettlementView[]> {
-    const [orders, settledRows, readSplit, designers] = await Promise.all([
-      this.prisma.order.findMany({
-        where: { status: OrderStatus.COMPLETED },
-      }),
-      this.prisma.technicianSettlement.findMany(),
-      orderCommissionReader(this.prisma),
-      this.prisma.technician.findMany({ where: { role: 'DESIGNER' }, select: { id: true } }),
-    ]);
-    const settledOrders = new Map(settledRows.map((row) => [row.orderNo, row]));
-    const designerIds = new Set(designers.map((row) => row.id));
-
-    const groups = new Map<
-      string,
-      { orderCount: number; settledCount: number; grossAmount: number; commission: number; payable: number }
-    >();
-    for (const order of orders) {
-      const members = completedCrew(order);
-      const split = readSplit(order);
-      const settlement = settledOrders.get(order.orderNo);
-      const details = document(order.mobileData);
-      const paid = document(details.crewSettlements);
-      members.forEach(({ id, name, construction }, index) => {
-        if (!name) return;
-        const group = groups.get(name) ?? { orderCount: 0, settledCount: 0, grossAmount: 0, commission: 0, payable: 0 };
-        group.orderCount++;
-        group.grossAmount += crewShare(decimalToNumber(order.amount), index, members.length);
-        if (settlement || paid[String(id)]) group.settledCount++;
-        if (settlement && !details.serviceSplit) {
-          group.commission += crewShare(Number(settlement.commission), index, members.length);
-          group.payable += crewShare(Number(settlement.amount.minus(settlement.commission)), index, members.length);
-        } else {
-          group.commission += crewShare(split.platformAmount, index, members.length);
-          group.payable += !construction && designerIds.has(id ?? -1)
-            ? split.designerAmount : crewShare(split.technicianAmount, index, members.length);
-        }
-        groups.set(name, group);
-      });
+    const { entries } = await loadSettlementLedger(this.prisma);
+    const groups = new Map<number, SettlementView>();
+    for (const entry of entries) {
+      if (!entry.eligible) continue;
+      const { technician, order, split, index, crew } = entry;
+      const group: SettlementView = groups.get(technician.id) ?? {
+        technicianId: technician.id, technicianName: technician.name, orderCount: 0,
+        grossAmount: 0, commission: 0, payable: 0, status: 'SETTLED',
+      };
+      group.orderCount++;
+      group.grossAmount += crewShare(Number(order.amount), index, crew.length);
+      group.commission += crewShare(split.platformAmount, index, crew.length);
+      // An in-flight application may still be rejected. Wait for a decision
+      // before closing even the unrequested portion of this worker's share.
+      if (entry.held > 0) {
+        if (group.status !== 'PENDING') group.status = 'WITHDRAWING';
+      } else if (entry.available > 0) {
+        group.payable += entry.available;
+        group.status = 'PENDING';
+      }
+      groups.set(technician.id, group);
     }
-
-    return [...groups.entries()]
-      .map(([technicianName, group]) => {
-        const gross = Math.round(group.grossAmount * 100) / 100;
-        return {
-          technicianName,
-          orderCount: group.orderCount,
-          grossAmount: gross,
-          commission: Math.round(group.commission * 100) / 100,
-          payable: Math.round(group.payable * 100) / 100,
-          status:
-            group.orderCount > 0 && group.settledCount === group.orderCount
-              ? ('SETTLED' as const)
-              : ('PENDING' as const),
-        };
-      })
-      .sort((a, b) => b.grossAmount - a.grossAmount);
+    return [...groups.values()].map(group => ({
+      ...group,
+      grossAmount: Math.round(group.grossAmount * 100) / 100,
+      commission: Math.round(group.commission * 100) / 100,
+      payable: group.payable / 100,
+    })).sort((a, b) => b.grossAmount - a.grossAmount);
   }
 
-  /** 将某位师傅的全部已完成订单标记为已结算 */
-  async settleTechnician(technicianName: string): Promise<SettlementView[]> {
-    await this.prisma.$transaction(async (transaction) => {
-      const locked = await transaction.$queryRaw<{ id: number }[]>`SELECT id FROM orders
-        WHERE status = 'COMPLETED' AND (technician_name = ${technicianName}
-          OR EXISTS (SELECT 1 FROM jsonb_each(CASE WHEN jsonb_typeof(task_data->'constructionAssignments') = 'object'
-            THEN task_data->'constructionAssignments' ELSE '{}'::jsonb END) AS member
-            WHERE member.value->>'assigneeName' = ${technicianName}))
-        ORDER BY id FOR UPDATE`;
-      const [rows, readSplit] = await Promise.all([
-        transaction.order.findMany({
-          where: { id: { in: locked.map(row => row.id) }, status: OrderStatus.COMPLETED },
-        }),
-        orderCommissionReader(transaction),
-      ]);
-      const orders = rows.filter(order => completedCrew(order).some(member => member.name === technicianName));
-      if (!orders.length) throw new NotFoundException('该师傅没有可结算的已完成订单');
-      const matchingIds = new Set(orders.flatMap(order => completedCrew(order)
-        .filter(member => member.name === technicianName).map(member => member.id)));
-      if (matchingIds.size > 1) throw new ConflictException('存在同名技师，请先核实结算人。');
-      const existing = await transaction.technicianSettlement.findMany({
-        where: { orderNo: { in: orders.map((order) => order.orderNo) } },
-        select: { orderNo: true },
-      });
-      const settled = new Set(existing.map((row) => row.orderNo));
+  async settleTechnician(technicianId: number, actor: AuthenticatedUser, expectedPayable: number): Promise<SettlementView[]> {
+    await this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM mobile_accounts WHERE "technicianId" = ${technicianId} FOR UPDATE`;
+      const ids = await lockSettlementOrders(db, technicianId);
+      const { entries } = await loadSettlementLedger(db, technicianId, ids);
+      const payable = entries.filter(entry => entry.available > 0 && entry.held === 0);
+      const total = payable.reduce((sum, entry) => sum + entry.available, 0);
+      if (!total || total !== Math.round(expectedPayable * 100)) {
+        throw new ConflictException('待结算金额已变更，请刷新后重新确认。');
+      }
       const paidAt = new Date();
-      for (const order of orders) {
-        if (settled.has(order.orderNo)) continue;
-        const split = readSplit(order);
+      for (const { order, split, crew, available, legacyPaid } of payable) {
         validateOrderSplit(split);
         const details = document(order.mobileData);
-        const members = completedCrew(order);
         const paid = { ...document(details.crewSettlements) };
-        if (members.length > 1) {
-          for (const member of members) {
-            if (member.name === technicianName) paid[String(member.id)] ??= paidAt.toISOString();
-          }
-          details.crewSettlements = paid;
-        }
-        if (!details.serviceSplit || members.length > 1) {
-          await transaction.order.update({
-            where: { id: order.id },
-            data: { mobileData: json({ ...details, serviceSplit: split }), updatedAt: order.updatedAt },
-          });
-        }
-        if (members.length > 1 && members.some(member => !paid[String(member.id)])) continue;
-        await transaction.technicianSettlement.create({
+        paid[String(technicianId)] = {
+          technicianId, paidAt: paidAt.toISOString(), amount: available / 100,
+          settledBy: actor.username, settledById: actor.id, legacyPaidCents: legacyPaid,
+        };
+        await db.order.update({
+          where: { id: order.id },
           data: {
-            orderNo: order.orderNo,
-            amount: order.amount,
-            commission: split.platformAmount,
-            paidAt,
+            mobileData: json({ ...details, serviceSplit: split, crewSettlements: paid }),
+            updatedAt: order.updatedAt,
           },
         });
+        if (crew.every(member => paid[String(member.id)])) {
+          await db.technicianSettlement.create({
+            data: { orderNo: order.orderNo, amount: order.amount, commission: split.platformAmount, paidAt },
+          });
+        }
       }
     });
     return this.settlements();

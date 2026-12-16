@@ -185,7 +185,7 @@
     "return": "Back to profile"
   },
   "repairWork": {"dayUnit":"days","days":"Planned repair days","invalidDays":"Enter a valid number of repair days","before":"Before repair photos","after":"After repair photos","photosRequired":"Upload before and after repair photos","chooseKind":"Choose service or material","service":"Service","material":"Material","progress":"Repair records {{count}} / {{days}} days"},
-  "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link","downloading":"Downloading update…","downloadedSize":"{{size}} MB downloaded","openingInstaller":"Opening installer…","install":"Install update","installHint":"Download complete. Confirm the installation when Android prompts you.","downloadFailed":"Could not download the update. Check your connection and try again.","installFailed":"Could not open the installer. Allow this app to install updates in Android settings, then try again."},
+  "appUpdate": {"title":"Version {{version}} is available","later":"Later","download":"Download update","store":"Open App Store","openFailed":"Could not open the update link","downloading":"Downloading update…","downloadedSize":"{{size}} MB downloaded","openingInstaller":"Opening installer…","install":"Install update","installHint":"Download complete. Confirm the installation when Android prompts you.","downloadFailed":"Could not download the update. Check your connection and try again.","integrityFailed":"Update verification failed. Installation stopped. Download again or contact support.","installFailed":"Could not open the installer. Allow this app to install updates in Android settings, then try again."},
   "surveyQuote": {
     "materialsReady": "Materials saved. You can now submit the survey report and quote.",
     "materialsNeedQuote": "Materials saved. Finish the inspection and save the quote draft.",
@@ -540,7 +540,7 @@
     "title": "On-site check-in",
     "hint": "Take or upload a photo of the site before checking in.",
     "locating": "Getting your location…",
-    "needLocation": "Location is required. Enable it to check in.",
+    "needLocation": "Enable precise location near the service address and try again. If GPS is unavailable, contact support for approval.",
     "needPhoto": "Upload at least one before photo.",
     "locationFailed": "Could not read your location. Try again outside or check GPS.",
     "confirm": "Confirm check-in",
@@ -585,7 +585,7 @@
     "urgentFee": "Urgent call-out",
     "materials": "Material lines",
     "pickMaterials": "Pick materials from supply chain",
-    "rangeHint": "Reference range RM {{min}} – RM {{max}}. Outside the range needs operations approval.",
+    "rangeHint": "Suggested labour fee RM {{min}}–{{max}}. Do not exceed the maximum.",
     "outOfRange": "Labour is outside the reference range. Operations will review before the customer sees it.",
     "repairFee": "Repair fee",
     "total": "Total repair cost",
@@ -639,7 +639,7 @@
     "crossSkillHint": "If this needs another trade, the job is handed to a matching technician.",
     "submit": "Submit additional work",
     "submitted": "Additional work sent to the customer for approval.",
-    "required": "Enter the item name, amount and reason."
+    "required": "Choose a catalog item, enter a quantity (1–100) and give a reason."
   },
   "complete": {
     "title": "Request completion",
@@ -867,6 +867,7 @@
     "pendingRow": "Pending"
   },
   "withdraw": {
+    "linkAccount": "Link bank account",
     "action": "Request withdrawal",
     "available": "Available to withdraw",
     "history": "Withdrawal history",
@@ -921,7 +922,7 @@
     "unauthorized": "Your session expired. Please sign in again.",
     "notFound": "We couldn't find that page.",
     "timeout": "The request timed out. Please try again."
-  },
+  },
   "pro": {
     "available": "Available",
     "viewJob": "View job",

@@ -11,6 +11,7 @@ import { PhotoField } from '@/components/ui/photo-field';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi, type AdditionCatalogItem } from '@/lib/api/worker';
+import { checkinLocation } from '@/lib/device/arrival-location';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { quoteLaborRange, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { toast } from '@/stores/toast';
@@ -109,7 +110,10 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         break;
       }
       case 'quote': {
-        if (!text.laborFee) return toast(t('quote.invalid'));
+        if (!task.detection?.result) return toast(t('complete.needDetection'));
+        if (!/^\d+(?:\.\d{1,2})?$/.test(text.laborFee ?? '')) return toast(t('quote.invalid'));
+        const range = quoteLaborRange(task.serviceBasePrice ?? task.amount ?? 0);
+        if (Number(text.laborFee) > range.max) return toast(t('quote.rangeHint', range));
         if (toNumber('laborFee') <= 0) return toast(t('quote.laborTooLow'));
         if (task.kind === 'repair' && !text.solution?.trim()) {
           return toast(t('surveyQuote.solutionRequired'));
@@ -177,8 +181,8 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         break;
       }
       case 'addition': {
-        if (rows.some((row) => !row.item || !/^\d+(?:\.\d{1,2})?$/.test(row.amount.trim()) ||
-            !Number.isFinite(Number(row.amount)) || Number(row.amount) <= 0 || !row.reason.trim())) {
+        if (rows.some((row) => !row.item?.id || !/^(?:[1-9]\d?|100)$/.test(row.quantity) ||
+            !(row.item.amount > 0) || !row.reason.trim())) {
           return toast(t('addition.required'));
         }
         payload = {};
@@ -207,13 +211,18 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
 
     setSaving(true);
     try {
+      if (action === 'checkin') {
+        const location = await checkinLocation();
+        // Only the server can authorise an exceptional check-in without GPS.
+        if (location) payload.location = location;
+      }
       let updatedTask = task;
       if (action === 'addition') {
         // Each entry has its own customer approval. Keep only unsent rows on retry.
         for (const row of rows) {
           updatedTask = await workerApi.taskAction({
             taskId: task.id, action, kind: row.kind, catalogId: row.item!.id,
-            name: row.item!.name, amount: Number(row.amount), reason: row.reason.trim(),
+            quantity: Number(row.quantity), reason: row.reason.trim(),
           });
           setRows((current) => current.filter((item) => item.key !== row.key));
         }
@@ -298,7 +307,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
           <PhotoField
             photos={photos}
             onChange={setPhotos}
-            label={t('')}
+            label={t('checkin.needPhoto')}
             max={3}
           />
         ) : null}
@@ -468,7 +477,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         ) : null}
 
         {action === 'design' ? (
-          <PhotoField photos={photos} onChange={setPhotos} label={t('design.upload')} max={8} />
+          <PhotoField photos={photos} onChange={setPhotos} label={t('design.upload')} />
         ) : null}
 
         {action === 'log' ? (
@@ -582,12 +591,12 @@ interface AdditionRow {
   key: number;
   kind: 'service' | 'material';
   item?: AdditionCatalogItem;
-  amount: string;
+  quantity: string;
   reason: string;
 }
 
 function additionRow(key: number, kind: AdditionRow['kind']): AdditionRow {
-  return { key, kind, amount: '', reason: '' };
+  return { key, kind, quantity: '1', reason: '' };
 }
 
 function AdditionEditor({ taskId, row, update, remove }: {
@@ -621,7 +630,7 @@ function AdditionEditor({ taskId, row, update, remove }: {
             variant={additionKind === kind ? 'primary' : 'outline'}
             onPress={() => {
               if (kind === additionKind) return;
-              update({ kind, item: undefined, amount: '' });
+              update({ kind, item: undefined, quantity: '1' });
               setCatalogQuery('');
               setCatalogOpen(true);
             }}
@@ -653,7 +662,7 @@ function AdditionEditor({ taskId, row, update, remove }: {
               accessibilityState={{ selected: additionItem?.id === item.id }}
               className="rounded-xl border border-ink-100 px-4 py-3"
               onPress={() => {
-                update({ item, amount: item.amount > 0 ? item.amount.toFixed(2) : '' });
+                update({ item, quantity: '1' });
                 setCatalogOpen(false);
               }}
             >
@@ -663,11 +672,21 @@ function AdditionEditor({ taskId, row, update, remove }: {
           ))}
         </View>
       ) : null}
-      <NumberField
-        label={t('addition.amount')}
-        value={row.amount}
-        onChange={(value) => update({ amount: value })}
+      <TextInput
+        mode="outlined"
+        label={t('materialSelection.quantity') + ' (1–100)'}
+        keyboardType="number-pad"
+        maxLength={3}
+        value={row.quantity}
+        onChangeText={(quantity) => update({ quantity })}
       />
+      {additionItem ? (
+        <AppText>
+          {t('addition.amount')} · {additionItem.amount.toFixed(2)} × {row.quantity || '0'} = {
+            (additionItem.amount * (Number(row.quantity) || 0)).toFixed(2)
+          }
+        </AppText>
+      ) : null}
       <TextField
         label={t('addition.reason')}
         placeholder={t('addition.reasonPlaceholder')}

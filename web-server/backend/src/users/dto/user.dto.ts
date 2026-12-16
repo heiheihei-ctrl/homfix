@@ -14,7 +14,7 @@ export class CreateUserDto {
   username!: string;
 
   @IsString()
-  @MinLength(6, { message: '密码至少 6 位' })
+  @MinLength(8, { message: '密码至少 8 位' })
   @MaxLength(64)
   password!: string;
 
@@ -39,7 +39,7 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  @MinLength(6, { message: '密码至少 6 位' })
+  @MinLength(8, { message: '密码至少 8 位' })
   @MaxLength(64)
   password?: string;
 }

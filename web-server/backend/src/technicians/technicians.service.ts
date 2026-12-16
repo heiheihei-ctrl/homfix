@@ -1,3 +1,4 @@
+import { phoneNumber } from '../mobile/mobile.utils';
 import {
   BadRequestException,
   Injectable,
@@ -143,17 +144,30 @@ export class TechniciansService {
     return this.withStats(created);
   }
 
+  private async updateLinkedWorker(id: number, data: Partial<Pick<Technician, 'status' | 'name' | 'phone' | 'city' | 'skills' | 'role'>>) {
+    const { status, phone } = data;
+    return this.prisma.$transaction(async db => {
+      if ((status || phone || data.role) && await db.mobileAccount.findUnique({ where: { technicianId: id } })) {
+        await db.mobileAccount.updateMany({
+          where: { technicianId: id, kind: 'worker' },
+          data: {
+            phone: phone ? phoneNumber(phone) : undefined, blocked: status ? status === 'DISABLED' || status === 'PENDING_AUDIT' : undefined,
+            tokenVersion: { increment: 1 },
+          },
+        });
+      }
+      return db.technician.update({ where: { id }, data });
+    });
+  }
+
   async audit(id: number, dto: AuditTechnicianDto): Promise<TechnicianView> {
     const technician = await this.prisma.technician.findUnique({ where: { id } });
     if (!technician) throw new NotFoundException('服务者不存在');
     if (technician.status !== TechnicianStatus.PENDING_AUDIT) {
       throw new BadRequestException('该服务者不在待审核状态');
     }
-    const updated = await this.prisma.technician.update({
-      where: { id },
-      data: {
-        status: dto.action === 'approve' ? TechnicianStatus.AVAILABLE : TechnicianStatus.DISABLED,
-      },
+    const updated = await this.updateLinkedWorker(id, {
+      status: dto.action === 'approve' ? TechnicianStatus.AVAILABLE : TechnicianStatus.DISABLED,
     });
     return this.withStats(updated);
   }
@@ -161,7 +175,7 @@ export class TechniciansService {
   async updateStatus(id: number, dto: UpdateTechnicianStatusDto): Promise<TechnicianView> {
     const technician = await this.prisma.technician.findUnique({ where: { id } });
     if (!technician) throw new NotFoundException('服务者不存在');
-    const updated = await this.prisma.technician.update({ where: { id }, data: { status: dto.status } });
+    const updated = await this.updateLinkedWorker(id, { status: dto.status });
     return this.withStats(updated);
   }
 
@@ -177,17 +191,14 @@ export class TechniciansService {
     if (dto.phone !== undefined && !phone) throw new BadRequestException('电话不能为空');
     if (dto.city !== undefined && !city) throw new BadRequestException('城市不能为空');
 
-    const updated = await this.prisma.technician.update({
-      where: { id },
-      data: {
-        name,
-        phone,
-        city,
-        skills: dto.skills === undefined ? undefined
-          : await validateSkillSelection(this.prisma, dto.skills, technician.skills),
-        role: dto.role,
-        status: dto.status,
-      },
+    const updated = await this.updateLinkedWorker(id, {
+      name,
+      phone: technician.phone === phone ? undefined : phone,
+      city,
+      skills: dto.skills === undefined ? undefined
+        : await validateSkillSelection(this.prisma, dto.skills, technician.skills),
+      role: technician.role === dto.role ? undefined : dto.role,
+      status: technician.status === dto.status ? undefined : dto.status,
     });
     return this.withStats(updated);
   }

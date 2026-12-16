@@ -4,3 +4,4 @@ dist-seed
 .env
 .env.local
 *.log
+private-credentials/

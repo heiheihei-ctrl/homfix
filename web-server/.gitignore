@@ -8,3 +8,4 @@ dist-seed/
 !.env.example
 # 本机开发用的独立 PostgreSQL 数据目录
 .pgdata/
+private-credentials/

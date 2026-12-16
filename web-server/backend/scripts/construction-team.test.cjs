@@ -1,8 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { mkdtemp, rm } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
-const { join } = require('node:path');
+const { png, savedPhoto, location, serviceLocation } = require('./worker-image-fixture.cjs');
+
 const { OrdersService } = require('../dist/orders/orders.service');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
@@ -29,14 +28,15 @@ test('one-day repair requires final photos but no daily record, unlike multi-day
   const complete = (photos) => service.action({ technicianId: 21 }, '89', {
     action: 'complete', payload: { photos },
   });
-  await assert.rejects(complete(['/done.jpg']), /请补齐计划施工天数/);
+  await assert.rejects(complete([png]), /请补齐计划施工天数/);
   order.taskData.repairDays = 1;
   await assert.rejects(complete([]), /After photos are required/);
-  await complete(['/done.jpg']);
+  await assert.rejects(complete(['/done.jpg']), { status: 400 });
+  await complete([png]);
   assert.equal(order.mobileData.state, 'repair_acceptance');
   assert.equal(order.taskData.status, 'waiting_confirm');
   assert.deepEqual(order.taskData.repairLogs, []);
-  assert.deepEqual(order.mobileData.photoWall.after, ['/done.jpg']);
+  savedPhoto(order.mobileData.photoWall.after);
 });
 
 test('rejected repair with stale completion can upload new before/after photos and resubmit once', async () => {
@@ -64,7 +64,7 @@ test('rejected repair with stale completion can upload new before/after photos a
   };
   const service = new MobileWorkerService(prisma);
   const account = { technicianId: 21 };
-  const upload = { action: 'log', payload: { description: 'Fixed', photos: ['/before.jpg'], afterPhotos: ['/after.jpg'] } };
+  const upload = { action: 'log', payload: { description: 'Fixed', photos: [png], afterPhotos: [png] } };
   order.mobileData.payments[0].status = 'paid';
   await assert.rejects(service.action(account, '88', upload), { status: 409 });
   order.mobileData.payments[0].status = 'scheduled';
@@ -76,9 +76,8 @@ test('rejected repair with stale completion can upload new before/after photos a
   const logged = await service.action(account, '88', upload);
   assert.equal(order.status, 'PROCESSING');
   assert.equal(order.taskData.previousAcceptanceWork[0].repairLogs[0].description, 'original');
-  assert.deepEqual(logged.repairLogs[0].beforePhotos, ['/before.jpg']);
-  assert.deepEqual(logged.repairLogs[0].afterPhotos, ['/after.jpg']);
-  const result = await service.action(account, '88', { action: 'complete', payload: { photos: ['/done.jpg'] } });
+  assert.notEqual(savedPhoto(logged.repairLogs[0].beforePhotos), savedPhoto(logged.repairLogs[0].afterPhotos));
+  const result = await service.action(account, '88', { action: 'complete', payload: { photos: [png] } });
   assert.equal(result.orderState, 'repair_acceptance');
   assert.equal(result.status, 'waiting_confirm');
   await assert.rejects(service.action(account, '88', upload), { status: 409 });
@@ -274,8 +273,8 @@ test('cancelled assigned jobs remain visible to their technician as read-only ta
 
 for (const checkin of [true, false]) test('design upload after acceptance, checkin=' + checkin, async () => {
   let order = {
-    id: 43, orderNo: 'DESIGN-43', technicianId: 103, status: 'PROCESSING',
-    mobileData: { type: 'renovation', state: 'design_confirm', contractSigned: true },
+    id: 43, orderNo: 'DESIGN-43', technicianId: 103, status: 'PROCESSING', city: 'Shenzhen',
+    mobileData: { type: 'renovation', state: 'design_confirm', contractSigned: true, serviceLocation },
     taskData: { phase: 'design', status: 'todo' },
   };
   const prisma = {
@@ -287,45 +286,39 @@ for (const checkin of [true, false]) test('design upload after acceptance, check
       update: async ({ data }) => structuredClone(order = { ...order, ...data }),
     },
     serviceItem: { findFirst: async () => null, findMany: async () => [] },
-    technician: { findUnique: async () => ({ role: 'BOTH' }) },
+    technician: { findUnique: async () => ({ id: 103, role: 'BOTH', status: 'AVAILABLE', city: order.city, phone: '600103' }) },
+    mobileAccount: { findUnique: async () => ({ id: 'qa-designer', kind: 'worker', technicianId: 103 }) },
     mobileContent: { findUnique: async () => ({
       value: { bank: 'QA Bank', last4: '1234', encryptedAccount: 'test-record' },
     }) },
     managementRecord: {
       deleteMany: async () => ({ count: 0 }),
       findUnique: async () => null,
-      findMany: async () => [{ id: 'identity', data: { kind: 'real-name', technicianId: 103, status: 'APPROVED' } }],
+      findMany: async () => [],
+      findFirst: async () => ({ id: 'identity', data: { kind: 'real-name', technicianId: 103, status: 'APPROVED' } }),
     },
   };
-  const temp = await mkdtemp(join(tmpdir(), 'homfix-design-test-'));
-  const cwd = process.cwd();
-  try {
-    process.chdir(temp);
-    const admin = new OrdersService(prisma);
-    const worker = new MobileWorkerService(prisma);
-    const designer = { id: 'qa-designer', technicianId: 103 };
-    order.address = '福保街道东方河套科技大厦, 深圳市, 广东省';
-    await admin.uploadDesign(43, 'data:image/png;base64,iVBORw0KGgo=', {});
-    assert.equal((await worker.taskDetail(designer, '43')).status, 'todo');
-    assert.equal((await worker.taskDetail(designer, '43')).address, '福保街道****');
-    await assert.rejects(worker.taskDetail({ technicianId: 101 }, '43'), { status: 404 });
-    const accepted = await worker.action(designer, '43', { action: 'accept' });
-    assert.equal(accepted.address, order.address);
-    assert.equal((await worker.taskDetail(designer, '43')).address, order.address);
-    if (checkin) {
-      await worker.action(designer, '43', { action: 'checkin', payload: { photos: ['/checkin.jpg'] } });
-      assert.equal(order.taskData.checkin.photoCount, 1);
-      assert.equal(order.taskData.checkin.latitude, undefined);
-    }
-    await worker.action(designer, '43', { action: 'design', payload: { files: ['/designer.png'] } });
-    assert.equal(order.mobileData.designFiles.length, 2);
-    assert.equal(!!order.taskData.checkin, checkin);
-    assert.equal(order.taskData.status, 'waiting_confirm');
-    assert.equal(order.technicianId, 103);
-  } finally {
-    process.chdir(cwd);
-    await rm(temp, { recursive: true, force: true });
+  const admin = new OrdersService(prisma);
+  const worker = new MobileWorkerService(prisma);
+  const designer = { id: 'qa-designer', technicianId: 103 };
+  order.address = '福保街道东方河套科技大厦, 深圳市, 广东省';
+  await admin.uploadDesign(43, png, {});
+  assert.equal((await worker.taskDetail(designer, '43')).status, 'todo');
+  assert.equal((await worker.taskDetail(designer, '43')).address, '福保街道****');
+  await assert.rejects(worker.taskDetail({ technicianId: 101 }, '43'), { status: 404 });
+  const accepted = await worker.action(designer, '43', { action: 'accept' });
+  assert.equal(accepted.address, order.address);
+  assert.equal((await worker.taskDetail(designer, '43')).address, order.address);
+  if (checkin) {
+    await worker.action(designer, '43', { action: 'checkin', payload: { photos: [png], location } });
+    assert.equal(order.taskData.checkin.photoCount, 1);
+    assert.equal(order.taskData.checkin.latitude, undefined);
   }
+  await worker.action(designer, '43', { action: 'design', payload: { files: [png] } });
+  assert.equal(order.mobileData.designFiles.length, 2);
+  assert.equal(!!order.taskData.checkin, checkin);
+  assert.equal(order.taskData.status, 'waiting_confirm');
+  assert.equal(order.technicianId, 103);
 });
 
 test('rejected construction assignments are safe to retry after another technician rejects', async () => {
@@ -356,6 +349,10 @@ test('rejected construction assignments are safe to retry after another technici
   const reject = (technicianId) => workers.action({ technicianId }, '42', { action: 'reject' });
   assert.equal((await reject(101)).status, 'rejected');
   assert.equal((await reject(102)).status, 'rejected');
+  assert.equal(order.status, 'PENDING');
+  assert.equal(order.technicianId, null);
+  assert.equal(order.technicianName, null);
+  assert.equal(order.taskData.status, 'todo');
   assert.equal((await reject(101)).status, 'rejected');
   await assert.rejects(reject(999), { status: 409 });
   assert.equal(updates, 2);
@@ -413,33 +410,56 @@ test('dispatches independent construction tasks and opens acceptance only after 
     taskData: { phase: 'design', status: 'waiting_confirm', repairDays: 1, surveyArchive: { phase: 'survey' } },
   };
   const ids = [101, 102, 103];
+  const workerById = id => ids.includes(id) ? {
+    id, name: 'Worker ' + id, phone: '600' + id, skills: ['Renovation'],
+    city: order.city, status: 'AVAILABLE', role: 'TECHNICIAN',
+  } : null;
+  const accounts = ids.map(technicianId => ({
+    id: 'worker-' + technicianId, kind: 'worker', technicianId,
+    state: { courses: [{ id: 'required', completed: true, examPassed: true }] },
+  }));
+  const ledger = new Map();
   const prisma = {
     $transaction: async (action) => action(prisma),
     $queryRaw: async () => [],
     order: {
       findUnique: async () => structuredClone(order),
       findUniqueOrThrow: async () => structuredClone(order),
+      findFirstOrThrow: async () => structuredClone(order),
       findFirst: async () => structuredClone(order),
       findMany: async () => [structuredClone(order)],
       update: async ({ data }) => structuredClone(order = { ...order, ...data }),
     },
     technician: {
-      findUnique: async () => null,
-      findMany: async ({ where }) => where.id.in.filter((id) => ids.includes(id))
-        .map((id) => ({ id, name: 'Worker ' + id, skills: [] })),
+      findUnique: async ({ where }) => workerById(where.id),
+      findMany: async ({ where }) => where.id.in.map(workerById).filter(Boolean),
       updateMany: async () => ({ count: 1 }),
     },
-    serviceItem: { findUnique: async () => ({ mobileData: {} }), findMany: async () => [] },
+    serviceItem: { findUnique: async () => ({ mobileData: { skills: ['Renovation'] } }), findMany: async () => [] },
     businessCenter: { findFirst: async () => null },
-    managementRecord: { deleteMany: async () => ({ count: 0 }) },
-    mobileAccount: { findUnique: async () => null },
+    managementRecord: {
+      deleteMany: async () => ({ count: 0 }),
+      findMany: async ({ where }) => where.module === 'courses' ? [{ id: 'required', data: {} }] : [],
+      findFirst: async ({ where }) => where.module === 'worker-credentials'
+        ? { data: { technicianId: where.OR[0].data.equals, kind: 'real-name', status: 'APPROVED' } } : null,
+      findUnique: async ({ where }) => where.id === 'pipe'
+        ? { module: 'materials', data: { name: 'Pipe', status: 'enabled', salePrice: 4 } } : ledger.get(where.id),
+      create: async ({ data }) => ledger.set(data.id, data),
+    },
+    mobileAccount: {
+      findUnique: async ({ where }) => accounts.find(a => a.technicianId === where.technicianId || a.id === where.id),
+      update: async ({ where, data }) => Object.assign(accounts.find(a => a.id === where.id), data),
+    },
+    mobileContent: { findUnique: async () => ({
+      value: { bank: 'QA Bank', last4: '1234', encryptedAccount: 'test-record' },
+    }) },
   };
   const admin = new OrdersService(prisma);
   const workers = new MobileWorkerService(prisma);
   const customer = new MobileOrdersService(prisma, { settings: async () => ({}), warranty: async () => ({}) });
   const account = { id: 'customer' };
   await assert.rejects(customer.action(account, order.orderNo, { action: 'accept_work' }), { status: 400 });
-  await assert.rejects(admin.assign(41, { technicianIds: [101, 999] }), { status: 400 });
+  await assert.rejects(admin.assign(41, { technicianIds: [101, 999] }), { status: 409 });
   assert.equal(order.status, 'PENDING');
   assert.equal((await admin.detail(41)).canDispatchConstruction, true);
   order.mobileData.payments[1].status = 'pending';
@@ -459,35 +479,42 @@ test('dispatches independent construction tasks and opens acceptance only after 
     Object.assign(order.taskData.constructionAssignments[id], { status: 'doing', checkin: { at: new Date().toISOString() } });
     await workers.action({ technicianId: id }, '41', {
       action: 'log',
-      payload: { description: 'Work by ' + id, photos: ['/before.jpg'], afterPhotos: ['/after.jpg'] },
+      payload: { description: 'Work by ' + id, photos: [png], afterPhotos: [png] },
     });
   }
   assert.equal(order.taskData.repairLogs.length, 2);
   assert.equal(order.taskData.repairLogs[0].date, date);
   const existing = (await workers.taskDetail({ technicianId: 101 }, '41')).repairLogs[0];
+  const teammate = (await workers.taskDetail({ technicianId: 102 }, '41')).repairLogs[0];
+  await assert.rejects(workers.action({ technicianId: 101 }, '41', {
+    action: 'log', payload: { description: 'Wrong photos', photos: teammate.beforePhotos, afterPhotos: existing.afterPhotos },
+  }), { status: 400 });
   const revised = await workers.action({ technicianId: 101 }, '41', {
     action: 'log',
     payload: {
       description: 'Updated work notes',
-      photos: [...existing.beforePhotos, '/extra-before.jpg'],
+      photos: [...existing.beforePhotos, png],
       afterPhotos: existing.afterPhotos,
     },
   });
+  const extra = savedPhoto(revised.repairLogs[0].beforePhotos.slice(1));
+  assert.notEqual(extra, savedPhoto(existing.beforePhotos));
   assert.deepEqual(revised.repairLogs, [{
     ...existing,
     description: 'Updated work notes',
-    beforePhotos: ['/before.jpg', '/extra-before.jpg'],
+    beforePhotos: [...existing.beforePhotos, extra],
   }]);
   assert.equal(order.taskData.repairLogs.length, 2);
   assert.equal((await workers.taskDetail({ technicianId: 102 }, '41')).repairLogs[0].description, 'Work by 102');
-  const complete = { action: 'complete', payload: { photos: ['/after.jpg'], oldPartPhotos: ['/part.jpg'] } };
+  const complete = { action: 'complete', payload: { photos: [png], oldPartPhotos: [png] } };
   for (const id of [101, 102]) {
     await workers.action({ technicianId: id }, '41', {
       action: 'addition',
-      payload: { kind: 'material', name: 'Extra ' + id, reason: 'Required', amount: 4 },
+      payload: { kind: 'material', catalogId: 'pipe', quantity: 2, reason: 'Required', amount: 0.01, photos: [png] },
     });
   }
   assert.equal(order.mobileData.additions.length, 2);
+  assert.deepEqual(order.mobileData.additions.map(item => [item.name.en, item.amount]), [['Pipe', 8], ['Pipe', 8]]);
   await assert.rejects(workers.action({ technicianId: 101 }, '41', complete), { status: 409 });
   order.mobileData.additions.forEach((item) => { item.status = 'rejected'; });
   // A one-day assignment can finish with photos alone, even before a teammate accepts.
@@ -559,7 +586,7 @@ test('dispatches independent construction tasks and opens acceptance only after 
     assert.deepEqual(rework.repairLogs, []);
     await workers.action({ technicianId: id }, '41', {
       action: 'log',
-      payload: { description: 'Rework by ' + id, photos: ['/before.jpg'], afterPhotos: ['/after.jpg'] },
+      payload: { description: 'Rework by ' + id, photos: [png], afterPhotos: [png] },
     });
     await workers.action({ technicianId: id }, '41', complete);
   }

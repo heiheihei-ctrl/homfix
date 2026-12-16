@@ -1,3 +1,4 @@
+import { eligibleWorker } from '../mobile/worker-eligibility';
 import { randomUUID } from 'node:crypto';
 import { document, json, records, strings, text, type Document } from '../mobile/mobile.utils';
 import { androidPushConfigured } from '../mobile/mobile-android-push';
@@ -6,9 +7,10 @@ import { mobileOrderState } from '../mobile/mobile-order-state';
 import { applyAfterSalesStatus } from '../mobile/after-sales-status';
 import { reviewUnableOrder } from '../mobile/mobile-order-deadlines';
 import { quotePaymentSchedule, quotePricing, refreshCouponValidity } from '../mobile/mobile-quote-pricing';
-import { archiveSurvey, constructionAssignments } from '../mobile/construction-team';
+import { archiveSurvey, constructionAssignments, orderForWorker, serviceTeamIds } from '../mobile/construction-team';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
-import { snapshotOrderCommission } from '../services/order-commission';
+import { clearArrival } from '../mobile/mobile-arrival';
+import { reworkTask } from '../mobile/worker-rework';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus, Prisma, TechnicianStatus, WorkerRole, type Order } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,7 +18,7 @@ import { syncTechnicianStats } from '../technicians/technician-stats';
 import { skipTake, toPage, type PageResult } from '../common/dto/pagination.dto';
 import { decimalToNumber } from '../common/utils/number';
 import { serviceSkills, skillMatched } from '../common/utils/skills';
-import type { AssignOrderDto, QueryOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
+import type { ReassignOrderDto, WorkerExceptionDto, AssignOrderDto, QueryOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 
 export type OrderView = Omit<Order, 'amount'> & {
   amount: number;
@@ -41,14 +43,6 @@ function recordCenterAction(details: Document, actor: string, label: string) {
   }, ...records(details.logs)];
 }
 
-/** 允许的状态流转 */
-const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
-  PROCESSING: [OrderStatus.COMPLETED, OrderStatus.CANCELLED],
-  COMPLETED: [],
-  CANCELLED: [],
-};
-
 const PENDING_ORDER_REVIEW: Prisma.OrderWhereInput = {
   OR: [
     { status: OrderStatus.PROCESSING, mobileData: { path: ['unableReview', 'status'], equals: 'pending' } },
@@ -62,12 +56,12 @@ type OrderSummary = Record<OrderStatus | 'ALL' | 'PENDING_REVIEW', number>;
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** @param scopedCity 业务中心账号的数据范围（只允许查看本中心城市） */
-  async list(query: QueryOrderDto, scopedCity?: string): Promise<PageResult<OrderView>> {
+  async list(query: QueryOrderDto, scope: Prisma.OrderWhereInput = {}): Promise<PageResult<OrderView>> {
     const where: Prisma.OrderWhereInput = {
       status: query.status,
       AND: query.review === 'pending' ? PENDING_ORDER_REVIEW : undefined,
-      city: scopedCity ?? query.city,
+      city: query.city,
+      ...scope,
       OR: query.keyword
         ? [
             { orderNo: { contains: query.keyword, mode: 'insensitive' } },
@@ -108,8 +102,8 @@ export class OrdersService {
   }
 
   /** 各状态数量，用于 Tab 徽标 */
-  async summary(scopedCity?: string): Promise<OrderSummary> {
-    const where = { city: scopedCity };
+  async summary(scope: Prisma.OrderWhereInput = {}): Promise<OrderSummary> {
+    const where = scope;
     const statusGroups = this.prisma.order.groupBy({
       by: ['status'],
       where,
@@ -134,9 +128,9 @@ export class OrdersService {
     return result;
   }
 
-  async detail(id: number, scopedCity?: string): Promise<OrderView> {
-    const order = await this.prisma.order.findUnique({ where: { id } });
-    if (!order || (scopedCity && order.city !== scopedCity)) {
+  async detail(id: number, scope: Prisma.OrderWhereInput = {}): Promise<OrderView> {
+    const order = await this.prisma.order.findFirst({ where: { id, ...scope } });
+    if (!order) {
       throw new NotFoundException('订单不存在');
     }
     const [resolvedOrder] = await this.withAfterSalesStatus([order]);
@@ -179,60 +173,126 @@ export class OrdersService {
   async updateStatus(
     id: number,
     dto: UpdateOrderStatusDto,
-    scopedCity?: string,
+    scope: Prisma.OrderWhereInput = {},
     actor = '业务中心',
   ): Promise<OrderView> {
-    const order = await this.detail(id, scopedCity);
-    if (!TRANSITIONS[order.status].includes(dto.status)) {
-      throw new BadRequestException(`订单当前状态为 ${order.status}，不能变更为 ${dto.status}`);
-    }
-    if (dto.status === OrderStatus.PROCESSING && !order.technicianName) {
-      throw new BadRequestException('请先派单给师傅');
-    }
-    const updated = await this.prisma.$transaction(async (transaction) => {
-      await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
-      const current = await transaction.order.findUniqueOrThrow({ where: { id } });
-      if (current.status !== order.status) {
-        throw new BadRequestException('订单状态已变更，请刷新后重试');
-      }
+    const order = await this.detail(id, scope);
+    if (dto.status !== OrderStatus.CANCELLED) throw new BadRequestException('请通过派单或客户验收流程变更订单状态。');
+    const updated = await this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const current = await db.order.findFirst({ where: { id, ...scope } });
+      if (!current) throw new NotFoundException('订单不存在');
       const details = document(current.mobileData);
-      if (details.state === 'after_sale') throw new BadRequestException('请在售后工单中处理该订单');
-      if (dto.status === OrderStatus.COMPLETED &&
-          ((details.type === 'renovation' && document(current.taskData).phase === 'construction') ||
-            details.state === 'repair_acceptance' || records(details.acceptanceRejections).length > 0)) {
-        throw new BadRequestException('局改施工完成后须由客户验收。');
+      const task = document(current.taskData);
+      if (!['PENDING', 'PROCESSING'].includes(current.status) || details.cancellationFeePending ||
+          details.state === 'after_sale' || details.acceptedAt || document(details.unableReview).status === 'pending') {
+        throw new BadRequestException('当前阶段不能直接取消。');
       }
-      if (details.cancellationFeePending === true) {
-        throw new BadRequestException('取消费用待支付，暂不能变更订单状态');
+      if (records(details.payments).some(line => line.status === 'paid' && Number(line.amount) > 0) ||
+          await db.payment.findFirst({ where: { orderNo: current.orderNo, status: { in: ['SUCCESS', 'PENDING'] } } }) ||
+          await db.mobilePaymentCheckout.findFirst({ where: { orderNo: current.orderNo, payUnique: null } })) {
+        throw new BadRequestException('订单已有收款或正在支付，不能直接取消。');
       }
-      if (dto.status === OrderStatus.COMPLETED) {
-        details.serviceSplit = await snapshotOrderCommission(transaction, current);
+      const team = serviceTeamIds(current);
+      await clearArrival(db, current);
+      const assignments = constructionAssignments(task);
+      for (const member of Object.values(assignments)) {
+        if (member.status === 'rejected') continue;
+        await clearArrival(db, { ...current, taskData: member as Prisma.JsonObject });
+        member.status = 'cancelled';
       }
-      const action = dto.status === OrderStatus.COMPLETED ? '标记订单已完成' :
-        dto.status === OrderStatus.CANCELLED ? '取消订单' : '开始处理订单';
-      recordCenterAction(details, actor, action);
-      return transaction.order.update({
-        where: { id },
-        data: { status: dto.status, mobileData: json(details) },
+      task.status = 'cancelled';
+      details.state = 'cancelled';
+      details.cancelledAt = new Date().toISOString();
+      details.payments = records(details.payments).map(line =>
+        ['scheduled', 'pending'].includes(String(line.status)) ? { ...line, status: 'skipped' } : line);
+      recordCenterAction(details, actor, '取消订单');
+      const saved = await db.order.update({
+        where: { id }, data: { status: 'CANCELLED', mobileData: json(details), taskData: json(task) },
       });
+      for (const technicianId of team) await syncTechnicianStats(db, technicianId);
+      return saved;
     });
-    if (order.technicianId) await syncTechnicianStats(this.prisma, order.technicianId);
     return toView(updated, order.requiredSkills);
+  }
+
+  async approveCheckin(id: number, dto: WorkerExceptionDto, scope: Prisma.OrderWhereInput, actor: string) {
+    return this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await db.order.findFirst({ where: { id, ...scope } });
+      const assigned = order && orderForWorker(order, dto.technicianId);
+      if (!order || !assigned) throw new NotFoundException('任务不存在');
+      const rework = reworkTask(order, [], dto.technicianId);
+      const task = rework ?? document(assigned.taskData);
+      if (!dto.reason.trim() || (!rework && order.status !== 'PROCESSING') ||
+          task.status !== 'doing' || task.checkin) throw new BadRequestException('请确认任务待打卡并填写报备原因。');
+      const details = document(order.mobileData);
+      const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+      details.checkinApprovals = {
+        ...document(details.checkinApprovals),
+        [dto.technicianId]: { actor, reason: dto.reason.trim(), taskId: rework?.id ?? String(id), expiresAt },
+      };
+      recordCenterAction(details, actor, `批准 #${dto.technicianId} 例外打卡（15 分钟内一次）：${dto.reason.trim()}`);
+      await db.order.update({ where: { id }, data: { mobileData: json(details) } });
+      return { expiresAt };
+    });
+  }
+
+  async reassign(id: number, dto: ReassignOrderDto, scope: Prisma.OrderWhereInput, actor: string) {
+    return this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await db.order.findFirst({ where: { id, ...scope } });
+      const previous = order && orderForWorker(order, dto.technicianId);
+      if (!order || !previous) throw new NotFoundException('任务不存在');
+      const details = document(order.mobileData);
+      const task = document(order.taskData);
+      const prior = document(previous.taskData);
+      if (!dto.reason.trim() || order.status !== 'PROCESSING' || orderForWorker(order, dto.replacementId) ||
+          !['todo', 'doing'].includes(String(prior.status ?? 'todo')) || details.acceptedAt ||
+          details.cancellationFeePending || document(details.unableReview).status === 'pending' ||
+          !['repair_pending', 'repair_dispatched', 'repairing', 'construction', 'rectification', 'design_confirm']
+            .includes(String(mobileOrderState(order)))) {
+        throw new BadRequestException('仅支持改派在途任务，请选择其他人员并填写原因。');
+      }
+      const worker = await eligibleWorker(db, order, dto.replacementId);
+      await clearArrival(db, previous);
+      const team = constructionAssignments(task);
+      const next: Document = {
+        phase: prior.phase, repairDays: prior.repairDays, status: 'todo', logs: prior.logs,
+        repairLogs: prior.repairLogs, photos: prior.photos, surveyArchive: prior.surveyArchive,
+        designArchive: prior.designArchive, quote: prior.quote, materialSelection: prior.materialSelection,
+        additions: details.additions,
+      };
+      if (team[dto.technicianId]) {
+        delete team[dto.technicianId];
+        team[worker.id] = { ...next, assigneeId: worker.id, assigneeName: worker.name };
+      }
+      if (prior.checkin) details.surveyCheckinAt ??= document(prior.checkin).at;
+      delete document(details.checkinApprovals)[dto.technicianId];
+      recordCenterAction(details, actor, `由 #${dto.technicianId} 改派给 ${worker.name} (#${worker.id})：${dto.reason.trim()}`);
+      const updated = await db.order.update({ where: { id }, data: {
+        ...(order.technicianId === dto.technicianId ? { technicianId: worker.id, technicianName: worker.name } : {}),
+        taskData: json(Object.keys(team).length ? task : next), mobileData: json(details),
+      } });
+      await this.notifyAssignedWorker(db, worker.id, updated);
+      for (const workerId of [dto.technicianId, worker.id]) await syncTechnicianStats(db, workerId);
+      return toView(updated);
+    });
   }
 
   /** 派单：指派师傅并进入服务中 */
   async assign(
     id: number,
     dto: AssignOrderDto,
-    scopedCity?: string,
+    scope: Prisma.OrderWhereInput = {},
     actor = '业务中心',
   ): Promise<OrderView> {
-    const order = await this.detail(id, scopedCity);
+    const order = await this.detail(id, scope);
     const state = mobileOrderState(order);
     if (isRenovationConstruction(order) || (document(order.mobileData).type === 'renovation' &&
         (state === 'construction' || state === 'material_confirm'))) {
       const ids = dto.technicianIds ?? (dto.technicianId ? [dto.technicianId] : []);
-      return this.assignConstruction(order, ids, actor);
+      return this.assignConstruction(order, ids, actor, scope);
     }
     if (dto.technicianIds) throw new BadRequestException('只有局改施工任务支持多人派单。');
     if (order.status !== OrderStatus.PENDING) {
@@ -269,16 +329,17 @@ export class OrdersService {
     if (eligible.length > 1) {
       throw new BadRequestException('存在同名可接单人员，请刷新页面后重新选择');
     }
-    const [technician] = eligible;
+    const [candidate] = eligible;
     const updated = await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
-      const current = await transaction.order.findUniqueOrThrow({ where: { id } });
+      const current = await transaction.order.findFirstOrThrow({ where: { id, ...scope } });
       if (current.status !== OrderStatus.PENDING || mobileOrderState(current) === 'material_confirm' ||
           document(current.taskData).phase !== task.phase ||
           (isDesign && strings(document(current.mobileData).designFiles).length)) {
         throw new BadRequestException('订单阶段已更新，请刷新后再派单。');
       }
       const details = document(current.mobileData);
+      const technician = await eligibleWorker(transaction, current, candidate.id);
       const phase = isDesign ? '设计' : task.phase === 'construction' ? '施工' : '勘测';
       recordCenterAction(details, actor, `派发${phase}任务给 ${technician.name}`);
       const assigned = await transaction.order.update({
@@ -294,15 +355,15 @@ export class OrdersService {
       await this.notifyAssignedWorker(transaction, technician.id, assigned);
       return assigned;
     });
-    await syncTechnicianStats(this.prisma, technician.id);
+    await syncTechnicianStats(this.prisma, candidate.id);
     return toView(updated, requiredSkills);
   }
 
-  private async assignConstruction(order: OrderView, ids: number[], actor: string): Promise<OrderView> {
+  private async assignConstruction(order: OrderView, ids: number[], actor: string, scope: Prisma.OrderWhereInput): Promise<OrderView> {
     if (!ids.length) throw new BadRequestException('请选择施工技师。');
     const updated = await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
-      const current = await transaction.order.findUniqueOrThrow({ where: { id: order.id } });
+      const current = await transaction.order.findFirstOrThrow({ where: { id: order.id, ...scope } });
       const details = document(current.mobileData);
       const previousTask = document(current.taskData);
       const task = previousTask.phase === 'construction'
@@ -329,16 +390,11 @@ export class OrdersService {
       }
       const newIds = ids.filter((id) => !assignments[id] || assignments[id].status === 'rejected');
       if (!newIds.length) return current;
-      const workers = await transaction.technician.findMany({
-        where: {
-          id: { in: newIds }, city: current.city, role: { in: [WorkerRole.TECHNICIAN, WorkerRole.BOTH] },
-          status: TechnicianStatus.AVAILABLE,
-        },
-      });
-      if (workers.length !== newIds.length ||
-          workers.some((worker) => !skillMatched(worker.skills, order.requiredSkills))) {
-        throw new BadRequestException('请选择订单所在城市、技能匹配且可接单的技师。');
+      const workers = [];
+      for (const id of [...newIds].sort((a, b) => a - b)) {
+        workers.push(await eligibleWorker(transaction, { ...current, taskData: task as Prisma.JsonObject }, id));
       }
+      workers.sort((a, b) => newIds.indexOf(a.id) - newIds.indexOf(b.id));
       const previouslyAssigned = new Set(Object.entries(assignments)
         .filter(([, member]) => member.status !== 'rejected').map(([id]) => Number(id)));
       const replaced = Object.keys(assignments).filter((key) =>
@@ -400,7 +456,7 @@ export class OrdersService {
       if (!order) throw new NotFoundException('订单不存在');
       const details = document(order.mobileData);
       const task = document(order.taskData);
-      if (user.centerId != null && String(details.centerId) !== String(user.centerId)) {
+      if (user.city && (!user.centerId || String(details.centerId) !== String(user.centerId))) {
         throw new NotFoundException('订单不存在');
       }
       const designOpen = order.status === OrderStatus.PENDING || order.status === OrderStatus.PROCESSING;
@@ -444,8 +500,7 @@ export class OrdersService {
       });
       if (!order) throw new NotFoundException('订单不存在');
       const details = document(order.mobileData);
-      if (input.city && details.centerId != null &&
-          String(details.centerId) !== String(input.centerId)) {
+      if (input.city && (!input.centerId || String(details.centerId) !== String(input.centerId))) {
         throw new NotFoundException('订单不存在');
       }
       const refund = document(details.refundRequest);
@@ -480,8 +535,8 @@ export class OrdersService {
     return this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
       const order = await transaction.order.findFirst({ where: { id, city: input.city } });
-      if (!order || (input.city && document(order.mobileData).centerId != null &&
-          String(document(order.mobileData).centerId) !== String(input.centerId))) {
+      if (!order || (input.city && (!input.centerId ||
+          String(document(order.mobileData).centerId) !== String(input.centerId)))) {
         throw new NotFoundException('订单不存在');
       }
       return toView(await reviewUnableOrder(transaction, order, input));
@@ -527,9 +582,11 @@ function canDispatchConstruction(order: Order): boolean {
 
 function toView(order: Order, requiredSkills: string[] = []): OrderView {
   const details = document(order.mobileData);
-  const mobileData = details.state === 'construction' && mobileOrderState(order) === 'material_confirm'
-    ? { ...(order.mobileData as Prisma.JsonObject), state: 'material_confirm' }
-    : order.mobileData;
+  const { crewSettlements: _settlements, checkinApprovals: _approvals, ...visible } = details;
+  const mobileData = {
+    ...visible,
+    ...(details.state === 'construction' && mobileOrderState(order) === 'material_confirm' ? { state: 'material_confirm' } : {}),
+  } as Prisma.JsonObject;
   return {
     ...order,
     mobileData,

@@ -4,6 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { isLocalOtpMode } from '../auth/security-config';
 import { workerIdentity } from '../technicians/worker-roles';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, MobileAccount } from '@prisma/client';
@@ -11,7 +12,7 @@ import { createHash, randomInt } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { readCreditSettings } from '../technicians/technician-credit';
-import { loadWorkerEarnings } from '../common/utils/worker-earnings';
+import { loadWorkboardEarnings } from '../common/utils/worker-earnings';
 import { configuredSmsSender } from './ali-sms';
 import { configuredOtpEmailSender } from './otp-email';
 import { loadWorkerAverageRating } from './order-reviews';
@@ -20,16 +21,9 @@ import { Document, document, json, phoneNumber, required, text } from './mobile.
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
-const LOCAL_OTP_CODE = '123456';
 const PHONE_CHANGE_AUDIENCE = 'homfix-phone-change';
 const EMAIL_CHANGE_AUDIENCE = 'homfix-email-change';
 const PHONE_CHANGE_TTL_SECONDS = 15 * 60;
-
-function isLocalOtpMode() {
-  const mode = process.env.NODE_ENV;
-  return mode === 'development' || mode === 'test' ||
-    (!mode && process.env.npm_lifecycle_event === 'start:dev');
-}
 
 function otpHashInput(code: string, binding?: string) {
   const value = `${isLocalOtpMode() ? 'local' : 'sms'}:${code}`;
@@ -91,7 +85,7 @@ export class MobileAuthService {
   ) {
     const local = isLocalOtpMode();
     const deliver = local ? undefined : sender(phone);
-    const code = local ? LOCAL_OTP_CODE : String(randomInt(100000, 1000000));
+    const code = String(randomInt(100000, 1000000));
     const hash = await bcrypt.hash(otpHashInput(code, challenge?.binding), 10);
     const now = new Date();
     const expiresAt = new Date(now.getTime() + OTP_TTL_MS);
@@ -171,7 +165,7 @@ export class MobileAuthService {
     }
     await this.verifyOtp(target, body.code, challenge);
     const proof = await this.jwt.signAsync(
-      { sub: account.id, phone: account.phone, email: account.email },
+      { sub: account.id, tokenVersion: account.tokenVersion, phone: account.phone, email: account.email },
       { audience: EMAIL_CHANGE_AUDIENCE, expiresIn: PHONE_CHANGE_TTL_SECONDS },
     );
     return { proof };
@@ -189,7 +183,7 @@ export class MobileAuthService {
         SET email = ${email}, profile = profile || jsonb_build_object(
           'email', ${email}::text, 'verifiedEmail', ${email}::text
         )
-        WHERE id = ${account.id} AND phone = ${account.phone}
+        WHERE id = ${account.id} AND "tokenVersion" = ${account.tokenVersion} AND phone = ${account.phone}
           AND email IS NOT DISTINCT FROM ${account.email}::text AND NOT blocked
       `;
       if (!updated) throw contactChangeError('phone_proof_expired', 'Verify your identity again.');
@@ -204,11 +198,11 @@ export class MobileAuthService {
   }
 
   private async validatedNewEmail(account: MobileAccount, body: Document) {
-    const proof = await this.jwt.verifyAsync<{ sub: string; phone: string; email: string | null }>(
+    const proof = await this.jwt.verifyAsync<{ sub: string; tokenVersion: number; phone: string; email: string | null }>(
       typeof body.proof === 'string' ? body.proof : '',
       { audience: EMAIL_CHANGE_AUDIENCE },
     ).catch(() => null);
-    if (proof?.sub !== account.id || proof.phone !== account.phone || proof.email !== account.email) {
+    if (proof?.sub !== account.id || proof.tokenVersion !== account.tokenVersion || proof.phone !== account.phone || proof.email !== account.email) {
       throw contactChangeError('phone_proof_expired', 'Verify your identity again.');
     }
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -237,7 +231,7 @@ export class MobileAuthService {
     const target = email ?? account.phone;
     const challenge = email ? phoneChangeEmailChallenge(account, email) : phoneChangeChallenge(account, target);
     await this.verifyOtp(target, code, challenge);
-    const proof = await this.jwt.signAsync({ sub: account.id, phone: account.phone, ...(email ? { email } : {}) }, {
+    const proof = await this.jwt.signAsync({ sub: account.id, tokenVersion: account.tokenVersion, phone: account.phone, ...(email ? { email } : {}) }, {
       audience: PHONE_CHANGE_AUDIENCE,
       expiresIn: PHONE_CHANGE_TTL_SECONDS,
     });
@@ -265,7 +259,7 @@ export class MobileAuthService {
         const updated = await transaction.$executeRaw`
           UPDATE mobile_accounts
           SET phone = ${phone}, profile = jsonb_set(profile, '{phone}', to_jsonb(${phone}::text))
-          WHERE id = ${account.id} AND phone = ${account.phone} AND NOT blocked
+          WHERE id = ${account.id} AND "tokenVersion" = ${account.tokenVersion} AND phone = ${account.phone} AND NOT blocked
         `;
         if (!updated) throw contactChangeError('phone_proof_expired', 'Verify your identity again.');
         if (account.technicianId) {
@@ -292,10 +286,10 @@ export class MobileAuthService {
   private async validatedNewPhone(account: MobileAccount, body: Document) {
     let valid = false;
     try {
-      const proof = await this.jwt.verifyAsync<{ sub: string; phone: string; email?: string }>(
+      const proof = await this.jwt.verifyAsync<{ sub: string; tokenVersion: number; phone: string; email?: string }>(
         required(body.proof, 'proof'), { audience: PHONE_CHANGE_AUDIENCE },
       );
-      valid = proof.sub === account.id && proof.phone === account.phone &&
+      valid = proof.sub === account.id && proof.tokenVersion === account.tokenVersion && proof.phone === account.phone &&
         (!proof.email || (proof.email === account.email && this.emailChangeStatus(account).canUseEmail));
     } catch {
       // Missing, invalid and expired proofs all require a fresh identity check.
@@ -312,7 +306,13 @@ export class MobileAuthService {
   }
 
   async login(body: Document, kind: 'customer' | 'worker', register = false) {
-    if (body.mode === 'email') return this.emailLogin(body, kind);
+    if (body.mode === 'email' && !register) return this.emailLogin(body, kind);
+    if (register || body.password) {
+      const password = required(body.password, 'password');
+      if (Array.from(password).length < 8 || Buffer.byteLength(password) > 72) {
+        throw new BadRequestException('Password must be at least 8 characters and at most 72 bytes.');
+      }
+    }
     const phone = phoneNumber(body.phone);
     await this.verifyOtp(phone, body.code);
     let account = await this.prisma.mobileAccount.findUnique({
@@ -432,8 +432,14 @@ export class MobileAuthService {
     if (account.blocked) {
       throw new UnauthorizedException('This account has been disabled.');
     }
+    const technician = account.kind === 'worker' && account.technicianId
+      ? await this.prisma.technician.findUnique({ where: { id: account.technicianId } })
+      : null;
+    if (account.kind === 'worker' && (!technician || ['DISABLED', 'PENDING_AUDIT'].includes(technician.status))) {
+      throw new UnauthorizedException('Worker unavailable.');
+    }
     const accessToken = await this.jwt.signAsync(
-      { sub: account.id, kind: account.kind },
+      { sub: account.id, kind: account.kind, tokenVersion: account.tokenVersion },
       {
         audience: 'homfix-mobile',
         expiresIn: '1d',
@@ -447,24 +453,23 @@ export class MobileAuthService {
       email: account.email ?? accountProfile.email ?? '',
     };
     if (account.kind === 'worker') {
-      const [technician, earnings, avgRating] = await Promise.all([
-        account.technicianId ? this.prisma.technician.findUnique({ where: { id: account.technicianId } }) : null,
-        account.technicianId ? loadWorkerEarnings(this.prisma, account) : null,
+      const [earnings, avgRating] = await Promise.all([
+        loadWorkboardEarnings(this.prisma, account),
         loadWorkerAverageRating(this.prisma, account.technicianId),
       ]);
       const stats = {
         ...document(accountProfile.stats),
         avgRating,
-        ...(earnings
-          ? {
-              monthEarnings: earnings.monthEarnings,
-              todayEarnings: earnings.todayEarnings,
-            }
-          : {}),
+        ...earnings,
       };
       return {
         accessToken,
-        worker: { ...profile, ...workerIdentity(technician?.role), stats },
+        worker: {
+          ...profile,
+          ...(Array.isArray(technician?.skills) ? { skills: technician.skills.map(text) } : {}),
+          ...workerIdentity(technician?.role),
+          stats,
+        },
       };
     }
     return { accessToken, user: profile };
@@ -473,11 +478,11 @@ export class MobileAuthService {
   async authenticate(header?: string) {
     try {
       const token = header?.startsWith('Bearer ') ? header.slice(7) : '';
-      const payload = await this.jwt.verifyAsync<{ sub: string; kind: string }>(token, {
+      const payload = await this.jwt.verifyAsync<{ sub: string; kind: string; tokenVersion: number }>(token, {
         audience: 'homfix-mobile',
       });
       const account = await this.prisma.mobileAccount.findUnique({ where: { id: payload.sub } });
-      if (!account || account.kind !== payload.kind) throw new Error('Invalid account');
+      if (!account || account.kind !== payload.kind || account.tokenVersion !== payload.tokenVersion) throw new Error('Invalid account');
       if (account.blocked) throw new Error('Account disabled');
       if (account.kind === 'worker') {
         const technician = await this.prisma.technician.findUnique({

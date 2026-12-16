@@ -15,7 +15,7 @@ export async function pushOrderNotification(
       | 'payment_success'
       | 'materials_submitted'
       | 'repair_quote_submitted'
-      | 'repair_quote_auto_confirmed'
+      | 'repair_quote_reminder'
       | 'unable_visit_fee_due'
       | 'unable_cancelled'
       | 'addition_submitted'
@@ -28,6 +28,7 @@ export async function pushOrderNotification(
   },
   transaction: Prisma.TransactionClient,
 ) {
+  await transaction.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${accountId} FOR UPDATE`;
   const account = await transaction.mobileAccount.findUnique({ where: { id: accountId } });
   if (!account) return;
   const state = document(account.state);

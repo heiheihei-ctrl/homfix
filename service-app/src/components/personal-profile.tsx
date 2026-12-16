@@ -17,6 +17,7 @@ type Panel = 'gender' | 'saved';
 type ProfileFields = { name: string; gender?: Gender; avatar?: string };
 
 interface Props {
+  genderLocked: boolean;
   profile: ProfileFields & { id: string; email?: string; phone?: string };
   onSave: (fields: ProfileFields) => Promise<void>;
   onBack: () => void;
@@ -31,6 +32,7 @@ const maxNameLength = 60;
 
 export function PersonalProfile({
   profile,
+  genderLocked,
   onSave,
   onBack,
   onSupport,
@@ -77,7 +79,7 @@ export function PersonalProfile({
     try {
       await onSave({
         name: name.trim(),
-        ...(gender ? { gender } : {}),
+        ...(!genderLocked && gender ? { gender } : {}),
         ...(avatar ? { avatar } : {}),
       });
       setName(name.trim());
@@ -147,7 +149,7 @@ export function PersonalProfile({
           <Pressable
             accessibilityRole="button"
             style={styles.row}
-            disabled={busy}
+            disabled={busy || genderLocked}
             onPress={() => {
               setSelected(gender);
               setPanel('gender');
@@ -156,7 +158,7 @@ export function PersonalProfile({
             <Text style={styles.label}>{copy('gender')}</Text>
             <View style={styles.inline}>
               <Text style={styles.hint}>{copy(gender ?? 'choose')}</Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.teal} />
+              {!genderLocked ? <MaterialCommunityIcons name="chevron-right" size={20} color={palette.teal} /> : null}
             </View>
           </Pressable>
         </View>
