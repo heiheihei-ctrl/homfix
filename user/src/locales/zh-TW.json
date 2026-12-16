@@ -191,6 +191,8 @@
     "failChoice": "不通過",
     "passChoice": "通過",
     "title": "請確認以下驗收項",
+    "selectAll": "全選",
+    "deselectAll": "取消全選",
     "checkAll": "請勾選全部驗收項後確認驗收。",
     "review": "請檢查施工結果後確認驗收。",
     "pass": "確認驗收",

@@ -1,6 +1,7 @@
 import { OrderStatus, type MobileAccount } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { text } from '../../mobile/mobile.utils';
+import { constructionAssignments, workerOrderScope } from '../../mobile/construction-team';
+import { document, text } from '../../mobile/mobile.utils';
 import { orderCommissionReader } from '../../services/order-commission';
 
 /** 服务者端单笔订单收益 */
@@ -25,6 +26,7 @@ export interface WorkerEarningsResult {
   total: number;
   settled: number;
   pending: number;
+  withdrawalBase: number;
   /** 本月收入（马来西亚时区自然月） */
   monthEarnings: number;
   /** 今日收入（马来西亚时区自然日） */
@@ -54,11 +56,11 @@ export async function loadWorkboardEarnings(prisma: PrismaService, account: Mobi
   const [rows, technician, readSplit] = await Promise.all([
     prisma.order.findMany({
       where: {
-        technicianId,
+        AND: [workerOrderScope(technicianId)],
         status: OrderStatus.COMPLETED,
         updatedAt: { gte: startOfMonthMY() },
       },
-      select: { updatedAt: true, serviceName: true, amount: true, taskData: true, mobileData: true },
+      select: { technicianId: true, updatedAt: true, serviceName: true, amount: true, taskData: true, mobileData: true },
     }),
     prisma.technician.findUnique({ where: { id: technicianId }, select: { role: true } }),
     orderCommissionReader(prisma),
@@ -67,12 +69,44 @@ export async function loadWorkboardEarnings(prisma: PrismaService, account: Mobi
   let monthEarnings = 0;
   let todayEarnings = 0;
   for (const row of rows) {
-    const split = readSplit(row);
-    const income = technician?.role === 'DESIGNER' ? split.designerAmount : split.technicianAmount;
+    const income = personalIncome(row, technicianId, technician?.role === 'DESIGNER', readSplit(row));
+    if (income === null) continue;
     monthEarnings += income;
     if (row.updatedAt >= today) todayEarnings += income;
   }
   return { todayEarnings: round2(todayEarnings), monthEarnings: round2(monthEarnings) };
+}
+
+export function completedCrew(row: { technicianId: number | null; technicianName?: string | null; taskData: unknown }) {
+  const team = Object.entries(constructionAssignments(row.taskData));
+  if (!team.length) return [{ id: row.technicianId, name: row.technicianName, construction: false }];
+  return team.filter(([, member]) => member.status === 'waiting_confirm' || member.status === 'done')
+    .map(([key, member]) => ({
+      id: Number(key),
+      name: String(member.assigneeName || (Number(key) === row.technicianId && row.technicianName) || '#' + key),
+      construction: true,
+    }))
+    .filter(member => Number.isSafeInteger(member.id) && member.id > 0)
+    .sort((a, b) => a.id - b.id);
+}
+
+// Assign leftover cents in technician ID order, independently of query order.
+export function crewShare(amount: number, index: number, count: number) {
+  const cents = Math.round(amount * 100);
+  return (Math.floor(cents / count) + (index < cents % count ? 1 : 0)) / 100;
+}
+
+function personalIncome(
+  row: { technicianId: number | null; taskData: unknown },
+  id: number,
+  designer: boolean,
+  split: { technicianAmount: number; designerAmount: number },
+): number | null {
+  const members = completedCrew(row);
+  const index = members.findIndex(member => member.id === id);
+  if (index < 0) return null;
+  return designer && !members[index].construction ? split.designerAmount
+    : crewShare(split.technicianAmount, index, members.length);
 }
 
 function round2(value: number): number {
@@ -91,7 +125,7 @@ export async function loadWorkerEarnings(
   const [rows, technician, readSplit] = await Promise.all([
     prisma.order.findMany({
       where: {
-        technicianId: account.technicianId ?? -1,
+        AND: [workerOrderScope(account.technicianId ?? -1)],
         status: OrderStatus.COMPLETED,
       },
       orderBy: { updatedAt: 'desc' },
@@ -104,15 +138,23 @@ export async function loadWorkerEarnings(
 
   const isDesigner = technician?.role === 'DESIGNER';
 
+  const completed = rows.flatMap(row => {
+    const split = readSplit(row);
+    const income = personalIncome(row, account.technicianId ?? -1, isDesigner, split);
+    return income === null ? [] : [{ row, split, income }];
+  });
+  const orderNos = completed.map(({ row }) => row.orderNo);
+  const settlements = orderNos.length ? await prisma.technicianSettlement.findMany({
+    where: { orderNo: { in: orderNos } }, select: { orderNo: true },
+  }) : [];
+  const settledOrders = new Set(settlements.map(item => item.orderNo));
   const receipts = await prisma.payment.groupBy({
     by: ['orderNo'],
-    where: { orderNo: { in: rows.map((row) => row.orderNo) }, status: 'SUCCESS' },
+    where: { orderNo: { in: orderNos }, status: 'SUCCESS' },
     _sum: { amount: true },
   });
   const receiptsByOrder = new Map(receipts.map((receipt) => [receipt.orderNo, receipt._sum.amount]));
-  const items = rows.map((row): WorkerEarningItem => {
-    const split = readSplit(row);
-    const income = isDesigner ? split.designerAmount : split.technicianAmount;
+  const items = completed.map(({ row, split, income }): WorkerEarningItem => {
     return {
       id: String(row.id),
       orderNo: row.orderNo,
@@ -120,8 +162,9 @@ export async function loadWorkerEarnings(
       laborFee: income,
       income,
       orderAmount: split.orderTotal,
-      incomeRatio: isDesigner ? split.designerRatio : split.technicianRatio,
-      settled: Number(receiptsByOrder.get(row.orderNo) ?? 0) >= split.orderTotal,
+      incomeRatio: split.orderTotal > 0 ? income / split.orderTotal : 0,
+      settled: settledOrders.has(row.orderNo) ||
+        Boolean(document(document(row.mobileData).crewSettlements)[String(account.technicianId)]),
       date: row.updatedAt.toISOString(),
     };
   });
@@ -133,6 +176,10 @@ export async function loadWorkerEarnings(
       .reduce((sum, item) => sum + item.income, 0),
   );
   const pending = round2(total - settled);
+  // Preserve the existing receipt-based withdrawal limit independently of settlement labels.
+  const withdrawalBase = round2(items.reduce((sum, item) =>
+    !item.settled && Number(receiptsByOrder.get(item.orderNo) ?? 0) < item.orderAmount
+      ? sum + item.income : sum, 0));
   const monthStart = startOfMonthMY().getTime();
   const dayStart = startOfDayMY().getTime();
   const monthEarnings = round2(
@@ -151,6 +198,7 @@ export async function loadWorkerEarnings(
     total,
     settled,
     pending,
+    withdrawalBase,
     monthEarnings,
     todayEarnings,
   };

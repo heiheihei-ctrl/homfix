@@ -13,6 +13,7 @@ type Props = {
   items: string[];
   itemLabel?: (item: string) => string;
   selected: string[];
+  onSelectAll: (selection: string[]) => void;
   onToggle: (item: string) => void;
   onReject: () => void;
   onPass: () => void;
@@ -25,6 +26,7 @@ export function AcceptanceDialog({
   items,
   itemLabel,
   selected,
+  onSelectAll,
   onToggle,
   onReject,
   onPass,
@@ -55,7 +57,22 @@ export function AcceptanceDialog({
         />
         <View className="w-full max-w-[440px] shrink" style={styles.dialog}>
           <Card accessibilityViewIsModal className="shrink gap-3">
-            <AppText variant="heading">{t('acceptance.title')}</AppText>
+            <View className="flex-row flex-wrap items-center justify-between gap-2">
+              <AppText variant="heading">{t('acceptance.title')}</AppText>
+              {items.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => onSelectAll(canPass ? [] : [...items])}
+                  className="min-h-[40px] flex-row items-center gap-1 rounded-full bg-brand-50 px-3"
+                >
+                  <AppIcon name={canPass ? 'checkbox-marked' : 'checkbox-blank-outline'} color={colors.brand} size={18} />
+                  <AppText variant="label" style={{ color: colors.brand }}>
+                    {t(canPass ? 'acceptance.deselectAll' : 'acceptance.selectAll')}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </View>
             <AppText tone="muted">
               {t(items.length ? 'acceptance.checkAll' : 'acceptance.review')}
             </AppText>

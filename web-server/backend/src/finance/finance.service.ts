@@ -1,6 +1,7 @@
+import { completedCrew, crewShare } from '../common/utils/worker-earnings';
 import { orderCommissionReader, validateOrderSplit } from '../services/order-commission';
 import { document, json } from '../mobile/mobile.utils';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus, PaymentStatus, Prisma, type Payment } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { skipTake, toPage, type PageResult } from '../common/dto/pagination.dto';
@@ -133,7 +134,7 @@ export class FinanceService {
   async settlements(): Promise<SettlementView[]> {
     const [orders, settledRows, readSplit, designers] = await Promise.all([
       this.prisma.order.findMany({
-        where: { status: OrderStatus.COMPLETED, technicianName: { not: null } },
+        where: { status: OrderStatus.COMPLETED },
       }),
       this.prisma.technicianSettlement.findMany(),
       orderCommissionReader(this.prisma),
@@ -147,23 +148,27 @@ export class FinanceService {
       { orderCount: number; settledCount: number; grossAmount: number; commission: number; payable: number }
     >();
     for (const order of orders) {
-      const name = order.technicianName ?? '-';
-      const group = groups.get(name) ?? { orderCount: 0, settledCount: 0, grossAmount: 0, commission: 0, payable: 0 };
-      group.orderCount += 1;
-      group.grossAmount += decimalToNumber(order.amount);
+      const members = completedCrew(order);
       const split = readSplit(order);
       const settlement = settledOrders.get(order.orderNo);
-      if (settlement) group.settledCount += 1;
-      if (settlement && !document(order.mobileData).serviceSplit) {
-        group.commission += Number(settlement.commission);
-        group.payable += Number(settlement.amount.minus(settlement.commission));
-      } else {
-        group.commission += split.platformAmount;
-        group.payable += designerIds.has(order.technicianId ?? -1)
-          ? split.designerAmount
-          : split.technicianAmount;
-      }
-      groups.set(name, group);
+      const details = document(order.mobileData);
+      const paid = document(details.crewSettlements);
+      members.forEach(({ id, name, construction }, index) => {
+        if (!name) return;
+        const group = groups.get(name) ?? { orderCount: 0, settledCount: 0, grossAmount: 0, commission: 0, payable: 0 };
+        group.orderCount++;
+        group.grossAmount += crewShare(decimalToNumber(order.amount), index, members.length);
+        if (settlement || paid[String(id)]) group.settledCount++;
+        if (settlement && !details.serviceSplit) {
+          group.commission += crewShare(Number(settlement.commission), index, members.length);
+          group.payable += crewShare(Number(settlement.amount.minus(settlement.commission)), index, members.length);
+        } else {
+          group.commission += crewShare(split.platformAmount, index, members.length);
+          group.payable += !construction && designerIds.has(id ?? -1)
+            ? split.designerAmount : crewShare(split.technicianAmount, index, members.length);
+        }
+        groups.set(name, group);
+      });
     }
 
     return [...groups.entries()]
@@ -187,16 +192,23 @@ export class FinanceService {
   /** 将某位师傅的全部已完成订单标记为已结算 */
   async settleTechnician(technicianName: string): Promise<SettlementView[]> {
     await this.prisma.$transaction(async (transaction) => {
-      await transaction.$queryRaw`SELECT id FROM orders
-        WHERE technician_name = ${technicianName} AND status = 'COMPLETED'
+      const locked = await transaction.$queryRaw<{ id: number }[]>`SELECT id FROM orders
+        WHERE status = 'COMPLETED' AND (technician_name = ${technicianName}
+          OR EXISTS (SELECT 1 FROM jsonb_each(CASE WHEN jsonb_typeof(task_data->'constructionAssignments') = 'object'
+            THEN task_data->'constructionAssignments' ELSE '{}'::jsonb END) AS member
+            WHERE member.value->>'assigneeName' = ${technicianName}))
         ORDER BY id FOR UPDATE`;
-      const [orders, readSplit] = await Promise.all([
+      const [rows, readSplit] = await Promise.all([
         transaction.order.findMany({
-          where: { status: OrderStatus.COMPLETED, technicianName },
+          where: { id: { in: locked.map(row => row.id) }, status: OrderStatus.COMPLETED },
         }),
         orderCommissionReader(transaction),
       ]);
+      const orders = rows.filter(order => completedCrew(order).some(member => member.name === technicianName));
       if (!orders.length) throw new NotFoundException('该师傅没有可结算的已完成订单');
+      const matchingIds = new Set(orders.flatMap(order => completedCrew(order)
+        .filter(member => member.name === technicianName).map(member => member.id)));
+      if (matchingIds.size > 1) throw new ConflictException('存在同名技师，请先核实结算人。');
       const existing = await transaction.technicianSettlement.findMany({
         where: { orderNo: { in: orders.map((order) => order.orderNo) } },
         select: { orderNo: true },
@@ -208,12 +220,21 @@ export class FinanceService {
         const split = readSplit(order);
         validateOrderSplit(split);
         const details = document(order.mobileData);
-        if (!details.serviceSplit) {
+        const members = completedCrew(order);
+        const paid = { ...document(details.crewSettlements) };
+        if (members.length > 1) {
+          for (const member of members) {
+            if (member.name === technicianName) paid[String(member.id)] ??= paidAt.toISOString();
+          }
+          details.crewSettlements = paid;
+        }
+        if (!details.serviceSplit || members.length > 1) {
           await transaction.order.update({
             where: { id: order.id },
             data: { mobileData: json({ ...details, serviceSplit: split }), updatedAt: order.updatedAt },
           });
         }
+        if (members.length > 1 && members.some(member => !paid[String(member.id)])) continue;
         await transaction.technicianSettlement.create({
           data: {
             orderNo: order.orderNo,

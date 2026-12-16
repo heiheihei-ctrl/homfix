@@ -112,7 +112,11 @@ export default function OrderDetailScreen() {
   const stages = stageKeys.map((key) => t(`orders.stage.${key}`));
   const currentStage = orderStageIndex(order);
   const pending = pendingPaymentAmount(order);
-  const busy = action.isPending || checkout.isPending || openingCheckout;
+  const pendingAction = action.isPending ? action.variables : undefined;
+  const additionId = pendingAction?.payload?.additionId;
+  const pendingAdditionId = typeof additionId === 'string' ? additionId : undefined;
+  const paying = checkout.isPending || openingCheckout;
+  const busy = action.isPending || paying;
 
   const run = (
     actionName: Parameters<typeof action.mutate>[0]['action'],
@@ -210,6 +214,7 @@ export default function OrderDetailScreen() {
   };
 
   const paymentAction = {
+    loading: paying,
     label: `${t('orders.tabs.pay')} ${formatCurrency(pending)}`,
     onPress: () => void pay(),
   };
@@ -225,6 +230,7 @@ export default function OrderDetailScreen() {
     if (awaitingAcceptance) {
       return {
         label: t('acceptance.pass'),
+        loading: false,
         onPress: () => {
           setAcceptanceSelection([]);
           setAcceptanceOpen(true);
@@ -234,6 +240,7 @@ export default function OrderDetailScreen() {
     if (order.state === 'design_confirm' && designFiles?.length) {
       return {
         label: t('orderDetail.confirmDesign'),
+        loading: pendingAction?.action === 'confirm_design',
         onPress: () => run('confirm_design'),
       };
     }
@@ -241,6 +248,7 @@ export default function OrderDetailScreen() {
       if (orderAwaitsContractSignature(order)) {
         return {
           label: t('orderDetail.signContract'),
+          loading: pendingAction?.action === 'sign_contract',
           onPress: () =>
             confirm(
               t('orderDetail.signContract'),
@@ -266,11 +274,16 @@ export default function OrderDetailScreen() {
       return paymentAction;
     }
     if (order.state === 'material_confirm' && !order.materialConfirmed) {
-      return { label: t('orderDetail.confirmMaterial'), onPress: () => run('confirm_material') };
+      return {
+        label: t('orderDetail.confirmMaterial'),
+        loading: pendingAction?.action === 'confirm_material',
+        onPress: () => run('confirm_material'),
+      };
     }
     if (order.state === 'completed') {
       return {
         label: t('orders.bookAgain'),
+        loading: false,
         onPress: () => void openServiceDetail(order.serviceId),
       };
     }
@@ -515,6 +528,7 @@ export default function OrderDetailScreen() {
         <MaterialSelectionCard
           order={order}
           busy={busy}
+          loading={pendingAction?.action === 'confirm_selected_materials'}
           onConfirm={(selectionId) => run('confirm_selected_materials', { selectionId })}
         />
         {order.refundRequest ? (
@@ -535,6 +549,8 @@ export default function OrderDetailScreen() {
         <AdditionsCard
           additions={order.additions}
           busy={busy}
+          approvingId={pendingAction?.action === 'approve_addition' ? pendingAdditionId : undefined}
+          rejectingId={pendingAction?.action === 'reject_addition' ? pendingAdditionId : undefined}
           onApprove={(additionId) =>
             confirm(
               t('orderDetail.additionsTitle'),
@@ -598,6 +614,7 @@ export default function OrderDetailScreen() {
           items={acceptanceItems}
           itemLabel={item => tl(order.acceptanceLabels?.acceptanceItems?.[item], item)}
           selected={acceptanceSelection}
+          onSelectAll={setAcceptanceSelection}
           onToggle={(item) =>
             setAcceptanceSelection((selected) =>
               selected.includes(item) ? selected.filter((entry) => entry !== item) : [...selected, item],
@@ -663,7 +680,8 @@ export default function OrderDetailScreen() {
             <AppButton
               label={primaryAction.label}
               onPress={primaryAction.onPress}
-              loading={busy}
+              disabled={busy}
+              loading={primaryAction.loading}
             />
           ) : null}
           {cancellable && !quote && !awaitingAssignment ? (

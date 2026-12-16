@@ -1,11 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountPill } from '@/components/account-cards';
 import { authColors } from '@/components/auth/login-styles';
+import { OrderCountBadge } from '@/components/order/order-count-badge';
 import { AppButton } from '@/components/ui/app-button';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -13,6 +14,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
 import { shadow } from '@/constants/theme';
+import { useOrders } from '@/hooks/queries/orders';
 import { useProfile } from '@/hooks/queries/user';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
@@ -149,6 +151,18 @@ function ProfileShortcuts({ user }: { user: User | null }) {
 function ProfileOrders() {
   const { t } = useTranslation();
   const router = useRouter();
+  const focused = useIsFocused();
+  const todo = useOrders('todo', focused);
+  const pay = useOrders('pay', focused);
+  const tickets = useOrders('after_sale', focused);
+  const counts = {
+    todo: todo.data?.total ?? 0,
+    pay: pay.data?.total ?? 0,
+    service: 0,
+    after_sale: tickets.data?.items.filter(({ afterSale }) =>
+      afterSale?.status === 'OPEN' || afterSale?.status === 'PROCESSING',
+    ).length ?? 0,
+  };
 
   return (
     <View className="gap-3 rounded-3xl bg-white p-4" style={shadow.card}>
@@ -170,12 +184,14 @@ function ProfileOrders() {
           <Pressable
             key={item.filter}
             accessibilityRole="button"
+            accessibilityLabel={counts[item.filter] ? `${t(item.label)}, ${counts[item.filter]}` : t(item.label)}
             className="min-w-0 flex-1 items-center gap-2"
             onPress={() => router.push(routes.orders(item.filter))}
             hitSlop={{ top: 7, bottom: 7 }}
           >
             <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: item.background }}>
               <AppIcon name={item.icon} size={22} color={item.color} />
+              <OrderCountBadge count={counts[item.filter]} />
             </View>
             <AppText variant="label" className="text-center">{t(item.label)}</AppText>
           </Pressable>

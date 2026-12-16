@@ -10,10 +10,12 @@ import type { Order } from '@/types';
 export function MaterialSelectionCard({
   order,
   busy,
+  loading,
   onConfirm,
 }: {
   order: Order;
   busy: boolean;
+  loading: boolean;
   onConfirm: (id: string) => void;
 }) {
   const { t } = useTranslation();
@@ -50,7 +52,8 @@ export function MaterialSelectionCard({
       {!isAcceptance && selection?.status === 'pending' && !selection.bundledWithQuote && order.status === 'PROCESSING' ? (
         <AppButton
           label={t('materials.confirm')}
-          loading={busy}
+          disabled={busy}
+          loading={loading}
           onPress={() => onConfirm(selection.id)}
         />
       ) : null}

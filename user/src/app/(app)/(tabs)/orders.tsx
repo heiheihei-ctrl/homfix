@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { authColors } from '@/components/auth/login-styles';
+import { OrderCountBadge } from '@/components/order/order-count-badge';
 import { OrderCard } from '@/components/order-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -36,6 +37,8 @@ export default function OrdersScreen() {
   useEffect(() => revealFilter(true), [revealFilter]);
 
   const ordersQuery = useOrders(filter);
+  const confirmations = useOrders('confirmation');
+  const pendingCount = confirmations.data?.total ?? 0;
   const keyword = search.trim().toLowerCase();
   const orders = (ordersQuery.data?.items ?? []).filter((order) =>
     !keyword || order.id.toLowerCase().includes(keyword) || order.originalOrderId?.toLowerCase().includes(keyword) ||
@@ -94,6 +97,8 @@ export default function OrdersScreen() {
         >
           {ORDER_FILTERS.map((item) => {
             const active = item.key === filter;
+            const badge = item.key === 'confirmation' ? pendingCount : 0;
+            const label = t(item.labelKey);
             return (
               <Pressable
                 key={item.key}
@@ -103,6 +108,7 @@ export default function OrdersScreen() {
                   if (active) revealFilter(false);
                 }}
                 accessibilityRole="tab"
+                accessibilityLabel={badge ? `${label}, ${badge}` : label}
                 accessibilityState={{ selected: active }}
                 className="rounded-xl px-2.5 py-2.5"
                 style={{ backgroundColor: active ? authColors.teal : authColors.tint }}
@@ -111,8 +117,9 @@ export default function OrdersScreen() {
                   variant="label"
                   style={{ color: active ? authColors.white : authColors.ink }}
                 >
-                  {t(item.labelKey)}
+                  {label}
                 </AppText>
+                <OrderCountBadge count={badge} />
               </Pressable>
             );
           })}
@@ -126,7 +133,10 @@ export default function OrdersScreen() {
         refreshControl={
           <RefreshControl
             refreshing={ordersQuery.isRefetching}
-            onRefresh={() => void ordersQuery.refetch()}
+            onRefresh={() => {
+              void ordersQuery.refetch();
+              if (filter !== 'confirmation') void confirmations.refetch();
+            }}
             tintColor={authColors.teal}
           />
         }

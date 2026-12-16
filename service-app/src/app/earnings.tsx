@@ -22,7 +22,7 @@ export default function EarningsScreen() {
   const role = usePreferencesStore((state) => state.activeRole);
   const { t, tl, locale } = useLocalized();
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ['earnings', role], queryFn: () => workerApi.earnings(role) });
+  const query = useQuery({ queryKey: ['earnings', role], queryFn: () => workerApi.earnings(role), refetchOnMount: 'always' });
   const rows = query.data?.items ?? [];
   const withdrawable = query.data?.withdrawable ?? 0;
   const withdrawals = query.data?.withdrawals ?? [];

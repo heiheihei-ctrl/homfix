@@ -191,6 +191,8 @@
     "failChoice": "Fail",
     "passChoice": "Pass",
     "title": "Acceptance checklist",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
     "checkAll": "Tick every item to confirm acceptance.",
     "review": "Review the completed work before confirming.",
     "pass": "Confirm acceptance",

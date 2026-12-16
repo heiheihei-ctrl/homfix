@@ -1022,7 +1022,7 @@ export class MobileWorkerService {
       monthEarnings: summary.monthEarnings,
       todayEarnings: summary.todayEarnings,
       requested,
-      withdrawable: Math.max(0, Math.round((summary.pending - requested) * 100) / 100),
+      withdrawable: Math.max(0, Math.round((summary.withdrawalBase - requested) * 100) / 100),
       withdrawals,
     };
   }

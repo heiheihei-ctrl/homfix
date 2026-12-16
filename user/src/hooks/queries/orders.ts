@@ -5,8 +5,9 @@ import type { CreateOrderInput, Order, OrderFilter, OrderReviewInput } from '@/t
 
 import { queryKeys } from './keys';
 
-export function useOrders(filter: OrderFilter = 'all') {
+export function useOrders(filter: OrderFilter = 'all', enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.orders(filter),
     queryFn: () => orderApi.list(filter),
     refetchInterval: filter === 'after_sale' ? 15000 : false,

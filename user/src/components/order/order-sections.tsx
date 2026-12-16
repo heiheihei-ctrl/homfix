@@ -274,8 +274,12 @@ export function AdditionsCard({
   onApprove,
   onReject,
   busy,
+  approvingId,
+  rejectingId,
 }: {
   additions: OrderAddition[];
+  approvingId?: string;
+  rejectingId?: string;
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
   busy: boolean;
@@ -326,7 +330,8 @@ export function AdditionsCard({
                 <AppButton
                   label={t('orderDetail.approvePay')}
                   onPress={() => onApprove(addition.id)}
-                  loading={busy}
+                  disabled={busy}
+                  loading={approvingId === addition.id}
                   compact
                 />
               </View>
@@ -336,6 +341,7 @@ export function AdditionsCard({
                   variant="outline"
                   disabled={busy}
                   onPress={() => onReject(addition.id)}
+                  loading={rejectingId === addition.id}
                   compact
                 />
               </View>
