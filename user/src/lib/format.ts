@@ -45,10 +45,10 @@ const dateFormatter = new Intl.DateTimeFormat('en-MY', {
   year: 'numeric',
   timeZone: malaysiaTimeZone,
 });
-const timeFormatter = new Intl.DateTimeFormat('en-MY', {
-  hour: 'numeric',
+const timeFormatter = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
   minute: '2-digit',
-  hour12: true,
+  hourCycle: 'h23',
   timeZone: malaysiaTimeZone,
 });
 const weekdayFormatter = new Intl.DateTimeFormat('en-MY', {
@@ -82,12 +82,7 @@ export function formatDate(value?: string | Date): string {
 
 export function formatTime(value?: string | Date): string {
   const date = parseDisplayDate(value);
-  return date
-    ? timeFormatter
-        .format(date)
-        .replace(/[\u00a0\u202f]/g, ' ')
-        .toUpperCase()
-    : '—';
+  return date ? timeFormatter.format(date) : '—';
 }
 
 export function formatDateTime(value?: string | Date): string {
@@ -103,11 +98,32 @@ export function formatDayNumber(value: Date): string {
   return dayFormatter.format(value);
 }
 
-export function formatTimeRange(value?: string): string {
+const bookingWindows = [
+  { hour: 0, label: '00:00 – 08:00' },
+  { hour: 8, label: '08:00 – 16:00' },
+  { hour: 16, label: '16:00 – 24:00' },
+] as const;
+
+export function bookingStarts(day: Date) {
+  const midnight = startOfMalaysiaDay(day);
+  return bookingWindows.map(({ hour }) => midnight + hour * hourMs);
+}
+
+export function nextBookingStart(now: number) {
+  const starts = bookingStarts(new Date(now));
+  return starts.find((start) => start > now) ?? starts[0] + dayMs;
+}
+
+export function formatTimeRange(value?: string | Date): string {
   const date = parseDisplayDate(value);
   if (!date) return '—';
-  const end = new Date(date.getTime() + 3 * hourMs);
-  return `${formatTime(date)} – ${formatTime(end)}`;
+  const elapsed = date.getTime() - startOfMalaysiaDay(date);
+  return bookingWindows.find(({ hour }) => elapsed === hour * hourMs)?.label ?? formatTime(date);
+}
+
+export function formatBookingDateTime(value?: string | Date): string {
+  const date = parseDisplayDate(value);
+  return date ? `${formatDate(date)}, ${formatTimeRange(date)}` : '—';
 }
 
 export function formatRelativeDay(value: string, todayLabel: string): string {

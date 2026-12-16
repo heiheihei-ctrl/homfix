@@ -812,6 +812,8 @@
     "realNameEmpty": "Verify your identity to unlock dispatch.",
     "certsEmpty": "No certificates uploaded yet.",
     "insuranceEmpty": "No insurance on file.",
+    "dateMissing": "Not provided",
+    "invalidDate": "Enter a valid expiry date in YYYY-MM-DD format.",
     "idPhotoRequired": "Upload the ID document photo.",
     "certPhotoRequired": "Upload the certificate photo.",
     "policyPhotoRequired": "Upload the insurance policy photo."

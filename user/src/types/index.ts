@@ -467,7 +467,6 @@ export interface CreateOrderInput {
   serviceId: string;
   houseId: string;
   scheduledAt: string;
-  timeSlot: 'morning' | 'afternoon' | 'evening';
   contactName: string;
   contactPhone: string;
   notes?: string;

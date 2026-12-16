@@ -8,17 +8,11 @@ import { OrderStatusPill } from '@/components/order/order-status-pill';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { shadow } from '@/constants/theme';
-import { formatCurrency, formatDate, formatDateTime, formatTime } from '@/lib/format';
+import { formatBookingDateTime, formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { confirmedRepairQuoteAmount, pendingPaymentAmount } from '@/lib/orders';
 import { ticketProgress } from '@/lib/tickets';
 import type { Order } from '@/types';
-
-const appointmentSlots: Partial<Record<string, string>> = {
-  '9:00 AM': 'booking.morningTime',
-  '1:00 PM': 'booking.afternoonTime',
-  '6:00 PM': 'booking.eveningTime',
-};
 
 export function OrderCard({ order, onPress }: { order: Order; onPress: () => void }) {
   const { t } = useTranslation();
@@ -43,10 +37,6 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
   const rework = order.state === 'after_sale' && order.afterSale?.decision === 'REWORK'
     ? order.afterSale : undefined;
   const pending = pendingPaymentAmount(order);
-  const slot = appointmentSlots[formatTime(order.scheduledAt)];
-  const schedule = slot
-    ? `${formatDate(order.scheduledAt)}, ${t(slot)}`
-    : formatDateTime(order.scheduledAt);
 
   return (
     <Pressable
@@ -89,7 +79,7 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
             ? t('orderDetail.reworkAppointment', { time: formatDateTime(rework.appointmentAt) })
             : rework?.reworkStatus === 'AWAITING_APPOINTMENT'
               ? t('orderDetail.reworkStatus.AWAITING_APPOINTMENT')
-              : schedule}
+              : formatBookingDateTime(order.scheduledAt)}
         </AppText>
       </View>
       <View

@@ -1,7 +1,7 @@
 import { language, translate } from '@/i18n';
 import { acceptanceRows, locales, serializeAcceptance, suggested, type ServiceForm } from './acceptance-fields';
 import { contentLanguages, LocalizedFields, translatedFields } from '@/components/LocalizedFields';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import ServiceCommissionFields, { commissionFields, commissionValues } from './ServiceCommissionFields';
 import {
   Alert,
@@ -28,6 +28,7 @@ import {
 import type { TableColumnsType } from 'antd';
 import {
   DeleteOutlined,
+  EditOutlined,
   PlusOutlined,
   SearchOutlined,
   UploadOutlined,
@@ -46,7 +47,7 @@ import {
   type ServiceItem,
   type ServicePaymentNode,
 } from '@/api/modules';
-import { SERVICE_CATEGORY } from '@/constants/enums';
+import { CITY_OPTIONS, SERVICE_CATEGORY } from '@/constants/enums';
 import { categoryLabel, categoryTagColor } from '@/utils/category';
 import { formatCurrency } from '@/utils/format';
 import { useAuthStore } from '@/stores/auth';
@@ -387,8 +388,12 @@ const STEP_FIELDS: Array<Array<keyof ServiceInput>> = [
     'description',
     ...WORKFLOW_OPTIONS.map(({ name }) => name),
   ],
-  ['storeIds', 'paymentNodes', ...commissionFields],
+  ['storeIds', 'cities', 'paymentNodes', ...commissionFields],
 ];
+
+function uniqueCities(cities: string[]): string[] {
+  return [...new Set(cities.map((city) => city.trim()).filter(Boolean))];
+}
 
 export default function ServiceCatalogPage({
   mode,
@@ -407,6 +412,8 @@ export default function ServiceCatalogPage({
     businessType?: string;
   }>({ page: 1, pageSize: 10 });
   const [editing, setEditing] = useState<ServiceItem | 'new' | null>(null);
+  const [cityTarget, setCityTarget] = useState<ServiceItem | null>(null);
+  const citiesEdited = useRef(false);
   const dictionary = useSkillDictionary();
   const skillOptions = skillChoices(dictionary.data?.items[0]?.skills,
     editing && editing !== 'new' ? editing.skills : undefined);
@@ -422,6 +429,33 @@ export default function ServiceCatalogPage({
 
   const categories = categoriesQuery.data?.items ?? [];
   const centers = centersQuery.data ?? [];
+  const citiesForStores = (ids: number[]) =>
+    uniqueCities(centers.filter((center) => ids.includes(center.id)).map((center) => center.city));
+  const cityOptions = uniqueCities([
+    ...centers.map((center) => center.city),
+    ...CITY_OPTIONS.map((option) => option.value),
+  ]).map((value) => ({ value }));
+  const cityField = (
+    <Form.Item
+      name="cities"
+      label={translate('覆盖城市（多选）')}
+      normalize={uniqueCities}
+      extra={translate('输入城市名后按回车添加，最多 20 个。仅有营业中业务中心的城市可预约，清空后用户端将隐藏此服务。')}
+      rules={[{ type: 'array', max: 20, message: translate('最多选择 20 个城市') }]}
+    >
+      <Select
+        mode="tags"
+        placement="topLeft"
+        listHeight={192}
+        allowClear
+        maxCount={20}
+        tokenSeparators={['，', ',']}
+        loading={centersQuery.isLoading}
+        options={cityOptions}
+        placeholder={translate('选择或输入城市')}
+      />
+    </Form.Item>
+  );
   const categoryOptions = categories.map((item) => ({
     value: item.id,
     label: categoryLabel(item.name, item.id),
@@ -436,6 +470,7 @@ export default function ServiceCatalogPage({
   );
 
   const openEditor = (item: ServiceItem | 'new'): void => {
+    citiesEdited.current = false;
     setAcceptanceOpen(false);
     setEditing(item);
     setStep(0);
@@ -479,6 +514,7 @@ export default function ServiceCatalogPage({
             features: [],
             bookingSteps: [],
             storeIds: allStoreIds,
+            cities: citiesForStores(allStoreIds),
             paymentNodes: configuredNodes('REPAIR'),
             ...commissionValues(),
           }
@@ -517,6 +553,7 @@ export default function ServiceCatalogPage({
             features: item.features,
             bookingSteps: item.bookingSteps,
             storeIds: item.storeIds,
+            cities: item.cities,
             paymentNodes: configuredNodes(item.businessType, item.paymentNodes),
             ...commissionValues(item),
           },
@@ -566,24 +603,9 @@ export default function ServiceCatalogPage({
       message.error(translate('付款节点比例总和必须为 100%，当前为 {0}%', [total]));
       return;
     }
-    const selectedStoreIds = values.storeIds ?? [];
-    const storeCities = [
-      ...new Set(
-        centers
-          .filter((center) => selectedStoreIds.includes(center.id))
-          .map((center) => center.city)
-          .filter(Boolean),
-      ),
-    ];
     const isNew = editing === 'new';
     const payload: ServiceInput = {
       ...values,
-      cities:
-        storeCities.length > 0
-          ? storeCities
-          : editing && editing !== 'new'
-            ? editing.cities
-            : [],
       ...serializeAcceptance(values),
       urgentCalloutFee: values.urgentCalloutFee ?? 0,
       paymentNodes: nodes,
@@ -758,21 +780,27 @@ export default function ServiceCatalogPage({
     {
       title: translate('覆盖城市'),
       dataIndex: 'cities',
-      render: (cities: string[]) =>
-        cities.length === 0 ? (
-          <Text type="secondary">-</Text>
-        ) : (
-          <Space size={[4, 4]} wrap>
-            {cities.slice(0, 3).map((city) => (
-              <Tag key={city} bordered={false}>
-                {city}
-              </Tag>
-            ))}
-            {cities.length > 3 && (
-              <Tag bordered={false}>+{cities.length - 3}</Tag>
-            )}
-          </Space>
-        ),
+      render: (cities: string[], record) => (
+        <Space size={[4, 4]} wrap>
+          {cities.length === 0 && <Text type="secondary">-</Text>}
+          {cities.slice(0, 3).map((city) => (
+            <Tag key={city} bordered={false}>{city}</Tag>
+          ))}
+          {cities.length > 3 && (
+            <Tag bordered={false} title={cities.slice(3).join(', ')}>+{cities.length - 3}</Tag>
+          )}
+          {canEdit && (
+            <Button
+              type="link"
+              size="small"
+              icon={<EditOutlined />}
+              title={translate('编辑覆盖城市')}
+              aria-label={translate('编辑覆盖城市') + ' · ' + record.name}
+              onClick={() => setCityTarget(record)}
+            />
+          )}
+        </Space>
+      ),
     },
     {
       title: translate('状态'),
@@ -910,6 +938,34 @@ export default function ServiceCatalogPage({
         />
       </Card>
 
+      {cityTarget && (
+        <Modal
+          open
+          centered
+          title={translate('编辑覆盖城市') + ' · ' + cityTarget.name}
+          onCancel={() => setCityTarget(null)}
+          okText={translate('保存')}
+          okButtonProps={{ htmlType: 'submit', form: 'service-cities' }}
+          confirmLoading={saveMutation.isPending}
+        >
+          <Form<Pick<ServiceInput, 'cities'>>
+            name="service-cities"
+            layout="vertical"
+            initialValues={{ cities: cityTarget.cities }}
+            onFinish={({ cities }) => {
+              saveMutation.mutate({ id: cityTarget.id, data: { cities } }, {
+                onSuccess: () => {
+                  message.success(translate('服务项目已更新'));
+                  setCityTarget(null);
+                },
+              });
+            }}
+          >
+            {cityField}
+          </Form>
+        </Modal>
+      )}
+
       <Modal
         title={editing === 'new' ? translate('新增服务') : translate('编辑服务')}
         open={!!editing}
@@ -952,6 +1008,11 @@ export default function ServiceCatalogPage({
           preserve
           style={{ minHeight: 360 }}
           onValuesChange={(changed) => {
+            // 新增服务时按门店预填，手动修改后保留用户选择（包括清空）。
+            if ('cities' in changed) citiesEdited.current = true;
+            if (editing === 'new' && 'storeIds' in changed && !citiesEdited.current) {
+              form.setFieldValue('cities', citiesForStores(changed.storeIds ?? []));
+            }
             if (changed.businessType) {
               form.setFieldValue('paymentNodes', configuredNodes(
                 changed.businessType, form.getFieldValue('paymentNodes'),
@@ -1224,6 +1285,7 @@ export default function ServiceCatalogPage({
                   placeholder={translate('选择可提供该服务的业务中心')}
                 />
               </Form.Item>
+              {cityField}
               <Form.Item label={translate('付款节点配置')}>
                 <Form.List name="paymentNodes">
                   {(fields) => (

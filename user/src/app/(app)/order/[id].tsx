@@ -41,7 +41,7 @@ import { useOrderAfterSaleAvailability } from '@/hooks/use-order-after-sale-avai
 import { useOpenServiceDetail } from '@/hooks/use-service-detail';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { canCancelOrder } from '@/lib/can-cancel-order';
-import { formatCurrency, formatDateTime } from '@/lib/format';
+import { formatBookingDateTime, formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { buildCallUrl } from '@/lib/navigation/maps';
 import {
@@ -395,7 +395,7 @@ export default function OrderDetailScreen() {
                 <AppText variant="caption" style={{ color: authColors.muted }}>
                   {t('booking.reviewTime')}
                 </AppText>
-                <AppText variant="label">{formatDateTime(order.scheduledAt)}</AppText>
+                <AppText variant="label">{formatBookingDateTime(order.scheduledAt)}</AppText>
               </View>
               {cancellable ? (
                 <Pressable
@@ -485,7 +485,7 @@ export default function OrderDetailScreen() {
             <View className="flex-row items-start gap-2">
               <AppIcon name="calendar-clock" size={15} color={colors.inkMuted} />
               <AppText variant="body" tone="muted" className="flex-1">
-                {formatDateTime(order.scheduledAt)}
+                {formatBookingDateTime(order.scheduledAt)}
               </AppText>
             </View>
             <View className="flex-row items-start gap-2">

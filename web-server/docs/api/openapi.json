@@ -12869,7 +12869,7 @@
         ],
         "summary": "预约下单",
         "operationId": "postApiMobileOrders",
-        "description": "访问权限为用户。预约时间必须在未来，地址须在服务覆盖范围内。优惠券在确认报价时选择。",
+        "description": "访问权限为用户。用户端按马来西亚时间提供 00:00–08:00、08:00–16:00、16:00–24:00 三个时段，以 scheduledAt 传递时段开始时间，须晚于当前时间。地址须在服务覆盖范围内。优惠券在确认报价时选择。",
         "security": [
           {
             "Customer": []
@@ -12956,14 +12956,6 @@
                     "items": {
                       "type": "string"
                     }
-                  },
-                  "timeSlot": {
-                    "type": "string",
-                    "enum": [
-                      "morning",
-                      "afternoon",
-                      "evening"
-                    ]
                   }
                 },
                 "required": [

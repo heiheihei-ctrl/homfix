@@ -344,6 +344,46 @@ const NAME_REQUIRED = new Set([
 const MAX_STRING = 500;
 const WORKER_REVIEW_MODULES = new Set(['worker-certs', 'worker-credentials']);
 
+interface WorkerReviewRow {
+  id: string;
+  data: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+  photoCount: number;
+}
+
+function credentialTechnicianId(value: unknown): string {
+  if (typeof value !== 'number' && typeof value !== 'string') return '';
+  return /^[1-9]\d*$/.test(String(value)) ? String(value) : '';
+}
+
+function fillInsuranceIdentities(rows: WorkerReviewRow[]): void {
+  // 与师傅端 findCredential 一致，按更新时间和记录 ID 取最新实名资料。
+  const identities = new Map<string, WorkerReviewRow>();
+  for (const row of rows) {
+    const data = document(row.data);
+    if (data.kind !== 'real-name') continue;
+    const key = credentialTechnicianId(data.technicianId);
+    if (!key) continue;
+    const previous = identities.get(key);
+    if (!previous || row.updatedAt > previous.updatedAt ||
+        (row.updatedAt.getTime() === previous.updatedAt.getTime() && row.id > previous.id)) {
+      identities.set(key, row);
+    }
+  }
+
+  for (const row of rows) {
+    const data = document(row.data);
+    if (data.kind !== 'insurance') continue;
+    const match = identities.get(credentialTechnicianId(data.technicianId));
+    if (!match) continue;
+    const identity = document(match.data);
+    for (const key of ['name', 'idNumber', 'idType']) {
+      if (!data[key] && typeof identity[key] === 'string') data[key] = identity[key];
+    }
+  }
+}
+
 @Injectable()
 export class ManagementService {
   constructor(private readonly prisma: PrismaService) {}
@@ -356,14 +396,15 @@ export class ManagementService {
 
   async list(module: string, summary = false): Promise<{ items: Array<Document & { id: string }>; total: number }> {
     if (WORKER_REVIEW_MODULES.has(module)) {
-      const rows = await this.prisma.$queryRaw<Array<{ id: string; data: unknown; createdAt: Date; photoCount: number }>>`
-        SELECT id, data - 'photos' - 'idNumberHash' AS data, "createdAt",
+      const rows = await this.prisma.$queryRaw<WorkerReviewRow[]>`
+        SELECT id, data - 'photos' - 'idNumberHash' AS data, "createdAt", "updatedAt",
           CASE WHEN jsonb_typeof(data->'photos') = 'array'
             THEN jsonb_array_length(data->'photos') ELSE 0 END AS "photoCount"
         FROM management_records
         WHERE module = ${module}
         ORDER BY "createdAt" DESC
       `;
+      if (module === 'worker-credentials') fillInsuranceIdentities(rows);
       const items = rows.map(({ id, data, createdAt, photoCount }) => ({
         ...Object.fromEntries(Object.entries(document(data)).map(([key, value]) =>
           ['idNumber', 'policyNo', 'number'].includes(key) && typeof value === 'string'

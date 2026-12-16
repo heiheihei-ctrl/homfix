@@ -32,41 +32,22 @@ import { useService } from '@/hooks/queries/catalog';
 import { useCreateOrder } from '@/hooks/queries/orders';
 import { useHouses } from '@/hooks/queries/user';
 import { getBookingErrorMessage } from '@/lib/api/client';
-import { TIME_SLOTS } from '@/lib/appointment-slots';
 import {
+  bookingStarts,
+  formatBookingDateTime,
   formatCurrency,
   formatDate,
+  formatTimeRange,
   MALAYSIA_TIME_ZONE_LABEL,
+  nextBookingStart,
   nextDays,
-  startOfDayIso,
+  toIsoDate,
 } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
 import type { CreateOrderInput } from '@/types';
 
 const LEGACY_URGENT_CALLOUT_FEE = 50;
-
-type SlotKey = (typeof TIME_SLOTS)[number]['key'];
-
-/** 某个时间段在指定日期的开始时间（毫秒） */
-function slotStart(date: Date, hour: number) {
-  return Date.parse(startOfDayIso(date, hour));
-}
-
-/** 该日期的时间段是否已经开始（已过去的时段不可选） */
-function isPastSlot(date: Date, hour: number, now: number) {
-  return slotStart(date, hour) <= now;
-}
-
-function slotHour(key: SlotKey) {
-  return TIME_SLOTS.find((slot) => slot.key === key)?.hour ?? 9;
-}
-
-/** 该日期第一个还能预约的时段 */
-function firstAvailableSlot(date: Date, now: number): SlotKey | null {
-  const slot = TIME_SLOTS.find((item) => !isPastSlot(date, item.hour, now));
-  return slot?.key ?? null;
-}
 
 export default function BookingScreen() {
   const { t } = useTranslation();
@@ -81,18 +62,16 @@ export default function BookingScreen() {
 
   const service = serviceQuery.data;
   const houses = housesQuery.data?.items ?? [];
-  const dates = useMemo(() => nextDays(14), []);
-
   const [now, setNow] = useState(() => Date.now());
   const [step, setStep] = useState(0);
-  const [dateIndex, setDateIndex] = useState(() => {
-    const stamp = Date.now();
-    const index = dates.findIndex((date) => firstAvailableSlot(date, stamp) !== null);
-    return index < 0 ? 0 : index;
-  });
-  const [timeSlot, setTimeSlot] = useState<SlotKey>(
-    () => firstAvailableSlot(dates[dateIndex], Date.now()) ?? 'morning',
-  );
+  const [selectedAt, setSelectedAt] = useState(() => nextBookingStart(now));
+  const today = toIsoDate(new Date(now));
+  const dates = useMemo(() => nextDays(14, new Date(today)), [today]);
+  const days = useMemo(() => dates.map(bookingStarts), [dates]);
+  // Keep the reviewed time fixed. A stale appointment must be picked again before submission.
+  const appointment = step <= 1 && selectedAt <= now ? nextBookingStart(now) : selectedAt;
+  const dateIndex = Math.max(0, days.findIndex((starts) => starts.includes(appointment)));
+  const starts = days[dateIndex];
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [issue, setIssue] = useState<BookingIssueDraft>({
@@ -114,7 +93,7 @@ export default function BookingScreen() {
     address: string;
   } | null>(null);
 
-  const dismissError = useCallback(() => setError(null), []);
+  const dismissError = useCallback(() => setError(null), [setError]);
   useFocusEffect(
     useCallback(() => {
       if (!createOrder.isPending) return;
@@ -125,33 +104,14 @@ export default function BookingScreen() {
     }, [createOrder.isPending]),
   );
 
-  // 每分钟刷新当前时间，时段过期后自动切到下一个可预约时段/日期
   useEffect(() => {
-    const timer = setInterval(() => {
-      const stamp = Date.now();
-      setNow(stamp);
-      if (!isPastSlot(dates[dateIndex], slotHour(timeSlot), stamp)) return;
-
-      const nextSlot = firstAvailableSlot(dates[dateIndex], stamp);
-      if (nextSlot) {
-        setTimeSlot(nextSlot);
-        return;
-      }
-      if (dateIndex < dates.length - 1) {
-        setDateIndex(dateIndex + 1);
-        setTimeSlot(firstAvailableSlot(dates[dateIndex + 1], stamp) ?? 'morning');
-      }
-    }, 30_000);
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(timer);
-  }, [dates, dateIndex, timeSlot]);
+  }, []);
 
   const selectDate = (index: number) => {
-    const stamp = Date.now();
-    setNow(stamp);
-    setDateIndex(index);
-    if (isPastSlot(dates[index], slotHour(timeSlot), stamp)) {
-      setTimeSlot(firstAvailableSlot(dates[index], stamp) ?? timeSlot);
-    }
+    const preferred = days[index][starts.indexOf(appointment)];
+    setSelectedAt(preferred > now ? preferred : nextBookingStart(now));
   };
 
   const selectedHouse =
@@ -171,9 +131,8 @@ export default function BookingScreen() {
 
   const issueOptions = service?.possibleProblems ?? [];
   const issueLabels = issue.selected.filter((label) => issueOptions.includes(label)).join(' · ');
-  const selectedTimeKey =
-    TIME_SLOTS.find((slot) => slot.key === timeSlot)?.timeKey ?? 'booking.morningTime';
-  const schedule = `${formatDate(dates[dateIndex])}, ${t(selectedTimeKey)}`;
+  const scheduledAt = new Date(appointment).toISOString();
+  const schedule = formatBookingDateTime(scheduledAt);
   const address = selectedHouse
     ? [selectedHouse.label, selectedHouse.addressLine].filter(Boolean).join(' · ')
     : '';
@@ -198,16 +157,14 @@ export default function BookingScreen() {
     if (!effectiveContact.name || !effectiveContact.phone)
       return setError(t('booking.contactError'));
 
-    const slot = TIME_SLOTS.find((item) => item.key === timeSlot);
-    if (!slot || isPastSlot(dates[dateIndex], slot.hour, Date.now())) {
+    if (appointment <= Date.now()) {
       return setError(t('booking.futureAppointmentRequired'));
     }
 
     const input: CreateOrderInput = {
       serviceId: params.serviceId,
       houseId: selectedHouse.id,
-      scheduledAt: startOfDayIso(dates[dateIndex], slot.hour),
-      timeSlot,
+      scheduledAt,
       contactName: effectiveContact.name,
       contactPhone: effectiveContact.phone,
       notes:
@@ -239,8 +196,12 @@ export default function BookingScreen() {
         return setError(t('booking.contactError'));
       }
     }
-    if (step === 1 && isPastSlot(dates[dateIndex], slotHour(timeSlot), Date.now())) {
-      return setError(t('booking.futureAppointmentRequired'));
+    if (step === 1) {
+      if (appointment <= Date.now()) {
+        setNow(Date.now());
+        return setError(t('booking.futureAppointmentRequired'));
+      }
+      setSelectedAt(appointment);
     }
     if (step === steps.length - 1) {
       void submit();
@@ -463,51 +424,48 @@ export default function BookingScreen() {
                       {MALAYSIA_TIME_ZONE_LABEL}
                     </AppText>
                   </View>
-                  <DateStrip dates={dates} selectedIndex={dateIndex} onSelect={selectDate} />
-                  {TIME_SLOTS.map((slot) => {
-                    const active = timeSlot === slot.key;
-                    const disabled = isPastSlot(dates[dateIndex], slot.hour, now);
-                    return (
-                      <Pressable
-                        key={slot.key}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: active && !disabled, disabled }}
-                        disabled={disabled}
-                        onPress={() => setTimeSlot(slot.key)}
-                        className="min-h-[46px] flex-row items-center justify-between gap-2 rounded-2xl border px-3"
-                        style={{
-                          borderColor: active && !disabled ? authColors.teal : authColors.line,
-                          backgroundColor: disabled
-                            ? authColors.tint
-                            : active
-                              ? authColors.icon
-                              : authColors.white,
-                        }}
-                      >
-                        <AppText
-                          variant="label"
+                  <DateStrip
+                    dates={dates}
+                    selectedIndex={dateIndex}
+                    disabledIndices={days[0].every((start) => start <= now) ? [0] : []}
+                    onSelect={selectDate}
+                  />
+                  <View className="gap-3" accessibilityRole="radiogroup">
+                    {starts.map((start) => {
+                      const disabled = start <= now;
+                      const active = start === appointment && !disabled;
+                      const label = formatTimeRange(new Date(start));
+                      const status = t(disabled ? 'booking.pastSlot' : active ? 'booking.selectedOption' : 'category.available');
+                      return (
+                        <Pressable
+                          key={start}
+                          accessibilityRole="radio"
+                          accessibilityLabel={`${label}, ${status}`}
+                          aria-checked={active}
+                          disabled={disabled}
+                          onPress={() => setSelectedAt(start)}
+                          className="min-h-[46px] flex-row items-center justify-between gap-2 rounded-2xl border px-3"
                           style={{
-                            color: disabled
-                              ? authColors.muted
-                              : active
-                                ? authColors.teal
-                                : authColors.ink,
+                            borderColor: active ? authColors.teal : authColors.line,
+                            backgroundColor: disabled ? authColors.tint : active ? authColors.icon : authColors.white,
                           }}
                         >
-                          {t(slot.timeKey)}
-                        </AppText>
-                        <AppText variant="caption" tone="muted" className="shrink text-right">
-                          {t(
-                            disabled
-                              ? 'booking.pastSlot'
-                              : active
-                                ? 'booking.selectedOption'
-                                : 'category.available',
-                          )}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
+                          <AppText
+                            variant="label"
+                            style={{
+                              color: disabled ? authColors.muted : active ? authColors.teal : authColors.ink,
+                              fontVariant: ['tabular-nums'],
+                            }}
+                          >
+                            {label}
+                          </AppText>
+                          <AppText variant="caption" tone="muted" className="shrink text-right">
+                            {status}
+                          </AppText>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                   <View
                     className="flex-row items-center justify-center gap-2 rounded-2xl border p-3"
                     style={{

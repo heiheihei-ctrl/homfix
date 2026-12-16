@@ -810,6 +810,8 @@
     "realNameEmpty": "Sahkan identiti anda untuk menerima tugasan.",
     "certsEmpty": "Belum ada sijil dimuat naik.",
     "insuranceEmpty": "Belum ada insurans didaftarkan.",
+    "dateMissing": "Tidak dinyatakan",
+    "invalidDate": "Masukkan tarikh tamat tempoh yang sah dalam format YYYY-MM-DD.",
     "idPhotoRequired": "Muat naik foto dokumen pengenalan.",
     "certPhotoRequired": "Muat naik foto sijil.",
     "policyPhotoRequired": "Muat naik foto polisi insurans."

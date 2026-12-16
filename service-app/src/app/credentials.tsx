@@ -16,6 +16,7 @@ import { PhotoField } from '@/components/ui/photo-field';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi } from '@/lib/api/worker';
+import { displayExpiryDate, normalizeExpiryDate, readExpiryDate } from '@/lib/credential-date';
 import { formatDate } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { parseMyKad } from '@/lib/mykad';
@@ -101,12 +102,12 @@ export default function CredentialsScreen() {
   });
 
   const submitCert = useMutation({
-    mutationFn: () =>
+    mutationFn: (validUntil: string) =>
       workerApi.uploadCert({
         kind: certKind,
         name: certName,
         number: certNumber,
-        validUntil: certValidUntil,
+        validUntil,
         photos: certPhotos,
       }),
     onSuccess: (certificate) => {
@@ -130,12 +131,12 @@ export default function CredentialsScreen() {
   });
 
   const submitInsurance = useMutation({
-    mutationFn: () =>
+    mutationFn: (validUntil: string) =>
       workerApi.submitInsurance(role, {
         provider,
         policyNo,
         coverage,
-        validUntil: insuranceValidUntil,
+        validUntil,
         photos: insurancePhotos,
       }),
     onSuccess: () => {
@@ -160,7 +161,7 @@ export default function CredentialsScreen() {
     setProvider(current?.provider ?? '');
     setPolicyNo(current?.policyNo ?? '');
     setCoverage(current ? tl(current.coverage) : '');
-    setInsuranceValidUntil(current?.validUntil ?? '');
+    setInsuranceValidUntil(readExpiryDate(current?.validUntil));
     setInsurancePhotos([]);
     setInsuranceOpen(true);
   };
@@ -247,9 +248,10 @@ export default function CredentialsScreen() {
                   <Badge label={t(`cert.${item.status}`)} tone={statusTone(item.status)} />
                 </View>
                 <AppText variant="caption" tone="muted">
-                  {item.validUntil
-                    ? `${item.number} · ${formatDate(item.validUntil)}`
-                    : item.number}
+                  {t('cert.detail', {
+                    number: item.number,
+                    date: displayExpiryDate(item.validUntil) || t('credentials.dateMissing'),
+                  })}
                 </AppText>
               </View>
             ))
@@ -308,9 +310,9 @@ export default function CredentialsScreen() {
               {t('credentials.insuranceEmpty')}
             </AppText>
           )}
-          {insurance?.validUntil ? (
+          {insurance?.provider || insurance?.validUntil ? (
             <AppText variant="caption" tone="muted">
-              {t('insurance.validUntil')}: {formatDate(insurance.validUntil)}
+              {t('insurance.validUntil')}: {displayExpiryDate(insurance.validUntil) || t('credentials.dateMissing')}
             </AppText>
           ) : null}
           <AppButton
@@ -399,10 +401,12 @@ export default function CredentialsScreen() {
               label={t('cert.submitUpload')}
               loading={submitCert.isPending}
               onPress={() => {
-                if (!certName.trim() || !certNumber.trim() || !certValidUntil)
+                if (!certName.trim() || !certNumber.trim() || !certValidUntil.trim())
                   return toast(t('cert.required'));
+                const validUntil = normalizeExpiryDate(certValidUntil);
+                if (!validUntil) return toast(t('credentials.invalidDate'));
                 if (!certPhotos.length) return toast(t('credentials.certPhotoRequired'));
-                submitCert.mutate();
+                submitCert.mutate(validUntil);
               }}
             />
           </View>
@@ -449,8 +453,10 @@ export default function CredentialsScreen() {
               onPress={() => {
                 if (!provider.trim() || !policyNo.trim() || !coverage.trim())
                   return toast(t('insurance.required'));
+                const validUntil = normalizeExpiryDate(insuranceValidUntil);
+                if (insuranceValidUntil.trim() && !validUntil) return toast(t('credentials.invalidDate'));
                 if (!insurancePhotos.length) return toast(t('credentials.policyPhotoRequired'));
-                submitInsurance.mutate();
+                submitInsurance.mutate(validUntil);
               }}
             />
           </View>

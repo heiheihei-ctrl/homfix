@@ -812,6 +812,8 @@
     "realNameEmpty": "完成实名认证后才能接单。",
     "certsEmpty": "还没有上传证书。",
     "insuranceEmpty": "还没有登记保险。",
+    "dateMissing": "未填写",
+    "invalidDate": "请按 YYYY-MM-DD 格式填写有效的到期日期。",
     "idPhotoRequired": "请上传身份证件照片。",
     "certPhotoRequired": "请上传证书照片。",
     "policyPhotoRequired": "请上传保单照片。"
