@@ -26,6 +26,7 @@ test('order reviews separate the service, each worker and the designer', async (
       findMany: async () => [structuredClone(order)],
       update: async ({ data }) => structuredClone(order = { ...order, ...data }),
     },
+    serviceItem: { findUnique: async () => null },
     technician: { findUnique: async () => null, updateMany: async () => ({ count: 1 }) },
     businessCenter: { findFirst: async () => null },
   };

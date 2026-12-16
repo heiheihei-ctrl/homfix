@@ -588,7 +588,7 @@
     "rangeHint": "參考區間 RM {{min}} – RM {{max}}，超出區間需營運團隊核准。",
     "outOfRange": "工資超出參考區間，需營運團隊審核後才會提供給客戶。",
     "repairFee": "維修費",
-    "total": "核准後總額",
+    "total": "維修總價",
     "customerNote": "客戶確認並付款後才會繼續施工。",
     "submit": "送出報價",
     "submitted": "已新增至勘測報告",

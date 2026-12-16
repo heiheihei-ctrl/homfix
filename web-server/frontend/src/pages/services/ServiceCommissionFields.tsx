@@ -14,7 +14,6 @@ const defaults: ServiceCommission = {
   technicianFixedAmount: 0,
   technicianRate: 25,
   technicianBase: 'LABOR_FEE',
-  platformRate: 10,
 };
 
 export const commissionFields = Object.keys(defaults) as Array<keyof ServiceCommission>;
@@ -30,7 +29,6 @@ export function commissionValues(item?: Partial<ServiceCommission>): ServiceComm
     technicianFixedAmount: item?.technicianFixedAmount ?? defaults.technicianFixedAmount,
     technicianRate: item?.technicianRate ?? defaults.technicianRate,
     technicianBase: item?.technicianBase ?? defaults.technicianBase,
-    platformRate: item?.platformRate ?? defaults.platformRate,
   };
 }
 
@@ -40,6 +38,7 @@ const amountRules = [{ required: true }, { type: 'number' as const, min: 0 }];
 const bases = [
   { value: 'ORDER_TOTAL', label: translate('订单总金额') },
   { value: 'LABOR_FEE', label: translate('服务手工费') },
+  { value: 'LABOR_AND_VISIT', label: translate('服务手工费＋上门费') },
 ];
 
 function RecipientFields({
@@ -67,7 +66,17 @@ function RecipientFields({
       ) : (
         <Row gutter={16}>
           <Col xs={24} sm={12}>
-            <Form.Item name={`${recipient}Rate`} label={translate('比例')} rules={percentRules}>
+            <Form.Item name={`${recipient}Rate`} label={translate('比例')} dependencies={['designerBase', 'technicianBase', 'designerMode', 'technicianMode',
+                recipient === 'designer' ? 'technicianRate' : 'designerRate']}
+              rules={[...percentRules, ({ getFieldValue }) => ({
+                async validator() {
+                  const rate = (role: string) => getFieldValue(role + 'Mode') === 'RATIO' &&
+                    getFieldValue(role + 'Base') === 'ORDER_TOTAL' ? Number(getFieldValue(role + 'Rate')) : 0;
+                  if (rate('designer') + rate('technician') > 100) {
+                    throw new Error(translate('按订单总金额计算的比例合计不能超过 100%'));
+                  }
+                },
+              })]}>
               <InputNumber min={0} max={100} precision={2} addonAfter="%" style={fullWidth} />
             </Form.Item>
           </Col>
@@ -100,32 +109,7 @@ export default function ServiceCommissionFields({
       </Form.Item>
       <RecipientFields form={form} recipient="designer" />
       <RecipientFields form={form} recipient="technician" />
-      <Card size="small" title={translate('平台管理费')}>
-        <Form.Item
-          name="platformRate"
-          label={translate('订单总金额的比例')}
-          dependencies={['designerMode', 'designerBase', 'designerRate',
-            'technicianMode', 'technicianBase', 'technicianRate']}
-          rules={[
-            ...percentRules,
-            ({ getFieldValue }) => ({
-              validator(_, value: number) {
-                const orderRate = (role: 'designer' | 'technician') =>
-                  getFieldValue(`${role}Mode`) === 'RATIO' &&
-                  getFieldValue(`${role}Base`) === 'ORDER_TOTAL'
-                    ? Number(getFieldValue(`${role}Rate`) ?? 0)
-                    : 0;
-                return Number(value) + orderRate('designer') + orderRate('technician') > 100
-                  ? Promise.reject(new Error(translate('按订单总金额计算的比例合计不能超过 100%')))
-                  : Promise.resolve();
-              },
-            }),
-          ]}
-        >
-          <InputNumber min={0} max={100} precision={2} addonAfter="%" />
-        </Form.Item>
-      </Card>
-      <Alert type="info" message={translate('业务中心分得扣除设计师、技师和平台管理费后的余额。')} />
+      <Alert type="info" message={translate('平台获得订单总金额扣除设计师和技师费用后的余额。')} />
     </Space>
   );
 }

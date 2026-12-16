@@ -29,6 +29,7 @@ rm "$archive"
 sed -i '/^# syntax=/d; s|^FROM node:|FROM public.ecr.aws/docker/library/node:|; s|^FROM nginx:|FROM public.ecr.aws/docker/library/nginx:|'   "$release/web-server/backend/Dockerfile" "$release/web-server/frontend/Dockerfile"
 
 compose=(docker compose --project-directory "$live" -f "$live/docker-compose.yml" -f "$live/docker-compose.override.yml")
+if [[ -r "$root/acceleration/hf1/runtime.yml" ]]; then compose+=(-f "$root/acceleration/hf1/runtime.yml"); fi
 override=$release/release.yml
 cat > "$override" <<EOF
 services:

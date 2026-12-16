@@ -295,8 +295,8 @@ export class CreateServiceDto extends ServiceWorkflowDto {
 
   /** 设计师比例计算基数 */
   @IsOptional()
-  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
-  designerBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
+  designerBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 
   /** 技师分账模式：固定金额 / 按比例 */
   @IsOptional()
@@ -321,10 +321,10 @@ export class CreateServiceDto extends ServiceWorkflowDto {
 
   /** 技师比例计算基数 */
   @IsOptional()
-  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
-  technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
+  technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 
-  /** 平台管理费比例（百分比），按订单总额计提 */
+  /** 兼容旧版客户端字段，已不参与分账 */
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -553,8 +553,8 @@ export class UpdateServiceDto extends ServiceWorkflowDto {
 
   /** 设计师比例计算基数 */
   @IsOptional()
-  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
-  designerBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
+  designerBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 
   /** 技师分账模式：固定金额 / 按比例 */
   @IsOptional()
@@ -579,10 +579,10 @@ export class UpdateServiceDto extends ServiceWorkflowDto {
 
   /** 技师比例计算基数 */
   @IsOptional()
-  @IsIn(['ORDER_TOTAL', 'LABOR_FEE'])
-  technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE';
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
+  technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 
-  /** 平台管理费比例（百分比），按订单总额计提 */
+  /** 兼容旧版客户端字段，已不参与分账 */
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })

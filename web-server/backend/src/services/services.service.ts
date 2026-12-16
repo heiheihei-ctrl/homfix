@@ -91,14 +91,12 @@ export type ServiceView = Omit<ServiceItem, 'basePrice'> & ReturnType<typeof rea
   designerMode: 'FIXED' | 'RATIO';
   designerFixedAmount: number;
   designerRate: number;
-  designerBase: 'ORDER_TOTAL' | 'LABOR_FEE';
+  designerBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
   /** 技师分账模式 */
   technicianMode: 'FIXED' | 'RATIO';
   technicianFixedAmount: number;
   technicianRate: number;
-  technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE';
-  /** 平台管理费比例（百分比） */
-  platformRate: number;
+  technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 };
 
 /** 取多语言文本里的中文（缺失时退回英文） */
@@ -285,7 +283,7 @@ export class ServicesService {
       commission.technicianMode === 'RATIO' && commission.technicianBase === 'ORDER_TOTAL'
         ? commission.technicianRate
         : 0;
-    if (designerRate + technicianRate + commission.platformRate > 100) {
+    if (designerRate + technicianRate > 100) {
       throw new BadRequestException('按订单总金额计算的比例合计不能超过 100%');
     }
   }
@@ -321,7 +319,6 @@ export class ServicesService {
         dto.technicianRate ?? DEFAULT_COMMISSION.technicianRate,
       technicianBase:
         dto.technicianBase ?? DEFAULT_COMMISSION.technicianBase,
-      platformRate: dto.platformRate ?? DEFAULT_COMMISSION.platformRate,
     };
     this.validateCommission(details);
     applyServiceTranslations(details, dto.localizedContent);
@@ -489,7 +486,6 @@ export class ServicesService {
       details.technicianRate = dto.technicianRate;
     if (dto.technicianBase !== undefined)
       details.technicianBase = dto.technicianBase;
-    if (dto.platformRate !== undefined) details.platformRate = dto.platformRate;
     this.validateCommission(details);
 
     const updated = await this.prisma.serviceItem.update({

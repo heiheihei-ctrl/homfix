@@ -26,12 +26,13 @@ export async function orderCommissionReader(prisma: ServiceReader) {
     const repairQuote = document(details.repairQuote);
     const quotedLabor = Number(taskQuote.laborFee ?? repairQuote.laborFee ?? 0);
     const laborFee = commission.laborFee || (Number.isFinite(quotedLabor) ? quotedLabor : 0);
-    return computeServiceSplit(commission, Number(order.amount), laborFee);
+    const visitFee = Number(taskQuote.visitFee ?? repairQuote.visitFee ?? 0);
+    return computeServiceSplit(commission, Number(order.amount), laborFee, Number.isFinite(visitFee) ? visitFee : 0);
   };
 }
 
 export function validateOrderSplit(split: ServiceSplit): void {
-  if (split.centerAmount < 0 || split.centerRatio < -Number.EPSILON) {
+  if (split.platformAmount < 0 || split.centerAmount < 0 || split.centerRatio < -Number.EPSILON) {
     throw new BadRequestException('服务分账金额超过订单总额，请检查服务分账配置');
   }
 }

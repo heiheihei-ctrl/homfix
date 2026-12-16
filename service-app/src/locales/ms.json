@@ -586,7 +586,7 @@
     "rangeHint": "Julat rujukan RM {{min}} – RM {{max}}. Di luar julat perlu kelulusan operasi.",
     "outOfRange": "Upah di luar julat rujukan. Operasi akan menyemak sebelum pelanggan melihatnya.",
     "repairFee": "Bayaran pembaikan",
-    "total": "Jumlah jika diluluskan",
+    "total": "Jumlah kos pembaikan",
     "customerNote": "Pelanggan meluluskan dan membayar sebelum kerja diteruskan.",
     "submit": "Hantar sebut harga",
     "submitted": "Ditambahkan pada laporan tinjauan.",

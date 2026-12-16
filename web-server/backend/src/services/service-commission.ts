@@ -3,8 +3,8 @@ import { document } from '../mobile/mobile.utils';
 /** 分账模式：固定金额 / 按比例 */
 export type CommissionMode = 'FIXED' | 'RATIO';
 
-/** 按比例时的计算基数：订单总金额 / 服务手工费 */
-export type CommissionBase = 'ORDER_TOTAL' | 'LABOR_FEE';
+/** 按比例时的计算基数：订单总金额 / 服务手工费 / 服务手工费加上门费 */
+export type CommissionBase = 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 
 /** 服务项目上配置的分账规则（存储在 ServiceItem.mobileData 中） */
 export interface ServiceCommission {
@@ -18,8 +18,6 @@ export interface ServiceCommission {
   technicianFixedAmount: number;
   technicianRate: number;
   technicianBase: CommissionBase;
-  /** 平台管理费比例（百分比） */
-  platformRate: number;
 }
 
 /** 单笔订单的分账试算结果 */
@@ -36,9 +34,9 @@ export interface ServiceSplit {
   platformAmount: number;
   /** 平台管理费占订单总额的比例（0-1） */
   platformRatio: number;
-  /** 业务中心剩余金额 */
+  /** 业务中心金额 */
   centerAmount: number;
-  /** 业务中心剩余比例（0-1） */
+  /** 业务中心比例（0-1） */
   centerRatio: number;
 }
 
@@ -52,7 +50,6 @@ export const DEFAULT_COMMISSION: ServiceCommission = {
   technicianFixedAmount: 0,
   technicianRate: 25,
   technicianBase: 'LABOR_FEE',
-  platformRate: 10,
 };
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -67,7 +64,7 @@ function modeOf(value: unknown, fallback: CommissionMode): CommissionMode {
 }
 
 function baseOf(value: unknown, fallback: CommissionBase): CommissionBase {
-  return value === 'ORDER_TOTAL' || value === 'LABOR_FEE'
+  return value === 'ORDER_TOTAL' || value === 'LABOR_FEE' || value === 'LABOR_AND_VISIT'
     ? value
     : fallback;
 }
@@ -109,10 +106,6 @@ export function readCommission(value: unknown): ServiceCommission {
       details.technicianBase,
       DEFAULT_COMMISSION.technicianBase,
     ),
-    platformRate: Math.max(
-      0,
-      numberOr(details.platformRate, DEFAULT_COMMISSION.platformRate),
-    ),
   };
 }
 
@@ -120,13 +113,13 @@ export function readCommission(value: unknown): ServiceCommission {
  * 计算单笔订单的分账：
  * - 固定金额：直接使用配置金额，占订单总额比例 = 金额 / 订单总额
  * - 按比例：基数 × 比例；基数为服务手工费时，占订单总额比例 = 金额 / 订单总额
- * - 平台管理费：订单总额 × 平台比例
- * - 业务中心：订单总额减去设计师、技师、平台后的剩余
+ * - 平台获得扣除设计师和技师费用后的余额，业务中心不参与分账。
  */
 export function computeServiceSplit(
   commission: ServiceCommission,
   orderTotal: number,
   laborFeeOverride?: number,
+  visitFee = 0,
 ): ServiceSplit {
   const total = Math.max(0, round2(orderTotal));
   const laborFee = Math.max(
@@ -146,7 +139,8 @@ export function computeServiceSplit(
   ): number => {
     if (total === 0) return 0;
     if (mode === 'FIXED') return round2(fixedAmount);
-    const basis = base === 'LABOR_FEE' ? laborFee : total;
+    const basis = base === 'ORDER_TOTAL' ? total
+      : base === 'LABOR_AND_VISIT' ? round2(laborFee + Math.max(0, visitFee)) : laborFee;
     return (basis * rate) / 100;
   };
 
@@ -162,8 +156,6 @@ export function computeServiceSplit(
     commission.technicianRate,
     commission.technicianBase,
   );
-  const platformRatio = commission.platformRate / 100;
-  const platformAmount = total * platformRatio;
   const ratioOf = (amount: number, mode: CommissionMode, base: CommissionBase, rate: number) => {
     if (mode === 'RATIO' && base === 'ORDER_TOTAL') return rate / 100;
     return total > 0 ? amount / total : 0;
@@ -175,19 +167,19 @@ export function computeServiceSplit(
     technicianAmount, commission.technicianMode, commission.technicianBase,
     commission.technicianRate,
   );
-  const centerRatio = 1 - designerRatio - technicianRatio - platformRatio;
+  const remainderRatio = 1 - designerRatio - technicianRatio;
 
-  const amounts = [designerAmount, technicianAmount, platformAmount];
+  const amounts = [designerAmount, technicianAmount];
   const cents = amounts.map((amount) => Math.round(amount * 100));
-  let centerCents = Math.round(total * 100) - cents.reduce((sum, amount) => sum + amount, 0);
+  let platformCents = Math.round(total * 100) - cents.reduce((sum, amount) => sum + amount, 0);
   // A valid split can exceed the total by one cent when multiple shares round up.
-  if (centerRatio >= -Number.EPSILON && centerCents < 0) {
+  if (remainderRatio >= -Number.EPSILON && platformCents < 0) {
     const index = cents.reduce((largest, amount, current) =>
       amount - amounts[current] * 100 > cents[largest] - amounts[largest] * 100
         ? current
         : largest, 0);
-    cents[index] += centerCents;
-    centerCents = 0;
+    cents[index] += platformCents;
+    platformCents = 0;
   }
 
   return {
@@ -197,9 +189,9 @@ export function computeServiceSplit(
     designerRatio,
     technicianAmount: cents[1] / 100,
     technicianRatio,
-    platformAmount: cents[2] / 100,
-    platformRatio,
-    centerAmount: centerCents / 100,
-    centerRatio,
+    platformAmount: platformCents / 100,
+    platformRatio: total > 0 ? platformCents / Math.round(total * 100) : 0,
+    centerAmount: 0,
+    centerRatio: 0,
   };
 }

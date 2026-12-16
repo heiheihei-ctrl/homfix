@@ -1,0 +1,48 @@
+services:
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.25.1-p0@sha256:4a8371e79d6627e74f553d0aaa8e4c5ace20e30034fb296e569b71c89c99e108
+    restart: unless-stopped
+    environment:
+      DB_HOST: ${POOL_DB_HOST:-db}
+      DB_PORT: ${POOL_DB_PORT:-5432}
+      DB_NAME: ${POOL_DB_NAME:-${POSTGRES_DB:-homfix}}
+      DB_USER: ${POOL_DB_USER:-${POSTGRES_USER:-postgres}}
+      DB_PASSWORD: ${POOL_DB_PASSWORD:-${POSTGRES_PASSWORD:-postgres}}
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      LISTEN_PORT: 6432
+      MAX_CLIENT_CONN: 410
+      DEFAULT_POOL_SIZE: 400
+      MAX_DB_CONNECTIONS: 400
+      MAX_PREPARED_STATEMENTS: 200
+      SERVER_TLS_SSLMODE: ${POOL_DB_TLS:-prefer}
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$DB_PASSWORD\" psql -h 127.0.0.1 -p 6432 -U \"$$DB_USER\" -d \"$$DB_NAME\" -Atqc 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    networks: [cache]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+  backend:
+    networks: [default, cache]
+    environment:
+      PGBOUNCER_HOST: pgbouncer
+      PGBOUNCER_PORT: 6432
+      PRISMA_POOL_SIZE: 400
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis:
+        condition: service_started
+networks:
+  cache:
+    internal: true

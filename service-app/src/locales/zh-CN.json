@@ -588,7 +588,7 @@
     "rangeHint": "参考区间 RM {{min}} – RM {{max}}，超出需业务中心审核。",
     "outOfRange": "手工费超出参考区间，业务中心会先审核再推送给用户。",
     "repairFee": "维修费合计",
-    "total": "若确认的总额",
+    "total": "维修总价",
     "customerNote": "用户确认并付款后才会继续施工。",
     "submit": "提交报价",
     "submitted": "已添加到勘测报告",

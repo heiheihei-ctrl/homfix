@@ -10,6 +10,8 @@ import { MobileAndroidPush } from './mobile-android-push';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileController } from './mobile.controller';
 import { MobileCatalogService } from './mobile-catalog.service';
+import { CatalogCache } from './catalog-cache';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { MobileOrdersService } from './mobile-orders.service';
 import { WorkerPayoutAccountService } from './worker-payout-account.service';
 import { MobileWorkerService } from './mobile-worker.service';
@@ -29,6 +31,8 @@ import { MobileDiagnosisService } from './mobile-diagnosis.service';
   ],
   controllers: [MobileController, PaymentCallbackController, MobileAutoDispatchController],
   providers: [
+    CatalogCache,
+    { provide: APP_INTERCEPTOR, useExisting: CatalogCache },
     AssurePayClient,
     MobileAuthService,
     MobileAndroidPush,

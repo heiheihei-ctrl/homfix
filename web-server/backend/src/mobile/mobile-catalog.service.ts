@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { CatalogCache } from './catalog-cache';
 import { LEGACY_CATEGORY_ID } from '../common/utils/app-categories';
 import { readServiceWorkflow } from '../services/service-workflow';
 import { Order, ServiceItem } from '@prisma/client';
@@ -61,13 +62,12 @@ function localizedPlain(value: unknown): string {
 
 @Injectable()
 export class MobileCatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly cache?: CatalogCache) {}
 
   async content(key: string) {
-    const entry = await this.prisma.mobileContent.findUnique({
-      where: { key },
-    });
-    return entry?.value;
+    const load = async () => (await this.prisma.mobileContent.findUnique({ where: { key } }))?.value;
+    return this.cache && ['categories', 'home_banner', 'cases'].includes(key)
+      ? this.cache.read(key, load) : load();
   }
 
   async centers() {
@@ -218,6 +218,16 @@ export class MobileCatalogService {
   }
 
   async services(query: Document = {}) {
+    const results = this.cache
+      ? await this.cache.read('services', () => this.liveServices())
+      : await this.liveServices();
+    return page(results.filter(item =>
+      (!query.categoryId || item.categoryId === query.categoryId) &&
+      (!query.q || JSON.stringify(item.name).toLowerCase().includes(String(query.q).toLowerCase())),
+    ));
+  }
+
+  private async liveServices() {
     const [items, centers, warrantyRules, settings, ratingStats] =
       await Promise.all([
         this.prisma.serviceItem.findMany({
@@ -258,22 +268,14 @@ export class MobileCatalogService {
         (item) =>
           item.categoryId !== 'cleaning' &&
           !['CLEANING', 'INSTALLATION', 'DESIGN'].includes(String(item.businessType)) &&
-          !(/全屋(?:翻新|改造|装修)/.test(localizedPlain(item.name))) &&
-          (!query.categoryId || item.categoryId === query.categoryId),
-      )
-      .filter(
-        (item) =>
-          !query.q ||
-          JSON.stringify(item.name)
-            .toLowerCase()
-            .includes(String(query.q).toLowerCase()),
+          !(/全屋(?:翻新|改造|装修)/.test(localizedPlain(item.name))),
       );
-    return page(results);
+    return results;
   }
 
   async service(id: string) {
-    const items = await this.services();
-    const item = items.items.find((entry) => entry.id === id);
+    const items = await this.liveServices();
+    const item = items.find((entry) => entry.id === id);
     if (!item) throw new NotFoundException('Service not found.');
     return item;
   }

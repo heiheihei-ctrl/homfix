@@ -568,7 +568,7 @@
     "laborFee": "手工費",
     "auxFee": "材料費",
     "urgentFee": "緊急上門費",
-    "repairTotal": "維修費合計",
+    "repairTotal": "維修總價",
     "agreeAndPay": "同意維修並付款（免上門費）",
     "declinePayVisit": "放棄維修，僅支付上門費",
     "quoteNote": "確認報價後才需要付款。",

@@ -169,12 +169,11 @@ export interface ServiceCommission {
   designerMode: 'FIXED' | 'RATIO';
   designerFixedAmount: number;
   designerRate: number;
-  designerBase: 'ORDER_TOTAL' | 'LABOR_FEE';
+  designerBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
   technicianMode: 'FIXED' | 'RATIO';
   technicianFixedAmount: number;
   technicianRate: number;
-  technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE';
-  platformRate: number;
+  technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 }
 
 export type ServiceLocalizedContent = Record<string, Record<string, string | string[]>>;

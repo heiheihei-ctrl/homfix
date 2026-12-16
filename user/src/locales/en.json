@@ -578,7 +578,7 @@
     "laborFee": "Labour",
     "auxFee": "Materials",
     "urgentFee": "Urgent call-out",
-    "repairTotal": "Total repair fee",
+    "repairTotal": "Total repair cost",
     "agreeAndPay": "Approve & pay (call-out waived)",
     "declinePayVisit": "Decline and pay call-out only",
     "quoteNote": "You only pay after you approve the quote.",

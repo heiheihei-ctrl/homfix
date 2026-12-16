@@ -588,7 +588,7 @@
     "rangeHint": "Reference range RM {{min}} – RM {{max}}. Outside the range needs operations approval.",
     "outOfRange": "Labour is outside the reference range. Operations will review before the customer sees it.",
     "repairFee": "Repair fee",
-    "total": "Total if approved",
+    "total": "Total repair cost",
     "customerNote": "The customer approves and pays before work continues.",
     "submit": "Submit quote",
     "submitted": "Added to the survey report.",
