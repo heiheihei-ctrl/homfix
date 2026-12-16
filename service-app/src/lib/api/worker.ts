@@ -88,6 +88,7 @@ export const workerApi = {
     const { data } = await api.post<{
       success: boolean;
       expiresIn: number;
+      testMode?: boolean;
       /** 仅本地/联调环境返回，用于免短信登录 */
       demoCode?: string;
     }>('/auth/otp/send', { phone });

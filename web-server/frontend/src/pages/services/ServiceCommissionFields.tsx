@@ -8,12 +8,12 @@ const defaults: ServiceCommission = {
   laborFee: 0,
   designerMode: 'RATIO',
   designerFixedAmount: 0,
-  designerRate: 5,
+  designerRate: 10,
   designerBase: 'LABOR_FEE',
   technicianMode: 'RATIO',
   technicianFixedAmount: 0,
-  technicianRate: 25,
-  technicianBase: 'LABOR_FEE',
+  technicianRate: 70,
+  technicianBase: 'LABOR_AND_VISIT',
 };
 
 export const commissionFields = Object.keys(defaults) as Array<keyof ServiceCommission>;

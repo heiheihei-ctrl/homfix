@@ -1,5 +1,26 @@
 type CoverageCenter = { id: string; city: string };
-type CoverageAddress = { city?: unknown; countryCode?: unknown };
+type CoverageAddress = { city?: unknown; state?: unknown; countryCode?: unknown };
+
+// The nationwide center uses its own dispatch and branch access scope.
+export const MALAYSIA_NATIONWIDE = '马来西亚全国';
+const MALAYSIAN_REGIONS = new Set([
+  'johor',
+  'kedah',
+  'kelantan',
+  'melaka',
+  'negeri sembilan',
+  'pahang',
+  'penang',
+  'perak',
+  'perlis',
+  'sabah',
+  'sarawak',
+  'selangor',
+  'terengganu',
+  'kuala lumpur',
+  'labuan',
+  'putrajaya',
+]);
 
 const MALAYSIAN_CITY_ALIASES: ReadonlyMap<string, string> = new Map([
   ['kl', 'kuala lumpur'],
@@ -51,7 +72,7 @@ export function bookingCenter<T extends CoverageCenter>(input: {
 }): T | undefined {
   const { address, centers, serviceCities, preferredId } = input;
   const city = coverageCity(address.city);
-  if (!city) return undefined;
+  if (!city || city === MALAYSIA_NATIONWIDE) return undefined;
   if (address.countryCode && address.countryCode !== 'MY' && MALAYSIAN_CITIES.has(city)) {
     return undefined;
   }
@@ -60,5 +81,12 @@ export function bookingCenter<T extends CoverageCenter>(input: {
     (center) =>
       containsCity(center.city, city) && serviceCenterConfigured(serviceCities, center.city),
   );
-  return matches.find((center) => center.id === preferredId) ?? matches[0];
+  if (matches.length) return matches.find((center) => center.id === preferredId) ?? matches[0];
+
+  // Some saved addresses predate countryCode. Never infer MY from an unknown city alone.
+  const malaysia = address.countryCode
+    ? address.countryCode === 'MY'
+    : MALAYSIAN_CITIES.has(city) || MALAYSIAN_REGIONS.has(coverageCity(address.state));
+  if (!malaysia || !serviceCenterConfigured(serviceCities, MALAYSIA_NATIONWIDE)) return undefined;
+  return centers.find((center) => center.city === MALAYSIA_NATIONWIDE);
 }

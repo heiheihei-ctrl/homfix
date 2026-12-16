@@ -44,12 +44,12 @@ export const DEFAULT_COMMISSION: ServiceCommission = {
   laborFee: 0,
   designerMode: 'RATIO',
   designerFixedAmount: 0,
-  designerRate: 5,
+  designerRate: 10,
   designerBase: 'LABOR_FEE',
   technicianMode: 'RATIO',
   technicianFixedAmount: 0,
-  technicianRate: 25,
-  technicianBase: 'LABOR_FEE',
+  technicianRate: 70,
+  technicianBase: 'LABOR_AND_VISIT',
 };
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;

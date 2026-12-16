@@ -24,10 +24,12 @@ export interface RegisterInput {
 
 export const authApi = {
   async sendOtp(phone: string) {
-    const { data } = await api.post<{ success: boolean; expiresIn: number; demoCode?: string }>(
-      '/auth/otp/send',
-      { phone },
-    );
+    const { data } = await api.post<{
+      success: boolean;
+      expiresIn: number;
+      testMode?: boolean;
+      demoCode?: string;
+    }>('/auth/otp/send', { phone });
     return data;
   },
 

@@ -514,7 +514,7 @@ export default function ServiceCatalogPage({
             features: [],
             bookingSteps: [],
             storeIds: allStoreIds,
-            cities: citiesForStores(allStoreIds),
+            cities: cityOptions.map((option) => option.value),
             paymentNodes: configuredNodes('REPAIR'),
             ...commissionValues(),
           }

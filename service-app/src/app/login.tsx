@@ -54,6 +54,12 @@ export default function LoginScreen() {
     setError('');
     try {
       const result = await workerApi.sendOtp(mobile);
+      if (result.success && result.testMode === true) {
+        setCode('123456');
+        setCountdown(0);
+        setState('initial');
+        return;
+      }
       setCode(__DEV__ ? result.demoCode ?? '' : '');
       setCountdown(60);
       setState('sent');

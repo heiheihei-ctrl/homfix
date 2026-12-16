@@ -1,4 +1,5 @@
 import { BadGatewayException, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { isLoginSandbox } from '../auth/security-config';
 
 type SmsResponse = { Code?: string };
 type SmsClient = {
@@ -16,6 +17,7 @@ const AliSmsClient = require('@alicloud/sms-sdk') as new (options: {
 const logger = new Logger('AliSms');
 
 export function configuredSmsSender(phone: string): (code: string) => Promise<void> {
+  if (isLoginSandbox()) throw new ServiceUnavailableException('SMS delivery is disabled in the login sandbox.');
   const accessKeyId = process.env.ALI_ACCESS_KEY_ID?.trim();
   const secretAccessKey = process.env.ALI_ACCESS_KEY_SECRET?.trim();
   const signName = process.env.ALI_SIGN_NAME?.trim();

@@ -4,7 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { isLocalOtpMode } from '../auth/security-config';
+import { isLocalOtpMode, isLoginSandbox } from '../auth/security-config';
 import { workerIdentity } from '../technicians/worker-roles';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, MobileAccount } from '@prisma/client';
@@ -24,6 +24,10 @@ const OTP_MAX_ATTEMPTS = 5;
 const PHONE_CHANGE_AUDIENCE = 'homfix-phone-change';
 const EMAIL_CHANGE_AUDIENCE = 'homfix-email-change';
 const PHONE_CHANGE_TTL_SECONDS = 15 * 60;
+
+function mobileAudience() {
+  return isLoginSandbox() ? 'homfix-mobile-test' : 'homfix-mobile';
+}
 
 function otpHashInput(code: string, binding?: string) {
   const value = `${isLocalOtpMode() ? 'local' : 'sms'}:${code}`;
@@ -75,7 +79,9 @@ export class MobileAuthService {
   ) {}
 
   async sendOtp(body: Document) {
-    return this.sendContactOtp(phoneNumber(body.phone));
+    const phone = phoneNumber(body.phone);
+    if (isLoginSandbox()) return { success: true, expiresIn: 0, testMode: true };
+    return this.sendContactOtp(phone);
   }
 
   private async sendContactOtp(
@@ -314,7 +320,11 @@ export class MobileAuthService {
       }
     }
     const phone = phoneNumber(body.phone);
-    await this.verifyOtp(phone, body.code);
+    if (isLoginSandbox()) {
+      if (body.code !== '123456') throw new UnauthorizedException('Invalid verification code.');
+    } else {
+      await this.verifyOtp(phone, body.code);
+    }
     let account = await this.prisma.mobileAccount.findUnique({
       where: { kind_phone: { kind, phone } },
     });
@@ -358,7 +368,13 @@ export class MobileAuthService {
     const technicians = await this.prisma.technician.findMany({
       orderBy: { id: 'asc' },
     });
-    const matched = technicians.find((item) => phoneDigits(item.phone) === target);
+    let matched = technicians.find((item) => phoneDigits(item.phone) === target);
+    if (!matched && isLoginSandbox()) {
+      const center = await this.prisma.businessCenter.findFirst({ where: { status: 'OPEN' } });
+      matched = await this.prisma.technician.create({
+        data: { name: 'Test ' + target.slice(-4), phone, city: center?.city ?? 'Shenzhen', skills: [], rating: 5 },
+      });
+    }
     // 手机号不在师傅档案中：按未注册处理，引导联系运营
     if (!matched) return null;
     if (['DISABLED', 'PENDING_AUDIT'].includes(matched.status)) {
@@ -441,7 +457,7 @@ export class MobileAuthService {
     // Mobile sessions stay valid until revoked. Keep expiry checks on previously issued tokens.
     const accessToken = await this.jwt.signAsync(
       { sub: account.id, kind: account.kind, tokenVersion: account.tokenVersion },
-      { audience: 'homfix-mobile' },
+      { audience: mobileAudience() },
     );
     const accountProfile = document(account.profile);
     const profile = {
@@ -477,7 +493,7 @@ export class MobileAuthService {
     try {
       const token = header?.startsWith('Bearer ') ? header.slice(7) : '';
       const payload = await this.jwt.verifyAsync<{ sub: string; kind: string; tokenVersion: number }>(token, {
-        audience: 'homfix-mobile',
+        audience: mobileAudience(),
       });
       const account = await this.prisma.mobileAccount.findUnique({ where: { id: payload.sub } });
       if (!account || account.kind !== payload.kind || account.tokenVersion !== payload.tokenVersion) throw new Error('Invalid account');

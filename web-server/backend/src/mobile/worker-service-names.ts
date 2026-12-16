@@ -1,4 +1,5 @@
 import type { Order, Prisma } from '@prisma/client';
+import { MALAYSIA_NATIONWIDE } from './mobile-service-coverage';
 import { document, text } from './mobile.utils';
 
 // Legacy order snapshots may predate the catalog's English fields.
@@ -50,6 +51,9 @@ export async function workerServiceNames(db: Pick<Prisma.TransactionClient, 'ser
 }
 
 export function workerCity(city: string) {
+  if (city === MALAYSIA_NATIONWIDE) {
+    return { ...text(city), en: 'Malaysia (nationwide)', ms: 'Seluruh Malaysia' };
+  }
   const english: Record<string, string> = { 深圳: 'Shenzhen', 深圳市: 'Shenzhen', 吉隆坡: 'Kuala Lumpur', 吉隆坡市: 'Kuala Lumpur' };
   return { ...text(city), en: english[city] ?? (/\p{Script=Han}/u.test(city) ? '' : city) };
 }

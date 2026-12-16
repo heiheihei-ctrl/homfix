@@ -14,6 +14,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { MobileAutoDispatchService } from './mobile-auto-dispatch.service';
 import { MobileAndroidPush } from './mobile-android-push';
 import { RateLimitService } from '../auth/rate-limit.service';
+import { isLoginSandbox } from '../auth/security-config';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileCatalogService } from './mobile-catalog.service';
 import { MobileOrdersService } from './mobile-orders.service';
@@ -55,7 +56,7 @@ export class MobileController {
     const body = document(rawBody);
     if (method === 'POST') {
       if (route === 'auth/otp/send') {
-        await this.limits.otp(request, phoneNumber(body.phone));
+        if (!isLoginSandbox()) await this.limits.otp(request, phoneNumber(body.phone));
         return this.auth.sendOtp(body);
       }
       if (['auth/login', 'auth/register', 'auth/worker-login'].includes(route)) {

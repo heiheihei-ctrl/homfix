@@ -1,4 +1,7 @@
 export function validateSecurityConfig(config: Record<string, unknown>) {
+  if (config.HOMFIX_LOGIN_SANDBOX === 'true' && config.NODE_ENV !== 'test') {
+    throw new Error('HOMFIX_LOGIN_SANDBOX requires NODE_ENV=test');
+  }
   for (const name of ['JWT_SECRET', 'WORKER_PAYOUT_ENCRYPTION_SECRET']) {
     const key = config[name];
     if (typeof key !== 'string' || key !== key.trim() || Buffer.byteLength(key) < 32 ||
@@ -13,6 +16,11 @@ export function validateSecurityConfig(config: Record<string, unknown>) {
     throw new Error('TRUST_PROXY_HOPS must be an integer from 0 to 9');
   }
   return config;
+}
+
+// Test data may use the same database and pool as the rest of the QA stack.
+export function isLoginSandbox() {
+  return process.env.NODE_ENV === 'test' && process.env.HOMFIX_LOGIN_SANDBOX === 'true';
 }
 
 export function isLocalOtpMode() {

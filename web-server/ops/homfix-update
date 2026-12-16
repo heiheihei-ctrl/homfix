@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+export GIT_TERMINAL_PROMPT=0
+root=/opt/homfix
+repo=$root/git-source
+url=https://github.com/heiheihei-ctrl/homfix.git
+case "${1:-}" in
+  --help) echo "homfix-update [--check]"; exit 0 ;;
+  ""|--check) ;;
+  *) exit 2 ;;
+esac
+(( $# <= 1 )) || exit 2
+exec 8>"$root/releases/git-update.lock"
+flock -n 8 || { echo "Another Git update is running" >&2; exit 75; }
+if [[ ! -d $repo/.git ]]; then
+  mkdir -p "$repo"
+  [[ -z $(ls -A "$repo") ]] || exit 1
+  git init -q "$repo"
+  git -C "$repo" remote add origin "$url"
+fi
+cd "$repo"
+[[ $(git remote get-url origin) == "$url" ]] || exit 1
+git config http.version HTTP/1.1
+git config http.lowSpeedLimit 128
+git config http.lowSpeedTime 90
+git config remote.origin.promisor true
+git config remote.origin.partialclonefilter blob:none
+git sparse-checkout set --no-cone /web-server/backend/ /web-server/frontend/
+echo "Fetching GitHub main..."
+git fetch --depth=1 --no-tags --filter=blob:none origin refs/heads/main:refs/remotes/origin/main
+sha=$(git rev-parse refs/remotes/origin/main)
+echo "Target $sha"
+git checkout --detach "$sha"
+archive=$(mktemp "$root/releases/git.XXXXXXXX.tar.gz")
+trap 'rm -f -- "$archive"' EXIT
+git archive --format=tar.gz --prefix="homfix-$sha/" -o "$archive" "$sha" web-server/backend web-server/frontend
+[[ $(git ls-remote --exit-code origin refs/heads/main | cut -f1) == "$sha" ]] || { echo "main changed, retry" >&2; exit 1; }
+[[ -r $root/acceleration/hf1/runtime.yml ]] || { echo "Missing runtime.yml" >&2; exit 1; }
+/usr/local/bin/homfix-deploy --archive "$archive" "$@"
+if (( $# == 0 )); then
+  [[ $(cat "$root/releases/current") == "$sha" ]]
+  curl -fsS --max-time 10 http://127.0.0.1:18081/api/health | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("status") != "ok")'
+  echo "Live and healthy: $sha"
+fi

@@ -46,10 +46,15 @@ export default function LoginScreen() {
   const issue = error ?? (sessionExpired ? { key: 'authFeedback.sessionExpired' } : null);
 
   const sendOtp = async () => {
+    useAuthStore.setState({ sessionExpired: false });
     if (!isValidPhone(phone)) return setError({ key: 'auth.invalidPhone', fields: ['phone'] });
     setError(null);
     try {
-      const { demoCode } = await authApi.sendOtp(phone);
+      const { success, testMode, demoCode } = await authApi.sendOtp(phone);
+      if (success && testMode === true) {
+        setCode(MOCK_OTP_CODE);
+        return;
+      }
       countdown.start();
       toast(__DEV__ && demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
     } catch (cause) {
@@ -115,6 +120,7 @@ export default function LoginScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: mode === item }}
                 onPress={() => {
+                  useAuthStore.setState({ sessionExpired: false });
                   setMode(item);
                   setError(null);
                 }}

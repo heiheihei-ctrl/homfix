@@ -34,6 +34,7 @@ function pick<T>(list: readonly T[]): T {
 }
 
 const CITIES = [
+  '深圳市',
   'Kuala Lumpur',
   'Petaling Jaya',
   'Shah Alam',
@@ -42,6 +43,7 @@ const CITIES = [
   'Johor Bahru',
   'Melaka',
   'Seremban',
+  '马来西亚全国',
 ];
 
 const FIRST_NAMES = [
@@ -129,6 +131,15 @@ async function seedBusinessCenters(): Promise<void> {
       serviceArea: '怡保市区及周边8km',
       city: 'Ipoh',
     },
+    {
+      code: 'MY',
+      name: '马来西亚全国业务中心',
+      manager: '待指定',
+      status: BusinessCenterStatus.OPEN,
+      feeRate: new Prisma.Decimal('0'),
+      serviceArea: '马来西亚全国（西马及东马）',
+      city: '马来西亚全国',
+    },
   ];
   for (const center of centers) {
     await prisma.businessCenter.upsert({
@@ -158,6 +169,7 @@ async function seedUsers(): Promise<void> {
     { username: 'kl', role: Role.branch, businessCenterId: centerId('KL') },
     { username: 'jb', role: Role.branch, businessCenterId: centerId('JB') },
     { username: 'ip', role: Role.branch, businessCenterId: centerId('IP') },
+    { username: 'my', role: Role.branch, businessCenterId: centerId('MY') },
   ];
   for (const item of users) {
     if (await prisma.user.findUnique({ where: { username: item.username }, select: { id: true } })) continue;

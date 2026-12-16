@@ -132,4 +132,5 @@ export const CITY_OPTIONS = [
   'Johor Bahru',
   'Melaka',
   'Seremban',
+  '马来西亚全国',
 ].map((city) => ({ value: city, label: city }));

@@ -35,7 +35,11 @@ export default function RegisterScreen() {
     if (!phoneValid) return setError({ key: 'auth.invalidPhone', fields: ['phone'] });
     setError(null);
     try {
-      const { demoCode } = await authApi.sendOtp(phone);
+      const { success, testMode, demoCode } = await authApi.sendOtp(phone);
+      if (success && testMode === true) {
+        setCode(MOCK_OTP_CODE);
+        return;
+      }
       countdown.start();
       toast(__DEV__ && demoCode ? t('auth.demoHint', { code: demoCode }) : t('auth.codeSent', { phone }));
     } catch (cause) {
