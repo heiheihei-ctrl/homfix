@@ -12869,7 +12869,7 @@
         ],
         "summary": "预约下单",
         "operationId": "postApiMobileOrders",
-        "description": "访问权限为用户。用户端按马来西亚时间提供 00:00–08:00、08:00–16:00、16:00–24:00 三个时段，以 scheduledAt 传递时段开始时间，须晚于当前时间。地址须在服务覆盖范围内。优惠券在确认报价时选择。",
+        "description": "访问权限为用户。用户端按马来西亚时间提供 00:00–08:00、08:00–16:00、16:00–24:00 三个时段，以 scheduledAt 传递时段开始时间。当前时段结束前仍可预约，已结束时段不可选。urgent=true 仅限马来西亚当天，跨日加急返回 400 booking_urgent_today_only。地址须在服务覆盖范围内。优惠券在确认报价时选择。",
         "security": [
           {
             "Customer": []
@@ -16610,7 +16610,7 @@
                       "action",
                       "payload"
                     ],
-                    "description": "改约到未来时间",
+                    "description": "可改约至当前未结束的时段或未来时间，加急订单仅限马来西亚当天",
                     "title": "reschedule"
                   },
                   {

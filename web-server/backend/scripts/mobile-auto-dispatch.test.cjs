@@ -303,6 +303,42 @@ test('a typed mainland address supplies straight-line distance without a house p
   assert.equal(calls.length, 2);
 });
 
+test('booking accepts the open MYT window and only charges priority on the same local day', async (context) => {
+  const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
+  let now = Date.parse('2026-12-16T23:59:59+08:00');
+  context.mock.method(Date, 'now', () => now);
+  const created = [];
+  const city = 'Kuala Lumpur';
+  const db = {
+    $transaction: run => run(db), $queryRaw: async () => [],
+    serviceItem: { findUniqueOrThrow: async () => ({
+      name: 'Repair', category: 'PLUMBING', cities: [city], basePrice: 40, mobileData: { urgentCalloutFee: 50 },
+    }) },
+    mobileAccount: { findUnique: async () => null },
+    order: { create: async ({ data }) => { created.push(data); return data; } },
+  };
+  const service = new MobileOrdersService(db, {
+    service: async () => ({ id: '7', centerId: 'center', icon: 'wrench' }),
+    centers: async () => [{ id: 'center', city }],
+  });
+  service.view = async order => order;
+  const account = { id: 'buyer', state: { houses: [{ id: 'home', countryCode: 'MY', city, addressLine: 'Jalan Ampang' }] } };
+  const book = (scheduledAt, urgent) => service.create(account, {
+    houseId: 'home', serviceId: '7', contactName: 'Buyer', contactPhone: '0123456789', scheduledAt, urgent,
+  });
+  const expired = error => error.getResponse().code === 'booking_future_appointment_required';
+  await assert.rejects(book('2026-12-16T08:00:00+08:00', false), expired);
+  await assert.rejects(book('2026-12-16T22:30:00+08:00', true), expired);
+  await assert.rejects(book('2026-12-16T16:00:00Z', true),
+    error => error.getResponse().code === 'booking_urgent_today_only');
+  await book('2026-12-16T16:00:00+08:00', true);
+  await book('2026-12-17T00:00:00+08:00', false);
+  now = Date.parse('2026-12-17T00:00:00+08:00');
+  await assert.rejects(book('2026-12-16T16:00:00+08:00', false), expired);
+  await book('2026-12-16T16:00:00Z', true);
+  assert.deepEqual(created.map(order => [order.mobileData.urgent, order.amount]), [[true, 90], [false, 40], [true, 90]]);
+});
+
 test('booking stores resolved coordinates and stays available if Amap is unavailable', async (context) => {
   const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
   const oldKey = process.env.AMAP_WEBSERVICE_KEY;

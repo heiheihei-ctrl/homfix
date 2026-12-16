@@ -109,9 +109,9 @@ export function bookingStarts(day: Date) {
   return bookingWindows.map(({ hour }) => midnight + hour * hourMs);
 }
 
-export function nextBookingStart(now: number) {
+export function currentBookingStart(now: number) {
   const starts = bookingStarts(new Date(now));
-  return starts.find((start) => start > now) ?? starts[0] + dayMs;
+  return starts.reverse().find((start) => start <= now)!;
 }
 
 export function formatTimeRange(value?: string | Date): string {

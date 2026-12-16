@@ -245,7 +245,7 @@ Invoke-RestMethod "$api/orders?page=1&pageSize=10&status=PENDING" -Headers $head
 | `GET /api/mobile/orders` | **订单列表**<br>用户<br>默认 all。售后列表可能返回以 ticket- 开头的 ID。 | **query** `filter?` `completed` / `cancelled` / `after_sale` / `service` / `all` / `todo` / `confirmation` / `pay` | 200 { `items` [CustomerOrder](#customerorder)[]，`total` int } |
 | `GET /api/mobile/orders/{id}` | **订单详情**<br>用户 | **path** `id` string | 200 [CustomerOrder](#customerorder) |
 | `GET /api/mobile/orders/{id}/arrival` | **查看师傅到达位置**<br>用户<br>未共享或位置过期时 position 可为空。 | **path** `id` string | 200 { `active` bool，`position` { `latitude` number，`longitude` number } 或 null，`destination` { `latitude` number，`longitude` number } 或 null，`updatedAt?` date-time，`remainingMs?` number } |
-| `POST /api/mobile/orders` | **预约下单**<br>用户<br>用户端按马来西亚时间提供 00:00–08:00、08:00–16:00、16:00–24:00 三个时段，以 `scheduledAt` 传递时段开始时间，须晚于当前时间。地址须在服务覆盖范围内。优惠券在确认报价时选择。 | **body** { `serviceId` string，`houseId` string，`scheduledAt` date-time，`contactName` string ≤64 字符，`contactPhone` string ≤24 字符，`urgent?` bool，`notes?` string，`photos?` string[] } | 200 [CustomerOrder](#customerorder) |
+| `POST /api/mobile/orders` | **预约下单**<br>用户<br>用户端按马来西亚时间提供 00:00–08:00、08:00–16:00、16:00–24:00 三个时段，以 `scheduledAt` 传递时段开始时间。当前时段结束前仍可预约，已结束时段不可选。urgent=true 仅限马来西亚当天，跨日加急返回 400 booking_urgent_today_only。地址须在服务覆盖范围内。优惠券在确认报价时选择。 | **body** { `serviceId` string，`houseId` string，`scheduledAt` date-time，`contactName` string ≤64 字符，`contactPhone` string ≤24 字符，`urgent?` bool，`notes?` string，`photos?` string[] } | 200 [CustomerOrder](#customerorder) |
 | `POST /api/mobile/orders/{id}/review` | **提交服务及人员评价**<br>用户<br>完结后仅可评价一次，people 应覆盖 reviewTargets 中的全部人员，评分 1–5 分。 | **path** `id` string<br>**body** [CustomerOrderReviewInput](#customerorderreviewinput) | 200 [CustomerOrder](#customerorder) |
 | `POST /api/mobile/orders/{id}/actions` | **执行订单动作**<br>用户<br>按 action 选择 payload。pay 返回收银台链接，其他动作返回订单。 | **path** `id` string<br>**body** [action 和 payload](#订单动作) | 200 [CustomerOrder](#customerorder) 或 { `checkoutUrl` string，`returnUrl?` string } |
 
@@ -512,7 +512,7 @@ Invoke-RestMethod "$api/orders?page=1&pageSize=10&status=PENDING" -Headers $head
 
 | action | payload | 业务条件 |
 | --- | --- | --- |
-| `reschedule` | { `scheduledAt` date-time } | 改约到未来时间 |
+| `reschedule` | { `scheduledAt` date-time } | 可改约至当前未结束的时段或未来时间，加急订单仅限马来西亚当天 |
 | `cancel` | { `reason?` string，`note?` string } | 申请取消，可能产生取消费或退款审核 |
 | `approve_quote` | { `revision?` string，`couponSelection?` string 或 null } | 确认当前报价。有版本号时回传 revision，couponSelection 为券 ID 或 null |
 | `decline_repair` | — | 报价阶段拒绝维修。若产生上门费，仍需支付该笔费用 |

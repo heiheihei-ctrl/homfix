@@ -34,12 +34,12 @@ import { useHouses } from '@/hooks/queries/user';
 import { getBookingErrorMessage } from '@/lib/api/client';
 import {
   bookingStarts,
+  currentBookingStart,
   formatBookingDateTime,
   formatCurrency,
   formatDate,
   formatTimeRange,
   MALAYSIA_TIME_ZONE_LABEL,
-  nextBookingStart,
   nextDays,
   toIsoDate,
 } from '@/lib/format';
@@ -64,12 +64,14 @@ export default function BookingScreen() {
   const houses = housesQuery.data?.items ?? [];
   const [now, setNow] = useState(() => Date.now());
   const [step, setStep] = useState(0);
-  const [selectedAt, setSelectedAt] = useState(() => nextBookingStart(now));
+  const currentStart = currentBookingStart(now);
+  const [selectedAt, setSelectedAt] = useState(currentStart);
   const today = toIsoDate(new Date(now));
   const dates = useMemo(() => nextDays(14, new Date(today)), [today]);
   const days = useMemo(() => dates.map(bookingStarts), [dates]);
   // Keep the reviewed time fixed. A stale appointment must be picked again before submission.
-  const appointment = step <= 1 && selectedAt <= now ? nextBookingStart(now) : selectedAt;
+  const appointment = step <= 1 ? Math.max(selectedAt, currentStart) : selectedAt;
+  const isToday = toIsoDate(new Date(appointment)) === today;
   const dateIndex = Math.max(0, days.findIndex((starts) => starts.includes(appointment)));
   const starts = days[dateIndex];
   const [contactName, setContactName] = useState('');
@@ -82,7 +84,8 @@ export default function BookingScreen() {
   });
   const [editingReview, setEditingReview] = useState(false);
 
-  const [urgent, setUrgent] = useState(false);
+  const [urgentDate, setUrgentDate] = useState<string | null>(null);
+  const urgent = isToday && urgentDate === today;
   const [houseSheet, setHouseSheet] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +114,8 @@ export default function BookingScreen() {
 
   const selectDate = (index: number) => {
     const preferred = days[index][starts.indexOf(appointment)];
-    setSelectedAt(preferred > now ? preferred : nextBookingStart(now));
+    setSelectedAt(Math.max(preferred, currentStart));
+    if (index !== 0) setUrgentDate(null);
   };
 
   const selectedHouse =
@@ -157,7 +161,8 @@ export default function BookingScreen() {
     if (!effectiveContact.name || !effectiveContact.phone)
       return setError(t('booking.contactError'));
 
-    if (appointment <= Date.now()) {
+    if (appointment < currentBookingStart(Date.now())) {
+      setNow(Date.now());
       return setError(t('booking.futureAppointmentRequired'));
     }
 
@@ -197,7 +202,7 @@ export default function BookingScreen() {
       }
     }
     if (step === 1) {
-      if (appointment <= Date.now()) {
+      if (appointment < currentBookingStart(Date.now())) {
         setNow(Date.now());
         return setError(t('booking.futureAppointmentRequired'));
       }
@@ -427,12 +432,11 @@ export default function BookingScreen() {
                   <DateStrip
                     dates={dates}
                     selectedIndex={dateIndex}
-                    disabledIndices={days[0].every((start) => start <= now) ? [0] : []}
                     onSelect={selectDate}
                   />
                   <View className="gap-3" accessibilityRole="radiogroup">
                     {starts.map((start) => {
-                      const disabled = start <= now;
+                      const disabled = start < currentStart;
                       const active = start === appointment && !disabled;
                       const label = formatTimeRange(new Date(start));
                       const status = t(disabled ? 'booking.pastSlot' : active ? 'booking.selectedOption' : 'category.available');
@@ -482,29 +486,33 @@ export default function BookingScreen() {
                       {t('booking.scheduleNotice')}
                     </AppText>
                   </View>
-                  <View className="flex-row items-center gap-2">
-                    <AppIcon name="flash-outline" size={21} color={authColors.teal} />
-                    <View className="flex-1">
-                      <AppText variant="label">{t('booking.urgent')}</AppText>
-                      <AppText variant="caption" tone="muted">
-                        {t('booking.urgentHint', { fee: formatCurrency(urgentCalloutFee, 2) })}
-                      </AppText>
+                  {isToday ? (
+                    <View className="flex-row items-center gap-2">
+                      <AppIcon name="flash-outline" size={21} color={authColors.teal} />
+                      <View className="flex-1">
+                        <AppText variant="label">{t('booking.urgent')}</AppText>
+                        <AppText variant="caption" tone="muted">
+                          {t('booking.urgentHint', { fee: formatCurrency(urgentCalloutFee, 2) })}
+                        </AppText>
+                      </View>
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        aria-checked={urgent}
+                        onPress={() => setUrgentDate(urgent ? null : today)}
+                        className="rounded-full border px-3 py-2.5"
+                        style={{
+                          borderColor: authColors.line,
+                          backgroundColor: urgent ? authColors.icon : authColors.white,
+                        }}
+                      >
+                        <AppText variant="caption" style={{ color: authColors.teal }}>
+                          {t(urgent ? 'booking.urgentSelected' : 'booking.requestUrgent')}
+                        </AppText>
+                      </Pressable>
                     </View>
-                    <Pressable
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: urgent }}
-                      onPress={() => setUrgent((value) => !value)}
-                      className="rounded-full border px-3 py-2.5"
-                      style={{
-                        borderColor: authColors.line,
-                        backgroundColor: urgent ? authColors.icon : authColors.white,
-                      }}
-                    >
-                      <AppText variant="caption" style={{ color: authColors.teal }}>
-                        {t(urgent ? 'booking.urgentSelected' : 'booking.requestUrgent')}
-                      </AppText>
-                    </Pressable>
-                  </View>
+                  ) : (
+                    <AppText variant="caption" tone="muted">{t('booking.urgentTodayOnly')}</AppText>
+                  )}
                 </View>
               </FormSection>
             ) : null}

@@ -136,6 +136,8 @@ export function getBookingErrorMessage(error: unknown): string {
     case 'booking_future_appointment_required':
     case 'Choose a future appointment.':
       return i18n.t('booking.futureAppointmentRequired');
+    case 'booking_urgent_today_only':
+      return i18n.t('booking.urgentTodayOnly');
     case 'booking_contact_required':
       return i18n.t('booking.contactError');
     case 'Service not found.':

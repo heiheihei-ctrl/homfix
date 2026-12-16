@@ -40,6 +40,33 @@ import {
   text,
 } from './mobile.utils';
 
+function bookingAppointment(value: unknown, urgent: boolean) {
+  const date = new Date(typeof value === 'string' ? value : '');
+  const start = date.getTime();
+  const now = Date.now();
+  const hour = 3_600_000;
+  const day = 24 * hour;
+  const malaysiaOffset = 8 * hour;
+  const midnight = Math.floor((now + malaysiaOffset) / day) * day - malaysiaOffset;
+  // Only the exact start of the open MYT window may be in the past.
+  // Older clients can still send a specific future appointment time.
+  const window = 8 * hour;
+  const currentStart = midnight + Math.floor((now - midnight) / window) * window;
+  if (!Number.isFinite(start) || (start <= now && start !== currentStart)) {
+    throw new BadRequestException({
+      code: 'booking_future_appointment_required',
+      message: 'Choose an appointment window that has not ended.',
+    });
+  }
+  if (urgent && start >= midnight + day) {
+    throw new BadRequestException({
+      code: 'booking_urgent_today_only',
+      message: 'Priority service is only available for today in Malaysia.',
+    });
+  }
+  return date;
+}
+
 function prepareConstruction(details: Document, task: Document, technicianId: number | null): Document | null {
   if (task.phase === 'construction') return null;
   const renovation = details.type === 'renovation';
@@ -436,13 +463,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         message: 'Address is outside this service center city.',
       });
     }
-    const scheduledAt = new Date(typeof input.scheduledAt === 'string' ? input.scheduledAt : '');
-    if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
-      throw new BadRequestException({
-        code: 'booking_future_appointment_required',
-        message: 'Choose a future appointment.',
-      });
-    }
+    const scheduledAt = bookingAppointment(input.scheduledAt, input.urgent === true);
     const contactName = typeof input.contactName === 'string' ? input.contactName.trim() : '';
     const contactPhone = typeof input.contactPhone === 'string' ? input.contactPhone.trim() : '';
     if (!contactName || !contactPhone) {
@@ -1130,10 +1151,7 @@ function customerAction(input: {
   if (body.action === 'reschedule') {
     if (order.status !== 'PENDING')
       throw new BadRequestException('Only unassigned orders can be rescheduled.');
-    const date = new Date(required(payload.scheduledAt, 'scheduledAt'));
-    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now())
-      throw new BadRequestException('Choose a future appointment.');
-    change.scheduledAt = date;
+    change.scheduledAt = bookingAppointment(required(payload.scheduledAt, 'scheduledAt'), details.urgent === true);
   } else if (body.action === 'approve_quote') {
     if (details.state !== 'repair_quote' || order.status === 'CANCELLED')
       throw new BadRequestException('No quote awaiting approval.');

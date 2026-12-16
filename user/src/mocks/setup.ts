@@ -3,6 +3,7 @@ import MockAdapter from 'axios-mock-adapter';
 
 import { MOCK_OTP_CODE } from '@/constants/auth';
 import { validReworkTime } from '@/lib/appointment-slots';
+import { currentBookingStart, toIsoDate } from '@/lib/format';
 import { canRequestOrderAfterSale, orderAwaitsAdditionConfirmation, waitingForDrawings } from '@/lib/orders';
 import type {
   AppNotification,
@@ -333,6 +334,14 @@ export function setupMocks(api: AxiosInstance) {
       houses.find((item) => item.id === input.houseId) ?? houses.find((item) => item.isDefault);
     if (!service) return [400, { message: 'Service not found.' }];
     if (!house) return [400, { message: 'Add a service address first.' }];
+    const now = Date.now();
+    const start = Date.parse(input.scheduledAt);
+    if (!Number.isFinite(start) || (start <= now && start !== currentBookingStart(now))) {
+      return [400, { code: 'booking_future_appointment_required' }];
+    }
+    if (input.urgent && toIsoDate(new Date(start)) !== toIsoDate(new Date(now))) {
+      return [400, { code: 'booking_urgent_today_only' }];
+    }
 
     const center = centers.find((item) => item.id === service.centerId) ?? centers[0];
     const coupon = coupons.find((item) => item.id === input.couponId && item.status === 'unused');
