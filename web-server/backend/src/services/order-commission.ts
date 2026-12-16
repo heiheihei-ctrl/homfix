@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Order, Prisma } from '@prisma/client';
+import { repairVisitFeeWaived } from '../mobile/mobile-cancellation';
 import { document } from '../mobile/mobile.utils';
 import { computeServiceSplit, readCommission, type ServiceSplit } from './service-commission';
 
@@ -22,11 +23,14 @@ export async function orderCommissionReader(prisma: ServiceReader) {
     const serviceId = Number(details.serviceId);
     const service = byId.get(serviceId) ?? byName.get(order.serviceName);
     const commission = readCommission(service?.mobileData);
-    const taskQuote = document(document(order.taskData).quote);
+    const task = document(order.taskData);
+    const taskQuote = document(task.quote);
     const repairQuote = document(details.repairQuote);
     const quotedLabor = Number(taskQuote.laborFee ?? repairQuote.laborFee ?? 0);
     const laborFee = commission.laborFee || (Number.isFinite(quotedLabor) ? quotedLabor : 0);
-    const visitFee = Number(taskQuote.visitFee ?? repairQuote.visitFee ?? 0);
+    const visitFee = repairVisitFeeWaived(details, task)
+      ? 0
+      : Number(taskQuote.visitFee ?? repairQuote.visitFee ?? 0);
     return computeServiceSplit(commission, Number(order.amount), laborFee, Number.isFinite(visitFee) ? visitFee : 0);
   };
 }

@@ -605,20 +605,16 @@ export class MobileWorkerService {
       const requiredSkills = await orderServiceSkills(transaction, order);
       let actionBody = body;
       if (body.action === 'checkin') {
-        const location = document(document(body.payload).location);
+        const payload = document(body.payload);
+        const photos = strings(payload.photos).filter((uri) => uri.trim());
+        if (!photos.length) throw new BadRequestException('A before photo is required.');
+        // Older clients may include a fix. Only retain usable coordinates, never wait for GPS or approval.
+        const location = document(payload.location);
         const position = coordinates(location);
         const accuracy = location.accuracy;
-        const fix = position && typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy > 0
+        const fix = position && typeof accuracy === 'number' && accuracy > 0 && accuracy <= 100
           ? { ...position, accuracy } : undefined;
-        const approvals = document(document(order.mobileData).checkinApprovals);
-        const approval = document(approvals[technicianId]);
-        const authorized = approval.taskId === id && Date.parse(String(approval.expiresAt)) > Date.now();
-        delete approvals[technicianId];
-        if (!authorized && (!fix || fix.accuracy > 100)) {
-          throw new ConflictException({ code: 'checkin_location', message: '请开启精确定位后重试，无法定位请联系客服报备。' });
-        }
-        const photos = strings(document(body.payload).photos).filter((uri) => uri.trim());
-        if (!photos.length) throw new BadRequestException('A before photo is required.');
+        delete document(document(order.mobileData).checkinApprovals)[technicianId];
         actionBody = { ...body, payload: { photos, location: fix } };
       }
       if (reworkId) return recordRework(transaction, original!, id, actionBody, requiredSkills, technicianId);

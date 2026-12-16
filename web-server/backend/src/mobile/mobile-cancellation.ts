@@ -36,6 +36,17 @@ export async function defaultVisitFee(db: CancellationStore, order: Cancellation
   return (await servicePricing(db, order, serviceId)).configuredVisitFee;
 }
 
+// The quote retains its original call-out fee for display after the customer accepts a repair.
+export function repairVisitFeeWaived(details: Document, task: Document): boolean {
+  if (details.type === 'renovation' || details.cancellationFeePending) return false;
+  return (
+    Boolean(details.repairConfirmedAt) ||
+    document(task.quote).status === 'confirmed' ||
+    document(details.repairQuote).status === 'confirmed' ||
+    document(document(task.surveyArchive).quote).status === 'confirmed'
+  );
+}
+
 export async function cancellationSettlement(db: CancellationStore, order: CancellationOrder) {
   const details = document(order.mobileData);
   const task = document(order.taskData);
@@ -45,9 +56,7 @@ export async function cancellationSettlement(db: CancellationStore, order: Cance
       .reduce((sum, entry) => sum + money(entry.amount), 0),
   );
   const quote = document(task.quote);
-  const confirmed = quote.status === 'confirmed' || document(details.repairQuote).status === 'confirmed' ||
-    document(document(task.surveyArchive).quote).status === 'confirmed' || details.repairConfirmedAt;
-  if (confirmed && details.type !== 'renovation' && !details.cancellationFeePending) {
+  if (repairVisitFeeWaived(details, task)) {
     return { paid, visitFee: 0, visitFeeWaived: true };
   }
   if (!document(task.checkin).at && !details.surveyCheckinAt) return { paid, visitFee: 0 };

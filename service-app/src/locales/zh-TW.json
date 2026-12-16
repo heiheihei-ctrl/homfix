@@ -245,7 +245,6 @@
     "noFix": "暫時無法取得位置，請開啟裝置定位後再試。",
     "uploadFailed": "已取得位置，但上傳失敗，請再試。",
     "endpointUnavailable": "定位上傳介面暫不可用，請確認目前連線的後台已更新。",
-    "required": "必須先分享即時位置，才能現場打卡。",
     "title": "到府位置共享",
     "idle": "開啟後，本單客戶可查看你的位置。抵達後請點選「現場打卡」。",
     "locating": "正在取得定位…",
@@ -538,14 +537,10 @@
   },
   "checkin": {
     "title": "現場打卡",
-    "hint": "請拍攝或上傳到場前的現場照片。",
-    "locating": "正在取得你的位置…",
-    "needLocation": "請開啟精確定位後重試，無法定位請聯絡客服報備。",
+    "hint": "請在開工前拍攝或上傳至少一張現場照片，無需開啟定位。",
     "needPhoto": "請至少上傳一張到場前照片。",
-    "locationFailed": "無法讀取你的位置，請到空曠處重試或檢查 GPS。",
     "confirm": "確認打卡",
-    "success": "已完成打卡，到場前照片已儲存。",
-    "enableLocation": "開啟定位"
+    "success": "已完成打卡，到場前照片已儲存。"
   },
   "verify": {
     "title": "三重核驗",
@@ -897,7 +892,7 @@
     "push": "推播通知",
     "pushHint": "新任務、報價與客戶回覆",
     "location": "定位權限",
-    "locationHint": "現場打卡需要使用",
+    "locationHint": "用於媒合附近工單及分享前往現場途中的位置",
     "about": "關於",
     "aboutApp": "關於 {{name}}",
     "switchAccount": "切換帳號",

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TextInput } from 'react-native-paper';
 
@@ -11,7 +11,6 @@ import { PhotoField } from '@/components/ui/photo-field';
 import { colors } from '@/constants/theme';
 import { getApiErrorMessage } from '@/lib/api/client';
 import { workerApi, type AdditionCatalogItem } from '@/lib/api/worker';
-import { checkinLocation } from '@/lib/device/arrival-location';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { quoteLaborRange, repairLogDate, type TaskAction } from '@/lib/tasks';
 import { toast } from '@/stores/toast';
@@ -93,6 +92,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
   const urgentCalloutFee = task.urgentCalloutFee ?? task.quote?.urgentFee
     ?? task.quoteDraft?.urgentFee ?? 0;
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const [rows, setRows] = useState(() => [additionRow(0, 'service')]);
   const lastKind = rows.at(-1)?.kind ?? 'service';
 
@@ -102,6 +102,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
   const toNumber = (key: string) => Number(text[key]?.replace(/[^\d.]/g, '') ?? 0) || 0;
 
   const submit = async () => {
+    if (submitting.current) return;
     let payload: Record<string, unknown>;
     switch (action) {
       case 'checkin': {
@@ -209,13 +210,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
         payload = {};
     }
 
+    submitting.current = true;
     setSaving(true);
     try {
-      if (action === 'checkin') {
-        const location = await checkinLocation();
-        // Only the server can authorise an exceptional check-in without GPS.
-        if (location) payload.location = location;
-      }
       let updatedTask = task;
       if (action === 'addition') {
         // Each entry has its own customer approval. Keep only unsent rows on retry.
@@ -241,6 +238,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
     } catch (submitError) {
       toast(getApiErrorMessage(submitError));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -248,7 +246,9 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
   return (
     <BottomSheet
       visible
-      onDismiss={() => { if (!saving) onDismiss(); }}
+      onDismiss={() => {
+        if (!submitting.current) onDismiss();
+      }}
       title={t(TITLES[action])}
       subtitle={
         action === 'checkin'
@@ -307,7 +307,7 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
           <PhotoField
             photos={photos}
             onChange={setPhotos}
-            label={t('checkin.needPhoto')}
+            label={t(photos.length ? 'taskDetail.photosBefore' : 'checkin.needPhoto')}
             max={3}
           />
         ) : null}

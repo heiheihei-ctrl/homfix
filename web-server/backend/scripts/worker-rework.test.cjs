@@ -129,7 +129,20 @@ test('only members of the original construction team receive a scheduled visit',
   await assert.rejects(api.action(worker, rework, { action: 'addition' }), { status: 409 });
 });
 
-test('an approved GPS exception still requires a photo and is consumed on check-in', async () => {
+test('warranty check-in needs a photo but no location or approval', async () => {
+  const { api, order, ticket } = fixture();
+  await assert.rejects(api.action(worker, rework, { action: 'checkin', payload: { photos: ['  '] } }), { status: 400 });
+  const visit = { action: 'checkin', payload: { photos: [png] } };
+  const checked = await api.action(worker, rework, visit);
+  const evidence = ticket.data.reworkVisits[101].reworkCheckin;
+  assert.equal(checked.checkin.at, evidence.at);
+  assert.equal(evidence.location, undefined);
+  savedPhoto(evidence.photos);
+  assert.deepEqual(order.mobileData.afterSale.reworkVisits[101].reworkCheckin, evidence);
+  await assert.rejects(api.action(worker, rework, visit), { status: 409 });
+});
+
+test('a legacy GPS approval is consumed on check-in and never replaces the photo', async () => {
   const { api, order, ticket } = fixture();
   order.mobileData.checkinApprovals = {
     101: { taskId: rework, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
@@ -147,7 +160,6 @@ test('warranty evidence is separate from the completed job and leaves the claim 
   delete order.taskData.constructionAssignments[102];
   const original = structuredClone(order);
   await assert.rejects(api.action(worker, rework, complete), { status: 409 });
-  await assert.rejects(api.action(worker, rework, { action: 'checkin', payload: { photos: [png] } }), { status: 409 });
   await assert.rejects(api.action(worker, rework, { action: 'checkin', payload: { location } }), { status: 400 });
   const checked = await api.action(worker, rework, before);
   assert.equal(checked.checkin.photoCount, 1);
@@ -201,7 +213,9 @@ test('all three technicians receive visits and submit independent evidence befor
     const actor = { technicianId };
     assert.equal((await api.taskDetail(actor, rework)).checkin, undefined);
     await assert.rejects(api.action(actor, rework, complete), { status: 409 });
-    await api.action(actor, rework, before);
+    const point = technicianId === 101 ? location : technicianId === 102 ? null : { ...location, accuracy: 200 };
+    await api.action(actor, rework, { action: 'checkin', payload: { photos: [png], location: point } });
+    assert.deepEqual(ticket.data.reworkVisits[technicianId].reworkCheckin.location, technicianId === 101 ? location : undefined);
     const result = await api.action(actor, rework, { action: 'complete', payload: { photos: [png] } });
     assert.equal(result.status, 'waiting_confirm');
     evidence.push(savedPhoto(result.photos.after));

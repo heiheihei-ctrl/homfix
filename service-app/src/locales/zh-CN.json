@@ -245,7 +245,6 @@
     "noFix": "暂时无法获取位置，请打开设备定位后重试。",
     "uploadFailed": "位置已获取，但上传失败，请重试。",
     "endpointUnavailable": "定位上传接口暂不可用，请确认当前连接的后台已更新。",
-    "required": "必须先共享实时位置，才能上门打卡。",
     "title": "上门位置共享",
     "idle": "开启后，本单客户可查看你的位置。到场请点击「上门打卡」。",
     "locating": "正在获取定位…",
@@ -538,14 +537,10 @@
   },
   "checkin": {
     "title": "上门打卡",
-    "hint": "请拍摄或上传上门前现场照片。",
-    "locating": "正在获取定位…",
-    "needLocation": "请开启精确定位后重试，无法定位请联系客服报备。",
+    "hint": "请在开工前拍摄或上传至少一张现场照片，无需开启定位。",
     "needPhoto": "请至少上传一张上门前照片。",
-    "locationFailed": "无法读取定位，请到室外重试或检查 GPS。",
     "confirm": "确认打卡",
-    "success": "打卡成功，已保存上门前照片。",
-    "enableLocation": "开启定位"
+    "success": "打卡成功，已保存上门前照片。"
   },
   "verify": {
     "title": "三重核验",
@@ -897,7 +892,7 @@
     "push": "推送通知",
     "pushHint": "新任务、报价与用户回复提醒",
     "location": "定位授权",
-    "locationHint": "上门打卡需要定位",
+    "locationHint": "用于匹配附近工单和共享上门途中的位置",
     "about": "关于",
     "aboutApp": "关于 {{name}}",
     "switchAccount": "切换账号",

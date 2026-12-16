@@ -7,7 +7,7 @@
  *
  * Mirrors the prototype's business rules:
  * - required training gates accepting/grab jobs
- * - check-in needs location + a before photo
+ * - check-in requires at least one photo taken before work begins
  * - repair quote splits visit fee from repair fee, labour has a review band
  * - completion needs after photos (technicians) or design files (designers)
  * - rejecting a job costs credit

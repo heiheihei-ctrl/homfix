@@ -245,7 +245,6 @@
     "noFix": "Could not get your location. Turn on location services and retry.",
     "uploadFailed": "Location found, but upload failed. Try again.",
     "endpointUnavailable": "The location endpoint is unavailable. Check that the connected backend is up to date.",
-    "required": "Share your live location before checking in.",
     "title": "Arrival location sharing",
     "idle": "Share your location with this customer. Check in when you arrive.",
     "locating": "Getting your location…",
@@ -538,14 +537,10 @@
   },
   "checkin": {
     "title": "On-site check-in",
-    "hint": "Take or upload a photo of the site before checking in.",
-    "locating": "Getting your location…",
-    "needLocation": "Enable precise location and try again. If GPS is unavailable, contact support for approval.",
+    "hint": "Take or upload at least one photo of the site before starting work. You can check in with location services off.",
     "needPhoto": "Upload at least one before photo.",
-    "locationFailed": "Could not read your location. Try again outside or check GPS.",
     "confirm": "Confirm check-in",
-    "success": "Checked in. Before photo saved.",
-    "enableLocation": "Enable location"
+    "success": "Checked in. Before photo saved."
   },
   "verify": {
     "title": "Three-step verification",
@@ -897,7 +892,7 @@
     "push": "Push notifications",
     "pushHint": "New jobs, quotes and customer responses",
     "location": "Location access",
-    "locationHint": "Needed for on-site check-in",
+    "locationHint": "Find nearby jobs and share your location on the way to a job",
     "about": "About",
     "aboutApp": "About {{name}}",
     "switchAccount": "Switch account",

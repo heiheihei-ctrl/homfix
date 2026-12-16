@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { randomUUID } = require('node:crypto');
 const { PrismaClient } = require('@prisma/client');
-const { png, location, serviceLocation } = require('./worker-image-fixture.cjs');
+const { png, savedPhoto, serviceLocation } = require('./worker-image-fixture.cjs');
 const { MobileOrdersService } = require('../dist/mobile/mobile-orders.service');
 const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
 const { MobilePersonalService } = require('../dist/mobile/mobile-personal.service');
@@ -69,29 +69,39 @@ test('repair survey cannot skip inspection, issue an excessive quote or bypass t
   await assert.rejects(run('quote', { laborFee: 50000, solution: 'test' }), /service limit/);
 });
 
-test('check-in records only the technician fix and photos regardless of destination or distance', async () => {
+const fix = { latitude: 3.139, longitude: 101.6869, accuracy: 12 };
+for (const [scenario, payload, expected] of [
+  ['missing location', {}],
+  ['null location', { location: null }],
+  ['low accuracy', { location: { ...fix, accuracy: 110 } }],
+  ['missing accuracy', { location: serviceLocation }],
+  ['out-of-range latitude', { location: { ...fix, latitude: 91 } }],
+  ['valid distant location', { location: { ...fix, extra: 'discard' } }, fix],
+]) test('photo check-in with ' + scenario, async () => {
   for (const destination of [undefined, serviceLocation]) {
     const order = { id: 1, orderNo: 'KL-1', technicianId: 7, status: 'PROCESSING', amount: 100,
       customerId: 'customer', mobileData: { type: 'repair', state: 'repair_dispatched', serviceLocation: destination },
       taskData: { status: 'doing' } };
+    let cleared;
     const db = {
       $transaction: run => run(db), $queryRaw: async () => [],
       order: { findUnique: async () => structuredClone(order), update: async ({ data }) => Object.assign(order, data) },
-      serviceItem: { findMany: async () => [] }, managementRecord: { deleteMany: async () => ({ count: 0 }) },
+      serviceItem: { findMany: async () => [] },
+      managementRecord: { deleteMany: async ({ where }) => { cleared = where; return { count: 1 }; } },
     };
     const service = new MobileWorkerService(db);
-    const checkin = (point, photos = [png]) => service.action({ technicianId: 7 }, '1', {
-      action: 'checkin', payload: { location: point, photos },
+    const checkin = (photos = [png]) => service.action({ technicianId: 7 }, '1', {
+      action: 'checkin', payload: { ...payload, photos },
     });
-    const fix = { latitude: 3.139, longitude: 101.6869, accuracy: 12 };
-    for (const point of [null, { ...fix, accuracy: 110 }, { ...fix, latitude: 91 }]) {
-      await assert.rejects(checkin(point), error => error.getResponse().code === 'checkin_location');
-    }
-    await assert.rejects(checkin(fix, []), { status: 400 });
-    await checkin({ ...fix, extra: 'discard' });
-    assert.deepEqual(order.taskData.checkin.location, fix);
+    await assert.rejects(checkin([]), { status: 400 });
+    assert.equal(cleared, undefined);
+    await checkin();
+    assert.deepEqual(order.taskData.checkin.location, expected);
+    assert.ok(Number.isFinite(Date.parse(order.taskData.checkin.at)));
     assert.equal(order.taskData.checkin.photoCount, 1);
-    await assert.rejects(checkin(fix), { status: 409 });
+    savedPhoto(order.taskData.photos.before);
+    assert.deepEqual(cleared, { id: 'arrival-location-1', module: 'mobile-arrival-location' });
+    await assert.rejects(checkin(), { status: 409 });
   }
 });
 
@@ -182,13 +192,12 @@ test('PostgreSQL keeps redemption, credentials, assignments, practical results a
   await db.managementRecord.delete({ where: { id: key + '-risk' } });
   await admin.reassign(order.id, { technicianId: other.technicianId, replacementId: first.technicianId, reason: 'test' }, branch(2), 'manager');
   await worker.action(first, String(order.id), { action: 'accept' });
-  const checkin = loc => worker.action(first, String(order.id), { action: 'checkin', payload: { location: loc, photos: [png] } });
-  for (const point of [null, { ...location, accuracy: 110 }, { ...location, latitude: 91 }]) {
-    await assert.rejects(checkin(point), error => error.getResponse().code === 'checkin_location');
-  }
-  await admin.approveCheckin(order.id, { technicianId: first.technicianId, reason: 'test' }, branch(2), 'staff');
-  await checkin(null);
-  await assert.rejects(checkin(null), { status: 409 });
+  const checkin = () => worker.action(first, String(order.id), { action: 'checkin', payload: { photos: [png] } });
+  await checkin();
+  const checked = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+  assert.equal(checked.taskData.checkin.photoCount, 1);
+  assert.equal(checked.taskData.checkin.location, undefined);
+  await assert.rejects(checkin(), { status: 409 });
   await assert.rejects(orders.cancel(customer, key, {}), { status: 409 });
 
   await db.managementRecord.createMany({ data: [

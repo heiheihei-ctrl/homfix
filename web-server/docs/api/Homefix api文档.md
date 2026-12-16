@@ -138,7 +138,7 @@ Invoke-RestMethod "$api/orders?page=1&pageSize=10&status=PENDING" -Headers $head
 | 401 | 登录凭证、验证码、会话或渠道签名无效。按调用方重新验证 |
 | 403 | 账号类型、角色、菜单或数据范围不匹配 |
 | 404 | 路径或资源不存在，或当前账号无法查看 |
-| 409 | 业务状态或版本已变化，重新读取详情。遇到 `checkin_location` 时核对定位或联系中心审批 |
+| 409 | 业务状态或版本已变化，重新读取详情。重复打卡也会返回此状态 |
 | 429 | 请求过于频繁，如 `rate_limited`。延迟重试 |
 | 500、502、503 | 后端异常、上游响应异常或依赖服务不可用。涉及下单、支付、提现时先核对已有记录 |
 
@@ -402,7 +402,7 @@ Invoke-RestMethod "$api/orders?page=1&pageSize=10&status=PENDING" -Headers $head
 | `GET /api/orders/{id}` | **订单详情**<br>后台登录 | **path** `id` int | 200 [OrderView](#orderview) |
 | `PATCH /api/orders/{id}/assign` | **派单**<br>admin / manager / staff / branch<br>普通派单传 technicianId 或唯一的 technicianName，仅局改施工支持 technicianIds。 | **path** `id` int<br>**body** [AssignOrderDto](#assignorderdto) | 200 [OrderView](#orderview) |
 | `PATCH /api/orders/{id}/reassign` | **改派**<br>admin / manager / branch | **path** `id` int<br>**body** [ReassignOrderDto](#reassignorderdto) | 200 [OrderView](#orderview) |
-| `PATCH /api/orders/{id}/checkin-approval` | **授权例外打卡**<br>admin / manager / staff / branch<br>需说明原因，一次授权有效期 15 分钟。 | **path** `id` int<br>**body** [WorkerExceptionDto](#workerexceptiondto) | 200 { `expiresAt` string } |
+| `PATCH /api/orders/{id}/checkin-approval` | **旧版打卡报备**<br>admin / manager / staff / branch<br>仅兼容旧版，打卡已无需报备。 | **path** `id` int<br>**body** [WorkerExceptionDto](#workerexceptiondto) | 200 { `expiresAt` string } |
 | `PATCH /api/orders/{id}/design` | **上传设计图**<br>admin / manager / staff / branch<br>每次一张 PNG、JPEG 或 WebP 的 Data URL，单张最多 3 MiB，累计最多 8 张。 | **path** `id` int<br>**body** { `dataUrl` string } | 200 [OrderView](#orderview) |
 | `PATCH /api/orders/{id}/refund-review` | **审核退款**<br>admin / manager / branch | **path** `id` int<br>**body** [ReviewOrderRefundDto](#revieworderrefunddto) | 200 [OrderView](#orderview) |
 | `PATCH /api/orders/{id}/unable-review` | **审核无法施工**<br>admin / manager / branch | **path** `id` int<br>**body** [ReviewOrderRefundDto](#revieworderrefunddto) | 200 [OrderView](#orderview) |
@@ -553,7 +553,7 @@ Invoke-RestMethod "$api/orders?page=1&pageSize=10&status=PENDING" -Headers $head
 | `accept` | — | 接受待办工单 |
 | `reject` | — | 拒绝待办工单 |
 | `cancel_after_accept` | — | 撤销已接、尚未打卡的勘测任务 |
-| `checkin` | { `photos` string[]，`location?` { `latitude` number，`longitude` number，`accuracy` number } } | 普通工单和保修返工均需至少 1 张现场照片。不要求客户地址有坐标，不限制打卡距离。记录技师经纬度及精度，无例外授权时必填 location，精度值在 (0,100] 米内 |
+| `checkin` | { `photos` string[]，`location?` { `latitude` number，`longitude` number，`accuracy` number } } | 普通工单和保修返工均需至少 1 张现场照片。无需定位或审批，不限制打卡距离。旧客户端传入的有效坐标仅在精度值为 (0,100] 米时保存，其他定位数据忽略。 |
 | `verify` | { `checks` { `identity` bool，`order` bool，`address` bool }，`recordingConsent` bool，`photos?` string[] } | 身份、订单、地址三项核验及录音同意均须为 true |
 | `detect` | { `items` string[]，`result` string，`note?` string，`photos?` string[] } | 提交检测结果，items 取配置的检测项 |
 | `quote` | { `laborFee` number，`solution?` string，`repairDays?` int ≥1 } | 保存报价。维修任务须传 solution，repairDays 默认为 1。材料另从目录选择 |

@@ -245,7 +245,6 @@
     "noFix": "Lokasi tidak dapat diperoleh. Hidupkan perkhidmatan lokasi dan cuba lagi.",
     "uploadFailed": "Lokasi diperoleh, tetapi muat naik gagal. Cuba lagi.",
     "endpointUnavailable": "API lokasi tidak tersedia. Pastikan pelayan telah dikemas kini.",
-    "required": "Kongsi lokasi langsung sebelum mendaftar masuk.",
     "title": "Perkongsian lokasi",
     "idle": "Kongsi lokasi anda dengan pelanggan ini. Daftar masuk apabila tiba.",
     "locating": "Mendapatkan lokasi…",
@@ -536,14 +535,10 @@
   },
   "checkin": {
     "title": "Daftar masuk di lokasi",
-    "hint": "Ambil atau muat naik foto lokasi sebelum daftar masuk.",
-    "locating": "Mendapatkan lokasi anda…",
-    "needLocation": "Aktifkan lokasi tepat dan cuba lagi. Jika GPS tidak tersedia, hubungi sokongan untuk kelulusan.",
+    "hint": "Ambil atau muat naik sekurang-kurangnya satu foto tapak sebelum memulakan kerja. Anda boleh mendaftar masuk tanpa mengaktifkan lokasi.",
     "needPhoto": "Muat naik sekurang-kurangnya satu foto sebelum kerja.",
-    "locationFailed": "Tidak dapat membaca lokasi anda. Cuba di luar atau semak GPS.",
     "confirm": "Sahkan daftar masuk",
-    "success": "Daftar masuk berjaya. Foto sebelum kerja disimpan.",
-    "enableLocation": "Benarkan lokasi"
+    "success": "Daftar masuk berjaya. Foto sebelum kerja disimpan."
   },
   "verify": {
     "title": "Pengesahan tiga langkah",
@@ -895,7 +890,7 @@
     "push": "Pemberitahuan tolak",
     "pushHint": "Tugasan baharu, sebut harga dan maklum balas pelanggan",
     "location": "Akses lokasi",
-    "locationHint": "Diperlukan untuk daftar masuk di lokasi",
+    "locationHint": "Cari tugasan berdekatan dan kongsi lokasi semasa dalam perjalanan ke tapak",
     "about": "Tentang",
     "aboutApp": "Tentang {{name}}",
     "switchAccount": "Tukar akaun",
