@@ -98,7 +98,7 @@ export async function recordRework(
   const evidence = { at, photos: files.slice(0, photos.length) };
   const visits = visitsFor(order, claim);
   const update = checkingIn
-    ? { reworkCheckin: evidence }
+    ? { reworkCheckin: { ...evidence, location: payload.location } }
     : {
       reworkCompletion: {
         ...evidence,

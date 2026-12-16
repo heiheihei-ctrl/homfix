@@ -540,7 +540,7 @@
     "title": "On-site check-in",
     "hint": "Take or upload a photo of the site before checking in.",
     "locating": "Getting your location…",
-    "needLocation": "Enable precise location near the service address and try again. If GPS is unavailable, contact support for approval.",
+    "needLocation": "Enable precise location and try again. If GPS is unavailable, contact support for approval.",
     "needPhoto": "Upload at least one before photo.",
     "locationFailed": "Could not read your location. Try again outside or check GPS.",
     "confirm": "Confirm check-in",

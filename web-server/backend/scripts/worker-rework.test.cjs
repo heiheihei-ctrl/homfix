@@ -129,8 +129,21 @@ test('only members of the original construction team receive a scheduled visit',
   await assert.rejects(api.action(worker, rework, { action: 'addition' }), { status: 409 });
 });
 
+test('an approved GPS exception still requires a photo and is consumed on check-in', async () => {
+  const { api, order, ticket } = fixture();
+  order.mobileData.checkinApprovals = {
+    101: { taskId: rework, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
+  };
+  await assert.rejects(api.action(worker, rework, { action: 'checkin' }), { status: 400 });
+  await api.action(worker, rework, { action: 'checkin', payload: { photos: [png] } });
+  assert.equal(order.mobileData.checkinApprovals[101], undefined);
+  assert.equal(ticket.data.reworkVisits[101].reworkCheckin.location, undefined);
+  assert.equal(ticket.data.reworkVisits[101].reworkCheckin.photos.length, 1);
+});
+
 test('warranty evidence is separate from the completed job and leaves the claim pending customer confirmation', async () => {
   const { api, order, ticket, account } = fixture();
+  delete order.mobileData.serviceLocation;
   delete order.taskData.constructionAssignments[102];
   const original = structuredClone(order);
   await assert.rejects(api.action(worker, rework, complete), { status: 409 });
@@ -138,6 +151,9 @@ test('warranty evidence is separate from the completed job and leaves the claim 
   await assert.rejects(api.action(worker, rework, { action: 'checkin', payload: { location } }), { status: 400 });
   const checked = await api.action(worker, rework, before);
   assert.equal(checked.checkin.photoCount, 1);
+  assert.deepEqual(ticket.data.reworkVisits[101].reworkCheckin.location, location);
+  assert.deepEqual(order.mobileData.afterSale.reworkVisits[101].reworkCheckin.location, location);
+  assert.equal(order.mobileData.afterSale.reworkCheckin.location, undefined);
   assert.equal(ticket.data.reworkStatus, 'IN_PROGRESS');
   await assert.rejects(api.action(worker, rework, before), { status: 409 });
   await assert.rejects(api.action(worker, rework, { action: 'complete' }), { status: 400 });

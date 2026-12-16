@@ -566,7 +566,11 @@ export default function BookingScreen() {
                 <BookingReviewCard title={t('booking.reviewAddress')} onEdit={() => editReview(0)}>
                   <AppText>{address}</AppText>
                   <AppText variant="caption" style={{ color: authColors.muted }}>
-                    {[selectedHouse?.postcode, selectedHouse?.city, selectedHouse?.state]
+                    {[
+                      selectedHouse?.postcode,
+                      selectedHouse?.city,
+                      selectedHouse?.state !== selectedHouse?.city && selectedHouse?.state,
+                    ]
                       .filter(Boolean)
                       .join(' ')}
                   </AppText>

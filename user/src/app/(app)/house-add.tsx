@@ -20,6 +20,7 @@ import { getApiErrorMessage } from '@/lib/api/client';
 import { chinaRegions } from '@/lib/china-regions';
 import {
   addressRules,
+  fixedHouseCity,
   houseCountries,
   houseCountry,
   malaysiaRegions,
@@ -146,6 +147,7 @@ function HouseForm({
     setAddressSearchOpen(false);
   };
   const rules = addressRules[country];
+  const fixedCity = fixedHouseCity(country, draft.state);
   const pending = create.isPending || update.isPending;
   const regionName = (region: string) =>
     t(`houses.malaysiaRegions.${region}`, { defaultValue: region });
@@ -206,12 +208,14 @@ function HouseForm({
       }));
     } else {
       field('state').onChangeText(value);
+      if (fixedCity && value !== draft.state) field('city').onChangeText('');
     }
   };
 
   const save = () => {
     if (pending) return;
-    const { addressLine, unit, city, state, postcode, label, contactName, phone } = draft;
+    const { addressLine, unit, state, postcode, label, contactName, phone } = draft;
+    const city = fixedCity ?? draft.city.trim();
     const location = country === 'SG' ? [] : [city, state];
     if (![addressLine, contactName, phone, ...location].every((value) => value.trim())) {
       setError(t('houses.required'));
@@ -234,7 +238,7 @@ function HouseForm({
       streetAddress: addressLine.trim(),
       unit: unit.trim(),
       addressLine: [unit.trim(), addressLine.trim()].filter(Boolean).join(', '),
-      city: country === 'SG' ? 'Singapore' : city.trim(),
+      city,
       state: country === 'SG' ? '' : state.trim(),
       postcode: postal,
       label: label.trim() || t('houses.defaultLabel'),
@@ -288,7 +292,7 @@ function HouseForm({
               value={draft.city || t('houses.chooseCity')}
               onPress={() => setPicker(draft.state ? 'city' : 'region')}
             />
-          ) : country === 'MY' ? (
+          ) : country === 'MY' && !fixedCity ? (
             <HouseField {...field('city')} label={t('houses.city')} />
           ) : null}
           <HouseField

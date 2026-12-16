@@ -19,7 +19,7 @@ import { AppText } from '@/components/ui/app-text';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { resolveAssetUrl } from '@/components/ui/remote-image';
 import { serviceHomeIcon } from '@/constants/home-icons';
-import { useCategories, useHome, useServices } from '@/hooks/queries/catalog';
+import { useCategories, useServices } from '@/hooks/queries/catalog';
 import { useUnreadNotificationCount } from '@/hooks/queries/user';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
@@ -80,7 +80,7 @@ function ServiceTile({ service, onPress }: { service: Service; onPress: () => vo
   );
 }
 
-function CategoryHeader({ city }: { city?: string }) {
+function CategoryHeader() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -95,14 +95,6 @@ function CategoryHeader({ city }: { city?: string }) {
         <AppText variant="heading" className="min-w-0 flex-1" style={{ color: authColors.ink }}>
           {t('category.title')}
         </AppText>
-        {city ? (
-          <View className="max-w-[30%] flex-row items-center gap-1">
-            <AppIcon name="map-marker-outline" size={16} color={authColors.teal} />
-            <AppText variant="caption" className="shrink" numberOfLines={1}>
-              {city}
-            </AppText>
-          </View>
-        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('profile.notifications')}
@@ -194,7 +186,6 @@ export default function CategoryScreen() {
   const { label: tl } = useLocalized();
   const router = useRouter();
   const { categoryId } = useLocalSearchParams<{ categoryId?: string }>();
-  const home = useHome().data;
   const categoriesQuery = useCategories();
   const servicesQuery = useServices();
   const groups = categoryGroups(categoriesQuery.data ?? []);
@@ -318,7 +309,7 @@ export default function CategoryScreen() {
 
   return (
     <View className="flex-1 bg-white">
-      <CategoryHeader city={tl(home?.center?.city, '')} />
+      <CategoryHeader />
       <View className="flex-1 flex-row">
         <ScrollView
           ref={sidebar}

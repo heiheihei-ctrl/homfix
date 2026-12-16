@@ -82,6 +82,80 @@ function eligibleDb(status = 'APPROVED') {
   };
 }
 
+test('automatic dispatch in Kuala Lumpur keeps unlocated workers as a rating-based fallback', async () => {
+  const order = { id: 18, city: 'Kuala Lumpur', address: 'Jalan Ampang', customerId: 'customer',
+    mobileData: { serviceCountryCode: 'MY', serviceId: 1 } };
+  const workers = [
+    { id: 1, skills: ['plumbing'], rating: 4 },
+    { id: 2, skills: ['plumbing'], rating: 4.8 },
+    { id: 3, skills: ['electrical'], rating: 5 },
+    { id: 4, skills: ['plumbing'], rating: 5 },
+  ];
+  const db = eligibleDb();
+  db.technician.findMany = async ({ where }) => {
+    assert.equal(where.city, order.city);
+    assert.equal(where.status, 'AVAILABLE');
+    return workers;
+  };
+  db.serviceItem.findUnique = async () => ({ mobileData: { skills: ['plumbing'] } });
+  let blocked;
+  db.mobileAccount.findUnique = async ({ where }) => where.id === 'customer' ? { state: {} } : {
+    id: 'worker-' + where.technicianId, kind: 'worker', technicianId: where.technicianId,
+    blocked: where.technicianId === blocked,
+  };
+  db.managementRecord.findUnique = async () => null;
+  let locations = [];
+  db.managementRecord.findMany = async ({ where }) => {
+    assert.ok(order.mobileData.serviceLocation);
+    assert.deepEqual(where.id.in, ['worker-dispatch-location-1', 'worker-dispatch-location-2']);
+    assert.ok(where.updatedAt.gte instanceof Date);
+    return locations;
+  };
+  const service = new MobileAutoDispatchService(db, { rejectedTask: (_, id) => id === 4 });
+  const assigned = [];
+  service.claim = async (_, account) => assigned.push(account.technicianId);
+  await service.assign(order, new Date());
+  order.mobileData.serviceLocation = { latitude: 3.139, longitude: 101.6869 };
+  await service.assign(order, new Date());
+  locations = [{ id: 'worker-dispatch-location-1', data: order.mobileData.serviceLocation }];
+  await service.assign(order, new Date());
+  blocked = 1;
+  await service.assign(order, new Date());
+  assert.deepEqual(assigned, [2, 2, 1, 2]);
+});
+
+test('manual grab accepts same-city jobs with no GPS or a distant GPS fix', async () => {
+  const { MobileWorkerService } = require('../dist/mobile/mobile-worker.service');
+  const account = { id: 'worker', technicianId: 4, kind: 'worker' };
+  const technician = { id: 4, city: 'Kuala Lumpur', status: 'AVAILABLE', skills: [], name: 'Tech' };
+  const order = { id: 1, orderNo: 'KL-1', serviceName: 'Repair', city: technician.city, address: 'Jalan Ampang',
+    createdAt: new Date(), status: 'PENDING', amount: 40, mobileData: { serviceCountryCode: 'MY' } };
+  const db = eligibleDb();
+  db.$transaction = fn => fn(db);
+  db.technician.findUniqueOrThrow = db.technician.findUnique = async () => technician;
+  db.technician.updateMany = async () => ({ count: 1 });
+  db.managementRecord.findUnique = async () => null;
+  const accepted = [];
+  db.order = {
+    findMany: async ({ where }) => where.city === order.city ? [order] : [],
+    findFirst: async () => order,
+    update: async ({ data }) => accepted.push(data.technicianId),
+  };
+  const service = new MobileWorkerService(db);
+  service.taskDetail = async () => ({ id: '1' });
+  assert.equal((await service.grab(account))[0].distanceKm, null);
+  await service.acceptGrab(account, '1');
+  order.mobileData.serviceLocation = { latitude: 3.139, longitude: 101.6869 };
+  db.managementRecord.findUnique = async ({ where }) => where.id === 'worker-dispatch-location-4'
+    ? { module: 'worker-dispatch-location', updatedAt: new Date(), data: { latitude: 22.54, longitude: 114.06 } }
+    : null;
+  assert.ok((await service.grab(account))[0].distanceKm > 2000);
+  await service.acceptGrab(account, '1');
+  assert.deepEqual(accepted, [4, 4]);
+  technician.city = 'Penang';
+  assert.deepEqual(await service.grab(account), []);
+});
+
 test('a failed atomic claim does not emit a dispatch message', async () => {
   const updatedAt = new Date('2026-12-11T04:00:00.000Z');
   const cutoff = new Date('2026-12-11T04:05:00.000Z');

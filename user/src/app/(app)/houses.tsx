@@ -121,7 +121,7 @@ export default function HousesScreen() {
                 {[
                   house.addressLine,
                   house.countryCode !== 'SG' && house.city,
-                  house.state,
+                  house.state !== house.city && house.state,
                   house.postcode,
                   house.countryCode && t(`houses.countryNames.${house.countryCode}`),
                 ]

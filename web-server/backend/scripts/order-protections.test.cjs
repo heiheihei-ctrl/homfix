@@ -69,6 +69,32 @@ test('repair survey cannot skip inspection, issue an excessive quote or bypass t
   await assert.rejects(run('quote', { laborFee: 50000, solution: 'test' }), /service limit/);
 });
 
+test('check-in records only the technician fix and photos regardless of destination or distance', async () => {
+  for (const destination of [undefined, serviceLocation]) {
+    const order = { id: 1, orderNo: 'KL-1', technicianId: 7, status: 'PROCESSING', amount: 100,
+      customerId: 'customer', mobileData: { type: 'repair', state: 'repair_dispatched', serviceLocation: destination },
+      taskData: { status: 'doing' } };
+    const db = {
+      $transaction: run => run(db), $queryRaw: async () => [],
+      order: { findUnique: async () => structuredClone(order), update: async ({ data }) => Object.assign(order, data) },
+      serviceItem: { findMany: async () => [] }, managementRecord: { deleteMany: async () => ({ count: 0 }) },
+    };
+    const service = new MobileWorkerService(db);
+    const checkin = (point, photos = [png]) => service.action({ technicianId: 7 }, '1', {
+      action: 'checkin', payload: { location: point, photos },
+    });
+    const fix = { latitude: 3.139, longitude: 101.6869, accuracy: 12 };
+    for (const point of [null, { ...fix, accuracy: 110 }, { ...fix, latitude: 91 }]) {
+      await assert.rejects(checkin(point), error => error.getResponse().code === 'checkin_location');
+    }
+    await assert.rejects(checkin(fix, []), { status: 400 });
+    await checkin({ ...fix, extra: 'discard' });
+    assert.deepEqual(order.taskData.checkin.location, fix);
+    assert.equal(order.taskData.checkin.photoCount, 1);
+    await assert.rejects(checkin(fix), { status: 409 });
+  }
+});
+
 const datasourceUrl = process.env.HOMFIX_LOGIC_TEST_DATABASE_URL;
 test('PostgreSQL keeps redemption, credentials, assignments, practical results and branch access consistent', {
   skip: !datasourceUrl,
@@ -157,7 +183,7 @@ test('PostgreSQL keeps redemption, credentials, assignments, practical results a
   await admin.reassign(order.id, { technicianId: other.technicianId, replacementId: first.technicianId, reason: 'test' }, branch(2), 'manager');
   await worker.action(first, String(order.id), { action: 'accept' });
   const checkin = loc => worker.action(first, String(order.id), { action: 'checkin', payload: { location: loc, photos: [png] } });
-  for (const point of [null, { ...location, accuracy: 110 }, { ...location, latitude: 40 }]) {
+  for (const point of [null, { ...location, accuracy: 110 }, { ...location, latitude: 91 }]) {
     await assert.rejects(checkin(point), error => error.getResponse().code === 'checkin_location');
   }
   await admin.approveCheckin(order.id, { technicianId: first.technicianId, reason: 'test' }, branch(2), 'staff');

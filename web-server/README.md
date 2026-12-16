@@ -1,5 +1,7 @@
 # Homfix 后台
 
+[全端 API 接口文档](docs/api/README.md) · [管理后台与业务中心](docs/api/README.md#管理后台与业务中心接口) · [OpenAPI 3.0.3](docs/api/openapi.json)
+
 马来西亚家居维修服务平台脚手架。时间按 `Asia/Kuala_Lumpur`，金额按 RM 展示。
 
 | 层 | 技术栈 |
@@ -22,7 +24,8 @@
 
 - 上线前执行 `npx prisma migrate deploy`，持久化并备份 `private_credentials` 卷。历史证件图片仍兼容读取，新图片保存在私有目录。
 - 双端生产构建需设置 `EXPO_PUBLIC_API_URL`，使用以 `/api` 结尾的 HTTPS 域名地址。发布 Android 安装包时需提供对应的 SHA-256 校验值。
-- 上门打卡要求距服务地址不超过 500 米，定位精度在 100 米以内。地址缺少坐标或现场定位异常时，后台可填写原因，授权该工单在 15 分钟内例外打卡一次。
+- 手动抢单按技师登记城市和技能匹配，不限制实时位置和距离。启用自动派单后，优先派给同城技能匹配、能计算距离且离服务地址最近的合格技师。无法计算距离时按评分从高到低派单。
+- 上门打卡保留现场照片和技师定位记录，不要求服务地址有坐标，不限制打卡距离。定位精度须在 100 米以内，定位异常时后台可填写原因，授权该工单在 15 分钟内例外打卡一次。例外打卡仍需照片。
 - 每门课程的考试间隔至少 10 分钟，每天最多 3 次，按马来西亚时间计算。选修技能通过实操审核后生效。
 
 ## 本地运行
@@ -68,7 +71,7 @@ docker compose up -d --build
 | GET | `/api/auth/profile` | 当前用户与角色 |
 | GET | `/api/dashboard/stats`、`/regions`、`/trend`、`/todo`、`/history` | 管理后台经营数据 |
 | GET | `/api/orders`、`/summary`、`/:id` | 订单与状态统计 |
-| PATCH | `/api/orders/:id/assign`、`/:id/status` | 派单和状态流转 |
+| PATCH | `/api/orders/:id/assign`、`/:id/status` | 派单和取消订单 |
 | GET | `/api/services`、`/categories`、`/areas` | 服务项目、分类统计、服务区域 |
 | GET | `/api/business-centers` | 业务中心列表（管理员 / 经理） |
 | GET | `/api/business-centers/overview` | 当前业务中心经营概览 |
@@ -76,7 +79,7 @@ docker compose up -d --build
 | GET | `/api/technicians`、`/available` | 师傅列表 / 可派单师傅 |
 | GET | `/api/finance/*`、`/reports/*`、`/users/*` | 财务、报表、用户管理 |
 
-除健康检查和登录外，所有接口要求 Bearer JWT。`@Roles()` 声明接口可访问的角色，错误统一返回 `{ statusCode, error, message, path, timestamp }`。种子数据包含 4 个业务中心、8 项服务、12 名师傅、40 笔订单、60 条线索、约 32 笔收款与 7 天快照。
+上表中除健康检查和登录外均要求 Bearer JWT。后台接口同时校验角色和菜单，详见[模块与权限](docs/api/README.md#业务中心与管理模块)。错误响应包含 `statusCode`、`error`、`message`、`path`、`timestamp` 和可选的 `code`。种子数据包含 4 个业务中心、8 项服务、12 名师傅、40 笔订单、60 条线索、约 32 笔收款与 7 天快照。
 ## 登录和注册短信验证码
 
 - 仅限本地调试时显式设置 `ALLOW_DEMO_OTP=true` 和 `NODE_ENV=development` 或 `test`，同时限制 `CORS_ORIGINS` 为本机回环域名。通过回环地址发送请求后，响应中的 `demoCode` 为随机六位数。

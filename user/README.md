@@ -1,5 +1,7 @@
 # Homfix · 用户端 App（React Native + Expo）
 
+[全端 API 接入指南](../web-server/docs/api/README.md) · [用户端接口](../web-server/docs/api/README.md#用户端接口) · [移动端共用接口](../web-server/docs/api/README.md#移动端共用接口)
+
 Homfix 用户端移动应用的前端工程。后端为已有的 NestJS 服务（`../web-server/backend`），本仓库只包含 App 端代码，默认运行在 **Mock 模式**，无需后端即可完整体验全部界面。
 
 - 框架：Expo SDK 58 · React Native 0.88 · TypeScript strict

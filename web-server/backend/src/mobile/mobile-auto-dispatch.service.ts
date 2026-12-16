@@ -127,7 +127,6 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
     } else if (!destination) {
       destination = await resolveOrderDestination(order, null);
     }
-    if (!destination) return;
     const skills = await orderServiceSkills(this.prisma, order);
     const workers = await this.prisma.technician.findMany({
       where: { city: order.city, role: { in: ['TECHNICIAN', 'BOTH'] }, status: 'AVAILABLE' },
@@ -135,19 +134,23 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
     const eligible = workers.filter((worker) =>
       skillMatched(worker.skills, skills) && !this.worker.rejectedTask(order, worker.id),
     );
-    const locations = await this.prisma.managementRecord.findMany({
+    if (!eligible.length) return;
+    const locations = destination ? await this.prisma.managementRecord.findMany({
       where: {
         module: DISPATCH_LOCATION_MODULE,
         id: { in: eligible.map((worker) => dispatchLocationId(worker.id)) },
         updatedAt: { gte: new Date(Date.now() - DISPATCH_LOCATION_TTL_MS) },
       },
-    });
+    }) : [];
     const byId = new Map(locations.map((row) => [row.id, coordinates(document(row.data))]));
-    const ranked = eligible.flatMap((worker) => {
+    const ranked = eligible.map((worker) => {
       const point = byId.get(dispatchLocationId(worker.id));
-      return point ? [{ worker, distance: dispatchDistanceKm(destination, point) }] : [];
-    }).sort((a, b) => a.distance - b.distance || Number(b.worker.rating) - Number(a.worker.rating) ||
-      a.worker.id - b.worker.id);
+      const distance = destination && point ? dispatchDistanceKm(destination, point) : Infinity;
+      return { worker, distance };
+    }).sort((a, b) => {
+      if (a.distance !== b.distance) return a.distance - b.distance;
+      return Number(b.worker.rating) - Number(a.worker.rating) || a.worker.id - b.worker.id;
+    });
     const settings = await readCreditSettings(this.prisma);
     for (const { worker } of ranked) {
       const account = await this.prisma.mobileAccount.findUnique({ where: { technicianId: worker.id } });

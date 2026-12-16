@@ -603,24 +603,25 @@ export class MobileWorkerService {
         throw new ConflictException('The original order is already complete.');
       }
       const requiredSkills = await orderServiceSkills(transaction, order);
+      let actionBody = body;
       if (body.action === 'checkin') {
         const location = document(document(body.payload).location);
         const position = coordinates(location);
         const accuracy = location.accuracy;
-        const customer = order.customerId && !orderDestination(order, null)
-          ? await transaction.mobileAccount.findUnique({ where: { id: order.customerId }, select: { state: true } })
-          : null;
-        const destination = orderDestination(order, customer?.state);
+        const fix = position && typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy > 0
+          ? { ...position, accuracy } : undefined;
         const approvals = document(document(order.mobileData).checkinApprovals);
         const approval = document(approvals[technicianId]);
         const authorized = approval.taskId === id && Date.parse(String(approval.expiresAt)) > Date.now();
         delete approvals[technicianId];
-        if (!authorized && (!position || typeof accuracy !== 'number' || !Number.isFinite(accuracy) ||
-            accuracy <= 0 || accuracy > 100 || !destination || dispatchDistanceKm(position, destination) > 0.5)) {
-          throw new ConflictException({ code: 'checkin_location', message: '定位不准确或超出打卡范围，请重试或联系客服。' });
+        if (!authorized && (!fix || fix.accuracy > 100)) {
+          throw new ConflictException({ code: 'checkin_location', message: '请开启精确定位后重试，无法定位请联系客服报备。' });
         }
+        const photos = strings(document(body.payload).photos).filter((uri) => uri.trim());
+        if (!photos.length) throw new BadRequestException('A before photo is required.');
+        actionBody = { ...body, payload: { photos, location: fix } };
       }
-      if (reworkId) return recordRework(transaction, original!, id, body, requiredSkills, technicianId);
+      if (reworkId) return recordRework(transaction, original!, id, actionBody, requiredSkills, technicianId);
       const task = this.view(order, requiredSkills);
       const details = document(order.mobileData);
       if (resumeRepair) details.state = 'rectification';
@@ -682,12 +683,6 @@ export class MobileWorkerService {
       const pricing = needsVisitFee ? await servicePricing(transaction, order, details.serviceId) : null;
       const configuredVisitFee = pricing?.configuredVisitFee ?? 0;
       if (pricing) task.serviceBasePrice = pricing.serviceBasePrice ?? Number(order.amount);
-      let actionBody = body;
-      if (body.action === 'checkin') {
-        const photos = strings(document(body.payload).photos);
-        if (!photos.length) throw new BadRequestException('A before photo is required.');
-        actionBody = { ...body, payload: { photos } };
-      }
       if (details.cancellationFeePending === true) {
         throw new ConflictException('Cancellation is awaiting payment.');
       }
@@ -1473,6 +1468,7 @@ function performWork(input: {
     task.checkin = {
       at: new Date().toISOString(),
       photoCount: incoming.length,
+      location: payload.location,
     };
     photos.before = [...strings(photos.before), ...incoming];
     return;

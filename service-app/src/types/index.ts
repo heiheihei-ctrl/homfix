@@ -56,6 +56,7 @@ export interface WorkerProfile {
 
 export interface CheckinRecord {
   at: string;
+  location?: CheckinInput['location'];
   latitude?: number;
   longitude?: number;
   address?: string;

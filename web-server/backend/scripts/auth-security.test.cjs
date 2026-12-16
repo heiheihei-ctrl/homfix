@@ -60,6 +60,37 @@ test('blocked or pending technicians cannot obtain JWT, short registration passw
   }
 });
 
+for (const kind of ['customer', 'worker']) {
+  test(`${kind} sessions have no time limit but still enforce revocation and account status`, async () => {
+    const { JwtService } = require('@nestjs/jwt');
+    const jwt = new JwtService({
+      secret: randomBytes(32).toString('hex'),
+      verifyOptions: { clockTimestamp: Math.floor(Date.now() / 1000) + 30 * 86400 },
+    });
+    const account = { id: randomUUID(), kind, technicianId: kind === 'worker' ? 1 : null, tokenVersion: 2 };
+    const db = {
+      mobileAccount: { findUnique: async () => account },
+      technician: { findUnique: async () => ({ role: 'TECHNICIAN', status: 'AVAILABLE' }) },
+      order: { findMany: async () => [] },
+      serviceItem: { findMany: async () => [] },
+      managementRecord: { findUnique: async () => null, findMany: async () => [] },
+    };
+    const auth = new MobileAuthService(db, jwt);
+    const { accessToken } = await auth.session(account);
+    const header = 'Bearer ' + accessToken;
+    assert.equal(jwt.decode(accessToken).exp, undefined);
+    assert.equal((await auth.authenticate(header)).id, account.id);
+    const legacy = jwt.sign({ sub: account.id, kind, tokenVersion: account.tokenVersion },
+      { audience: 'homfix-mobile', expiresIn: '1d' });
+    await assert.rejects(auth.authenticate('Bearer ' + legacy), { status: 401 });
+    account.blocked = true;
+    await assert.rejects(auth.authenticate(header), { status: 401 });
+    account.blocked = false;
+    account.tokenVersion++;
+    await assert.rejects(auth.authenticate(header), { status: 401 });
+  });
+}
+
 // Optional integration test. Use a dedicated local database with migrations already applied.
 test('concurrent withdrawal review, quotas, password change, JWT revocation and role menu enforcement', {
   skip: !process.env.HOMFIX_AUTH_TEST_DATABASE_URL,

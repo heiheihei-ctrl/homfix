@@ -438,12 +438,10 @@ export class MobileAuthService {
     if (account.kind === 'worker' && (!technician || ['DISABLED', 'PENDING_AUDIT'].includes(technician.status))) {
       throw new UnauthorizedException('Worker unavailable.');
     }
+    // Mobile sessions stay valid until revoked. Keep expiry checks on previously issued tokens.
     const accessToken = await this.jwt.signAsync(
       { sub: account.id, kind: account.kind, tokenVersion: account.tokenVersion },
-      {
-        audience: 'homfix-mobile',
-        expiresIn: '1d',
-      },
+      { audience: 'homfix-mobile' },
     );
     const accountProfile = document(account.profile);
     const profile = {

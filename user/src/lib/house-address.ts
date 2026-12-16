@@ -42,6 +42,15 @@ export function houseCountry(house?: House): HouseCountry {
   return 'MY';
 }
 
+export function fixedHouseCity(country: HouseCountry, state: string) {
+  if (country === 'SG') return 'Singapore';
+  if (country !== 'MY') return undefined;
+  // Older addresses may store the federal territory prefix.
+  if (/^(?:(?:WP |Wilayah Persekutuan )?Kuala Lumpur|吉隆坡)$/i.test(state.trim())) {
+    return 'Kuala Lumpur';
+  }
+}
+
 export function postalCodeIsValid(country: HouseCountry, postcode: string) {
   const rule = addressRules[country];
   return postcode
