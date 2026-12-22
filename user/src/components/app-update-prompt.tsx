@@ -64,7 +64,8 @@ export function AppUpdatePrompt() {
       })
       .then(({ data: { release: available } }) => {
         if (controller.signal.aborted || !available?.url.startsWith('https://')) return;
-        if (platform === 'android' && !/^[a-f0-9]{64}$/i.test(available.sha256 ?? '')) return;
+        if (platform === 'android' && available.sha256 !== undefined &&
+            !/^[a-f0-9]{64}$/i.test(available.sha256)) return;
         if (promptedVersion.current === available.version || updating.current) return;
         setApk(null);
         promptedVersion.current = available.version;
@@ -115,7 +116,7 @@ export function AppUpdatePrompt() {
         uri = await downloadAndroidUpdate(release.url, setProgress);
       }
       setPhase('installing');
-      await installAndroidUpdate(uri, release.sha256 ?? '');
+      await installAndroidUpdate(uri, release.sha256);
       setApk(uri);
     } catch (cause) {
       setApk(null);

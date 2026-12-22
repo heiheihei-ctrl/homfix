@@ -576,6 +576,7 @@
     "detectItemPerformance": "Performance test"
   },
   "quote": {
+    "serviceSummary": "Service summary",
     "edit": "Edit fees",
     "title": "Repair quote",
     "visitFee": "Call-out fee",
@@ -968,5 +969,24 @@
       "rectification": "Rectify",
       "finish": "Done"
     }
+  },
+  "reminders": {
+    "service": "Service",
+    "technician": "Technician",
+    "customer": "Customer",
+    "address": "Address",
+    "time": "Appointment",
+    "order": "Order number",
+    "visitHint": "Please note the details of this upcoming visit.",
+    "acknowledge": "Got it",
+    "acknowledgeHint": "After you tap “Got it”, this reminder stays in your message center.",
+    "viewOrder": "View order",
+    "contact": "Call technician",
+    "navigate": "Directions",
+    "navigationUnavailable": "Unable to open maps.",
+    "saveError": "Could not complete the action. Please try again.",
+    "center": "Message center",
+    "readAll": "Mark all as read",
+    "empty": "No messages yet"
   }
 }

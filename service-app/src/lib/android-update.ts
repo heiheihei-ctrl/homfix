@@ -44,13 +44,17 @@ export async function downloadAndroidUpdate(
 
 export class ApkIntegrityError extends Error {}
 
-export async function installAndroidUpdate(uri: string, sha256: string): Promise<void> {
-  // Recheck the complete cached file on every install, including installer retries.
+async function matchesDigest(uri: string, sha256: string): Promise<boolean> {
+  if (!/^[a-f0-9]{64}$/i.test(sha256)) return false;
   const { File } = await import('expo-file-system');
   const file = new File(uri);
   const digest = await file.digest('SHA-256').catch(() => null);
-  if (Platform.OS !== 'android' || !/^[a-f0-9]{64}$/i.test(sha256) ||
-      digest !== sha256.toLowerCase()) {
+  return digest === sha256.toLowerCase();
+}
+
+export async function installAndroidUpdate(uri: string, sha256?: string): Promise<void> {
+  // When supplied, recheck the digest on every install, including installer retries.
+  if (Platform.OS !== 'android' || (sha256 !== undefined && !(await matchesDigest(uri, sha256)))) {
     const fs = await import('expo-file-system/legacy');
     await fs.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
     throw new ApkIntegrityError('APK integrity check failed.');

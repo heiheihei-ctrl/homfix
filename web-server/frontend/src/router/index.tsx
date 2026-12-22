@@ -28,6 +28,8 @@ import AppUsersPage from '@/pages/system/AppUsersPage';
 import RolesPage from '@/pages/system/RolesPage';
 import AppReleasesPage from '@/pages/system/AppReleasesPage';
 import AutoDispatchPage from '@/pages/system/AutoDispatchPage';
+import MessageRemindersPage from '@/pages/marketing/MessageRemindersPage';
+import MembershipCardsPage from '@/pages/marketing/MembershipCardsPage';
 import CouponPage from '@/pages/marketing/CouponPage';
 import BusinessCenterPage from '@/pages/franchise/BusinessCenterPage';
 import FranchiseStorePage from '@/pages/franchise/FranchiseStorePage';
@@ -202,7 +204,9 @@ const protectedRoutes: RouteConfig[] = [
   { path: 'services/pricing', element: <ServiceCatalogPage mode="pricing" />, roles: ['admin', 'manager', 'finance'] },
   { path: 'services/areas', element: <ServiceAreasPage />, roles: ['admin', 'manager'] },
 
+  { path: 'admin/message-reminders', element: <MessageRemindersPage />, roles: ['admin', 'manager'] },
   { path: 'marketing/coupons', element: <CouponPage />, roles: ['admin', 'manager'] },
+  { path: 'marketing/membership-cards', element: <MembershipCardsPage />, roles: ['admin', 'manager'] },
 
   { path: 'audit/technicians', element: <TechnicianPage mode="audit" />, roles: ['admin', 'manager'] },
   { path: 'audit/partners', element: <PartnerPage />, roles: ['admin', 'manager'] },

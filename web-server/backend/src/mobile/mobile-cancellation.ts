@@ -26,8 +26,15 @@ export async function servicePricing(
         where: { name: order.serviceName, category: order.category }, select, take: 2,
       });
   const item = items.length === 1 ? items[0] : null;
+  const details = document(item?.mobileData);
+  const localizedSummary = document(document(details.localizedContent).summary);
+  const serviceSummary = {
+    ...(typeof details.summary === 'string' ? { zh: details.summary } : document(details.summary)),
+    ...localizedSummary,
+  };
   return {
-    configuredVisitFee: configuredAmount(document(item?.mobileData).defaultVisitFee) ?? 0,
+    serviceSummary,
+    configuredVisitFee: configuredAmount(details.defaultVisitFee) ?? 0,
     serviceBasePrice: configuredAmount(Number(item?.basePrice)),
   };
 }

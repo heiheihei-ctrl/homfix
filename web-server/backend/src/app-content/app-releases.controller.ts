@@ -1,8 +1,11 @@
 import {
   BadRequestException, Body, ConflictException, Controller, Delete, Get, Header,
-  HttpCode, HttpStatus, Param, Post, Query,
+  Headers, HttpCode, HttpStatus, Param, Post, Query,
 } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { join } from 'node:path';
 import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,6 +37,59 @@ function downloadUrl(platform: string, input: unknown): string {
   return url.href;
 }
 
+const SHA256_PATTERN = /^[a-f0-9]{64}$/i;
+const APK_ORIGIN = 'https://101.96.217.132:18443';
+
+// Some installed builds require this metadata. Only access our fixed download
+// origin, never an arbitrary URL or redirect supplied in the release form.
+async function hostedApkDigest(filename: string): Promise<string | undefined> {
+  const response = await fetch(`${APK_ORIGIN}/uploads/apk/${filename}`, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(90_000),
+  });
+  const size = Number(response.headers.get('content-length'));
+  if (response.status !== 200 || !response.body || !Number.isSafeInteger(size) ||
+      size < 4 || size > 512 * 1024 * 1024) {
+    await response.body?.cancel();
+    return;
+  }
+  const hash = createHash('sha256');
+  const signature = Buffer.alloc(4);
+  let bytes = 0;
+  for await (const chunk of response.body) {
+    if (bytes < 4) signature.set(chunk.subarray(0, 4 - bytes), bytes);
+    bytes += chunk.length;
+    if (bytes > size) return;
+    hash.update(chunk);
+  }
+  if (bytes === size && signature.readUInt32BE() === 0x504b0304) return hash.digest('hex');
+}
+
+async function apkDigest(input: unknown, url: string, host?: string): Promise<string | undefined> {
+  if (input != null) {
+    if (typeof input !== 'string' || (input.trim() && !SHA256_PATTERN.test(input.trim()))) {
+      throw new BadRequestException('请填写 APK 的 64 位 SHA-256 十六进制摘要');
+    }
+    if (input.trim()) return input.trim().toLowerCase();
+  }
+
+  const target = new URL(url);
+  const filename = /^\/uploads\/apk\/([\w.-]+\.apk)$/i.exec(target.pathname)?.[1];
+  if (!filename || target.search || target.hash) return;
+  if (host && URL.parse(`https://${host}`)?.hostname === target.hostname) {
+    try {
+      const hash = createHash('sha256');
+      for await (const chunk of createReadStream(join(process.cwd(), 'uploads', 'apk', filename))) {
+        hash.update(chunk);
+      }
+      return hash.digest('hex');
+    } catch {
+      // The APK may be served by a separate web server.
+    }
+  }
+  if (target.origin === APK_ORIGIN) return hostedApkDigest(filename).catch(() => undefined);
+}
+
 @Controller('app-releases')
 export class AppReleasesController {
   constructor(private readonly prisma: PrismaService) {}
@@ -54,6 +110,7 @@ export class AppReleasesController {
     @Param('app') app: string,
     @Param('platform') platform: string,
     @Body() body: { version?: unknown; url?: unknown; notes?: unknown; sha256?: unknown },
+    @Headers('host') host?: string,
   ) {
     const prefix = releasePrefix(app, platform);
     const key = prefix + versionKey(body?.version);
@@ -61,12 +118,9 @@ export class AppReleasesController {
     if (typeof body.notes !== 'string' || !body.notes.trim() || body.notes.length > 1000) {
       throw new BadRequestException('请填写 1–1000 字的更新说明');
     }
-    const sha256 = typeof body.sha256 === 'string' ? body.sha256.trim().toLowerCase() : '';
-    if (platform === 'android' && !/^[a-f0-9]{64}$/.test(sha256)) {
-      throw new BadRequestException('请填写 APK 的 64 位 SHA-256 十六进制摘要');
-    }
+    const sha256 = platform === 'android' ? await apkDigest(body.sha256, url, host) : undefined;
     const value = {
-      ...(platform === 'android' ? { sha256 } : {}),
+      ...(sha256 ? { sha256 } : {}),
       app, platform, version: String(body.version), url,
       notes: body.notes.trim(), publishedAt: new Date().toISOString(),
     };
@@ -120,10 +174,14 @@ export class AppReleasesController {
       orderBy: { key: 'desc' },
     });
     const release = row?.value ?? null;
-    // Never advertise legacy APKs without an integrity check, even to older clients.
-    if (platform === 'android' && (!release || typeof release !== 'object' ||
-        Array.isArray(release) || typeof release.sha256 !== 'string' ||
-        !/^[a-f0-9]{64}$/i.test(release.sha256))) return { release: null };
+    if (platform === 'android' && release !== null) {
+      if (typeof release !== 'object' || Array.isArray(release) ||
+          typeof release.url !== 'string' || !release.url.startsWith('https://') ||
+          (release.sha256 !== undefined &&
+            (typeof release.sha256 !== 'string' || !SHA256_PATTERN.test(release.sha256)))) {
+        return { release: null };
+      }
+    }
     return { release };
   }
 }

@@ -70,7 +70,8 @@ interface TaskActionSheetProps {
  * Mount with `key={`${task.id}-${action}`}` so switching actions starts clean.
  */
 export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskActionSheetProps) {
-  const { t } = useLocalized();
+  const { t, tl } = useLocalized();
+  const serviceSummary = tl(task.serviceSummary);
   const logDate = action === 'log' ? repairLogDate() : null;
   const savedLog = logDate
     ? task.repairLogs?.find((entry) => entry.date === logDate)
@@ -82,7 +83,10 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
       repairDays: String(task.quoteDraft?.repairDays ?? task.repairDays ?? 1),
       laborFee: quote.laborFee.toFixed(2),
       solution: task.quoteDraft?.solution ?? '',
-    } : action === 'quote' ? { repairDays: '1' } : {};
+    } : action === 'quote' ? {
+      repairDays: '1',
+      laborFee: task.serviceBasePrice?.toFixed(2) ?? '',
+    } : {};
   });
   const [photos, setPhotos] = useState<string[]>(() => savedLog?.beforePhotos ?? []);
   const [secondPhotos, setSecondPhotos] = useState<string[]>(() => savedLog?.afterPhotos ?? []);
@@ -407,6 +411,12 @@ export function TaskActionSheet({ task, action, onDismiss, onCompleted }: TaskAc
 
         {action === 'quote' ? (
           <>
+            {serviceSummary ? (
+              <View className="gap-1 rounded-xl bg-brand-50 px-3 py-3">
+                <AppText weight="bold">{t('quote.serviceSummary')}</AppText>
+                <AppText tone="muted">{serviceSummary}</AppText>
+              </View>
+            ) : null}
             {task.kind === 'repair' ? (
               <NumberField
                 label={t('repairWork.days')}

@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { WorkerVisitReminderDialog } from '@/components/worker-visit-reminder-dialog';
 import { LanguageSheet } from '@/components/language-sheet';
 import { GrabCard, TaskCard } from '@/components/task-card';
 import { AppIcon } from '@/components/ui/app-icon';
@@ -74,12 +75,18 @@ export default function WorkbenchScreen() {
   return (
     <View className="flex-1" style={{ backgroundColor: proColors.background }}>
       <ProHeader title={title}
-        accessory={data ? (
+        accessory={(
+          <View className="flex-row items-center">
           <Pressable accessibilityRole="button" accessibilityLabel={t('language.title')} onPress={() => setLanguageOpen(true)}
             className="h-10 w-8 items-center justify-center">
             <AppIcon name="translate" size={19} color={proColors.brand} />
           </Pressable>
-        ) : undefined} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('reminders.center')} onPress={() => router.push(routes.notifications)} className="h-10 w-8 items-center justify-center">
+            <AppIcon name="bell-outline" size={21} color={proColors.brand}/>
+            {data?.unreadNotifications ? <View className="absolute right-0 top-1 h-2 w-2 rounded-full bg-red-600"/> : null}
+          </Pressable>
+          </View>
+        )} />
       <ScrollView contentContainerClassName="gap-5 p-5" showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={board.isRefetching} onRefresh={() => void board.refetch()}
           tintColor={proColors.brand} colors={[proColors.brand]} />}>
@@ -160,6 +167,7 @@ export default function WorkbenchScreen() {
           </>
         ) : null}
       </ScrollView>
+      <WorkerVisitReminderDialog />
       {failed ? <ProFooter><View className="flex-1">
         <ProButton label={t('common.retry')} onPress={() => void board.refetch()} />
       </View></ProFooter> : null}

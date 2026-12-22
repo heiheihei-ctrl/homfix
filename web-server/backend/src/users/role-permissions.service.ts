@@ -15,6 +15,8 @@ const ADMIN_MENUS = [
   '/admin/service-config',
   '/admin/home-banner',
   '/marketing/coupons',
+  '/marketing/membership-cards',
+  '/admin/message-reminders',
   '/admin/business-centers',
   '/admin/personnel',
   '/admin/after-sales',

@@ -14,6 +14,8 @@ function requiredMenus(controller: string, route: string, role: Role): string[] 
   switch (controller) {
     // ManagementController checks the module, operation and menu together.
     case 'management': case 'auth': case 'role-permissions': return [];
+    case 'membership-cards': return ['/marketing/membership-cards'];
+    case 'message-reminders': return ['/admin/message-reminders'];
     case 'orders': return [orders];
     case 'dashboard': return ['/admin/home'];
     case 'finance': case 'reports': return ['/admin/finance'];

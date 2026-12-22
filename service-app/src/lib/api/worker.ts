@@ -32,6 +32,8 @@ import type {
   TaskStatus,
   UnableInput,
   WorkerProfile,
+  VisitReminderList,
+  WorkerNotification,
   WorkerRole,
   WorkerSession,
   WorkboardData,
@@ -298,6 +300,11 @@ export const workerApi = {
     });
     return data;
   },
+  async pendingReminders() { const { data } = await api.get<VisitReminderList>('/worker/reminders/pending'); return data; },
+  async acknowledgeReminder(id: string) { const { data } = await api.post(`/worker/reminders/${id}/acknowledge`); return data; },
+  async notifications() { const { data } = await api.get<WorkerNotification[]>('/worker/notifications'); return data; },
+  async markAllNotificationsRead() { await api.post('/worker/notifications/read-all'); },
+  async markNotificationRead(id: string) { await api.post(`/worker/notifications/${id}/read`); },
   async grabJobs(role: WorkerRole) {
     const { data } = await api.get<GrabJob[]>('/worker/grab', { params: { role } });
     return data;

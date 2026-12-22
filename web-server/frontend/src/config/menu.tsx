@@ -41,7 +41,15 @@ export const ADMIN_MENU_TREE: MenuNode[] = [
     ],
   },
   { key: '/admin/home-banner', label: translate('首页运营'), icon: <PictureOutlined /> },
-  { key: '/marketing/coupons', label: translate('优惠券'), icon: <GiftOutlined /> },
+  {
+    key: 'marketing',
+    label: translate('营销活动'),
+    icon: <GiftOutlined />,
+    children: [
+      { key: '/marketing/coupons', label: translate('优惠券') },
+      { key: '/marketing/membership-cards', label: translate('会员次卡') },
+    ],
+  },
   { key: '/admin/business-centers', label: translate('业务中心管理'), icon: <ShopOutlined /> },
   { key: '/admin/personnel', label: translate('人员管理'), icon: <TeamOutlined /> },
   {
@@ -106,6 +114,7 @@ export const ADMIN_MENU_TREE: MenuNode[] = [
       { key: '/admin/system', label: translate('角色权限') },
       { key: '/admin/system/releases', label: translate('App 版本发布') },
       { key: '/admin/system/auto-dispatch', label: translate('自动派单规则') },
+      { key: '/admin/message-reminders', label: translate('消息提醒配置') },
     ],
   },
 ];

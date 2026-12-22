@@ -27,4 +27,5 @@ export const routes = {
   rating: (id: string) => asHref(`/ratings/${id}`),
   settings: asHref('/settings'),
   support: asHref('/support'),
+  notifications: asHref('/notifications'),
 };

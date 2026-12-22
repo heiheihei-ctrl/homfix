@@ -540,7 +540,7 @@
         ],
         "summary": "发布版本",
         "operationId": "postApiAppReleasesAppPlatform",
-        "description": "访问权限为admin。版本号须递增，格式为三段数字。Android 必填 64 位十六进制 sha256，iOS 使用 App Store 链接。 还需满足角色菜单和数据范围限制，详见 README.md 的「业务中心与管理模块」。",
+        "description": "访问权限为admin。版本号须递增，格式为三段数字。Android 只需提供 HTTPS 安装包直链、版本号和更新说明。服务端可自动生成旧客户端所需的 sha256。iOS 使用 App Store 链接。 还需满足角色菜单和数据范围限制，详见 README.md 的「业务中心与管理模块」。",
         "security": [
           {
             "Backoffice": []

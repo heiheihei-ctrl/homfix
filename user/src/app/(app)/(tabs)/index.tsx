@@ -12,6 +12,7 @@ import {
   ProductGrid,
   ShortcutGrid,
 } from '@/components/home/home-sections';
+import { VisitReminderDialog } from '@/components/visit-reminder-dialog';
 import { OrderServiceIcon } from '@/components/order/order-service-icon';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -270,6 +271,7 @@ export default function HomeScreen() {
           </>
         )}
       </ScrollView>
+      <VisitReminderDialog />
     </View>
   );
 }

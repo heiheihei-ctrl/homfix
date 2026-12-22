@@ -27,10 +27,12 @@ export function CatalogHeader({
   title,
   onSupport,
   onBack,
+  rightAction,
 }: {
   title: string;
   onSupport?: () => void;
   onBack?: () => void;
+  rightAction?: { label: string; icon: string; onPress: () => void };
 }) {
   const router = useRouter();
   const { t } = useTranslation();
@@ -56,11 +58,11 @@ export function CatalogHeader({
       </AppText>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('product.onlineConsult')}
-        onPress={onSupport ?? (() => router.push(routes.support))}
+        accessibilityLabel={rightAction?.label ?? t('product.onlineConsult')}
+        onPress={rightAction?.onPress ?? onSupport ?? (() => router.push(routes.support))}
         className="h-11 w-10 items-center justify-center"
       >
-        <AppIcon name="headphones" size={20} color={authColors.teal} />
+        <AppIcon name={rightAction?.icon ?? "headphones"} size={20} color={authColors.teal} />
       </Pressable>
     </View>
   );

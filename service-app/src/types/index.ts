@@ -200,6 +200,7 @@ export interface Task {
   urgentCalloutFee?: number;
   configuredVisitFee?: number;
   serviceBasePrice?: number;
+  serviceSummary?: LocalizedText;
   inspectionItems?: string[];
   quoteRecommendations?: string[];
   acceptedAt?: string;
@@ -508,3 +509,8 @@ export interface WorkboardData {
   todoTasks: Task[];
   unreadNotifications: number;
 }
+
+export interface VisitReminderSnapshot { orderId:number; orderNo:string; serviceName:string; category?:string; technicianName:string; technicianPhone:string; customerName:string; address:string; phone:string; scheduledAt:string; coordinates?:{latitude:number;longitude:number}|null; }
+export interface VisitReminder { id:string; ruleId:number; orderNo:string; orderId:string; triggerNode:string; advanceMinutes:number; scheduledFor:string; dueAt:string; title:string; body:string; snapshot:VisitReminderSnapshot; maskClosable:boolean; requireConfirm:boolean; popupStyle:string; displayModes:string[]; buttons:string[]; }
+export interface VisitReminderList { items:VisitReminder[]; total:number; }
+export interface WorkerNotification { id:string; title:LocalizedText|string; body:LocalizedText|string; taskId?:string; orderId?:string; createdAt:string; read:boolean; }

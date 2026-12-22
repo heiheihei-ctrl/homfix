@@ -574,6 +574,7 @@
     "detectItemPerformance": "Ujian prestasi"
   },
   "quote": {
+    "serviceSummary": "Ringkasan perkhidmatan",
     "edit": "Sunting caj",
     "title": "Sebut harga pembaikan",
     "visitFee": "Bayaran kunjungan",
@@ -966,5 +967,24 @@
       "rectification": "Pembetulan",
       "finish": "Selesai"
     }
+  },
+  "reminders": {
+    "service": "Perkhidmatan",
+    "technician": "Juruteknik",
+    "customer": "Pelanggan",
+    "address": "Alamat",
+    "time": "Masa janji temu",
+    "order": "Nombor pesanan",
+    "visitHint": "Sila semak butiran lawatan akan datang.",
+    "acknowledge": "Saya faham",
+    "acknowledgeHint": "Selepas anda mengetik “Saya faham”, peringatan ini kekal dalam pusat mesej anda.",
+    "viewOrder": "Lihat pesanan",
+    "contact": "Hubungi juruteknik",
+    "navigate": "Arah",
+    "navigationUnavailable": "Peta tidak dapat dibuka.",
+    "saveError": "Tindakan gagal. Sila cuba lagi.",
+    "center": "Pusat mesej",
+    "readAll": "Tandakan semua telah dibaca",
+    "empty": "Tiada mesej lagi"
   }
 }

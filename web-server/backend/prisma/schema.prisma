@@ -346,3 +346,89 @@ model MobilePaymentCheckout {
   @@index([orderNo])
   @@map("mobile_payment_checkouts")
 }
+
+model MembershipCard {
+  id            Int      @id @default(autoincrement())
+  names         Json
+  kind          String
+  published     Boolean  @default(false)
+  validityDays  Int      @map("validity_days")
+  totalUses     Int      @map("total_uses")
+  priceCents    Int      @map("price_cents")
+  listPriceCents Int?    @map("list_price_cents")
+  stock         Int?
+  purchaseLimit Int?     @map("purchase_limit")
+  services      Json
+  rules         String   @default("")
+  terms         String   @default("")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("membership_cards")
+}
+
+/// 消息提醒规则
+model MessageReminderRule {
+  id                  Int      @id @default(autoincrement())
+  name                String   @db.VarChar(100)
+  code                String   @unique @db.VarChar(64)
+  reminderType        String   @map("reminder_type") @db.VarChar(40)
+  audience            String   @default("both") @db.VarChar(20)
+  triggerNode         String   @map("trigger_node") @db.VarChar(64)
+  orderTypes          Json     @default("[]") @map("order_types")
+  advanceMinutes      Json     @default("[]") @map("advance_minutes")
+  displayModes        Json     @default("[]") @map("display_modes")
+  popupStyle          String   @default("classic") @map("popup_style") @db.VarChar(32)
+  requireConfirm      Boolean  @default(false) @map("require_confirm")
+  maskClosable        Boolean  @default(true) @map("mask_closable")
+  buttons             Json     @default("[]")
+  templates           Json     @default("{}")
+  quietHours          Json     @default("{}") @map("quiet_hours")
+  enabled             Boolean  @default(true)
+  reTriggerOnChange   Boolean  @default(true) @map("re_trigger_on_change")
+  voidOnCancel        Boolean  @default(true) @map("void_on_cancel")
+  deduplicate         Boolean  @default(true)
+  retryOnFailure      Boolean  @default(true) @map("retry_on_failure")
+  retryCount          Int      @default(3) @map("retry_count")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  records             MessageReminderRecord[]
+
+  @@index([enabled, triggerNode])
+  @@map("message_reminder_rules")
+}
+
+enum ReminderRecordStatus {
+  PENDING
+  ACKNOWLEDGED
+  FAILED
+  CANCELLED
+}
+
+/// 消息提醒实例（按预约版本防重、保留确认与失败记录）
+model MessageReminderRecord {
+  id              String               @id @default(cuid())
+  ruleId          Int                  @map("rule_id")
+  rule            MessageReminderRule  @relation(fields: [ruleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  accountId       String               @map("account_id") @db.VarChar(64)
+  audience        String               @db.VarChar(20)
+  orderNo         String               @map("order_no") @db.VarChar(32)
+  orderId         Int?                 @map("order_id")
+  triggerNode     String               @map("trigger_node") @db.VarChar(64)
+  advanceMinutes  Int                  @map("advance_minutes")
+  scheduledFor    DateTime             @map("scheduled_for")
+  dueAt           DateTime             @map("due_at")
+  contextKey      String               @map("context_key") @db.VarChar(160)
+  status          ReminderRecordStatus @default(PENDING)
+  snapshot        Json                 @default("{}")
+  attempts        Int                  @default(0)
+  lastError       String?              @map("last_error") @db.VarChar(1000)
+  acknowledgedAt  DateTime?            @map("acknowledged_at")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+
+  @@unique([ruleId, accountId, orderNo, triggerNode, scheduledFor, advanceMinutes, contextKey])
+  @@index([accountId, status, scheduledFor])
+  @@index([orderNo, status])
+  @@index([createdAt])
+  @@map("message_reminder_records")
+}

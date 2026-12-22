@@ -18,6 +18,7 @@
       "environment": "preview",
       "autoIncrement": true,
       "env": {
+        "EXPO_PUBLIC_API_URL": "https://101.96.217.132:18443/api",
         "EAS_GRADLE_CACHE": "1",
         "EXPO_PUBLIC_USE_MOCK": "false"
       },

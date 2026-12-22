@@ -94,6 +94,7 @@ export default function RootLayout() {
             <Stack.Screen name="ratings" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="support" />
+            <Stack.Screen name="notifications" />
           </Stack>
           {status === 'authenticated' && worker ? <DispatchLocation accountId={worker.id} /> : null}
           <AppUpdatePrompt />

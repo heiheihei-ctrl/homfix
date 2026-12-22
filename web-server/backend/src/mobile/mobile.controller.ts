@@ -24,7 +24,8 @@ import { MobilePersonalService } from './mobile-personal.service';
 import { MobileLearningService } from './mobile-learning.service';
 import { MobileDiagnosisService } from './mobile-diagnosis.service';
 import { Document, document, records, phoneNumber, required } from './mobile.utils';
-
+import { MembershipCardsService } from '../management/membership-cards.service';
+import { MessageRemindersService } from '../management/message-reminders.service';
 @Public()
 @Controller('mobile')
 export class MobileController {
@@ -40,6 +41,8 @@ export class MobileController {
     private readonly learning: MobileLearningService,
     private readonly diagnosis: MobileDiagnosisService,
     private readonly limits: RateLimitService,
+    private readonly membershipCards: MembershipCardsService,
+    private readonly reminders: MessageRemindersService,
   ) {}
 
   @All('*path')
@@ -94,7 +97,14 @@ export class MobileController {
       if (method === 'GET' && path[1] === 'grab' && path[2]) {
         request.res?.setHeader('Cache-Control', 'no-store');
       }
-      return this.workerRoute({ account, method, path: path.slice(1), body, query });
+      return this.workerRoute({
+        account,
+        method,
+        path: path.slice(1),
+        body,
+        query,
+        language: request.get('accept-language'),
+      });
     }
     if (path[0] === 'worker' || route === 'auth/worker-session')
       throw new ForbiddenException('Worker account required.');
@@ -108,6 +118,7 @@ export class MobileController {
     if (method === 'POST' && path[0] === 'coupons' && path[2] === 'claim')
       return this.personal.claimCoupon(account, path[1]);
     if (method === 'GET') {
+      if (route === 'membership-cards') return this.membershipCards.list(true, request.get('accept-language'));
       if (route === 'auth/profile') return this.personal.profile(account);
       if (route === 'home') return this.catalog.home(account.id);
       if (route === 'categories') return this.catalog.categories();
@@ -149,6 +160,13 @@ export class MobileController {
         return this.orders.review(account, path[1], body);
       throw new NotFoundException('Endpoint not found.');
     }
+    if (method === 'GET' && route === 'reminders/pending') {
+      request.res?.setHeader('Cache-Control', 'no-store');
+      return this.reminders.pendingFor(account, request.get('accept-language'));
+    }
+    if (method === 'POST' && path[0] === 'reminders' && path[2] === 'acknowledge') {
+      return this.reminders.acknowledge(account, path[1], request.get('accept-language'));
+    }
     return this.personal.handle({ account, method, path, body, query });
   }
 
@@ -158,10 +176,29 @@ export class MobileController {
   }
 
   private async workerRoute(
-    input: Parameters<MobileLearningService['handle']>[0] & { query: Document },
+    input: Parameters<MobileLearningService['handle']>[0] & { query: Document; language?: string },
   ): Promise<unknown> {
-    const { account, method, path, body, query } = input;
+    const { account, method, path, body, query, language } = input;
     const [resource, id, action] = path;
+    if (method === 'GET' && resource === 'reminders' && id === 'pending' && path.length === 2) {
+      return this.reminders.pendingFor(account, language);
+
+    }
+    if (method === 'POST' && resource === 'reminders' && action === 'acknowledge' && path.length === 3) {
+      return this.reminders.acknowledge(account, id, language);
+    }
+    if (method === 'GET' && resource === 'notifications' && path.length === 1) {
+      return this.reminders.workerNotifications(account);
+    }
+    if (method === 'GET' && resource === 'notifications' && id === 'unread-count') {
+      return { count: await this.reminders.workerUnreadCount(account) };
+    }
+    if (method === 'POST' && resource === 'notifications' && id === 'read-all') {
+      return this.reminders.markWorkerNotificationsRead(account, 'read-all');
+    }
+    if (method === 'POST' && resource === 'notifications' && action === 'read' && path.length === 3) {
+      return this.reminders.markWorkerNotificationsRead(account, id);
+    }
     if (resource === 'payout-account' && path.length === 1) {
       if (method === 'GET') return this.payout.read(account);
       if (method === 'PUT') return this.payout.save(account, body);
@@ -172,7 +209,10 @@ export class MobileController {
       const { nickname, gender, avatar } = body;
       return this.personal.profile(account, { nickname, gender, avatar });
     }
-    if (method === 'GET' && resource === 'workboard') return this.worker.workboard(account, query.role);
+    if (method === 'GET' && resource === 'workboard') {
+      const workboard = await this.worker.workboard(account, query.role);
+      return { ...document(workboard), unreadNotifications: await this.reminders.workerUnreadCount(account) };
+    }
     if (resource === 'tasks') {
       if (method === 'GET' && path.length === 3 && action === 'addition-catalog') {
         return this.worker.additionCatalog(account, id, query.kind);

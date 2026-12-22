@@ -576,6 +576,7 @@
     "detectItemPerformance": "效能測試"
   },
   "quote": {
+    "serviceSummary": "服務簡介",
     "edit": "修改費用",
     "title": "維修報價",
     "visitFee": "出勤費",
@@ -968,5 +969,24 @@
       "rectification": "整改",
       "finish": "完成"
     }
+  },
+  "reminders": {
+    "service": "服務項目",
+    "technician": "上門技師",
+    "customer": "客戶",
+    "address": "地址",
+    "time": "預約時間",
+    "order": "訂單編號",
+    "visitHint": "請留意本次上門服務安排",
+    "acknowledge": "我知道了",
+    "acknowledgeHint": "點擊「我知道了」後，記錄將保留在訊息中心",
+    "viewOrder": "查看訂單",
+    "contact": "聯絡技師",
+    "navigate": "導航",
+    "navigationUnavailable": "暫時無法開啟地圖",
+    "saveError": "操作失敗，請重試。",
+    "center": "訊息中心",
+    "readAll": "全部標為已讀",
+    "empty": "暫無新訊息"
   }
 }

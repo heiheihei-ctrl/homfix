@@ -10,7 +10,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { shadow } from '@/constants/theme';
-import { useMarkAllNotificationsRead, useNotifications } from '@/hooks/queries/user';
+import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from '@/hooks/queries/user';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { notificationCode } from '@/lib/notification-code';
@@ -24,6 +24,7 @@ export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const notificationsQuery = useNotifications();
   const markAll = useMarkAllNotificationsRead();
+  const markRead = useMarkNotificationRead();
   const items = notificationsQuery.data?.items ?? [];
   const hasUnread = items.some((item) => !item.read);
   const message = (item: AppNotification, field: 'title' | 'body') => {
@@ -98,11 +99,12 @@ export default function NotificationsScreen() {
           items.map((item) => (
             <Pressable
               key={item.id}
-              accessibilityRole={item.orderId ? 'button' : undefined}
-              disabled={!item.orderId}
-              onPress={() => item.orderId && router.push(routes.order(
-                item.params?.ticketId ? 'ticket-' + item.params.ticketId : item.orderId,
-              ))}
+              accessibilityRole="button"
+              disabled={item.read && !item.orderId}
+              onPress={() => {
+                if (!item.read) markRead.mutate(item.id);
+                if (item.orderId) router.push(routes.order(item.params?.ticketId ? `ticket-${item.params.ticketId}` : item.orderId));
+              }}
               className="flex-row items-center gap-3 rounded-3xl bg-white px-4 py-4"
               style={shadow.card}
             >

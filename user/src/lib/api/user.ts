@@ -9,6 +9,7 @@ import type {
   PageResult,
   Service,
   User,
+  VisitReminderList,
 } from '@/types';
 
 export const userApi = {
@@ -112,6 +113,8 @@ export const userApi = {
     return data;
   },
 
+  async pendingReminders() { const { data } = await api.get<VisitReminderList>('/reminders/pending'); return data; },
+  async acknowledgeReminder(id: string) { const { data } = await api.post<{ success: boolean; notificationId: string }>(`/reminders/${id}/acknowledge`); return data; },
   async markNotificationRead(id: string) {
     const { data } = await api.post<{ success: boolean }>(`/notifications/${id}/read`);
     return data;

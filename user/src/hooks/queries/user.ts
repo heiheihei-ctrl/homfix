@@ -154,3 +154,6 @@ export function useMarkNotificationRead() {
     },
   });
 }
+
+export function usePendingReminders(enabled: boolean) { return useQuery({ enabled, queryKey: queryKeys.reminders, queryFn: userApi.pendingReminders, refetchInterval: enabled ? 30_000 : false }); }
+export function useAcknowledgeReminder() { const client=useQueryClient(); return useMutation({ mutationFn:(id:string)=>userApi.acknowledgeReminder(id), onSuccess:()=>{ void client.invalidateQueries({queryKey:queryKeys.reminders}); void client.invalidateQueries({queryKey:queryKeys.notifications}); void client.invalidateQueries({queryKey:queryKeys.unreadCount}); } }); }

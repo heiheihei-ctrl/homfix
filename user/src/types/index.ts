@@ -498,3 +498,7 @@ export interface ApiErrorBody {
   path?: string;
   timestamp?: string;
 }
+
+export interface VisitReminderSnapshot { orderId:number; orderNo:string; serviceName:string; category?:string; technicianName:string; technicianPhone:string; customerName:string; address:string; phone:string; scheduledAt:string; coordinates?:{latitude:number;longitude:number}|null; }
+export interface VisitReminder { id:string; ruleId:number; orderNo:string; orderId:string; triggerNode:string; advanceMinutes:number; scheduledFor:string; dueAt:string; title:string; body:string; snapshot:VisitReminderSnapshot; maskClosable:boolean; requireConfirm:boolean; popupStyle:string; displayModes:string[]; buttons:string[]; }
+export interface VisitReminderList { items:VisitReminder[]; total:number; }

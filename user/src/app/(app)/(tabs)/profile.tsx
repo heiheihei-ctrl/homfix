@@ -120,6 +120,15 @@ function ProfileShortcuts({ user }: { user: User | null }) {
         gradient: ['#FBE9D3', '#FFF6EA'],
       },
     ],
+    [
+      {
+        icon: 'card-account-details-outline',
+        label: t('membershipCards.title'),
+        href: routes.membershipCards,
+        detail: t('membershipCards.hint'),
+        gradient: ['#DDEBFF', '#F1F6FF'],
+      },
+    ],
   ] as const;
 
   return (

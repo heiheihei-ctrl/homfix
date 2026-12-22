@@ -576,6 +576,7 @@
     "detectItemPerformance": "性能测试"
   },
   "quote": {
+    "serviceSummary": "服务简介",
     "edit": "修改费用",
     "title": "维修报价",
     "visitFee": "上门费",
@@ -968,5 +969,24 @@
       "rectification": "整改",
       "finish": "完成"
     }
+  },
+  "reminders": {
+    "service": "服务项目",
+    "technician": "上门技师",
+    "customer": "客户",
+    "address": "地址",
+    "time": "预约时间",
+    "order": "订单号",
+    "visitHint": "请留意本次上门服务安排",
+    "acknowledge": "我知道了",
+    "acknowledgeHint": "点击“我知道了”后，记录保留在消息中心",
+    "viewOrder": "查看订单",
+    "contact": "联系技师",
+    "navigate": "导航",
+    "navigationUnavailable": "暂时无法打开地图",
+    "saveError": "操作失败，请重试。",
+    "center": "消息中心",
+    "readAll": "全部已读",
+    "empty": "暂无新消息"
   }
 }

@@ -11,7 +11,6 @@ interface ReleaseForm {
   version: string;
   url: string;
   notes: string;
-  sha256?: string;
 }
 
 interface Release extends ReleaseForm {
@@ -25,7 +24,6 @@ const platformLabels = { android: 'Android', ios: 'iOS' };
 export default function AppReleasesCard(): JSX.Element {
   const { message, modal } = App.useApp();
   const [form] = Form.useForm<ReleaseForm>();
-  const platform = Form.useWatch('platform', form) ?? 'android';
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: releaseKey,
@@ -36,9 +34,9 @@ export default function AppReleasesCard(): JSX.Element {
   });
   const publish = useMutation({
     mutationFn: ({ app, platform, ...release }: ReleaseForm) =>
-      request<Release>({ method: 'POST', url: `/app-releases/${app}/${platform}`, data: release }),
+      request<Release>({ method: 'POST', url: `/app-releases/${app}/${platform}`, data: release, timeout: 120_000 }),
     onSuccess: () => {
-      form.resetFields(['version', 'url', 'notes', 'sha256']);
+      form.resetFields(['version', 'url', 'notes']);
       message.success(translate('新版本已发布'));
       return queryClient.invalidateQueries({ queryKey: releaseKey });
     },
@@ -91,17 +89,6 @@ export default function AppReleasesCard(): JSX.Element {
         <Form.Item name="url" label={translate('更新链接')} extra={translate('Android 填写 HTTPS APK 下载直链，iOS 填写 App Store 应用链接。')} rules={[{ required: true, type: 'url' }]}>
           <Input maxLength={2048} placeholder="https://" />
         </Form.Item>
-        {platform === 'android' && (
-          <Form.Item
-            name="sha256"
-            label="APK SHA-256"
-            preserve={false}
-            normalize={(value: string) => value.trim()}
-            rules={[{ required: true, pattern: /^[a-f0-9]{64}$/i, message: translate('请输入 APK 的 64 位 SHA-256 十六进制摘要') }]}
-          >
-            <Input autoComplete="off" />
-          </Form.Item>
-        )}
         <Form.Item name="notes" label={translate('更新说明')} rules={[{ required: true, whitespace: true }]}>
           <Input.TextArea rows={3} maxLength={1000} showCount />
         </Form.Item>
@@ -117,7 +104,6 @@ export default function AppReleasesCard(): JSX.Element {
           { title: translate('应用'), dataIndex: 'app', render: (_, row) => appLabels[row.app] },
           { title: translate('平台'), dataIndex: 'platform', render: (_, row) => platformLabels[row.platform] },
           { title: translate('版本'), dataIndex: 'version' },
-          { title: 'SHA-256', dataIndex: 'sha256', width: 145, ellipsis: true },
           { title: translate('更新说明'), dataIndex: 'notes', ellipsis: true },
           {
             title: translate('更新链接'),

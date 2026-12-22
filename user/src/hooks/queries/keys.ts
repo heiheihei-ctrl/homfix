@@ -16,6 +16,7 @@ export const queryKeys = {
   favorites: ['favorites'] as const,
   footprints: ['footprints'] as const,
   coupons: (status?: string) => ['coupons', status ?? 'all'] as const,
+  reminders: ['reminders'] as const,
   notifications: ['notifications'] as const,
   unreadCount: ['notifications', 'unread'] as const,
   profile: ['profile'] as const,

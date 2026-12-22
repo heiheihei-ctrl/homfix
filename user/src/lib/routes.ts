@@ -38,6 +38,9 @@ export const routes = {
   favorites: asHref('/favorites'),
   footprints: asHref('/footprints'),
   coupons: asHref('/coupons'),
+  membershipCards: asHref('/membership-cards'),
+  membershipCard: (view: 'details' | 'services', cardId: number) =>
+    asHref(`/membership-cards?view=${view}&cardId=${cardId}`),
   contracts: asHref('/contracts'),
   contract: (id: string) => asHref(`/contracts/${id}`),
   settings: asHref('/settings'),

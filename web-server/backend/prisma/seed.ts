@@ -266,12 +266,127 @@ async function seedCourses(): Promise<void> {
   console.log(`✓ 课程章节与题库 ${curriculum.courses} 门（更新 ${curriculum.changed} 门）`);
 }
 
+
+const DEFAULT_REMINDER_RULES = [
+  {
+    code: 'ORDER_VISIT_REMIND_2H',
+    name: '上门提醒',
+    reminderType: 'visit',
+    audience: 'both',
+    triggerNode: 'ORDER_BEFORE_VISIT',
+    orderTypes: ['all'],
+    advanceMinutes: [1440, 120, 30],
+    displayModes: ['in_app', 'popup', 'message_center'],
+    popupStyle: 'classic',
+    requireConfirm: false,
+    maskClosable: true,
+    buttons: ['view_order', 'contact', 'navigate'],
+    enabled: true,
+    templates: {
+      zh: { title: '上门提醒', body: '您预约的{{serviceName}}将于{{time}}开始，请提前做好准备。' },
+      'zh-TW': { title: '上門提醒', body: '您預約的{{serviceName}}將於{{time}}開始，請提前做好準備。' },
+      en: { title: 'Visit reminder', body: 'Your {{serviceName}} appointment starts at {{time}}. Please be ready.' },
+      ms: { title: 'Peringatan lawatan', body: 'Temu janji {{serviceName}} anda bermula pada {{time}}. Sila bersedia.' },
+    },
+  },
+  {
+    code: 'TECH_CREDIT_CHANGE',
+    name: '信用分变动',
+    reminderType: 'credit',
+    audience: 'technician',
+    triggerNode: 'TECH_CREDIT_CHANGE',
+    orderTypes: ['all'],
+    advanceMinutes: [0],
+    displayModes: ['in_app', 'message_center'],
+    popupStyle: 'classic',
+    requireConfirm: false,
+    maskClosable: true,
+    buttons: [],
+    enabled: true,
+    templates: {
+      zh: { title: '信用分变动', body: '您的信用分已更新，请前往信用分页面查看详情。' },
+      'zh-TW': { title: '信用分變動', body: '您的信用分已更新，請前往信用分頁面查看詳情。' },
+      en: { title: 'Credit updated', body: 'Your credit score has changed. Open the credit page for details.' },
+      ms: { title: 'Kredit dikemas kini', body: 'Skor kredit anda telah berubah. Buka halaman kredit untuk butiran.' },
+    },
+  },
+  {
+    code: 'TECH_COMMISSION_SETTLED',
+    name: '佣金结算提醒',
+    reminderType: 'commission',
+    audience: 'technician',
+    triggerNode: 'TECH_COMMISSION_SETTLED',
+    orderTypes: ['all'],
+    advanceMinutes: [0],
+    displayModes: ['in_app', 'message_center'],
+    popupStyle: 'classic',
+    requireConfirm: false,
+    maskClosable: true,
+    buttons: ['view_order'],
+    enabled: true,
+    templates: {
+      zh: { title: '佣金已结算', body: '订单佣金已完成结算，可在收益页面查看。' },
+      'zh-TW': { title: '佣金已結算', body: '訂單佣金已完成結算，可在收益頁面查看。' },
+      en: { title: 'Commission settled', body: 'Your commission has been settled. View it on the earnings page.' },
+      ms: { title: 'Komisen diselesaikan', body: 'Komisen anda telah diselesaikan. Lihat di halaman pendapatan.' },
+    },
+  },
+  {
+    code: 'TECH_WITHDRAW_APPROVED',
+    name: '提现审核结果',
+    reminderType: 'withdrawal',
+    audience: 'technician',
+    triggerNode: 'TECH_WITHDRAW_APPROVED',
+    orderTypes: ['all'],
+    advanceMinutes: [0],
+    displayModes: ['in_app', 'message_center'],
+    popupStyle: 'classic',
+    requireConfirm: false,
+    maskClosable: true,
+    buttons: [],
+    enabled: true,
+    templates: {
+      zh: { title: '提现审核完成', body: '您的提现申请已完成审核，请查看收益记录。' },
+      'zh-TW': { title: '提現審核完成', body: '您的提現申請已完成審核，請查看收益記錄。' },
+      en: { title: 'Withdrawal reviewed', body: 'Your withdrawal request has been reviewed. Check your earnings records.' },
+      ms: { title: 'Pengeluaran disemak', body: 'Permohonan pengeluaran anda telah disemak. Semak rekod pendapatan anda.' },
+    },
+  },
+] as const;
+
+async function seedMessageReminderRules(): Promise<void> {
+  let created = 0;
+  for (const rule of DEFAULT_REMINDER_RULES) {
+    const existing = await prisma.messageReminderRule.findUnique({ where: { code: rule.code } });
+    if (existing) continue;
+    await prisma.messageReminderRule.create({
+      data: {
+        ...rule,
+        orderTypes: [...rule.orderTypes],
+        advanceMinutes: [...rule.advanceMinutes],
+        displayModes: [...rule.displayModes],
+        buttons: [...rule.buttons],
+        templates: rule.templates as Prisma.InputJsonValue,
+        quietHours: { enabled: false, start: '22:00', end: '08:00' },
+        reTriggerOnChange: true,
+        voidOnCancel: true,
+        deduplicate: true,
+        retryOnFailure: true,
+        retryCount: 3,
+      },
+    });
+    created += 1;
+  }
+  console.log(`✅ 消息提醒规则 ${created} 条（已存在 ${DEFAULT_REMINDER_RULES.length - created} 条）`);
+}
+
 async function main(): Promise<void> {
   await seedBusinessCenters();
   await seedUsers();
   await seedServices();
   await seedCourses();
   await seedTechnicians();
+  await seedMessageReminderRules();
   console.log('完成：未写入订单、收款、线索等演示业务数据。');
 }
 
