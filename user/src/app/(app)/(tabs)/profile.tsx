@@ -124,7 +124,7 @@ function ProfileShortcuts({ user }: { user: User | null }) {
       {
         icon: 'card-account-details-outline',
         label: t('membershipCards.title'),
-        href: routes.membershipCards,
+        href: routes.myMembershipCards,
         detail: t('membershipCards.hint'),
         gradient: ['#DDEBFF', '#F1F6FF'],
       },

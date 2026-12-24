@@ -173,7 +173,7 @@ export interface OrderSummary {
   scheduledAt?: string;
 }
 
-export type OrderType = 'repair' | 'renovation';
+export type OrderType = 'repair' | 'renovation' | 'membership_card_purchase';
 
 export type OrderState =
   | 'plan_confirm'
@@ -200,6 +200,9 @@ export interface Payment {
   name: LocalizedText;
   amount: number;
   status: PaymentStatus;
+  method?: string;
+  originalAmount?: number;
+  discountAmount?: number;
   stageStatus?: 'scheduled' | 'skipped';
   dueAt?: string;
 }
@@ -332,7 +335,7 @@ export interface Order {
     }[];
   };
   id: string;
-  status?: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
+  status?: 'AWAITING_PAYMENT' | 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
   type: OrderType;
   serviceId: string;
   serviceName: LocalizedText;
@@ -473,6 +476,7 @@ export interface CreateOrderInput {
   photos?: string[];
   urgent?: boolean;
   couponId?: string;
+  membershipCardId?: string;
 }
 
 export interface PageResult<T> {

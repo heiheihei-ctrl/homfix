@@ -110,6 +110,42 @@ export default function OrderDetailScreen() {
     );
   }
 
+  if (order.type === 'membership_card_purchase') {
+    const purchasePending = order.status === 'AWAITING_PAYMENT';
+    const payCard = async () => {
+      try {
+        const result = await checkout.mutateAsync();
+        if ('checkoutUrl' in result) {
+          if (result.returnUrl) await openAuthSessionAsync(result.checkoutUrl, result.returnUrl);
+          else await openBrowserAsync(result.checkoutUrl, { windowName: '_self' });
+          await orderQuery.refetch();
+        }
+      } catch (error) { toast(getApiErrorMessage(error)); }
+    };
+    return <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
+      <CatalogHeader title={t('membershipCards.orderInfo')} />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+        <Card className="gap-3">
+          <AppIcon name={purchasePending ? 'clock-outline' : 'card-account-details-outline'} size={40} color={authColors.teal} />
+          <AppText variant="subtitle">{tl(order.serviceName)}</AppText>
+          <AppText tone="muted">{order.id}</AppText>
+          <AppText>{t('membershipCards.payable')} · {formatCurrency(order.amount)}</AppText>
+          <AppText>{t('membershipCards.paymentMethod')} · {purchasePending ? t('membershipCards.onlinePayment') : t('membershipCards.paymentSuccess')}</AppText>
+          <AppText>{t('membershipCards.' + (purchasePending ? 'paymentPending' : 'cardIssued'))}</AppText>
+        </Card>
+        <Card className="gap-2">
+          <AppText variant="subtitle">{t('membershipCards.paymentDetails')}</AppText>
+          {order.payments.map((line) => <View key={line.id} className="flex-row justify-between gap-2">
+            <AppText>{tl(line.name)}</AppText><AppText>{formatCurrency(line.amount)}</AppText>
+          </View>)}
+          <AppText tone="muted">{t('membershipCards.paymentMethod')}: {t('membershipCards.onlinePayment')}</AppText>
+        </Card>
+        {purchasePending ? <AppButton label={t('membershipCards.payNow')} onPress={() => void payCard()} disabled={checkout.isPending} /> :
+          <AppButton label={t('membershipCards.myCards')} onPress={() => router.push(routes.myMembershipCards)} />}
+      </ScrollView>
+    </View>;
+  }
+
   const stageKeys = orderStageKeys(order);
   const stages = stageKeys.map((key) => t(`orders.stage.${key}`));
   const currentStage = orderStageIndex(order);
@@ -562,6 +598,22 @@ export default function OrderDetailScreen() {
           onOpen={(contractNo) => router.push(routes.contract(contractNo))}
           onOpenSupport={() => router.push(routes.support)}
         />
+        {order.payments.length ? <Card className="gap-3">
+          <AppText variant="subtitle">{t('membershipCards.paymentDetails')}</AppText>
+          {order.payments.map((line) => <View key={line.id} className="gap-1 border-b border-brand-50 pb-2">
+            <View className="flex-row justify-between gap-3">
+              <AppText className="flex-1">{tl(line.name)}</AppText>
+              <AppText>{formatCurrency(line.originalAmount ?? line.amount)}</AppText>
+            </View>
+            <AppText variant="caption" tone="muted">
+              {t('membershipCards.paymentMethod')}: {line.method === 'membership_card'
+                ? t('membershipCards.cardCredit') : line.status === 'paid' ? t('membershipCards.onlinePayment') : '—'}
+            </AppText>
+            {line.method === 'membership_card' ? <AppText variant="caption" style={{ color: authColors.teal }}>
+              {t('membershipCards.cardCredit')} -{formatCurrency(line.discountAmount ?? 0)}
+            </AppText> : null}
+          </View>)}
+        </Card> : null}
         <PhotosCard order={order} />
         <TimelineCard order={order} />
         {quote && cancellable ? (

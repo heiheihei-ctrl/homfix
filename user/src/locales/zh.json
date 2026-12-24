@@ -1047,7 +1047,7 @@
     "duration": "约 {{count}} 分钟",
     "serviceCount": "适用 {{count}} 项服务",
     "cardCount": "共 {{count}} 款会员次卡",
-    "standardBookingNote": "当前仅支持普通预约，提交不会冻结或扣减会员卡次数。",
+    "standardBookingNote": "购买后可在我的卡包选择适用服务。材料费与增项费用另行支付；未列出的服务不可使用本卡。",
     "cardUnavailable": "该会员卡已不可查看",
     "categories": {
       "AIRCON": "空调",
@@ -1073,7 +1073,22 @@
     "consumption": "消耗 {{count}} 次",
     "limit": "每人限购 {{count}} 张",
     "rules": "使用规则",
-    "terms": "购买协议 / 备注"
+    "terms": "购买协议 / 备注",
+    "buyNow": "立即购买", "buyCard": "购买次卡", "myCards": "我的卡包",
+    "purchaseConfirm": "购买确认", "cardProduct": "卡产品", "cardType": "卡类型",
+    "validityLabel": "有效期", "validityDays": "购买后 {{days}} 天", "totalUses": "总次数",
+    "usesCount": "{{count}} 次", "purchaseQuantity": "购买数量", "payable": "实付金额",
+    "paymentMethod": "支付方式", "onlinePayment": "银行卡 / 电子钱包",
+    "issueAfterPayment": "支付成功后自动发放到我的卡包。",
+    "agreeTerms": "我已阅读并同意购买协议、退款规则与服务使用规则。",
+    "processing": "处理中", "payNow": "确认并支付", "purchaseFailed": "购买失败，请重试",
+    "active": "生效中", "inactive": "已失效", "expiresOn": "有效期至 {{date}}",
+    "noOwnedCards": "暂无已购次卡", "paymentResult": "支付结果",
+    "paymentSuccess": "支付成功", "paymentPending": "等待支付确认",
+    "cardIssued": "次卡已发放到我的卡包。", "paymentPendingHint": "支付确认后会自动发卡，请在订单中查看进度。",
+    "viewOrder": "查看订单", "orderInfo": "订单信息", "orderNo": "订单号",
+    "paymentDetails": "付款明细", "cardCredit": "次卡权益抵扣", "cardOrder": "次卡订单",
+    "marketBanner": "维修次卡 · 省心更省钱", "marketBannerHint": "指定服务可用次卡权益抵扣；材料和增项费用另付。"
   },
   "coupons": {
     "title": "优惠券",

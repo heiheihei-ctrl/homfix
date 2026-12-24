@@ -25,6 +25,8 @@ export const routes = {
     asHref(
       `/booking/${encodeURIComponent(serviceId)}${houseId ? `?houseId=${encodeURIComponent(houseId)}` : ''}`,
     ),
+  bookingWithCard: (serviceId: string, cardId: string) =>
+    asHref(`/booking/${encodeURIComponent(serviceId)}?membershipCardId=${encodeURIComponent(cardId)}`),
   order: (id: string) => asHref(`/order/${id}`),
   cancelOrder: (id: string) => asHref('/order-cancel?orderId=' + encodeURIComponent(id)),
   rejectAcceptance: (orderId: string) =>
@@ -39,8 +41,10 @@ export const routes = {
   footprints: asHref('/footprints'),
   coupons: asHref('/coupons'),
   membershipCards: asHref('/membership-cards'),
-  membershipCard: (view: 'details' | 'services', cardId: number) =>
+  membershipCard: (view: 'details' | 'services' | 'confirm', cardId: number) =>
     asHref(`/membership-cards?view=${view}&cardId=${cardId}`),
+  myMembershipCards: asHref('/membership-cards?view=mine'),
+  membershipCardSuccess: (orderId: string) => asHref(`/membership-cards?view=success&orderId=${encodeURIComponent(orderId)}`),
   contracts: asHref('/contracts'),
   contract: (id: string) => asHref(`/contracts/${id}`),
   settings: asHref('/settings'),

@@ -1057,7 +1057,7 @@
     "duration": "Approx. {{count}} min",
     "serviceCount": "Eligible services: {{count}}",
     "cardCount": "Membership cards: {{count}}",
-    "standardBookingNote": "Standard booking only. Submitting a booking does not reserve or deduct card uses.",
+    "standardBookingNote": "After purchase, choose an included service in My cards. Materials and extras are paid separately. Other services are excluded.",
     "cardUnavailable": "This membership card is no longer available",
     "categories": {
       "AIRCON": "Air conditioning",
@@ -1083,7 +1083,22 @@
     "consumption": "Uses required: {{count}}",
     "limit": "Limit per customer: {{count}}",
     "rules": "Usage rules",
-    "terms": "Purchase terms / notes"
+    "terms": "Purchase terms / notes",
+    "buyNow": "Buy now", "buyCard": "Buy a card", "myCards": "My cards",
+    "purchaseConfirm": "Confirm purchase", "cardProduct": "Card", "cardType": "Card type",
+    "validityLabel": "Validity", "validityDays": "{{days}} days after purchase", "totalUses": "Total uses",
+    "usesCount": "{{count}} uses", "purchaseQuantity": "Quantity", "payable": "Amount due",
+    "paymentMethod": "Payment method", "onlinePayment": "Card / e-wallet",
+    "issueAfterPayment": "Your card is issued after payment succeeds.",
+    "agreeTerms": "I agree to the purchase, refund and service terms.",
+    "processing": "Processing", "payNow": "Confirm and pay", "purchaseFailed": "Purchase failed. Please retry.",
+    "active": "Active", "inactive": "Inactive", "expiresOn": "Valid until {{date}}",
+    "noOwnedCards": "No cards purchased", "paymentResult": "Payment result",
+    "paymentSuccess": "Payment successful", "paymentPending": "Waiting for payment confirmation",
+    "cardIssued": "Your card is now in My cards.", "paymentPendingHint": "Your card will be issued after payment confirmation. Check the order for progress.",
+    "viewOrder": "View order", "orderInfo": "Order details", "orderNo": "Order number",
+    "paymentDetails": "Payment details", "cardCredit": "Membership card credit", "cardOrder": "Membership card order",
+    "marketBanner": "Repair cards, simpler savings", "marketBannerHint": "Use card credit for included services. Materials and extras are billed separately."
   },
   "coupons": {
     "title": "Coupons",

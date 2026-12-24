@@ -132,13 +132,19 @@ export default function MembershipCardsPage(): JSX.Element {
           <Form.Item noStyle shouldUpdate>
             {({ getFieldValue }) => {
               const rows: (Partial<Scope> | undefined)[] = getFieldValue('services') ?? [];
-              const selected = new Set(rows.flatMap((row) => row?.serviceId == null ? [] : [row.serviceId]));
-              const priced = (options.data ?? []).filter((service) => selected.has(service.id));
-              const original = priced.reduce((sum, service) => sum + service.standardFeeCents, 0);
+              const prices = new Map((options.data ?? []).map((service) => [service.id, service.standardFeeCents]));
+              const amounts = rows.map((row) => {
+                const price = row?.serviceId == null ? undefined : prices.get(row.serviceId);
+                const uses = Number(row?.uses);
+                return price !== undefined && Number.isInteger(uses) && uses > 0 ? price * uses : undefined;
+              });
+              const original = amounts.every((amount): amount is number => amount !== undefined)
+                ? amounts.reduce((sum, amount) => sum + amount, 0)
+                : undefined;
               return (
                 <div style={{ marginBottom: 16 }}>
                   <Typography.Text strong>
-                    {t('原价')} {priced.length === selected.size ? money(original) : '—'}
+                    {t('原价')} {original === undefined ? '—' : money(original)}
                   </Typography.Text>
                 </div>
               );

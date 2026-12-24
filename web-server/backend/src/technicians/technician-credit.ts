@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { document, json, records } from '../mobile/mobile.utils';
+import { recordTechnicianReminder } from '../management/message-reminder-events';
 
 export const CREDIT_EVENTS = {
   TECH_REJECT_TASK: '技师拒单',
@@ -145,11 +146,20 @@ export async function applyTechnicianCredit(db: Prisma.TransactionClient, change
   await db.mobileAccount.update({
     where: { id: account.id }, data: { profile: json({ ...document(account.profile), creditScore: after }) },
   });
-  await db.managementRecord.create({
+  const entry = await db.managementRecord.create({
     data: { id, module, data: json({
       event, name: rule?.name ?? '手动调整信用分', delta: after - score, before: score, after,
       orderNo: change.orderNo, reason, actor: event === 'MANUAL' ? change.actor : 'System',
     }) },
   });
+  if (after !== score) {
+    await recordTechnicianReminder(db, account.id, {
+      id: entry.id,
+      triggerNode: 'TECH_CREDIT_CHANGE',
+      occurredAt: entry.createdAt,
+      orderNo: change.orderNo,
+      details: { before: score, after, delta: after - score, reason: reason || rule?.name },
+    });
+  }
   return after;
 }

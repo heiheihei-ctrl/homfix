@@ -5,7 +5,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-import { WorkerVisitReminderDialog } from '@/components/worker-visit-reminder-dialog';
 import { LanguageSheet } from '@/components/language-sheet';
 import { GrabCard, TaskCard } from '@/components/task-card';
 import { AppIcon } from '@/components/ui/app-icon';
@@ -167,7 +166,6 @@ export default function WorkbenchScreen() {
           </>
         ) : null}
       </ScrollView>
-      <WorkerVisitReminderDialog />
       {failed ? <ProFooter><View className="flex-1">
         <ProButton label={t('common.retry')} onPress={() => void board.refetch()} />
       </View></ProFooter> : null}

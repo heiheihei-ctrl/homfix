@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { userApi } from '@/lib/api/user';
 import { useAuthStore } from '@/stores/auth';
@@ -155,5 +156,19 @@ export function useMarkNotificationRead() {
   });
 }
 
-export function usePendingReminders(enabled: boolean) { return useQuery({ enabled, queryKey: queryKeys.reminders, queryFn: userApi.pendingReminders, refetchInterval: enabled ? 30_000 : false }); }
+export function usePendingReminders(enabled: boolean) {
+  const client = useQueryClient();
+  const query = useQuery({
+    enabled,
+    queryKey: queryKeys.reminders,
+    queryFn: userApi.pendingReminders,
+    refetchInterval: enabled ? 30_000 : false,
+  });
+  useEffect(() => {
+    if (!enabled || !query.dataUpdatedAt) return;
+    // pendingFor may have just materialized a message-center notification.
+    void client.invalidateQueries({ queryKey: queryKeys.notifications });
+  }, [client, enabled, query.dataUpdatedAt]);
+  return query;
+}
 export function useAcknowledgeReminder() { const client=useQueryClient(); return useMutation({ mutationFn:(id:string)=>userApi.acknowledgeReminder(id), onSuccess:()=>{ void client.invalidateQueries({queryKey:queryKeys.reminders}); void client.invalidateQueries({queryKey:queryKeys.notifications}); void client.invalidateQueries({queryKey:queryKeys.unreadCount}); } }); }

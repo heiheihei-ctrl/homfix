@@ -6,6 +6,7 @@ import { pushOrderNotification } from '../mobile/mobile-notification';
 import { mobileOrderState } from '../mobile/mobile-order-state';
 import { applyAfterSalesStatus } from '../mobile/after-sales-status';
 import { reviewUnableOrder } from '../mobile/mobile-order-deadlines';
+import { isMembershipCardRedemption, reverseMembershipCardRedemption } from '../mobile/membership-card-ledger';
 import { quotePaymentSchedule, quotePricing, refreshCouponValidity } from '../mobile/mobile-quote-pricing';
 import { archiveSurvey, constructionAssignments, orderForWorker, serviceTeamIds } from '../mobile/construction-team';
 import { storeImageDataUrl } from '../mobile/mobile-uploads';
@@ -114,6 +115,7 @@ export class OrdersService {
       this.prisma.order.count({ where: { ...where, AND: PENDING_ORDER_REVIEW } }),
     ]);
     const result: OrderSummary = {
+      AWAITING_PAYMENT: 0,
       PENDING_REVIEW: pendingReview,
       ALL: 0,
       PENDING: 0,
@@ -183,6 +185,7 @@ export class OrdersService {
       const current = await db.order.findFirst({ where: { id, ...scope } });
       if (!current) throw new NotFoundException('订单不存在');
       const details = document(current.mobileData);
+      if (isMembershipCardRedemption(current)) Object.assign(details, await reverseMembershipCardRedemption(db, current));
       const task = document(current.taskData);
       if (!['PENDING', 'PROCESSING'].includes(current.status) || details.cancellationFeePending ||
           details.state === 'after_sale' || details.acceptedAt || document(details.unableReview).status === 'pending') {

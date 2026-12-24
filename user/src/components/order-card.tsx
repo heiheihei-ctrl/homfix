@@ -32,6 +32,21 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
       </Pressable>
     );
   }
+  if (order.type === 'membership_card_purchase') {
+    return <Pressable onPress={onPress} accessibilityRole="button" className="gap-3 rounded-3xl bg-white p-4" style={shadow.card}>
+      <View className="flex-row items-center gap-3">
+        <AppIcon name="card-account-details-outline" size={30} color={authColors.teal} />
+        <View className="flex-1"><AppText variant="subtitle">{tl(order.serviceName)}</AppText>
+          <AppText variant="caption" tone="muted">{t('membershipCards.cardOrder')} · {order.id}</AppText></View>
+        <AppText style={{ color: authColors.teal }}>{t(order.status === 'COMPLETED' ? 'membershipCards.cardIssued' :
+          order.status === 'CANCELLED' ? 'orders.state.cancelled' : 'membershipCards.paymentPending')}</AppText>
+      </View>
+      <View className="flex-row justify-between border-t border-brand-50 pt-3">
+        <AppText>{t('membershipCards.paymentMethod')} · {t('membershipCards.onlinePayment')}</AppText>
+        <AppText weight="bold">{formatCurrency(order.amount, 2)}</AppText>
+      </View>
+    </Pressable>;
+  }
   const quote = order.state === 'repair_quote' ? order.repairQuote : undefined;
   const amount = quote ? confirmedRepairQuoteAmount(quote) : order.amount;
   const rework = order.state === 'after_sale' && order.afterSale?.decision === 'REWORK'
@@ -82,6 +97,10 @@ export function OrderCard({ order, onPress }: { order: Order; onPress: () => voi
               : formatBookingDateTime(order.scheduledAt)}
         </AppText>
       </View>
+      {order.payments.some((line) => line.method === 'membership_card') ?
+        <AppText variant="caption" style={{ color: authColors.teal }}>
+          {t('membershipCards.paymentMethod')} · {t('membershipCards.cardCredit')}
+        </AppText> : null}
       <View
         className="flex-row flex-wrap items-center justify-between gap-2 border-t pt-3"
         style={{ borderColor: authColors.tint }}

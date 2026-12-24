@@ -1048,9 +1048,12 @@ export default function OrderDetailDrawer({
                         <Space size={6}>
                           <Text>{readText(payment.name) || translate('服务费用')}</Text>
                           <PaymentTag status={payment.status} />
+                          <Text type="secondary">{translate('支付方式')}：{String(payment.method) === 'membership_card'
+                            ? translate('次卡权益抵扣')
+                            : payment.status === 'paid' ? translate('银行卡 / 电子钱包') : translate('待支付')}</Text>
                         </Space>
                         <Text strong>
-                          {formatCurrency(numberValue(payment.amount), 2)}
+                          {formatCurrency(numberValue(payment.originalAmount ?? payment.amount), 2)}
                         </Text>
                       </div>
                     ))}

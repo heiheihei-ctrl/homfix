@@ -54,7 +54,7 @@ export default function BookingScreen() {
   const { label: tl } = useLocalized();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ serviceId: string; houseId?: string }>();
+  const params = useLocalSearchParams<{ serviceId: string; houseId?: string; membershipCardId?: string }>();
 
   const serviceQuery = useService(params.serviceId);
   const housesQuery = useHouses();
@@ -177,6 +177,7 @@ export default function BookingScreen() {
         undefined,
       photos: issue.photos,
       urgent,
+      membershipCardId: params.membershipCardId,
     };
 
     try {

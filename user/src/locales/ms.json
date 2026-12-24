@@ -1057,7 +1057,7 @@
     "duration": "Kira-kira {{count}} minit",
     "serviceCount": "Perkhidmatan yang layak: {{count}}",
     "cardCount": "Kad keahlian: {{count}}",
-    "standardBookingNote": "Tempahan biasa sahaja. Tempahan tidak menahan atau menolak penggunaan kad.",
+    "standardBookingNote": "Selepas membeli, pilih perkhidmatan yang layak dalam Kad saya. Bahan dan tambahan dibayar berasingan.",
     "cardUnavailable": "Kad keahlian ini tidak lagi tersedia",
     "categories": {
       "AIRCON": "Penyaman udara",
@@ -1083,7 +1083,22 @@
     "consumption": "Penggunaan diperlukan: {{count}}",
     "limit": "Had setiap pelanggan: {{count}}",
     "rules": "Peraturan penggunaan",
-    "terms": "Terma pembelian / nota"
+    "terms": "Terma pembelian / nota",
+    "buyNow": "Beli sekarang", "buyCard": "Beli kad", "myCards": "Kad saya",
+    "purchaseConfirm": "Sahkan pembelian", "cardProduct": "Kad", "cardType": "Jenis kad",
+    "validityLabel": "Tempoh sah", "validityDays": "{{days}} hari selepas pembelian", "totalUses": "Jumlah penggunaan",
+    "usesCount": "{{count}} kali", "purchaseQuantity": "Kuantiti", "payable": "Jumlah dibayar",
+    "paymentMethod": "Kaedah bayaran", "onlinePayment": "Kad / e-dompet",
+    "issueAfterPayment": "Kad dikeluarkan selepas bayaran berjaya.",
+    "agreeTerms": "Saya bersetuju dengan terma pembelian, bayaran balik dan penggunaan.",
+    "processing": "Memproses", "payNow": "Sahkan dan bayar", "purchaseFailed": "Pembelian gagal. Cuba lagi.",
+    "active": "Aktif", "inactive": "Tidak aktif", "expiresOn": "Sah hingga {{date}}",
+    "noOwnedCards": "Tiada kad dibeli", "paymentResult": "Keputusan bayaran",
+    "paymentSuccess": "Bayaran berjaya", "paymentPending": "Menunggu pengesahan bayaran",
+    "cardIssued": "Kad anda kini dalam Kad saya.", "paymentPendingHint": "Kad akan dikeluarkan selepas bayaran disahkan. Semak pesanan untuk perkembangan.",
+    "viewOrder": "Lihat pesanan", "orderInfo": "Maklumat pesanan", "orderNo": "Nombor pesanan",
+    "paymentDetails": "Butiran bayaran", "cardCredit": "Kredit kad keahlian", "cardOrder": "Pesanan kad keahlian",
+    "marketBanner": "Kad baik pulih, lebih jimat", "marketBannerHint": "Gunakan kredit kad untuk perkhidmatan terpilih. Bahan dan tambahan dibayar berasingan."
   },
   "coupons": {
     "title": "Kupon",

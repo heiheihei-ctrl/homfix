@@ -7,7 +7,7 @@ import {
   Prisma,
   ServiceCategory,
 } from '@prisma/client';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { coordinates } from '../mobile/mobile-arrival';
 import { type Document, document, json, records } from '../mobile/mobile.utils';
 import { PrismaService } from '../prisma/prisma.service';
@@ -179,17 +179,50 @@ function renderTemplate(
   const title = typeof chosen.title === 'string' && chosen.title ? chosen.title : String(fallback.title ?? '');
   const body = typeof chosen.body === 'string' && chosen.body ? chosen.body : String(fallback.body ?? '');
   const scheduledAt = typeof snapshot.scheduledAt === 'string' ? snapshot.scheduledAt : '';
+  const formattedTime = formatTime(scheduledAt, locale);
   const replacements: Record<string, string> = {
     serviceName: String(snapshot.serviceName ?? ''),
     technicianName: String(snapshot.technicianName ?? ''),
     customerName: String(snapshot.customerName ?? ''),
     address: String(snapshot.address ?? ''),
     orderNo: String(snapshot.orderNo ?? ''),
-    time: formatTime(scheduledAt, locale),
-    scheduledAt: formatTime(scheduledAt, locale),
+    phone: String(snapshot.phone ?? ''),
+    before: String(snapshot.before ?? ''),
+    after: String(snapshot.after ?? ''),
+    delta: String(snapshot.delta ?? ''),
+    reason: String(snapshot.reason ?? ''),
+    amount: String(snapshot.amount ?? ''),
+    status: String(snapshot.status ?? ''),
+    time: formattedTime,
+    scheduledAt: formattedTime,
   };
-  const interpolate = (value: string) =>
-    value.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, key: string) => replacements[key] ?? match);
+  const aliases: Record<string, string> = {
+    服务名称: replacements.serviceName,
+    服务项目: replacements.serviceName,
+    预约时间: replacements.time,
+    上门时间: replacements.time,
+    服务时间: replacements.time,
+    时间: replacements.time,
+    技师姓名: replacements.technicianName,
+    师傅姓名: replacements.technicianName,
+    技师: replacements.technicianName,
+    师傅: replacements.technicianName,
+    订单号: replacements.orderNo,
+    客户姓名: replacements.customerName,
+    顾客姓名: replacements.customerName,
+    地址: replacements.address,
+    服务地址: replacements.address,
+    联系电话: replacements.phone,
+    手机号: replacements.phone,
+  };
+  const values = { ...replacements, ...aliases };
+  const interpolate = (value: string) => value.replace(
+    /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}|\{\s*([^{}]+?)\s*\}/g,
+    (match, variableKey: string | undefined, literalKey: string | undefined) => {
+      const key = variableKey ?? literalKey;
+      return key != null && Object.prototype.hasOwnProperty.call(values, key) ? values[key] : match;
+    },
+  );
   return { title: interpolate(title), body: interpolate(body) };
 }
 
@@ -261,12 +294,17 @@ export class MessageRemindersService {
     if (!TRIGGER_NODES.includes(triggerNode as (typeof TRIGGER_NODES)[number])) {
       throw new BadRequestException('触发节点无效');
     }
+    if (triggerNode !== 'ORDER_BEFORE_VISIT' && audience === 'user') {
+      throw new BadRequestException('此触发节点需要选择技师作为提醒对象');
+    }
 
     const orderTypes = stringList(body.orderTypes, ORDER_TYPES, 20);
     if (!orderTypes.length) orderTypes.push('all');
     if (orderTypes.includes('all')) orderTypes.splice(0, orderTypes.length, 'all');
 
-    const rawAdvances = Array.isArray(body.advanceMinutes) ? body.advanceMinutes : [];
+    const rawAdvances = triggerNode !== 'ORDER_BEFORE_VISIT'
+      ? [0]
+      : Array.isArray(body.advanceMinutes) ? body.advanceMinutes : [];
     const advanceMinutes = [...new Set(rawAdvances.map((value) =>
       integer(value, '提前时长', 0, MAX_ADVANCE_MINUTES),
     ))].sort((a, b) => b - a);
@@ -281,8 +319,9 @@ export class MessageRemindersService {
     const buttons = stringList(body.buttons, new Set(BUTTON_ACTIONS), BUTTON_ACTIONS.length);
     const templates = templatePack(body.templates);
     const retryCount = integer(body.retryCount ?? 3, '失败重试次数', 0, 10);
-    const requireConfirm = booleanValue(body.requireConfirm, false);
-    const maskClosable = requireConfirm ? false : booleanValue(body.maskClosable, true);
+    const hasPopup = displayModes.includes('popup');
+    const requireConfirm = (hasPopup || displayModes.includes('in_app')) && booleanValue(body.requireConfirm, false);
+    const maskClosable = hasPopup && !requireConfirm && booleanValue(body.maskClosable, true);
 
     const data = {
       name: cleanString(body.name, '规则名称', 100),
@@ -290,7 +329,7 @@ export class MessageRemindersService {
       reminderType: cleanString(body.reminderType, '提醒类型', 40),
       audience,
       triggerNode,
-      orderTypes: json(orderTypes),
+      orderTypes: json(triggerNode === 'TECH_WITHDRAW_APPROVED' ? ['all'] : orderTypes),
       advanceMinutes: json(advanceMinutes),
       displayModes: json(displayModes),
       popupStyle,
@@ -365,31 +404,32 @@ export class MessageRemindersService {
     const audience = account.kind === 'worker' ? 'technician' : 'user';
     const locale = localeValue(language);
     const now = new Date();
-    const rules = await this.prisma.messageReminderRule.findMany({
+    const enabledRules = await this.prisma.messageReminderRule.findMany({
       where: {
         enabled: true,
-        triggerNode: 'ORDER_BEFORE_VISIT',
         audience: { in: [audience, 'both'] },
       },
     });
 
-    await this.retryFailed(account.id, rules);
-    await this.voidStaleRecords(account.id, now);
+    await this.retryFailed(account.id, enabledRules);
+    await this.voidStaleRecords(account, now);
 
-    if (!rules.length) return { items: [], total: 0 };
+    const rules = enabledRules.filter((rule) => rule.triggerNode === 'ORDER_BEFORE_VISIT');
 
     const maxAdvance = Math.max(...rules.flatMap((rule) => this.ruleNumbers(rule.advanceMinutes)), 0);
     const horizon = new Date(now.getTime() + Math.min(maxAdvance + 5, MAX_ADVANCE_MINUTES) * 60_000);
-    const orders = await this.prisma.order.findMany({
+    // Allow a zero-minute reminder to reach the next client poll after the appointment starts.
+    const appointmentGraceStart = new Date(now.getTime() - 5 * 60_000);
+    const orders = rules.length ? await this.prisma.order.findMany({
       where: {
         ...(audience === 'user'
           ? { customerId: account.id }
           : { technicianId: account.technicianId ?? -1 }),
         status: { notIn: ['CANCELLED', 'COMPLETED'] },
-        scheduledAt: { gt: now, lte: horizon },
+        scheduledAt: { gt: appointmentGraceStart, lte: horizon },
       },
       orderBy: { scheduledAt: 'asc' },
-    });
+    }) : [];
     const technicianIds = [...new Set(orders.map((order) => order.technicianId).filter((value): value is number => value != null))];
     const technicians = technicianIds.length
       ? await this.prisma.technician.findMany({
@@ -398,10 +438,24 @@ export class MessageRemindersService {
         })
       : [];
     const technicianById = new Map(technicians.map((technician) => [technician.id, technician]));
+    const fixedRules = rules.filter((rule) => !rule.reTriggerOnChange);
+    const priorReminders = orders.length && fixedRules.length
+      ? await this.prisma.messageReminderRecord.findMany({
+        where: {
+          accountId: account.id,
+          ruleId: { in: fixedRules.map((rule) => rule.id) },
+          orderNo: { in: orders.map((order) => order.orderNo) },
+          triggerNode: 'ORDER_BEFORE_VISIT',
+          status: { not: 'CANCELLED' },
+        },
+        select: { ruleId: true, orderNo: true, advanceMinutes: true },
+      })
+      : [];
+    const priorKeys = new Set(priorReminders.map((row) => JSON.stringify([row.ruleId, row.orderNo, row.advanceMinutes])));
 
     for (const rule of rules) {
       if (inQuietHours(rule.quietHours, now)) continue;
-      if (!this.ruleSupportsPopup(rule)) continue;
+      if (!this.ruleSupportsPopup(rule) && !this.ruleSupportsMessageCenter(rule)) continue;
       const advances = this.ruleNumbers(rule.advanceMinutes);
       const types = stringList(rule.orderTypes);
       for (const order of orders) {
@@ -410,8 +464,9 @@ export class MessageRemindersService {
         const technician = order.technicianId == null ? undefined : technicianById.get(order.technicianId);
         const scheduledFor = order.scheduledAt;
         for (const advanceMinutes of advances) {
+          if (priorKeys.has(JSON.stringify([rule.id, order.orderNo, advanceMinutes]))) continue;
           const dueAt = new Date(scheduledFor.getTime() - advanceMinutes * 60_000);
-          if (dueAt.getTime() > now.getTime() || scheduledFor.getTime() <= now.getTime()) continue;
+          if (dueAt > now || (advanceMinutes > 0 && scheduledFor <= now)) continue;
           const snapshot = this.orderSnapshot(order, technician?.phone);
           const contextKey = contextFor(order, rule.deduplicate);
           try {
@@ -464,17 +519,26 @@ export class MessageRemindersService {
     const pendingRows = await this.prisma.messageReminderRecord.findMany({
       where: {
         accountId: account.id,
+        audience,
         status: 'PENDING',
         dueAt: { lte: now },
-        scheduledFor: { gt: now },
-        rule: { enabled: true },
+        OR: [
+          { triggerNode: 'ORDER_BEFORE_VISIT', scheduledFor: { gt: now } },
+          { triggerNode: 'ORDER_BEFORE_VISIT', advanceMinutes: 0, scheduledFor: { gt: appointmentGraceStart } },
+          { triggerNode: { not: 'ORDER_BEFORE_VISIT' } },
+        ],
+        rule: { enabled: true, audience: { in: [audience, 'both'] } },
       },
       include: { rule: true },
       orderBy: [{ dueAt: 'desc' }, { createdAt: 'desc' }],
-      take: 20,
     });
-    const items = pendingRows
-      .filter((row) => row.audience === audience && this.ruleSupportsPopup(row.rule))
+    const deliverable = pendingRows.filter((row) =>
+      row.triggerNode === row.rule.triggerNode && !inQuietHours(row.rule.quietHours, now),
+    );
+    const centerFailures = await this.syncMessageCenterNotifications(account.id, deliverable);
+    const items = deliverable
+      .filter((row) => !centerFailures.has(row.id) && this.ruleSupportsPopup(row.rule))
+      .slice(0, 20)
       .map((row) => this.pendingView(row, locale));
     return { items, total: items.length };
   }
@@ -485,40 +549,31 @@ export class MessageRemindersService {
     return this.prisma.$transaction(async (db) => {
       await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
       const current = await db.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
-      const record = await db.messageReminderRecord.findUnique({ where: { id } });
+      const record = await db.messageReminderRecord.findUnique({ where: { id }, include: { rule: true } });
       if (!record || record.accountId !== account.id || record.audience !== audience) {
         throw new NotFoundException('提醒记录不存在');
       }
-      if (record.status === 'CANCELLED') throw new BadRequestException('该提醒已失效');
+      const ruleApplies = record.rule.enabled && record.triggerNode === record.rule.triggerNode &&
+        (record.rule.audience === audience || record.rule.audience === 'both');
+      if (record.status !== 'ACKNOWLEDGED' && (record.status !== 'PENDING' || !ruleApplies)) {
+        throw new BadRequestException('该提醒已失效');
+      }
       if (record.status !== 'ACKNOWLEDGED') {
         await db.messageReminderRecord.update({
           where: { id },
           data: { status: 'ACKNOWLEDGED', acknowledgedAt: new Date() },
         });
       }
-      const snapshot = object(record.snapshot);
-      const localized = renderTemplate(snapshot.templates, locale, snapshot);
       const state = document(current.state);
       const notifications = records(state.notifications);
       const notificationId = `reminder-${record.id}`;
-      if (!notifications.some((entry) => entry.id === notificationId)) {
-        const titles: Partial<Record<Locale, string>> = {};
-        const bodies: Partial<Record<Locale, string>> = {};
-        for (const itemLocale of LOCALES) {
-          const rendered = renderTemplate(snapshot.templates, itemLocale, snapshot);
-          titles[itemLocale] = rendered.title;
-          bodies[itemLocale] = rendered.body;
-        }
-        notifications.unshift({
-          id: notificationId,
-          title: localizedText(localized.title, titles),
-          body: localizedText(localized.body, bodies),
-          createdAt: new Date().toISOString(),
-          read: false,
-          type: 'order',
-          orderId: record.orderNo,
-          taskId: record.orderId == null ? undefined : String(record.orderId),
-          reminderId: record.id,
+      const snapshot = object(record.snapshot);
+      if (this.ruleSupportsMessageCenter(record.rule) && !snapshot.messageCenterDeliveredAt &&
+        !notifications.some((entry) => entry.id === notificationId)) {
+        notifications.unshift(this.reminderNotification(record));
+        await db.messageReminderRecord.update({
+          where: { id },
+          data: { snapshot: json({ ...snapshot, messageCenterDeliveredAt: new Date().toISOString() }) },
         });
       }
       state.notifications = notifications.slice(0, 60);
@@ -528,6 +583,7 @@ export class MessageRemindersService {
   }
 
   async workerNotifications(account: MobileAccount) {
+    await this.pendingFor(account);
     const current = await this.prisma.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
     return records(document(current.state).notifications);
   }
@@ -555,20 +611,20 @@ export class MessageRemindersService {
   private async retryFailed(accountId: string, rules: MessageReminderRule[]) {
     const retryRules = rules.filter((rule) => rule.retryOnFailure && rule.retryCount > 0);
     if (!retryRules.length) return;
-    await this.prisma.messageReminderRecord.updateMany({
+    await Promise.all(retryRules.map((rule) => this.prisma.messageReminderRecord.updateMany({
       where: {
         accountId,
         status: 'FAILED',
-        attempts: { lte: Math.max(...retryRules.map((rule) => rule.retryCount)) },
-        ruleId: { in: retryRules.map((rule) => rule.id) },
+        attempts: { lte: rule.retryCount },
+        ruleId: rule.id,
       },
-      data: { status: 'PENDING', attempts: { increment: 1 }, lastError: null },
-    });
+      data: { status: 'PENDING', lastError: null },
+    })));
   }
 
-  private async voidStaleRecords(accountId: string, now: Date) {
+  private async voidStaleRecords(account: MobileAccount, now: Date) {
     const open = await this.prisma.messageReminderRecord.findMany({
-      where: { accountId, status: 'PENDING' },
+      where: { accountId: account.id, status: 'PENDING', triggerNode: 'ORDER_BEFORE_VISIT' },
       include: { rule: true },
     });
     if (!open.length) return;
@@ -581,13 +637,18 @@ export class MessageRemindersService {
     const cancelled: string[] = [];
     for (const entry of open) {
       const order = orderByNo.get(entry.orderNo);
+      if (order && account.kind === 'worker' && order.technicianId !== account.technicianId) {
+        cancelled.push(entry.id);
+        continue;
+      }
       if (!entry.rule.enabled || !order || ['CANCELLED', 'COMPLETED'].includes(order.status)) {
         if (entry.rule.voidOnCancel || !entry.rule.enabled) cancelled.push(entry.id);
         continue;
       }
       if (entry.rule.reTriggerOnChange && order.scheduledAt) {
         const expected = contextFor({ ...order, scheduledAt: order.scheduledAt } as Pick<Order, 'scheduledAt' | 'technicianId' | 'updatedAt'>, entry.rule.deduplicate);
-        if (expected !== entry.contextKey || order.scheduledAt.getTime() <= now.getTime()) cancelled.push(entry.id);
+        const grace = entry.advanceMinutes === 0 ? 5 * 60_000 : 0;
+        if (expected !== entry.contextKey || order.scheduledAt.getTime() + grace <= now.getTime()) cancelled.push(entry.id);
       }
     }
     if (cancelled.length) {
@@ -650,7 +711,80 @@ export class MessageRemindersService {
   }
 
   private ruleSupportsPopup(rule: MessageReminderRule): boolean {
-    return listFromJson(rule.displayModes).includes('popup');
+    return listFromJson(rule.displayModes).some((mode) => mode === 'popup' || mode === 'in_app');
+  }
+
+  private ruleSupportsMessageCenter(rule: MessageReminderRule): boolean {
+    return listFromJson(rule.displayModes).includes('message_center');
+  }
+
+  private reminderNotification(record: MessageReminderRecord): Document {
+    const snapshot = object(record.snapshot);
+    const titles: Partial<Record<Locale, string>> = {};
+    const bodies: Partial<Record<Locale, string>> = {};
+    for (const itemLocale of LOCALES) {
+      const rendered = renderTemplate(snapshot.templates, itemLocale, snapshot);
+      titles[itemLocale] = rendered.title;
+      bodies[itemLocale] = rendered.body;
+    }
+    return {
+      id: `reminder-${record.id}`,
+      title: localizedText(titles.zh ?? '', titles),
+      body: localizedText(bodies.zh ?? '', bodies),
+      createdAt: new Date().toISOString(),
+      read: false,
+      type: record.orderNo ? 'order' : 'system',
+      orderId: record.orderNo || undefined,
+      taskId: record.orderId == null ? undefined : String(record.orderId),
+      reminderId: record.id,
+    };
+  }
+
+  private async syncMessageCenterNotifications(
+    accountId: string,
+    rows: Array<MessageReminderRecord & { rule: MessageReminderRule }>,
+  ): Promise<Set<string>> {
+    const ids = rows.filter((row) => this.ruleSupportsMessageCenter(row.rule) &&
+      !object(row.snapshot).messageCenterDeliveredAt).map((row) => row.id);
+    if (!ids.length) return new Set();
+    try {
+      await this.prisma.$transaction(async (db) => {
+        await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${accountId} FOR UPDATE`;
+        const current = await db.mobileAccount.findUniqueOrThrow({ where: { id: accountId } });
+        const pending = await db.messageReminderRecord.findMany({
+          where: { id: { in: ids }, accountId, status: 'PENDING', rule: { enabled: true } },
+          include: { rule: true },
+          orderBy: [{ dueAt: 'asc' }, { createdAt: 'asc' }],
+        });
+        const state = document(current.state);
+        const notifications = records(state.notifications);
+        const existingIds = new Set(notifications.map((entry) => String(entry.id ?? '')));
+        const deliveredAt = new Date().toISOString();
+        for (const row of pending) {
+          const snapshot = object(row.snapshot);
+          if (snapshot.messageCenterDeliveredAt || row.triggerNode !== row.rule.triggerNode ||
+            (row.rule.audience !== row.audience && row.rule.audience !== 'both') ||
+            !this.ruleSupportsMessageCenter(row.rule)) continue;
+          const notification = this.reminderNotification(row);
+          const notificationId = String(notification.id);
+          if (!existingIds.has(notificationId)) notifications.unshift(notification);
+          await db.messageReminderRecord.update({
+            where: { id: row.id },
+            data: { snapshot: json({ ...snapshot, messageCenterDeliveredAt: deliveredAt }) },
+          });
+        }
+        state.notifications = notifications.slice(0, 60);
+        await db.mobileAccount.update({ where: { id: accountId }, data: { state: json(state) } });
+      });
+      return new Set();
+    } catch (error) {
+      const lastError = error instanceof Error ? error.message.slice(0, 1000) : '消息中心投递失败';
+      await this.prisma.messageReminderRecord.updateMany({
+        where: { id: { in: ids }, status: 'PENDING', snapshot: { path: ['messageCenterDeliveredAt'], equals: Prisma.AnyNull } },
+        data: { status: 'FAILED', attempts: { increment: 1 }, lastError },
+      });
+      return new Set(ids);
+    }
   }
 
   private ruleView(rule: MessageReminderRule) {

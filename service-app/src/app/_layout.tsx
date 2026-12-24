@@ -13,6 +13,7 @@ import { DispatchLocation } from '@/components/dispatch-location';
 import { OfflineSession } from '@/components/offline-session';
 import { BootScreen } from '@/components/ui/boot-screen';
 import { ToastHost } from '@/components/ui/toast-host';
+import { WorkerVisitReminderDialog } from '@/components/worker-visit-reminder-dialog';
 import { paperTheme } from '@/constants/theme';
 import { setUnauthorizedHandler } from '@/lib/api/client';
 import { startAndroidPush, unregisterAndroidPush } from '@/lib/device/android-push';
@@ -97,6 +98,7 @@ export default function RootLayout() {
             <Stack.Screen name="notifications" />
           </Stack>
           {status === 'authenticated' && worker ? <DispatchLocation accountId={worker.id} /> : null}
+          {status === 'authenticated' && worker ? <WorkerVisitReminderDialog key={worker.id} /> : null}
           <AppUpdatePrompt />
           <ToastHost />
         </PaperProvider>

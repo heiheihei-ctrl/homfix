@@ -17,8 +17,9 @@ function toMap<T extends string>(options: EnumOption<T>[]): Record<T, EnumOption
 }
 
 // ---------------- 订单 ----------------
-export type OrderStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
+export type OrderStatus = 'AWAITING_PAYMENT' | 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
 export const ORDER_STATUS_OPTIONS: EnumOption<OrderStatus>[] = [
+  { value: 'AWAITING_PAYMENT', label: translate('待支付'), color: 'warning' },
   { value: 'PENDING', label: translate('待派单'), color: 'warning' },
   { value: 'PROCESSING', label: translate('服务中'), color: 'processing' },
   { value: 'COMPLETED', label: translate('已完成'), color: 'success' },

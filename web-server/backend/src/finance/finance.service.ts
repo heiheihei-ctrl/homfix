@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { skipTake, toPage, type PageResult } from '../common/dto/pagination.dto';
 import { decimalToNumber, formatMonthMY, startOfTodayMY } from '../common/utils/number';
 import type { QueryPaymentDto } from './dto/finance.dto';
+import { recordTechnicianReminder } from '../management/message-reminder-events';
 
 export type PaymentView = Omit<Payment, 'amount'> & { amount: number };
 
@@ -166,6 +167,7 @@ export class FinanceService {
   async settleTechnician(technicianId: number, actor: AuthenticatedUser, expectedPayable: number): Promise<SettlementView[]> {
     await this.prisma.$transaction(async db => {
       await db.$queryRaw`SELECT id FROM mobile_accounts WHERE "technicianId" = ${technicianId} FOR UPDATE`;
+      const account = await db.mobileAccount.findUnique({ where: { technicianId }, select: { id: true } });
       const ids = await lockSettlementOrders(db, technicianId);
       const { entries } = await loadSettlementLedger(db, technicianId, ids);
       const payable = entries.filter(entry => entry.available > 0 && entry.held === 0);
@@ -192,6 +194,15 @@ export class FinanceService {
         if (crew.every(member => paid[String(member.id)])) {
           await db.technicianSettlement.create({
             data: { orderNo: order.orderNo, amount: order.amount, commission: split.platformAmount, paidAt },
+          });
+        }
+        if (account) {
+          await recordTechnicianReminder(db, account.id, {
+            id: order.orderNo,
+            triggerNode: 'TECH_COMMISSION_SETTLED',
+            occurredAt: paidAt,
+            orderNo: order.orderNo,
+            details: { amount: available / 100 },
           });
         }
       }

@@ -58,7 +58,7 @@ export default function LoginPage(): JSX.Element {
       {/* 左侧品牌区 */}
       <div
         style={{
-          flex: 1,
+          flex: '0 0 64%',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -112,7 +112,7 @@ export default function LoginPage(): JSX.Element {
       {/* 右侧登录表单 */}
       <div
         style={{
-          width: 460,
+          flex: '0 0 36%',
           minWidth: 360,
           display: 'flex',
           alignItems: 'center',
@@ -121,7 +121,7 @@ export default function LoginPage(): JSX.Element {
           background: '#f5f7fa',
         }}
       >
-        <Card style={{ width: '100%', boxShadow: '0 10px 30px rgba(0,21,41,.08)' }}>
+        <Card style={{ width: '100%', maxWidth: 412, boxShadow: '0 10px 30px rgba(0,21,41,.08)' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
             <LanguageSelector />
           </div>

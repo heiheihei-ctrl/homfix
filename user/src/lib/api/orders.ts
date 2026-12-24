@@ -46,7 +46,7 @@ export const orderApi = {
     return normalizeOrder(data);
   },
 
-  async create(input: CreateOrderInput) {
+  async create(input: CreateOrderInput | { type: 'membership_card_purchase'; cardId: number }) {
     const { data } = await api.post<Order>('/orders', input);
     return normalizeOrder(data);
   },

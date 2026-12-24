@@ -1479,5 +1479,10 @@
   "展示方式": "Display mode",
   "弹窗按钮": "Popup buttons",
   "免打扰": "Quiet hours",
-  "记录": "Records"
+  "记录": "Records",
+  "已作废": "Void",
+  "提醒时间": "Reminder time",
+  "确认时间": "Confirmation time",
+  "失败次数": "Failed attempts",
+  "失败原因": "Failure reason"
 }

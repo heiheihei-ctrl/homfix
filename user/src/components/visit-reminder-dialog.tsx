@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '@/components/ui/app-icon';
@@ -11,17 +11,12 @@ import { buildCallUrl } from '@/lib/navigation/maps';
 
 export function VisitReminderDialog() {
   const router = useRouter();
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(useCallback(() => {
-    setFocused(true);
-    return () => setFocused(false);
-  }, []));
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState<string[]>([]);
-  const query = usePendingReminders(focused);
+  const query = usePendingReminders(true);
   const ack = useAcknowledgeReminder();
   const reminder = query.data?.items?.find((item) => !dismissed.includes(item.id));
-  if (!reminder || !focused) return null;
+  if (!reminder) return null;
   const { snapshot } = reminder;
   const dismiss = () => setDismissed((ids) => [...ids, reminder.id]);
   const canClose = reminder.maskClosable && !reminder.requireConfirm && !ack.isPending;
@@ -33,33 +28,50 @@ export function VisitReminderDialog() {
     } },
     { key: 'contact_platform', label: t('support.title'), enabled: true, run: () => router.push(routes.support) },
   ].filter((action) => action.enabled && reminder.buttons.includes(action.key));
+  const acknowledge = (next?: () => void) => {
+    ack.mutate(reminder.id, { onSuccess: () => {
+      dismiss();
+      next?.();
+    } });
+  };
+  const isPopup = reminder.displayModes.includes('popup');
+  const content = (
+    <ScrollView contentContainerStyle={styles.content} bounces={false}>
+      <View style={styles.icon}><AppIcon name="bell-outline" size={28} color="#007989" /></View>
+      <Text accessibilityRole="header" style={styles.title}>{reminder.title}</Text>
+      <Text style={styles.subtitle}>{t('reminders.visitHint')}</Text>
+      <View style={styles.details}>
+        {[
+          ['service', snapshot.serviceName],
+          ['technician', snapshot.technicianName],
+          ['time', formatDateTime(snapshot.scheduledAt || reminder.scheduledFor)],
+          ['order', reminder.orderNo || snapshot.orderNo],
+        ].filter(([, value]) => Boolean(value)).map(([key, value]) => (
+          <View key={key} style={styles.row}><Text style={styles.label}>{t(`reminders.${key}`)}</Text><Text style={styles.value}>{value}</Text></View>
+        ))}
+      </View>
+      <Text style={styles.body}>{reminder.body}</Text>
+      {ack.isError && ack.variables === reminder.id ? <Text accessibilityRole="alert" style={{color:'#B42318'}}>{t('reminders.saveError')}</Text> : null}
+      <Pressable accessibilityRole="button" disabled={ack.isPending} style={[styles.primary, ack.isPending && {opacity:0.6}]} onPress={() => acknowledge()}>
+        <Text style={styles.primaryText}>{t('reminders.acknowledge')}</Text>
+      </Pressable>
+      {actions.length ? <View style={styles.actions}>{actions.map((action) => <Pressable accessibilityRole="button" key={action.key} style={styles.secondary} disabled={ack.isPending} onPress={() => acknowledge(action.run)}><Text style={styles.action}>{reminder.requireConfirm ? `${t('reminders.acknowledge')} · ${action.label}` : action.label}</Text></Pressable>)}</View> : null}
+      {reminder.displayModes.includes('message_center') && <Text style={styles.subtitle}>{t('reminders.acknowledgeHint')}</Text>}
+    </ScrollView>
+  );
+  if (!isPopup) {
+    return (
+      <View pointerEvents="box-none" style={styles.inlineContainer}>
+        <View style={[styles.card, styles.inlineCard]}>{content}</View>
+      </View>
+    );
+  }
   return (
     <Modal transparent statusBarTranslucent animationType="fade" onRequestClose={() => { if (canClose) dismiss(); }}>
       <View style={styles.overlay}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={canClose ? dismiss : undefined} />
         <View accessibilityViewIsModal style={[styles.card, reminder.popupStyle === 'compact' && { maxWidth: 340 }, reminder.popupStyle === 'highlight' && { borderColor: '#00A4AD', borderWidth: 3 }]}>
-          <ScrollView contentContainerStyle={styles.content} bounces={false}>
-            <View style={styles.icon}><AppIcon name="bell-outline" size={28} color="#007989" /></View>
-            <Text accessibilityRole="header" style={styles.title}>{reminder.title}</Text>
-            <Text style={styles.subtitle}>{t('reminders.visitHint')}</Text>
-            <View style={styles.details}>
-              {[
-                ['service', snapshot.serviceName],
-                ['technician', snapshot.technicianName],
-                ['time', formatDateTime(snapshot.scheduledAt || reminder.scheduledFor)],
-                ['order', reminder.orderNo || snapshot.orderNo],
-              ].filter(([, value]) => Boolean(value)).map(([key, value]) => (
-                <View key={key} style={styles.row}><Text style={styles.label}>{t(`reminders.${key}`)}</Text><Text style={styles.value}>{value}</Text></View>
-              ))}
-            </View>
-            <Text style={styles.body}>{reminder.body}</Text>
-            {ack.isError && ack.variables === reminder.id ? <Text accessibilityRole="alert" style={{color:'#B42318'}}>{t('reminders.saveError')}</Text> : null}
-            <Pressable accessibilityRole="button" disabled={ack.isPending} style={[styles.primary, ack.isPending && {opacity:0.6}]} onPress={() => ack.mutate(reminder.id, {onSuccess: dismiss})}>
-              <Text style={styles.primaryText}>{t('reminders.acknowledge')}</Text>
-            </Pressable>
-            {actions.length ? <View style={styles.actions}>{actions.map((action) => <Pressable accessibilityRole="button" key={action.key} style={styles.secondary} onPress={action.run}><Text style={styles.action}>{action.label}</Text></Pressable>)}</View> : null}
-            <Text style={styles.subtitle}>{t('reminders.acknowledgeHint')}</Text>
-          </ScrollView>
+          {content}
         </View>
       </View>
     </Modal>
@@ -67,6 +79,8 @@ export function VisitReminderDialog() {
 }
 
 const styles = StyleSheet.create({
+  inlineContainer: {position:'absolute', left:16, right:16, bottom:76, alignItems:'center', zIndex:10},
+  inlineCard: {maxHeight:280, borderWidth:1, borderColor:'#B7D7DB'},
   overlay: {flex:1, alignItems:'center', justifyContent:'center', backgroundColor:'rgba(13, 26, 33, 0.58)', padding:24},
   card: {width:'100%', maxWidth:440, maxHeight:'88%', backgroundColor:'#FFF', borderRadius:24, overflow:'hidden'},
   content: {padding:20, gap:12},

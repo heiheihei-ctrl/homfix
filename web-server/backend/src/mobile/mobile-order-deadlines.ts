@@ -6,6 +6,7 @@ import { syncTechnicianStats } from '../technicians/technician-stats';
 import { clearArrival } from './mobile-arrival';
 import { CANCELLATION_FEE_ID, cancellationSettlement } from './mobile-cancellation';
 import { pushOrderNotification } from './mobile-notification';
+import { isMembershipCardRedemption, reverseMembershipCardRedemption } from './membership-card-ledger';
 import { document, json, money, records, text } from './mobile.utils';
 
 const REVIEW_WINDOW_MS = 15 * 60 * 1000;
@@ -41,6 +42,7 @@ export async function reviewUnableOrder(
     task.status = 'doing';
   } else {
     const { paid, visitFee } = await cancellationSettlement(transaction, order);
+    if (isMembershipCardRedemption(order)) Object.assign(details, await reverseMembershipCardRedemption(transaction, order));
     if (paid > 0) throw new ConflictException('A paid order requires a separate refund review.');
     needsPayment = visitFee > 0;
     amount = money(visitFee);

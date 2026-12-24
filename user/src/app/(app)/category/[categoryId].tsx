@@ -5,16 +5,15 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { authColors } from '@/components/auth/login-styles';
-import { CatalogHeader, catalogPriceColor } from '@/components/catalog-ui';
+import { CatalogHeader } from '@/components/catalog-ui';
 import { ServiceCard } from '@/components/service-card';
-import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/empty-state';
 import { applianceRepairGroups, findApplianceRepairService } from '@/constants/appliance-repair';
 import { useCategories, useServices } from '@/hooks/queries/catalog';
 import { useLocalized } from '@/lib/i18n/use-localized';
 import { routes } from '@/lib/routes';
-import type { Category, LocalizedText, Service } from '@/types';
+import type { Category, Service } from '@/types';
 
 function getCategoryTabs(
   root: Category,
@@ -28,15 +27,14 @@ function getCategoryTabs(
     const groups = applianceRepairGroups.map((group) => ({
       id: group.id,
       name: group.name,
-      rows: group.options.map((name) => ({
-        key: name.zh,
-        name,
-        service: findApplianceRepairService(rootServices, name),
-      })),
-    }));
+      rows: group.options.flatMap((name) => {
+        const service = findApplianceRepairService(rootServices, name);
+        return service ? [{ key: name.zh, name, service }] : [];
+      }),
+    })).filter((group) => group.rows.length > 0);
     if (
-      !linked ||
-      groups.some((group) => group.rows.some((row) => row.service?.id === linked.id))
+      groups.length > 0 &&
+      (!linked || groups.some((group) => group.rows.some((row) => row.service.id === linked.id)))
     ) {
       return groups;
     }
@@ -54,36 +52,6 @@ function getCategoryTabs(
         service,
       })),
   }));
-}
-
-function QuoteOnRequestRow({ name, onPress }: { name: LocalizedText; onPress: () => void }) {
-  const { t } = useTranslation();
-  const { label: tl } = useLocalized();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="min-h-[84px] flex-row items-center gap-3 rounded-3xl bg-white p-3"
-    >
-      <View
-        className="h-[58px] w-[58px] items-center justify-center rounded-xl"
-        style={{ backgroundColor: authColors.tint }}
-      >
-        <AppIcon name="wrench-outline" size={24} color={authColors.teal} />
-      </View>
-      <AppText variant="label" className="flex-1" style={{ color: authColors.ink }}>
-        {tl(name)}
-      </AppText>
-      <AppText
-        weight="bold"
-        className="max-w-[30%] text-right"
-        style={{ color: catalogPriceColor }}
-      >
-        {t('product.quoteOnRequest')}
-      </AppText>
-    </Pressable>
-  );
 }
 
 export default function CategoryDetailScreen() {
@@ -185,23 +153,15 @@ export default function CategoryDetailScreen() {
             ) : null}
             <View className="gap-3">
               {activeTab?.rows.length ? (
-                activeTab.rows.map(({ key, name, service }) =>
-                  service ? (
-                    <ServiceCard
-                      key={key}
-                      variant="catalog"
-                      service={service}
-                      displayName={tl(name)}
-                      onPress={() => router.push(routes.service(service.id))}
-                    />
-                  ) : (
-                    <QuoteOnRequestRow
-                      key={key}
-                      name={name}
-                      onPress={() => router.push(routes.support)}
-                    />
-                  ),
-                )
+                activeTab.rows.map(({ key, name, service }) => (
+                  <ServiceCard
+                    key={key}
+                    variant="catalog"
+                    service={service}
+                    displayName={tl(name)}
+                    onPress={() => router.push(routes.service(service.id))}
+                  />
+                ))
               ) : (
                 <EmptyState icon="magnify-close" title={t('product.noServices')} />
               )}

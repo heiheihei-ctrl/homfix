@@ -46,6 +46,7 @@ const { RangePicker } = DatePicker;
 
 /** 订单状态对应的地图气泡 / 图例颜色 */
 const STATUS_COLOR: Record<OrderStatus, string> = {
+  AWAITING_PAYMENT: '#d48806',
   PENDING: '#faad14',
   PROCESSING: '#1677ff',
   COMPLETED: '#52c41a',
@@ -415,6 +416,7 @@ export default function MapPanel({ data, loading = false }: Props): JSX.Element 
   const statusCounts = useMemo(() => {
     const counts: Record<'ALL' | OrderStatus, number> = {
       ALL: baseOrders.length,
+      AWAITING_PAYMENT: 0,
       PENDING: 0,
       PROCESSING: 0,
       COMPLETED: 0,

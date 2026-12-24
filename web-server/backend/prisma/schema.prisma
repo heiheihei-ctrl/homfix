@@ -91,6 +91,7 @@ model DashboardStats {
 
 /// 订单状态
 enum OrderStatus {
+  AWAITING_PAYMENT // 次卡待支付，不能进入派单
   PENDING // 待派单
   PROCESSING // 服务中
   COMPLETED // 已完成
@@ -272,6 +273,7 @@ model MobileAccount {
   profile      Json     @default("{}")
   state        Json     @default("{}")
   createdAt    DateTime @default(now())
+  membershipCards CustomerMembershipCard[]
 
   @@unique([kind, phone])
   @@map("mobile_accounts")
@@ -362,6 +364,7 @@ model MembershipCard {
   rules         String   @default("")
   terms         String   @default("")
   createdAt     DateTime @default(now()) @map("created_at")
+  customerCards CustomerMembershipCard[]
 
   @@map("membership_cards")
 }
@@ -431,4 +434,52 @@ model MessageReminderRecord {
   @@index([orderNo, status])
   @@index([createdAt])
   @@map("message_reminder_records")
+}
+
+/// 客户已购次卡实例（保存购买时模板快照）
+model CustomerMembershipCard {
+  id              String    @id @default(cuid())
+  customerId      String    @map("customer_id")
+  templateId      Int?      @map("template_id")
+  purchaseOrderNo String    @unique @map("purchase_order_no") @db.VarChar(32)
+  names           Json
+  kind            String
+  validityDays    Int       @map("validity_days")
+  totalUses       Int       @map("total_uses")
+  remainingUses   Int       @map("remaining_uses")
+  priceCents      Int       @map("price_cents")
+  services        Json
+  rules           String    @default("")
+  terms           String    @default("")
+  activatedAt     DateTime? @map("activated_at")
+  expiresAt       DateTime? @map("expires_at")
+  status          String    @default("ACTIVE")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  customer    MobileAccount              @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  template    MembershipCard?            @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  redemptions MembershipCardRedemption[]
+
+  @@index([customerId, status])
+  @@index([templateId])
+  @@map("customer_membership_cards")
+}
+
+/// 次卡权益核销流水，与订单号一一对应
+model MembershipCardRedemption {
+  id         String   @id @default(cuid())
+  cardId     String   @map("card_id")
+  customerId String   @map("customer_id")
+  orderNo    String   @unique @map("order_no") @db.VarChar(32)
+  serviceId  Int      @map("service_id")
+  uses       Int
+  status     String   @default("REDEEMED")
+  redeemedAt DateTime @default(now()) @map("redeemed_at")
+
+  card CustomerMembershipCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId])
+  @@index([customerId])
+  @@map("membership_card_redemptions")
 }

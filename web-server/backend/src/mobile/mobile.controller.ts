@@ -26,6 +26,7 @@ import { MobileDiagnosisService } from './mobile-diagnosis.service';
 import { Document, document, records, phoneNumber, required } from './mobile.utils';
 import { MembershipCardsService } from '../management/membership-cards.service';
 import { MessageRemindersService } from '../management/message-reminders.service';
+import { PrismaService } from '../prisma/prisma.service';
 @Public()
 @Controller('mobile')
 export class MobileController {
@@ -43,6 +44,7 @@ export class MobileController {
     private readonly limits: RateLimitService,
     private readonly membershipCards: MembershipCardsService,
     private readonly reminders: MessageRemindersService,
+    private readonly prisma: PrismaService,
   ) {}
 
   @All('*path')
@@ -119,6 +121,7 @@ export class MobileController {
       return this.personal.claimCoupon(account, path[1]);
     if (method === 'GET') {
       if (route === 'membership-cards') return this.membershipCards.list(true, request.get('accept-language'));
+      if (route === 'membership-cards/mine') return this.orders.myMembershipCards(account, request.get('accept-language'));
       if (route === 'auth/profile') return this.personal.profile(account);
       if (route === 'home') return this.catalog.home(account.id);
       if (route === 'categories') return this.catalog.categories();
@@ -166,6 +169,11 @@ export class MobileController {
     }
     if (method === 'POST' && path[0] === 'reminders' && path[2] === 'acknowledge') {
       return this.reminders.acknowledge(account, path[1], request.get('accept-language'));
+    }
+    if (method === 'GET' && path[0] === 'notifications') {
+      await this.reminders.pendingFor(account, request.get('accept-language'));
+      const current = await this.prisma.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
+      return this.personal.handle({ account: current, method, path, body, query });
     }
     return this.personal.handle({ account, method, path, body, query });
   }

@@ -3,7 +3,7 @@ import { servicePaymentNodes, scheduledPayments } from '../services/service-paym
 import { hasPendingPayment, releasePayment } from './mobile-payment-plan';
 import { snapshotOrderCommission } from '../services/order-commission';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
+import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma, ServiceCategory } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { orderServiceSkills } from '../common/utils/order-skills';
@@ -28,6 +28,11 @@ import {
   quotePaymentSchedule, quotePricing, redeemQuoteCoupon, refreshCouponValidity,
 } from './mobile-quote-pricing';
 import { storeImages, storeImagesDeep } from './mobile-uploads';
+import {
+  isMembershipCardPurchase, isMembershipCardRedemption, issueMembershipCard,
+  membershipCardCreditPayment, membershipCardName, membershipCardServices,
+  redeemMembershipCard, releaseMembershipCardInventory, reverseMembershipCardRedemption,
+} from './membership-card-ledger';
 import {
   Document,
   document,
@@ -282,6 +287,10 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         accountState = await refreshCouponValidity(this.prisma, document(customer?.state));
       }
       pricing = quotePricing(document(task.quote), details, accountState ?? {});
+      if (isMembershipCardRedemption(order)) {
+        const credit = money(Number(records(details.payments).find((line) => line.method === 'membership_card')?.originalAmount ?? 0));
+        pricing = { ...pricing, payable: money(Math.max(0, pricing.payable - credit)) };
+      }
     }
     return {
       type: 'repair',
@@ -438,6 +447,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
   }
 
   async create(account: MobileAccount, input: Document) {
+    if (input.type === 'membership_card_purchase') return this.purchaseMembershipCard(account, input);
     const service = await this.catalog.service(required(input.serviceId, 'serviceId'));
     const accountState = document(account.state);
     const house = records(accountState.houses).find((item) => item.id === input.houseId);
@@ -490,7 +500,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const paymentPlan = servicePaymentNodes(
       serviceData.paymentNodes, isRenovation ? 'RENOVATION' : 'REPAIR',
     );
-    const details = {
+    const details: Document = {
       serviceCountryCode: house.countryCode,
       serviceLocation: coordinates(house) ?? await geocodeChinaAddress(address, house),
       paymentPlan,
@@ -518,8 +528,17 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       logs: [],
       photoWall: { user: photoPaths, before: [], during: [], after: [] },
     };
-    const order = await this.prisma.order.create({
-      data: {
+    const cardId = typeof input.membershipCardId === 'string' ? input.membershipCardId : '';
+    const order = await this.prisma.$transaction(async (transaction) => {
+      const redemption = cardId ? await redeemMembershipCard({
+        transaction, cardId, customerId: account.id, serviceId: item.id, orderNo,
+      }) : null;
+      if (redemption) {
+        details.paymentMethod = 'membership_card';
+        details.membershipCard = redemption;
+        details.payments = [membershipCardCreditPayment(amount)];
+      }
+      return transaction.order.create({ data: {
         orderNo,
         customerId: account.id,
         customerName: contactName,
@@ -531,7 +550,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         amount,
         scheduledAt,
         mobileData: json(details),
-      },
+      } });
     });
 
     await this.prisma.$transaction((tx) => pushOrderNotification(account.id, {
@@ -540,6 +559,62 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       body: 'Your booking has been received. We are arranging a technician for you.',
       orderNo: order.orderNo,
     }, tx));
+    return this.view(order);
+  }
+
+  async myMembershipCards(account: MobileAccount, language = 'en') {
+    const cards = await this.prisma.customerMembershipCard.findMany({
+      where: { customerId: account.id }, orderBy: { createdAt: 'desc' },
+    });
+    const ids = [...new Set(cards.flatMap((card) => membershipCardServices(card.services).map((entry) => entry.serviceId)))];
+    const names = new Map((await this.prisma.serviceItem.findMany({
+      where: { id: { in: ids } }, select: { id: true, name: true },
+    })).map((service) => [service.id, service.name]));
+    return cards.map((card) => ({
+      id: card.id, templateId: card.templateId, name: membershipCardName(card.names, language),
+      kind: card.kind, totalUses: card.totalUses, remainingUses: card.remainingUses,
+      services: membershipCardServices(card.services).map((entry) => ({
+        ...entry, name: names.get(entry.serviceId) ?? `#${entry.serviceId}`,
+      })), status: card.status,
+      expiresAt: card.expiresAt?.toISOString() ?? '', purchaseOrderNo: card.purchaseOrderNo,
+    }));
+  }
+
+  async purchaseMembershipCard(account: MobileAccount, input: Document) {
+    this.payments.ensureConfigured();
+    const templateId = Number(input.cardId);
+    if (!Number.isSafeInteger(templateId) || templateId <= 0) throw new BadRequestException('Invalid membership card.');
+    const orderNo = `HMF-${Date.now()}-${randomUUID().slice(0, 6)}`;
+    const order = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM membership_cards WHERE id = ${templateId} FOR UPDATE`;
+      const card = await transaction.membershipCard.findUnique({ where: { id: templateId } });
+      if (!card || !card.published) throw new BadRequestException('Membership card is unavailable.');
+      const services = membershipCardServices(card.services);
+      if (!services.length) throw new BadRequestException('Membership card has no services.');
+      if (card.stock === 0) throw new BadRequestException('Membership card is sold out.');
+      if (card.purchaseLimit != null) {
+        const purchased = await transaction.customerMembershipCard.count({ where: { customerId: account.id, templateId } });
+        const pending = await transaction.order.count({ where: {
+          customerId: account.id, status: OrderStatus.AWAITING_PAYMENT,
+          mobileData: { path: ['templateId'], equals: templateId },
+        } });
+        if (purchased + pending >= card.purchaseLimit) throw new BadRequestException('Membership card purchase limit reached.');
+      }
+      if (card.stock != null) await transaction.membershipCard.update({ where: { id: templateId }, data: { stock: { decrement: 1 } } });
+      const name = membershipCardName(card.names, 'zh').slice(0, 64);
+      const amount = money(card.priceCents / 100);
+      const snapshot = { templateId, names: card.names, kind: card.kind, validityDays: card.validityDays,
+        totalUses: card.totalUses, priceCents: card.priceCents, services,
+        rules: card.rules, terms: card.terms };
+      return transaction.order.create({ data: {
+        orderNo, customerId: account.id, customerName: String(document(account.profile).name ?? account.phone).slice(0, 64),
+        phone: account.phone ?? '', serviceName: name, category: ServiceCategory.APPLIANCE,
+        city: '', address: '', amount, status: OrderStatus.AWAITING_PAYMENT,
+        mobileData: json({ type: 'membership_card_purchase', state: 'pay_first', templateId,
+          cardSnapshot: snapshot, inventoryReserved: card.stock != null,
+          payments: [{ id: 'membership-card', name: text(name), amount, status: 'pending' }], logs: [] }),
+      } });
+    });
     return this.view(order);
   }
 
@@ -627,6 +702,9 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       }
       if (actionBody.action === 'schedule_after_sale') {
         await scheduleRework(transaction, order, details, document(actionBody.payload));
+      }
+      if (actionBody.action === 'decline_repair' && isMembershipCardRedemption(order)) {
+        Object.assign(details, await reverseMembershipCardRedemption(transaction, order));
       }
       const change = customerAction({
         order,
@@ -783,19 +861,20 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     const checkout = await this.prisma.$transaction(async (transaction) => {
       const order = await this.lockOrder(transaction, id, account.id);
       const details = document(order.mobileData);
+      const cardPurchase = isMembershipCardPurchase(order);
       const state = mobileOrderState(order);
       const cancellationDue = details.cancellationFeePending === true;
-      if (!cancellationDue && (order.status === 'CANCELLED' || !['pay_first', 'construction', 'repairing',
-        'material_confirm', 'acceptance', 'repair_acceptance', 'completed'].includes(String(state)))) {
+      if (!cancellationDue && (order.status === 'CANCELLED' || (!cardPurchase && !['pay_first', 'construction', 'repairing',
+        'material_confirm', 'acceptance', 'repair_acceptance', 'completed'].includes(String(state))))) {
         throw new BadRequestException('This order is not ready for payment.');
       }
       if (!cancellationDue && ACCEPTANCE_STATES.includes(String(state)) && finalPaymentLocked(details)) {
         throw new BadRequestException('Confirm acceptance before paying the balance.');
       }
-      if (!cancellationDue && details.type === 'renovation' && details.designConfirmed !== true) {
+      if (!cardPurchase && !cancellationDue && details.type === 'renovation' && details.designConfirmed !== true) {
         throw new BadRequestException('请确认设计图后再支付首付款。');
       }
-      if (!cancellationDue && details.type === 'renovation' && details.contractNo && details.contractSigned !== true) {
+      if (!cardPurchase && !cancellationDue && details.type === 'renovation' && details.contractNo && details.contractSigned !== true) {
         throw new BadRequestException('Sign the service contract before payment.');
       }
       const entries = records(details.payments)
@@ -900,6 +979,15 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
     details.paidAt = paidAt.toISOString();
     details.receiptNo = receiptNo;
     details.paymentMethod = method;
+    if (isMembershipCardPurchase(order)) {
+      await issueMembershipCard(transaction, order, paidAt);
+      details.state = 'completed';
+      details.issuedAt = paidAt.toISOString();
+      await transaction.order.update({ where: { id: order.id }, data: {
+        status: OrderStatus.COMPLETED, mobileData: json(details),
+      } });
+      return;
+    }
     const cancellationPaid = paid.some((entry) => entry.id === CANCELLATION_FEE_ID);
     if (cancellationPaid) {
       details.cancellationFeePending = false;
@@ -960,12 +1048,27 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
   async cancel(account: MobileAccount, id: string, body: Document) {
     const updated = await this.prisma.$transaction(async (transaction) => {
       const order = await this.lockOrder(transaction, id, account.id);
+      if (isMembershipCardPurchase(order)) {
+        if (order.status !== OrderStatus.AWAITING_PAYMENT) throw new ConflictException('Paid membership card cannot be cancelled here.');
+        if (await transaction.mobilePaymentCheckout.findFirst({ where: { orderNo: id } })) {
+          throw new ConflictException('Payment checkout exists. Contact support to cancel.');
+        }
+        const details = await releaseMembershipCardInventory(transaction, order);
+        details.state = 'cancelled';
+        return transaction.order.update({ where: { id: order.id }, data: {
+          status: OrderStatus.CANCELLED, mobileData: json(details),
+        } });
+      }
       if (activeClaim(order.mobileData)) throw new ConflictException('Withdraw the after-sales request instead.');
       if (order.status !== 'PENDING' && order.status !== 'PROCESSING') {
         throw new BadRequestException('This order can no longer be cancelled.');
       }
 
       const details = document(order.mobileData);
+      if (isMembershipCardRedemption(order)) {
+        const reversed = await reverseMembershipCardRedemption(transaction, order);
+        Object.assign(details, reversed);
+      }
       if (document(order.taskData).checkin || details.surveyCheckinAt || details.contractSigned ||
           details.acceptedAt || !['repair_pending', 'repair_dispatched'].includes(String(mobileOrderState(order)))) {
         throw new ConflictException('Service has already started. Contact support to cancel.');
@@ -1179,10 +1282,13 @@ function customerAction(input: {
       task.materialSelection = confirmed;
     }
     details.quoteAmount = gross;
-    const payments = quotePaymentSchedule(details, total);
+    const cardCredit = isMembershipCardRedemption(order)
+      ? money(Math.min(total, Number(records(details.payments).find((line) => line.method === 'membership_card')?.originalAmount ?? 0)))
+      : 0;
+    const payments = quotePaymentSchedule(details, money(total - cardCredit));
     const repairPayment = payments.find((payment) => payment.id === 'repair');
     if (repairPayment) repairPayment.status = total > 0 ? 'pending' : 'skipped';
-    details.payments = payments;
+    details.payments = cardCredit > 0 ? [membershipCardCreditPayment(cardCredit), ...payments] : payments;
     const firstDue = details.type !== 'renovation' &&
       (repairPayment ? total > 0 : releasePayment(details, 'first'));
 

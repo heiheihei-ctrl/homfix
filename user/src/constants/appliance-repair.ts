@@ -16,11 +16,9 @@ export const applianceRepairGroups = [
         'Baiki pemanas air elektrik',
         '電熱水器維修',
       ),
-      name('壁挂炉维修', 'Wall-mounted boiler repair', 'Baiki dandang dinding', '壁掛爐維修'),
       name('电视维修', 'TV repair', 'Baiki televisyen', '電視維修'),
       name('燃气灶维修', 'Gas stove repair', 'Baiki dapur gas', '燃氣灶維修'),
       name('洗衣机维修', 'Washing machine repair', 'Baiki mesin basuh', '洗衣機維修'),
-      name('集成灶维修', 'Integrated stove repair', 'Baiki dapur bersepadu', '集成灶維修'),
       name('冰箱维修', 'Refrigerator repair', 'Baiki peti sejuk', '冰箱維修'),
       name('油烟机维修', 'Range hood repair', 'Baiki hud dapur', '油煙機維修'),
       name(
