@@ -8,6 +8,7 @@ export async function pushOrderNotification(
   input: {
     code:
       | 'auto_dispatched'
+      | 'project_manager_assigned'
       | 'rework_completed'
       | 'after_sale_handled'
       | 'after_sale_refunded'

@@ -43,6 +43,7 @@ import {
   type WorkerRole,
   type WorkerIdentity,
   workerIdentities,
+  workerRoleOf,
 } from '@/constants/enums';
 import { useAuthStore } from '@/stores/auth';
 
@@ -114,7 +115,7 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
     try {
       await saveMutation.mutateAsync({
         id: isNew ? undefined : editing.id,
-        data: { ...values, phone, role: roles.length === 2 ? 'BOTH' : roles[0] },
+        data: { ...values, phone, role: workerRoleOf(roles) },
       });
       message.success(isNew ? translate('已新增人员') : translate('已保存'));
       setEditing(null);
@@ -419,7 +420,11 @@ export default function TechnicianPage({ mode }: Props): JSX.Element {
           <Form.Item
             name="skills"
             label={translate('技能')}
-            rules={[{ required: true, message: translate('请至少选择一个技能') }]}
+            rules={[({ getFieldValue }) => ({ validator: async (_, value: string[]) => {
+              const roles = getFieldValue('roles') as WorkerIdentity[] | undefined;
+              if (roles?.length === 1 && roles[0] === 'PROJECT_MANAGER') return;
+              if (!value?.length) throw new Error(translate('请至少选择一个技能'));
+            } })]}
           >
             <Select
               mode="multiple"

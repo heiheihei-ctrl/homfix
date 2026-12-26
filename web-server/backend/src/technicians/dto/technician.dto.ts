@@ -1,6 +1,5 @@
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   IsArray,
   IsEnum,
   IsIn,
@@ -40,7 +39,6 @@ export class CreateTechnicianDto {
   city!: string;
 
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(20)
   @IsString({ each: true })
   skills!: string[];

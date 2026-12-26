@@ -13,7 +13,7 @@
  * - rejecting a job costs credit
  */
 
-export type WorkerRole = 'tech' | 'designer';
+export type WorkerRole = 'tech' | 'designer' | 'manager';
 
 export function repairLogDate(now = Date.now()): string {
   // Repair logs follow the service day in UTC+08:00, as on the server.

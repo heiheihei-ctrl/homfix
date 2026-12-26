@@ -25,7 +25,7 @@ export default function PersonalProfileScreen() {
       genderLocked={realName.data?.status !== 'unverified'}
       profile={{
         ...worker,
-        name: worker.nickname ?? tl(worker.name),
+        name: tl(worker.name),
         avatar: resolveMediaUrl(worker.avatar),
       }}
       onSave={async ({ name, ...fields }) => {
@@ -33,6 +33,7 @@ export default function PersonalProfileScreen() {
         const session = useAuthStore.getState();
         if (session.worker?.id !== worker.id) return;
         session.patchWorker({
+          name: updated.name,
           nickname: updated.nickname,
           gender: updated.gender,
           avatar: updated.avatar,

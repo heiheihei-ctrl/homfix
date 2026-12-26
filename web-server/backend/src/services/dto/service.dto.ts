@@ -324,6 +324,28 @@ export class CreateServiceDto extends ServiceWorkflowDto {
   @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
   technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 
+  @IsOptional()
+  @IsIn(['FIXED', 'RATIO'])
+  projectManagerMode?: 'FIXED' | 'RATIO';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  projectManagerFixedAmount?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  projectManagerRate?: number;
+
+  @IsOptional()
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
+  projectManagerBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
+
   /** 兼容旧版客户端字段，已不参与分账 */
   @IsOptional()
   @Type(() => Number)
@@ -581,6 +603,28 @@ export class UpdateServiceDto extends ServiceWorkflowDto {
   @IsOptional()
   @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
   technicianBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
+
+  @IsOptional()
+  @IsIn(['FIXED', 'RATIO'])
+  projectManagerMode?: 'FIXED' | 'RATIO';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999)
+  projectManagerFixedAmount?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  projectManagerRate?: number;
+
+  @IsOptional()
+  @IsIn(['ORDER_TOTAL', 'LABOR_FEE', 'LABOR_AND_VISIT'])
+  projectManagerBase?: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 
   /** 兼容旧版客户端字段，已不参与分账 */
   @IsOptional()

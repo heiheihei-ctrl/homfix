@@ -91,6 +91,7 @@ export class MobilePersonalService {
           throw new BadRequestException('Display name is too long.');
         }
         changes.nickname = nickname;
+        changes.name = nickname;
       }
       if (body.gender !== undefined) {
         if (body.gender !== 'male' && body.gender !== 'female') {
@@ -114,6 +115,12 @@ export class MobilePersonalService {
       }
       if (Object.keys(changes).length) {
         const [updated] = await this.prisma.$transaction(async db => {
+          if (account.kind === 'worker' && typeof changes.nickname === 'string') {
+            await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
+            const current = await db.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });
+            if (!current.technicianId) throw new NotFoundException('Worker not found.');
+            await db.technician.update({ where: { id: current.technicianId }, data: { name: changes.nickname } });
+          }
           if (account.kind === 'worker' && changes.gender !== undefined) {
             await db.$queryRaw`SELECT id FROM mobile_accounts WHERE id = ${account.id} FOR UPDATE`;
             const current = await db.mobileAccount.findUniqueOrThrow({ where: { id: account.id } });

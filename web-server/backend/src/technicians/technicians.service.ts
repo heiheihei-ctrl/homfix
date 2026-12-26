@@ -1,4 +1,5 @@
 import { phoneNumber } from '../mobile/mobile.utils';
+import { DESIGNER_ROLES, MANAGER_ROLES, TECHNICIAN_ROLES } from './worker-roles';
 import {
   BadRequestException,
   Injectable,
@@ -29,7 +30,9 @@ export class TechniciansService {
   async list(query: QueryTechnicianDto): Promise<PageResult<TechnicianView>> {
     const where: Prisma.TechnicianWhereInput = {
       status: query.status,
-      role: query.role ? { in: [query.role, 'BOTH'] } : undefined,
+      role: query.role ? { in: query.role === 'TECHNICIAN' ? TECHNICIAN_ROLES
+        : query.role === 'DESIGNER' ? DESIGNER_ROLES
+        : query.role === 'PROJECT_MANAGER' ? MANAGER_ROLES : [query.role] } : undefined,
       city: query.city,
       OR: query.keyword
         ? [
@@ -97,10 +100,12 @@ export class TechniciansService {
   async available(
     city?: string,
     skills?: string | string[],
+    role?: string,
   ): Promise<Array<Pick<TechnicianView, 'id' | 'name' | 'city' | 'role' | 'skills' | 'rating'>>> {
     const required = normalizeSkillList(skills);
     const rows = await this.prisma.technician.findMany({
-      where: { status: TechnicianStatus.AVAILABLE, city: city || undefined },
+      where: { status: TechnicianStatus.AVAILABLE, city: city || undefined,
+        role: role === 'PROJECT_MANAGER' ? { in: MANAGER_ROLES } : undefined },
     });
     const stats = await loadTechnicianStats(
       this.prisma,
@@ -117,7 +122,7 @@ export class TechniciansService {
         rating: stats.get(row.id)?.rating ?? 0,
       }))
       .sort((a, b) => b.rating - a.rating || a.id - b.id)
-      .slice(0, 50);
+      .slice(0, role === 'PROJECT_MANAGER' ? undefined : 50);
   }
 
   /** 新增设计师 / 技师档案 */
@@ -129,7 +134,7 @@ export class TechniciansService {
     if (!phone) throw new BadRequestException('电话不能为空');
     if (!city) throw new BadRequestException('城市不能为空');
     const skills = await validateSkillSelection(this.prisma, dto.skills);
-    if (!skills.length) throw new BadRequestException('请至少填写一个技能');
+    if (!skills.length && dto.role !== 'PROJECT_MANAGER') throw new BadRequestException('请至少填写一个技能');
     const created = await this.prisma.technician.create({
       data: {
         name,
@@ -155,6 +160,12 @@ export class TechniciansService {
             tokenVersion: { increment: 1 },
           },
         });
+      }
+      if (data.name) {
+        await db.$executeRaw`
+          UPDATE mobile_accounts SET profile = profile || ${JSON.stringify({ name: data.name, nickname: data.name })}::jsonb
+          WHERE "technicianId" = ${id} AND kind = 'worker'
+        `;
       }
       return db.technician.update({ where: { id }, data });
     });
@@ -183,6 +194,11 @@ export class TechniciansService {
   async update(id: number, dto: UpdateTechnicianDto): Promise<TechnicianView> {
     const technician = await this.prisma.technician.findUnique({ where: { id } });
     if (!technician) throw new NotFoundException('服务者不存在');
+    if (dto.role && !MANAGER_ROLES.includes(dto.role) &&
+        await this.prisma.order.count({ where: { projectManagerId: id, managerDispatch: true,
+          status: { notIn: ['COMPLETED', 'CANCELLED'] } } })) {
+      throw new BadRequestException('该项目经理仍有进行中订单，请先更换订单项目经理');
+    }
 
     const name = dto.name?.trim();
     const phone = dto.phone?.trim();
@@ -213,6 +229,9 @@ export class TechniciansService {
   async remove(id: number): Promise<{ id: number }> {
     const technician = await this.prisma.technician.findUnique({ where: { id } });
     if (!technician) throw new NotFoundException('服务者不存在');
+    if (await this.prisma.order.count({ where: { projectManagerId: id } })) {
+      throw new BadRequestException('该人员已有项目经理订单，请停用而非删除');
+    }
     const account = await this.prisma.mobileAccount.findFirst({ where: { technicianId: id } });
     if (account) {
       throw new BadRequestException('该服务者已绑定 App 账号，请先停用，不能直接删除');

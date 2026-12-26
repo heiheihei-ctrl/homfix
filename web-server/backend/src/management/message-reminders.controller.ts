@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -45,5 +46,10 @@ export class MessageRemindersController {
   @Get(':id/records')
   records(@Param('id', ParseIntPipe) id: number) {
     return this.reminders.recordsForRule(id);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.reminders.remove(id);
   }
 }

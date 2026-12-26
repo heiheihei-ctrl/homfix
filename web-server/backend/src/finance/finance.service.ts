@@ -144,8 +144,8 @@ export class FinanceService {
         grossAmount: 0, commission: 0, payable: 0, status: 'SETTLED',
       };
       group.orderCount++;
-      group.grossAmount += crewShare(Number(order.amount), index, crew.length);
-      group.commission += crewShare(split.platformAmount, index, crew.length);
+      group.grossAmount += index < crew.length ? crewShare(Number(order.amount), index, crew.length) : 0;
+      group.commission += index < crew.length ? crewShare(split.platformAmount, index, crew.length) : 0;
       // An in-flight application may still be rejected. Wait for a decision
       // before closing even the unrequested portion of this worker's share.
       if (entry.held > 0) {
@@ -191,7 +191,10 @@ export class FinanceService {
             updatedAt: order.updatedAt,
           },
         });
-        if (crew.every(member => paid[String(member.id)])) {
+        const designerId = Number(document(details.reviewDesigner).id);
+        if (crew.every(member => paid[String(member.id)]) &&
+            (!order.managerDispatch || !Number.isSafeInteger(designerId) || designerId <= 0 || paid[String(designerId)]) &&
+            (!order.managerDispatch || !order.projectManagerId || paid[String(order.projectManagerId)])) {
           await db.technicianSettlement.create({
             data: { orderNo: order.orderNo, amount: order.amount, commission: split.platformAmount, paidAt },
           });

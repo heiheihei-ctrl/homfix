@@ -18,6 +18,10 @@ export interface ServiceCommission {
   technicianFixedAmount: number;
   technicianRate: number;
   technicianBase: CommissionBase;
+  projectManagerMode: CommissionMode;
+  projectManagerFixedAmount: number;
+  projectManagerRate: number;
+  projectManagerBase: CommissionBase;
 }
 
 /** 单笔订单的分账试算结果 */
@@ -31,6 +35,8 @@ export interface ServiceSplit {
   technicianAmount: number;
   /** 技师金额占订单总额的比例（0-1） */
   technicianRatio: number;
+  projectManagerAmount: number;
+  projectManagerRatio: number;
   platformAmount: number;
   /** 平台管理费占订单总额的比例（0-1） */
   platformRatio: number;
@@ -50,6 +56,10 @@ export const DEFAULT_COMMISSION: ServiceCommission = {
   technicianFixedAmount: 0,
   technicianRate: 70,
   technicianBase: 'LABOR_AND_VISIT',
+  projectManagerMode: 'RATIO',
+  projectManagerFixedAmount: 0,
+  projectManagerRate: 0,
+  projectManagerBase: 'ORDER_TOTAL',
 };
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -106,6 +116,10 @@ export function readCommission(value: unknown): ServiceCommission {
       details.technicianBase,
       DEFAULT_COMMISSION.technicianBase,
     ),
+    projectManagerMode: modeOf(details.projectManagerMode, DEFAULT_COMMISSION.projectManagerMode),
+    projectManagerFixedAmount: Math.max(0, numberOr(details.projectManagerFixedAmount, 0)),
+    projectManagerRate: Math.max(0, numberOr(details.projectManagerRate, 0)),
+    projectManagerBase: baseOf(details.projectManagerBase, DEFAULT_COMMISSION.projectManagerBase),
   };
 }
 
@@ -113,13 +127,14 @@ export function readCommission(value: unknown): ServiceCommission {
  * 计算单笔订单的分账：
  * - 固定金额：直接使用配置金额，占订单总额比例 = 金额 / 订单总额
  * - 按比例：基数 × 比例；基数为服务手工费时，占订单总额比例 = 金额 / 订单总额
- * - 平台获得扣除设计师和技师费用后的余额，业务中心不参与分账。
+ * - 局改订单另扣项目经理费用；平台获得剩余金额，业务中心不参与分账。
  */
 export function computeServiceSplit(
   commission: ServiceCommission,
   orderTotal: number,
   laborFeeOverride?: number,
   visitFee = 0,
+  renovation = false,
 ): ServiceSplit {
   const total = Math.max(0, round2(orderTotal));
   const laborFee = Math.max(
@@ -156,6 +171,12 @@ export function computeServiceSplit(
     commission.technicianRate,
     commission.technicianBase,
   );
+  const projectManagerAmount = renovation ? amountOf(
+    commission.projectManagerMode,
+    commission.projectManagerFixedAmount,
+    commission.projectManagerRate,
+    commission.projectManagerBase,
+  ) : 0;
   const ratioOf = (amount: number, mode: CommissionMode, base: CommissionBase, rate: number) => {
     if (mode === 'RATIO' && base === 'ORDER_TOTAL') return rate / 100;
     return total > 0 ? amount / total : 0;
@@ -167,9 +188,11 @@ export function computeServiceSplit(
     technicianAmount, commission.technicianMode, commission.technicianBase,
     commission.technicianRate,
   );
-  const remainderRatio = 1 - designerRatio - technicianRatio;
+  const projectManagerRatio = renovation ? ratioOf(projectManagerAmount, commission.projectManagerMode,
+    commission.projectManagerBase, commission.projectManagerRate) : 0;
+  const remainderRatio = 1 - designerRatio - technicianRatio - projectManagerRatio;
 
-  const amounts = [designerAmount, technicianAmount];
+  const amounts = [designerAmount, technicianAmount, projectManagerAmount];
   const cents = amounts.map((amount) => Math.round(amount * 100));
   let platformCents = Math.round(total * 100) - cents.reduce((sum, amount) => sum + amount, 0);
   // A valid split can exceed the total by one cent when multiple shares round up.
@@ -189,6 +212,8 @@ export function computeServiceSplit(
     designerRatio,
     technicianAmount: cents[1] / 100,
     technicianRatio,
+    projectManagerAmount: cents[2] / 100,
+    projectManagerRatio,
     platformAmount: platformCents / 100,
     platformRatio: total > 0 ? platformCents / Math.round(total * 100) : 0,
     centerAmount: 0,

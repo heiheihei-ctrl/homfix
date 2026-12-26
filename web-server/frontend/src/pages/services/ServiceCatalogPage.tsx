@@ -1272,7 +1272,7 @@ export default function ServiceCatalogPage({
           </div>
 
           <div style={{ display: step === 3 ? 'block' : 'none' }}>
-            <ServiceCommissionFields form={form} />
+            <ServiceCommissionFields form={form} renovation={businessType === 'RENOVATION'} />
             <>
               <Form.Item name="storeIds" label={translate('适用门店（多选）')}>
                 <Select

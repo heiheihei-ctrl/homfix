@@ -43,7 +43,7 @@ export const routes = {
   membershipCards: asHref('/membership-cards'),
   membershipCard: (view: 'details' | 'services' | 'confirm', cardId: number) =>
     asHref(`/membership-cards?view=${view}&cardId=${cardId}`),
-  myMembershipCards: asHref('/membership-cards?view=mine'),
+  myMembershipCards: asHref('/my-membership-cards'),
   membershipCardSuccess: (orderId: string) => asHref(`/membership-cards?view=success&orderId=${encodeURIComponent(orderId)}`),
   contracts: asHref('/contracts'),
   contract: (id: string) => asHref(`/contracts/${id}`),

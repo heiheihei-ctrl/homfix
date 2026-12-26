@@ -5,6 +5,7 @@ import { skillMatched } from '../common/utils/skills';
 import { assertWorkerPayoutAccount } from './worker-payout-account.service';
 import { loadCourses, requiredTrainingPassed } from './mobile-courses';
 import { document } from './mobile.utils';
+import { DESIGNER_ROLES, TECHNICIAN_ROLES } from '../technicians/worker-roles';
 
 export async function assertNotBlacklisted(
   db: Pick<Prisma.TransactionClient, 'managementRecord'>, technicianId: number, phone: string,
@@ -30,7 +31,7 @@ export async function eligibleWorker(
   const worker = await db.technician.findUnique({ where: { id: technicianId } });
   const design = document(order.taskData).phase === 'design';
   if (!worker || worker.status !== 'AVAILABLE' || worker.city !== order.city ||
-      worker.role === (design ? 'TECHNICIAN' : 'DESIGNER') ||
+      !(design ? DESIGNER_ROLES : TECHNICIAN_ROLES).includes(worker.role) ||
       account?.kind !== 'worker' || account.blocked || (expectedAccountId && account.id !== expectedAccountId)) {
     throw new ConflictException('Worker unavailable for this task.');
   }

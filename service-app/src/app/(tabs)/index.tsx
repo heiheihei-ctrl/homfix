@@ -50,6 +50,7 @@ export default function WorkbenchScreen() {
 
   const data = board.data;
   const worker = data?.worker ?? sessionWorker;
+  const workbenchRoles = worker?.roles.filter(option => option === 'tech' || option === 'designer') ?? [];
   useEffect(() => {
     if (!data?.worker || data.worker.id !== sessionWorker?.id) return;
     const { role: primaryRole, roles } = data.worker;
@@ -157,14 +158,14 @@ export default function WorkbenchScreen() {
                 <GrabCard key={job.id} job={job} onPress={() => router.push(routes.grab(job.id))} />
               )) : <ProState title={t('workbench.grabEmpty')} />}
             </View>
-            {worker && worker.roles.length > 0 ? <View className="flex-row gap-2">
-              {worker.roles.map((option) => <View key={option} className="flex-1">
-                <ProButton label={t(`roles.${option}`)} outline={role !== option}
-                  onPress={() => usePreferencesStore.getState().setActiveRole(option)} />
-              </View>)}
-            </View> : null}
           </>
         ) : null}
+        {workbenchRoles.length > 1 ? <View className="flex-row gap-2">
+          {workbenchRoles.map(option => <View key={option} className="flex-1">
+            <ProButton label={t(`roles.${option}`)} outline={role !== option}
+              onPress={() => usePreferencesStore.getState().setActiveRole(option)} />
+          </View>)}
+        </View> : null}
       </ScrollView>
       {failed ? <ProFooter><View className="flex-1">
         <ProButton label={t('common.retry')} onPress={() => void board.refetch()} />

@@ -87,7 +87,68 @@ export interface EarningsResult {
   withdrawals: Withdrawal[];
 }
 
+export interface ManagerOrder {
+  managerInvitationPending?: boolean;
+  id: number;
+  orderNo: string;
+  serviceName: string;
+  customerName: string;
+  customerPhone: string;
+  customerAvatar?: string;
+  checkinAt?: string;
+  serviceIcon?: { imageUrl?: string };
+  city: string;
+  address: string;
+  status: string;
+  orderState: string;
+  amount: number;
+  scheduledAt: string | null;
+  notes: string;
+  requiredSkills?: string[];
+  assignedWorkers?: ManagerCandidate[];
+  phase: string;
+  taskStatus: string;
+  technicianId: number | null;
+  technicianName: string | null;
+  constructionAssignments: Record<string, { assigneeId: number; assigneeName: string; status: string }>;
+  createdAt: string;
+}
+
+export interface ManagerCandidate {
+  id: number; name: string; skills: string[]; role: string;
+  rating: number; orderCount: number;
+}
+
 export const workerApi = {
+  async managerOrders() {
+    const { data } = await api.get<ManagerOrder[]>('/worker/manager-orders');
+    return data;
+  },
+  async managerOrder(id: number) {
+    const { data } = await api.get<ManagerOrder>(`/worker/manager-orders/${id}`);
+    return data;
+  },
+  async respondToManagerInvitation(id: number, accepted: boolean) {
+    await api.post(`/worker/manager-orders/${id}/respond`, { accepted });
+  },
+  async managerCandidates(id: number) {
+    const { data } = await api.get<ManagerCandidate[]>(`/worker/manager-orders/${id}/candidates`);
+    return data;
+  },
+  async managerAssign(id: number, technicianIds: number[]) {
+    const { data } = await api.post(`/worker/manager-orders/${id}/assign`,
+      technicianIds.length === 1 ? { technicianId: technicianIds[0] } : { technicianIds });
+    return data;
+  },
+  async managerReassign(id: number, technicianId: number, replacementId: number) {
+    const { data } = await api.post(`/worker/manager-orders/${id}/reassign`,
+      { technicianId, replacementId, reason: '项目经理调整人员' });
+    return data;
+  },
+  async managerWithdraw(id: number, technicianId: number) {
+    const { data } = await api.post(`/worker/manager-orders/${id}/withdraw`, { technicianId });
+    return data;
+  },
   async sendOtp(phone: string) {
     const { data } = await api.post<{
       success: boolean;
@@ -118,7 +179,7 @@ export const workerApi = {
     input: Pick<WorkerProfile, 'nickname' | 'gender' | 'avatar'>,
     role: WorkerRole,
   ) {
-    const { data } = await api.patch<Pick<WorkerProfile, 'nickname' | 'gender' | 'avatar'>>(
+    const { data } = await api.patch<Pick<WorkerProfile, 'name' | 'nickname' | 'gender' | 'avatar'>>(
       '/worker/profile', input, { params: { role } },
     );
     return data;

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { openAuthSessionAsync, openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,18 +38,6 @@ type MembershipCard = {
   rules: string;
   terms: string;
   services: CardService[];
-};
-type OwnedCard = {
-  id: string;
-  templateId: number | null;
-  name: string;
-  kind: string;
-  totalUses: number;
-  remainingUses: number;
-  services: { serviceId: number; uses: number; name: string }[];
-  status: string;
-  expiresAt: string;
-  purchaseOrderNo: string;
 };
 const money = (cents: number) => `RM ${(cents / 100).toFixed(2)}`;
 const prefix = 'membershipCards.';
@@ -237,52 +225,6 @@ function PurchaseConfirm({ card }: { card: MembershipCard }) {
   </>;
 }
 
-function MyCards({ cards }: { cards: MembershipCard[] }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const query = useQuery({ queryKey: ['membership-cards', 'mine'],
-    queryFn: async () => (await api.get<OwnedCard[]>('/membership-cards/mine')).data });
-  const [openedAt] = useState(() => Date.now());
-  return <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 14 }}
-    refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} />}>
-    {query.isPending ? <LoadingBlock /> : query.isError ?
-      <ErrorState message={t(prefix + 'error')} retryLabel={t(prefix + 'retry')} onRetry={() => void query.refetch()} /> : null}
-    {query.data?.map((owned) => {
-      const template = cards.find((card) => card.id === owned.templateId);
-      const eligible = owned.services.filter((service) => service.uses <= owned.remainingUses);
-      const active = owned.status === 'ACTIVE' && eligible.length > 0 && Date.parse(owned.expiresAt) > openedAt;
-      return <View key={owned.id} className="gap-3 rounded-3xl p-5" style={{ backgroundColor: authColors.deep }}>
-        <View className="flex-row justify-between gap-2">
-          <AppText variant="subtitle" style={{ color: authColors.white }}>{owned.name}</AppText>
-          <AppText variant="caption" style={{ color: authColors.white }}>
-            {t(prefix + (active ? 'active' : 'inactive'))}
-          </AppText>
-        </View>
-        <AppText variant="title" style={{ color: authColors.white }}>
-          {owned.remainingUses} / {owned.totalUses}
-        </AppText>
-        <AppText variant="caption" style={{ color: authColors.white }}>
-          {t(prefix + 'expiresOn', { date: owned.expiresAt.slice(0, 10) })}
-        </AppText>
-        <View className="flex-row gap-2">
-          {active && <AppButton label={t(prefix + 'choose')} compact fullWidth={false}
-            onPress={() => router.push(routes.bookingWithCard(String(eligible[0].serviceId), owned.id))} />}
-          {template && <AppButton label={t(prefix + 'details')} compact fullWidth={false} variant="outline"
-            onPress={() => router.push(routes.membershipCard('details', template.id))} />}
-        </View>
-        {active && eligible.length > 1 ? eligible.map((service) => <Pressable key={service.serviceId}
-          onPress={() => router.push(routes.bookingWithCard(String(service.serviceId), owned.id))}>
-          <AppText variant="caption" style={{ color: authColors.white }}>
-            {template?.services.find((item) => item.serviceId === service.serviceId)?.name ?? service.name} · {t(prefix + 'consumption', { count: service.uses })}
-          </AppText>
-        </Pressable>) : null}
-      </View>;
-    })}
-    {!query.isPending && !query.data?.length ? <EmptyState title={t(prefix + 'noOwnedCards')} /> : null}
-    <AppButton label={t(prefix + 'buyCard')} onPress={() => router.push(routes.membershipCards)} />
-  </ScrollView>;
-}
-
 function PurchaseResult({ orderId }: { orderId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -354,6 +296,11 @@ function CardDetails({ card }: { card: MembershipCard }) {
 }
 
 export default function MembershipCardsScreen() {
+  const { view } = useLocalSearchParams<{ view?: string }>();
+  return view === 'mine' ? <Redirect href={routes.myMembershipCards} /> : <MembershipCardCatalog />;
+}
+
+function MembershipCardCatalog() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
@@ -366,23 +313,18 @@ export default function MembershipCardsScreen() {
   const card = cards.find((item) => String(item.id) === cardId);
   const isServices = view === 'services';
   const isDetails = view === 'details';
-  const subpage = isServices || isDetails || view === 'confirm' || view === 'mine' || view === 'success';
+  const subpage = isServices || isDetails || view === 'confirm' || view === 'success';
   const reload = () => void query.refetch();
   return (
     <View className="flex-1" style={{ backgroundColor: authColors.backdrop }}>
       <CatalogHeader
-        title={t(prefix + (isServices ? 'choose' : isDetails ? 'details' : view === 'confirm' ? 'purchaseConfirm' : view === 'mine' ? 'myCards' : view === 'success' ? 'paymentResult' : 'title'))}
-        rightAction={subpage ? {
-          label: t(prefix + (view === 'mine' ? 'title' : 'myCards')),
-          icon: 'cards-outline',
-          onPress: () => router.replace(view === 'mine' ? routes.membershipCards : routes.myMembershipCards),
-        } : undefined}
+        title={t(prefix + (isServices ? 'choose' : isDetails ? 'details' : view === 'confirm' ? 'purchaseConfirm' : view === 'success' ? 'paymentResult' : 'title'))}
       />
       {query.isPending ? (
         <View className="p-4"><LoadingBlock /></View>
       ) : query.isError && !query.data ? (
         <ErrorState message={t(prefix + 'error')} retryLabel={t(prefix + 'retry')} onRetry={reload} />
-      ) : view === 'mine' ? <MyCards cards={cards} /> : view === 'success' && orderId ?
+      ) : view === 'success' && orderId ?
         <PurchaseResult orderId={orderId} /> : subpage ? (
         card ? (isServices ? <ServicePicker key={card.id} cards={cards} card={card} /> :
           view === 'confirm' ? <PurchaseConfirm card={card} /> : <CardDetails card={card} />) : (
@@ -414,10 +356,7 @@ export default function MembershipCardsScreen() {
               </View>
             ))}
           </ScrollView>
-          {cards[0] && <Footer label={t(prefix + 'myCards')}
-            onPress={() => router.push(routes.myMembershipCards)}>
-            {t(prefix + 'cardCount', { count: cards.length })}
-          </Footer>}
+
         </>
       )}
     </View>

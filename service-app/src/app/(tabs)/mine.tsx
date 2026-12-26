@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -32,6 +32,11 @@ export default function MineScreen() {
   useFocusEffect(useCallback(() => {
     if (worker?.id) void refetch({ cancelRefetch: false });
   }, [refetch, worker?.id]));
+  useEffect(() => {
+    if (worker && profile && tl(worker.name) !== tl(profile.name)) {
+      useAuthStore.getState().patchWorker({ name: profile.name, nickname: profile.nickname });
+    }
+  }, [profile, worker, tl]);
   if (!worker) return null;
   const creditScore = profile?.creditScore ?? worker.creditScore;
   return <SafeAreaView className="flex-1 bg-steel-100" edges={[]}>
@@ -41,7 +46,7 @@ export default function MineScreen() {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 20, borderRadius: 24 }}>
         <Avatar uri={worker.avatar} size={58} />
         <View className="flex-1 gap-1">
-          <AppText variant="title" tone="inverse">{worker.nickname ?? tl(worker.name)}</AppText>
+          <AppText variant="title" tone="inverse">{tl(profile?.name ?? worker.name)}</AppText>
           <AppText variant="caption" tone="inverse">
             {t('mine.roleLine', { role: t(`roles.${role}`) })}
           </AppText>

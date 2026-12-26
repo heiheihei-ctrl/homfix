@@ -14,6 +14,7 @@ import type {
   ServiceCategory,
   TechnicianStatus,
   WorkerRole,
+  WorkerIdentity,
 } from '@/constants/enums';
 
 // ============================================================
@@ -57,6 +58,8 @@ export interface Order {
   amount: number;
   technicianName: string | null;
   technicianId?: number | null;
+  projectManagerId?: number | null;
+  managerDispatch?: boolean;
   scheduledAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -140,6 +143,15 @@ export function useAssignOrder() {
   });
 }
 
+export function useAssignProjectManager() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, projectManagerId }: { id: number; projectManagerId: number }) =>
+      request<Order>({ url: `/orders/${id}/project-manager`, method: 'PATCH', data: { projectManagerId } }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['orders'] }),
+  });
+}
+
 export function useWorkerException() {
   const client = useQueryClient();
   return useMutation({
@@ -184,6 +196,10 @@ export interface ServiceCommission {
   technicianFixedAmount: number;
   technicianRate: number;
   technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
+  projectManagerMode: 'FIXED' | 'RATIO';
+  projectManagerFixedAmount: number;
+  projectManagerRate: number;
+  projectManagerBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 }
 
 export type ServiceLocalizedContent = Record<string, Record<string, string | string[]>>;
@@ -444,10 +460,11 @@ export function useAvailableTechnicians(
   city: string | undefined,
   skills: string[] | undefined,
   enabled: boolean,
+  role?: WorkerIdentity,
 ) {
   const required = skills ?? [];
   return useQuery({
-    queryKey: ['technicians', 'available', city, required],
+    queryKey: ['technicians', 'available', city, required, role],
     queryFn: () =>
       request<
         Array<
@@ -458,7 +475,7 @@ export function useAvailableTechnicians(
         >
       >({
         url: '/technicians/available',
-        params: clean({ city, skills: required.join(',') }),
+        params: clean({ city, skills: required.join(','), role }),
       }),
     enabled,
   });

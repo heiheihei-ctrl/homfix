@@ -14,6 +14,10 @@ const defaults: ServiceCommission = {
   technicianFixedAmount: 0,
   technicianRate: 70,
   technicianBase: 'LABOR_AND_VISIT',
+  projectManagerMode: 'RATIO',
+  projectManagerFixedAmount: 0,
+  projectManagerRate: 0,
+  projectManagerBase: 'ORDER_TOTAL',
 };
 
 export const commissionFields = Object.keys(defaults) as Array<keyof ServiceCommission>;
@@ -29,6 +33,10 @@ export function commissionValues(item?: Partial<ServiceCommission>): ServiceComm
     technicianFixedAmount: item?.technicianFixedAmount ?? defaults.technicianFixedAmount,
     technicianRate: item?.technicianRate ?? defaults.technicianRate,
     technicianBase: item?.technicianBase ?? defaults.technicianBase,
+    projectManagerMode: item?.projectManagerMode ?? defaults.projectManagerMode,
+    projectManagerFixedAmount: item?.projectManagerFixedAmount ?? defaults.projectManagerFixedAmount,
+    projectManagerRate: item?.projectManagerRate ?? defaults.projectManagerRate,
+    projectManagerBase: item?.projectManagerBase ?? defaults.projectManagerBase,
   };
 }
 
@@ -44,13 +52,16 @@ const bases = [
 function RecipientFields({
   form,
   recipient,
+  renovation,
 }: {
   form: FormInstance<ServiceForm>;
-  recipient: 'designer' | 'technician';
+  recipient: 'designer' | 'technician' | 'projectManager';
+  renovation: boolean;
 }): JSX.Element {
   const mode = Form.useWatch(`${recipient}Mode`, form) ?? 'RATIO';
   return (
-    <Card size="small" title={recipient === 'designer' ? translate('设计师费用') : translate('技师费用')}>
+    <Card size="small" title={recipient === 'designer' ? translate('设计师费用')
+      : recipient === 'technician' ? translate('技师费用') : translate('项目经理费用')}>
       <Form.Item name={`${recipient}Mode`}>
         <Segmented
           options={[
@@ -66,13 +77,13 @@ function RecipientFields({
       ) : (
         <Row gutter={16}>
           <Col xs={24} sm={12}>
-            <Form.Item name={`${recipient}Rate`} label={translate('比例')} dependencies={['designerBase', 'technicianBase', 'designerMode', 'technicianMode',
-                recipient === 'designer' ? 'technicianRate' : 'designerRate']}
+            <Form.Item name={`${recipient}Rate`} label={translate('比例')} dependencies={['designerBase', 'technicianBase', 'projectManagerBase',
+                'designerMode', 'technicianMode', 'projectManagerMode', 'designerRate', 'technicianRate', 'projectManagerRate']}
               rules={[...percentRules, ({ getFieldValue }) => ({
                 async validator() {
                   const rate = (role: string) => getFieldValue(role + 'Mode') === 'RATIO' &&
                     getFieldValue(role + 'Base') === 'ORDER_TOTAL' ? Number(getFieldValue(role + 'Rate')) : 0;
-                  if (rate('designer') + rate('technician') > 100) {
+                  if (rate('designer') + rate('technician') + (renovation ? rate('projectManager') : 0) > 100) {
                     throw new Error(translate('按订单总金额计算的比例合计不能超过 100%'));
                   }
                 },
@@ -93,8 +104,10 @@ function RecipientFields({
 
 export default function ServiceCommissionFields({
   form,
+  renovation = false,
 }: {
   form: FormInstance<ServiceForm>;
+  renovation?: boolean;
 }): JSX.Element {
   return (
     <Space direction="vertical" size={12} style={{ ...fullWidth, marginBottom: 20 }}>
@@ -107,9 +120,12 @@ export default function ServiceCommissionFields({
       >
         <InputNumber min={0} precision={2} addonBefore="RM" />
       </Form.Item>
-      <RecipientFields form={form} recipient="designer" />
-      <RecipientFields form={form} recipient="technician" />
-      <Alert type="info" message={translate('平台获得订单总金额扣除设计师和技师费用后的余额。')} />
+      <RecipientFields form={form} recipient="designer" renovation={renovation} />
+      <RecipientFields form={form} recipient="technician" renovation={renovation} />
+      {renovation && <RecipientFields form={form} recipient="projectManager" renovation={renovation} />}
+      <Alert type="info" message={renovation
+        ? translate('平台获得订单总金额扣除设计师、技师和项目经理费用后的余额。')
+        : translate('平台获得订单总金额扣除设计师和技师费用后的余额。')} />
     </Space>
   );
 }

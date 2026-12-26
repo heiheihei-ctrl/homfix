@@ -47,16 +47,32 @@ export const SERVICE_CATEGORY_OPTIONS: EnumOption<ServiceCategory>[] = [
 export const SERVICE_CATEGORY = toMap(SERVICE_CATEGORY_OPTIONS);
 
 // ---------------- 师傅 ----------------
-export type WorkerIdentity = 'TECHNICIAN' | 'DESIGNER';
-export type WorkerRole = WorkerIdentity | 'BOTH';
+export type WorkerIdentity = 'TECHNICIAN' | 'DESIGNER' | 'PROJECT_MANAGER';
+export type WorkerRole = WorkerIdentity | 'BOTH' | 'TECHNICIAN_PM' | 'DESIGNER_PM' | 'ALL';
 export const WORKER_ROLE_OPTIONS: EnumOption<WorkerIdentity>[] = [
   { value: 'TECHNICIAN', label: translate('技师'), color: 'blue' },
   { value: 'DESIGNER', label: translate('设计师'), color: 'purple' },
+  { value: 'PROJECT_MANAGER', label: translate('项目经理'), color: 'gold' },
 ];
 export const WORKER_ROLE = toMap(WORKER_ROLE_OPTIONS);
 
 export function workerIdentities(role: WorkerRole): WorkerIdentity[] {
-  return role === 'BOTH' ? ['TECHNICIAN', 'DESIGNER'] : [role];
+  if (role === 'ALL') return ['TECHNICIAN', 'DESIGNER', 'PROJECT_MANAGER'];
+  if (role === 'BOTH') return ['TECHNICIAN', 'DESIGNER'];
+  if (role === 'TECHNICIAN_PM') return ['TECHNICIAN', 'PROJECT_MANAGER'];
+  if (role === 'DESIGNER_PM') return ['DESIGNER', 'PROJECT_MANAGER'];
+  return [role];
+}
+
+export function workerRoleOf(roles: WorkerIdentity[]): WorkerRole {
+  const tech = roles.includes('TECHNICIAN');
+  const designer = roles.includes('DESIGNER');
+  const manager = roles.includes('PROJECT_MANAGER');
+  if (tech && designer && manager) return 'ALL';
+  if (tech && designer) return 'BOTH';
+  if (tech && manager) return 'TECHNICIAN_PM';
+  if (designer && manager) return 'DESIGNER_PM';
+  return roles[0] ?? 'TECHNICIAN';
 }
 
 export type TechnicianStatus = 'AVAILABLE' | 'BUSY' | 'PENDING_AUDIT' | 'DISABLED';

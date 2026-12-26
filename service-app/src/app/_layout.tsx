@@ -81,6 +81,7 @@ export default function RootLayout() {
         <PaperProvider theme={paperTheme}>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="manager-order/[id]" />
             <Stack.Screen name="login" />
             <Stack.Screen name="task/[id]" />
             <Stack.Screen name="grab/index" />

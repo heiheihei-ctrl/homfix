@@ -91,18 +91,19 @@ export function ProNotice({ children }: { children: ReactNode }) {
   );
 }
 
-export function ProState({ title, description, icon = 'cube-outline' }: {
+export function ProState({ title, description, icon = 'cube-outline', centered = false }: {
   title: string;
   description?: string;
   icon?: string;
+  centered?: boolean;
 }) {
   return (
-    <View className="gap-3 rounded-[22px] bg-white px-4 py-6">
+    <View className={`gap-3 rounded-[22px] bg-white px-4 py-6${centered ? ' items-center' : ''}`}>
       <View className="h-16 w-16 items-center justify-center rounded-[20px]" style={{ backgroundColor: proColors.tint }}>
         <AppIcon name={icon} size={29} color={proColors.brand} />
       </View>
-      <AppText variant="subtitle" style={{ color: proColors.ink }}>{title}</AppText>
-      {description ? <AppText style={{ color: proColors.muted }}>{description}</AppText> : null}
+      <AppText variant="subtitle" style={{ color: proColors.ink, textAlign: centered ? 'center' : 'left' }}>{title}</AppText>
+      {description ? <AppText style={{ color: proColors.muted, textAlign: centered ? 'center' : 'left' }}>{description}</AppText> : null}
     </View>
   );
 }

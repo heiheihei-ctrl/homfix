@@ -4,7 +4,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { PageResult } from '../common/dto/pagination.dto';
 import { scopeBranchWhere, scopeCity, type AuthenticatedUser } from '../common/types/authenticated-user';
-import { ReassignOrderDto, WorkerExceptionDto, AssignOrderDto, QueryOrderDto, ReviewOrderRefundDto, UpdateOrderStatusDto } from './dto/order.dto';
+import { ReassignOrderDto, WorkerExceptionDto, AssignOrderDto, AssignProjectManagerDto, QueryOrderDto, ReviewOrderRefundDto, UpdateOrderStatusDto } from './dto/order.dto';
 import { OrdersService, type OrderView } from './orders.service';
 
 @Controller('orders')
@@ -35,6 +35,13 @@ export class OrdersController {
   }
 
   /** 派单 */
+  @Patch(':id/project-manager')
+  @Roles(Role.admin, Role.manager, Role.staff, Role.branch)
+  assignProjectManager(@Param('id', ParseIntPipe) id: number, @Body() dto: AssignProjectManagerDto,
+    @CurrentUser() user: AuthenticatedUser): Promise<OrderView> {
+    return this.ordersService.assignProjectManager(id, dto.projectManagerId, scopeBranchWhere(user), user.username);
+  }
+
   @Patch(':id/assign')
   @Roles(Role.admin, Role.manager, Role.staff, Role.branch)
   assign(

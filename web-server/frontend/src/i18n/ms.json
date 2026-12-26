@@ -1484,5 +1484,14 @@
   "提醒时间": "Masa peringatan",
   "确认时间": "Masa pengesahan",
   "失败次数": "Percubaan gagal",
-  "失败原因": "Sebab kegagalan"
+  "失败原因": "Sebab kegagalan",
+  "确认删除提醒规则？": "Padam peraturan peringatan ini?",
+  "删除后将停止此规则，并永久删除相关提醒记录。": "Pemadaman menghentikan peraturan ini dan memadamkan rekod peringatannya secara kekal.",
+  "项目经理": "Pengurus projek",
+  "项目经理费用": "Yuran pengurus projek",
+  "指定项目经理": "Tugaskan pengurus projek",
+  "更换项目经理": "Tukar pengurus projek",
+  "选择项目经理": "Pilih pengurus projek",
+  "项目经理已指定": "Pengurus projek ditugaskan",
+  "平台获得订单总金额扣除设计师、技师和项目经理费用后的余额。": "Platform menerima baki selepas yuran pereka, juruteknik dan pengurus projek ditolak."
 }

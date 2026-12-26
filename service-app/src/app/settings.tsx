@@ -24,6 +24,9 @@ export default function SettingsScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const pushEnabled = usePreferencesStore((state) => state.pushEnabled);
   const setPushEnabled = usePreferencesStore((state) => state.setPushEnabled);
+  const activeRole = usePreferencesStore((state) => state.activeRole);
+  const setActiveRole = usePreferencesStore((state) => state.setActiveRole);
+  const worker = useAuthStore((state) => state.worker);
   const signOut = useAuthStore((state) => state.signOut);
   const switching = dialog === 'switch';
   const about = t('settings.aboutApp', { name: t('auth.welcomeTitle') });
@@ -53,6 +56,15 @@ export default function SettingsScreen() {
           <ListRow icon="bell-outline" tone="brand" title={t('settings.push')} subtitle={t('settings.pushHint')}
             showChevron={false} right={<Switch accessibilityLabel={t('settings.push')} value={pushEnabled} onValueChange={setPushEnabled} />} last />
         </ListGroup>
+        {worker && worker.roles.length > 1 ? <View className="gap-2">
+          <AppText variant="subtitle">{t('roles.switchTitle')}</AppText>
+          <View className="flex-row gap-2">
+            {worker.roles.map(option => <View key={option} className="flex-1">
+              <ProButton label={t(`roles.${option}`)} outline={activeRole !== option}
+                onPress={() => setActiveRole(option)} />
+            </View>)}
+          </View>
+        </View> : null}
         <ListGroup>
           <ListRow icon="information-outline" tone="brand" title={about} value={version}
             onPress={() => setDialog('about')} last />

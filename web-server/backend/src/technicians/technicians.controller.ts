@@ -46,9 +46,10 @@ export class TechniciansController {
   available(
     @Query('city') city: string | undefined,
     @Query('skills') skills: string | string[] | undefined,
+    @Query('role') role: string | undefined,
     @CurrentUser() user: AuthenticatedUser,
   ): ReturnType<TechniciansService['available']> {
-    return this.techniciansService.available(scopeCity(user) ?? city, skills);
+    return this.techniciansService.available(scopeCity(user) ?? city, skills, role);
   }
 
   @Get('credit-rules')

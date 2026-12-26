@@ -2,6 +2,7 @@ import { readServiceWorkflow } from '../services/service-workflow';
 import { servicePaymentNodes, scheduledPayments } from '../services/service-payment-nodes';
 import { hasPendingPayment, releasePayment } from './mobile-payment-plan';
 import { snapshotOrderCommission } from '../services/order-commission';
+import { computeServiceSplit, readCommission } from '../services/service-commission';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { MobileAccount, Order, OrderStatus, PaymentMethod, Prisma, ServiceCategory } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -497,6 +498,13 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
 
     const isRenovation = serviceData.businessType === 'RENOVATION' ||
       (!serviceData.businessType && service.categoryId === 'renovation');
+    const commissionRule = isRenovation ? readCommission(serviceData) : null;
+    if (commissionRule) {
+      const split = computeServiceSplit(commissionRule, amount, undefined, 0, true);
+      if (split.platformAmount < 0) throw new BadRequestException('服务分账金额超过订单总额');
+      // Keep the rule on the order so later quote changes use the original service terms.
+      serviceData.initialManagerSplit = split;
+    }
     const paymentPlan = servicePaymentNodes(
       serviceData.paymentNodes, isRenovation ? 'RENOVATION' : 'REPAIR',
     );
@@ -515,6 +523,8 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
       centerId: center.id,
       serviceId: service.id,
       type: isRenovation ? 'renovation' : 'repair',
+      ...(isRenovation ? { serviceSplit: serviceData.initialManagerSplit } : {}),
+      ...(commissionRule ? { commissionRule } : {}),
       state: 'repair_pending',
       cover: service.icon,
       urgent: input.urgent === true,
@@ -548,6 +558,7 @@ export class MobileOrdersService implements OnModuleInit, OnModuleDestroy {
         city: center.city,
         address,
         amount,
+        managerDispatch: isRenovation,
         scheduledAt,
         mobileData: json(details),
       } });

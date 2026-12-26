@@ -4,7 +4,9 @@ import { repairVisitFeeWaived } from '../mobile/mobile-cancellation';
 import { document } from '../mobile/mobile.utils';
 import { computeServiceSplit, readCommission, type ServiceSplit } from './service-commission';
 
-type CommissionOrder = Pick<Order, 'serviceName'> & { mobileData: unknown; taskData: unknown; amount: unknown };
+type CommissionOrder = Pick<Order, 'serviceName' | 'managerDispatch' | 'projectManagerId'> & {
+  mobileData: unknown; taskData: unknown; amount: unknown;
+};
 type ServiceReader = Pick<Prisma.TransactionClient, 'serviceItem'>;
 
 export async function orderCommissionReader(prisma: ServiceReader) {
@@ -31,7 +33,8 @@ export async function orderCommissionReader(prisma: ServiceReader) {
     const visitFee = repairVisitFeeWaived(details, task)
       ? 0
       : Number(taskQuote.visitFee ?? repairQuote.visitFee ?? 0);
-    return computeServiceSplit(commission, Number(order.amount), laborFee, Number.isFinite(visitFee) ? visitFee : 0);
+    return computeServiceSplit(commission, Number(order.amount), laborFee, Number.isFinite(visitFee) ? visitFee : 0,
+      order.managerDispatch);
   };
 }
 
@@ -42,6 +45,18 @@ export function validateOrderSplit(split: ServiceSplit): void {
 }
 
 export async function snapshotOrderCommission(prisma: ServiceReader, order: CommissionOrder) {
+  const details = document(order.mobileData);
+  if (order.managerDispatch && details.commissionRule) {
+    if (!order.projectManagerId) throw new BadRequestException('请先指定项目经理');
+    const commission = readCommission(details.commissionRule);
+    const taskQuote = document(document(order.taskData).quote);
+    const labor = Number(taskQuote.laborFee ?? commission.laborFee);
+    const visit = Number(taskQuote.visitFee ?? 0);
+    const split = computeServiceSplit(commission, Number(order.amount),
+      Number.isFinite(labor) ? labor : commission.laborFee, Number.isFinite(visit) ? visit : 0, true);
+    validateOrderSplit(split);
+    return split;
+  }
   const readSplit = await orderCommissionReader(prisma);
   const split = readSplit(order);
   validateOrderSplit(split);

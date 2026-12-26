@@ -25,7 +25,7 @@ import { document, json, records, text } from './mobile.utils';
 const SETTINGS_KEY = 'auto_dispatch';
 const SCAN_INTERVAL_MS = 15_000;
 const MARKET_ORDERS: Prisma.OrderWhereInput = {
-  status: 'PENDING', technicianId: null, technicianName: null,
+  status: 'PENDING', managerDispatch: false, projectManagerId: null, technicianId: null, technicianName: null,
 };
 
 const defaultRules = { enabled: false, waitMinutes: 15 };
@@ -129,7 +129,7 @@ export class MobileAutoDispatchService implements OnModuleInit, OnModuleDestroy 
     }
     const skills = await orderServiceSkills(this.prisma, order);
     const workers = await this.prisma.technician.findMany({
-      where: { city: order.city, role: { in: ['TECHNICIAN', 'BOTH'] }, status: 'AVAILABLE' },
+      where: { city: order.city, role: { in: ['TECHNICIAN', 'BOTH', 'TECHNICIAN_PM', 'ALL'] }, status: 'AVAILABLE' },
     });
     const eligible = workers.filter((worker) =>
       skillMatched(worker.skills, skills) && !this.worker.rejectedTask(order, worker.id),

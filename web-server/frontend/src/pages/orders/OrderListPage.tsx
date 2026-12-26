@@ -29,6 +29,7 @@ import { useSearchParams } from 'react-router-dom';
 import PageContainer from '@/components/PageContainer';
 import {
   useAssignOrder,
+  useAssignProjectManager,
   useWorkerException,
   useAvailableTechnicians,
   useOrders,
@@ -44,6 +45,7 @@ import {
   ORDER_STATUS_OPTIONS,
   SERVICE_CATEGORY,
   type OrderStatus,
+  workerIdentities,
 } from '@/constants/enums';
 import { formatCurrency } from '@/utils/format';
 import { useAuthStore } from '@/stores/auth';
@@ -121,6 +123,10 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
     setException({ order, action });
   };
   const [assignTarget, setAssignTarget] = useState<Order | null>(null);
+  const [managerTarget, setManagerTarget] = useState<Order | null>(null);
+  const [selectedManager, setSelectedManager] = useState<number>();
+  const managerMutation = useAssignProjectManager();
+  const managers = useAvailableTechnicians(undefined, undefined, !!managerTarget, 'PROJECT_MANAGER');
   const [selectedTech, setSelectedTech] = useState<number>();
   const [selectedTeam, setSelectedTeam] = useState<number[]>([]);
 
@@ -144,7 +150,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
   );
 
   const eligibleWorkers = (techniciansQuery.data ?? []).filter(
-    (worker) => (worker.role === 'BOTH' || worker.role === (designAssignment ? 'DESIGNER' : 'TECHNICIAN')) && !assignedIds.has(worker.id),
+    (worker) => workerIdentities(worker.role).includes(designAssignment ? 'DESIGNER' : 'TECHNICIAN') && !assignedIds.has(worker.id),
   );
 
   const patchQuery = (patch: Partial<OrderQuery>): void =>
@@ -284,7 +290,19 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
             <Button type="link" size="small" onClick={() => setDetail(record)}>
               {translate('详情')}
             </Button>
-            {canAssign && (canDispatchConstruction(record) || (record.status === 'PENDING' &&
+            {record.managerDispatch && record.mobileData?.managerInvitation === 'pending' && (
+              <Tag color="orange">{translate('项目经理待接单')}</Tag>
+            )}
+            {record.managerDispatch && record.mobileData?.managerInvitation === 'declined' && (
+              <Tag color="red">{translate('项目经理已拒单')}</Tag>
+            )}
+            {canAssign && record.managerDispatch && record.status !== 'COMPLETED' && record.status !== 'CANCELLED' && (
+              <Button type="link" size="small" onClick={() => {
+                setManagerTarget(record);
+                setSelectedManager(record.projectManagerId ?? undefined);
+              }}>{record.projectManagerId ? translate('更换项目经理') : translate('指定项目经理')}</Button>
+            )}
+            {canAssign && !record.managerDispatch && (canDispatchConstruction(record) || (record.status === 'PENDING' &&
               !isRenovationConstruction(record) &&
               record.mobileData?.state !== 'material_confirm' &&
               !(record.mobileData?.type === 'renovation' && record.mobileData.state === 'construction') &&
@@ -298,7 +316,7 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
                 {canDispatchConstruction(record) ? translate('派施工任务') : translate('派单')}
               </Button>
             )}
-            {record.status === 'PROCESSING' && canChangeStatus && record.technicianId &&
+            {record.status === 'PROCESSING' && canChangeStatus && !record.managerDispatch && record.technicianId &&
               !record.mobileData?.acceptedAt && !['waiting_confirm', 'done', 'unable'].includes(String(record.taskData?.status)) && (
               <Button type="link" size="small" onClick={() => openException(record, 'reassign')}>{translate('改派')}</Button>
             )}
@@ -461,13 +479,26 @@ export default function OrderListPage({ presetStatus, title }: Props): JSX.Eleme
           {replacing && <Select style={{ width: '100%' }} placeholder={translate('选择接替人员')}
             value={replacementId} onChange={setReplacementId} loading={replacements.isLoading}
             options={replacements.data?.filter(person => !currentIds.includes(person.id) &&
-              (person.role === 'BOTH' || person.role === (isDesign ? 'DESIGNER' : 'TECHNICIAN')))
+              workerIdentities(person.role).includes(isDesign ? 'DESIGNER' : 'TECHNICIAN'))
               .map(person => ({ value: person.id, label: person.name + ' #' + person.id }))} />}
           <Input.TextArea maxLength={200} value={reason} onChange={event => setReason(event.target.value)}
             placeholder={translate('填写原因')} />
         </Space>
       </Modal>
       {/* 派单 */}
+      <Modal title={translate('指定项目经理')} open={!!managerTarget} onCancel={() => setManagerTarget(null)}
+        confirmLoading={managerMutation.isPending} okButtonProps={{ disabled: !selectedManager }}
+        onOk={() => {
+          if (!managerTarget || !selectedManager) return;
+          void managerMutation.mutateAsync({ id: managerTarget.id, projectManagerId: selectedManager }).then(() => {
+            message.success(translate('项目经理已指定'));
+            setManagerTarget(null);
+          });
+        }}>
+        <Select style={{ width: '100%' }} showSearch optionFilterProp="label" loading={managers.isLoading}
+          placeholder={translate('选择项目经理')} value={selectedManager} onChange={setSelectedManager}
+          options={(managers.data ?? []).map(person => ({ value: person.id, label: person.name }))} />
+      </Modal>
       <Modal
         title={
           <Space>

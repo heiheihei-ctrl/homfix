@@ -56,23 +56,24 @@ function startOfDayMY(): Date {
 export async function loadWorkboardEarnings(prisma: PrismaService, account: MobileAccount) {
   if (!account.technicianId) return { todayEarnings: 0, monthEarnings: 0 };
   const technicianId = account.technicianId;
-  const [rows, technician, readSplit] = await Promise.all([
+  const [rows, readSplit] = await Promise.all([
     prisma.order.findMany({
       where: {
-        AND: [workerOrderScope(technicianId)],
+        AND: [{ OR: [workerOrderScope(technicianId), { projectManagerId: technicianId, managerDispatch: true },
+          { managerDispatch: true, mobileData: { path: ['reviewDesigner', 'id'], equals: technicianId } }] }],
         status: OrderStatus.COMPLETED,
         updatedAt: { gte: startOfMonthMY() },
       },
-      select: { technicianId: true, updatedAt: true, serviceName: true, amount: true, taskData: true, mobileData: true },
+      select: { technicianId: true, projectManagerId: true, managerDispatch: true, updatedAt: true,
+        serviceName: true, amount: true, taskData: true, mobileData: true },
     }),
-    prisma.technician.findUnique({ where: { id: technicianId }, select: { role: true } }),
     orderCommissionReader(prisma),
   ]);
   const today = startOfDayMY();
   let monthEarnings = 0;
   let todayEarnings = 0;
   for (const row of rows) {
-    const income = personalIncome(row, technicianId, technician?.role === 'DESIGNER', readSplit(row));
+    const income = personalIncome(row, technicianId, readSplit(row));
     if (income === null) continue;
     monthEarnings += income;
     if (row.updatedAt >= today) todayEarnings += income;
@@ -100,16 +101,20 @@ export function crewShare(amount: number, index: number, count: number) {
 }
 
 function personalIncome(
-  row: { technicianId: number | null; taskData: unknown },
+  row: { technicianId: number | null; projectManagerId?: number | null; managerDispatch?: boolean;
+    taskData: unknown; mobileData: unknown },
   id: number,
-  designer: boolean,
-  split: { technicianAmount: number; designerAmount: number },
+  split: { technicianAmount: number; designerAmount: number; projectManagerAmount?: number },
 ): number | null {
   const members = completedCrew(row);
   const index = members.findIndex(member => member.id === id);
-  if (index < 0) return null;
-  return designer && !members[index].construction ? split.designerAmount
-    : crewShare(split.technicianAmount, index, members.length);
+  const designerId = Number(document(document(row.mobileData).reviewDesigner).id);
+  const design = row.managerDispatch && designerId === id ? split.designerAmount : 0;
+  const manager = row.managerDispatch && row.projectManagerId === id ? (split.projectManagerAmount ?? 0) : 0;
+  if (index < 0) return design + manager > 0 ? round2(design + manager) : null;
+  const execution = !members[index].construction && document(row.taskData).phase === 'design'
+    ? split.designerAmount : crewShare(split.technicianAmount, index, members.length);
+  return round2(execution + (document(row.taskData).phase === 'design' ? 0 : design) + manager);
 }
 
 function round2(value: number): number {
@@ -151,6 +156,8 @@ function indexWithdrawals(withdrawals: Document[]) {
 export async function lockSettlementOrders(db: Prisma.TransactionClient, technicianId: number) {
   const locked = await db.$queryRaw<{ id: number }[]>`SELECT id FROM orders
     WHERE status = 'COMPLETED' AND (technician_id = ${technicianId}
+      OR (manager_dispatch = true AND project_manager_id = ${technicianId})
+      OR (manager_dispatch = true AND (mobile_data->'reviewDesigner'->>'id') = ${String(technicianId)})
       OR (task_data->'constructionAssignments') ? ${String(technicianId)})
     ORDER BY id FOR UPDATE`;
   return locked.map(row => row.id);
@@ -165,7 +172,9 @@ export async function loadSettlementLedger(
   const [orders, technicians, readSplit, withdrawalRows] = await Promise.all([
     db.order.findMany({
       where: {
-        AND: technicianId === undefined ? undefined : [workerOrderScope(technicianId)],
+        AND: technicianId === undefined ? undefined : [{ OR: [workerOrderScope(technicianId),
+          { projectManagerId: technicianId, managerDispatch: true },
+          { managerDispatch: true, mobileData: { path: ['reviewDesigner', 'id'], equals: technicianId } }] }],
         status: OrderStatus.COMPLETED,
         id: lockedIds ? { in: lockedIds } : undefined,
       },
@@ -215,12 +224,23 @@ export async function loadSettlementLedger(
     const eligible = due > 0 && due === cents(order.amount) && (net.get(order.orderNo) ?? 0) >= due &&
       details.state !== 'refund_pending' && !activeClaim(details) && !['pending', 'approved'].includes(refundStatus) &&
       document(details.afterSale).refundStatus !== 'PENDING';
-    return crew.flatMap(({ id, construction }, index) => {
+    const participants = [...crew];
+    const designerId = Number(document(details.reviewDesigner).id);
+    if (order.managerDispatch && Number.isSafeInteger(designerId) && designerId > 0 && !participants.some(member => member.id === designerId)) {
+      participants.push({ id: designerId, name: '', construction: false });
+    }
+    if (order.managerDispatch && order.projectManagerId && !participants.some(member => member.id === order.projectManagerId)) {
+      participants.push({ id: order.projectManagerId, name: '', construction: false });
+    }
+    return participants.flatMap(({ id, construction }, index) => {
       if (!id || (technicianId !== undefined && id !== technicianId)) return [];
       const technician = byId.get(id);
       if (!technician) return [];
-      const income = cents(!construction && technician.role === 'DESIGNER'
-        ? split.designerAmount : crewShare(split.technicianAmount, index, crew.length));
+      const execution = index < crew.length ? (!construction && document(order.taskData).phase === 'design'
+        ? split.designerAmount : crewShare(split.technicianAmount, index, crew.length)) : 0;
+      const design = order.managerDispatch && designerId === id && document(order.taskData).phase !== 'design' ? split.designerAmount : 0;
+      const income = cents(execution + design + (order.managerDispatch && order.projectManagerId === id
+        ? (split.projectManagerAmount ?? 0) : 0));
       if (!Number.isSafeInteger(income) || income < 0 || income > due) return [];
       const manual = document(details.crewSettlements)[String(id)];
       const finalized = closed.has(order.orderNo) || Boolean(manual);

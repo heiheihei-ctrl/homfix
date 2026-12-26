@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthModule } from '../auth/auth.module';
 import { ConfigService } from '@nestjs/config';
 import { ManagementModule } from '../management/management.module';
+import { OrdersModule } from '../orders/orders.module';
 import { AssurePayClient } from './assure-pay-client';
 import { PaymentCallbackController } from './payment-callback.controller';
 import { MobileAutoDispatchService } from './mobile-auto-dispatch.service';
@@ -23,6 +24,7 @@ import { MobileDiagnosisService } from './mobile-diagnosis.service';
 @Module({
   imports: [
     ManagementModule,
+    OrdersModule,
     AuthModule,
     JwtModule.registerAsync({
       inject: [ConfigService],

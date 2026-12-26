@@ -113,6 +113,10 @@ enum WorkerRole {
   TECHNICIAN // 技师
   DESIGNER // 设计师
   BOTH // 技师和设计师
+    PROJECT_MANAGER
+    TECHNICIAN_PM
+    DESIGNER_PM
+    ALL
 }
 
 /// 师傅状态
@@ -173,6 +177,8 @@ model Order {
   technicianName String?         @map("technician_name") @db.VarChar(64)
   customerId     String?         @map("customer_id")
   technicianId   Int?            @map("technician_id")
+    projectManagerId Int?           @map("project_manager_id")
+    managerDispatch Boolean         @default(false) @map("manager_dispatch")
   mobileData     Json            @default("{}") @map("mobile_data")
   taskData       Json            @default("{}") @map("task_data")
   scheduledAt    DateTime?       @map("scheduled_at")
@@ -182,6 +188,7 @@ model Order {
   checkouts MobilePaymentCheckout[]
 
   @@index([status])
+    @@index([projectManagerId])
   @@index([city])
   @@index([createdAt])
   @@map("orders")

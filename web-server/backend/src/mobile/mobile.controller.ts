@@ -27,6 +27,31 @@ import { Document, document, records, phoneNumber, required } from './mobile.uti
 import { MembershipCardsService } from '../management/membership-cards.service';
 import { MessageRemindersService } from '../management/message-reminders.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { OrdersService } from '../orders/orders.service';
+import { workerIdentity } from '../technicians/worker-roles';
+import { orderServiceSkills } from '../common/utils/order-skills';
+import { skillMatched } from '../common/utils/skills';
+import { mobileOrderState } from './mobile-order-state';
+import { loadTechnicianStats } from '../technicians/technician-stats';
+import type { Order } from '@prisma/client';
+
+function managerOrderView(order: Order) {
+  const details = document(order.mobileData);
+  const task = document(order.taskData);
+  return {
+    id: order.id, orderNo: order.orderNo, serviceName: order.serviceName,
+    customerName: order.customerName, customerPhone: order.phone,
+    city: order.city, address: order.address, status: order.status,
+    orderState: mobileOrderState(order), amount: Number(order.amount),
+    scheduledAt: order.scheduledAt?.toISOString() ?? null,
+    notes: String(details.notes ?? ''),
+    phase: String(task.phase ?? 'survey'), taskStatus: String(task.status ?? ''),
+    technicianId: order.technicianId, technicianName: order.technicianName,
+    managerInvitationPending: details.managerInvitation === 'pending' && !['COMPLETED', 'CANCELLED'].includes(order.status),
+    constructionAssignments: document(task.constructionAssignments),
+    createdAt: order.createdAt.toISOString(),
+  };
+}
 @Public()
 @Controller('mobile')
 export class MobileController {
@@ -45,6 +70,7 @@ export class MobileController {
     private readonly membershipCards: MembershipCardsService,
     private readonly reminders: MessageRemindersService,
     private readonly prisma: PrismaService,
+    private readonly managerOrders: OrdersService,
   ) {}
 
   @All('*path')
@@ -188,6 +214,96 @@ export class MobileController {
   ): Promise<unknown> {
     const { account, method, path, body, query, language } = input;
     const [resource, id, action] = path;
+    if (resource === 'manager-orders') {
+      const technicianId = account.technicianId ?? -1;
+      const manager = await this.prisma.technician.findUnique({ where: { id: technicianId } });
+      if (!manager || manager.status !== 'AVAILABLE' || !workerIdentity(manager.role).roles.includes('manager')) {
+        throw new ForbiddenException('Project manager access required.');
+      }
+      if (method === 'GET' && !id) {
+        const orders = await this.prisma.order.findMany({ where: { managerDispatch: true, projectManagerId: technicianId },
+          orderBy: { createdAt: 'desc' } });
+        return orders.map(managerOrderView);
+      }
+      const orderId = Number(id);
+      if (!Number.isSafeInteger(orderId) || orderId <= 0) throw new ForbiddenException('Invalid order.');
+      const scope = { managerDispatch: true, projectManagerId: technicianId };
+      if (method === 'POST' && action === 'respond') {
+        if (typeof body.accepted !== 'boolean') throw new ForbiddenException('Invalid invitation response.');
+        return this.managerOrders.respondToManagerInvitation(orderId, technicianId, manager.name, body.accepted);
+      }
+      if (method === 'GET' && !action) {
+        const order = await this.prisma.order.findFirst({ where: { id: orderId, ...scope } });
+        if (!order) throw new NotFoundException('Order not found.');
+        const view = managerOrderView(order);
+        const ids = [...new Set([order.technicianId, ...Object.keys(view.constructionAssignments).map(Number)]
+          .filter((id): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0))];
+        const [requiredSkills, workers, stats, icons, customer] = await Promise.all([
+          orderServiceSkills(this.prisma, order),
+          this.prisma.technician.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, skills: true, role: true } }),
+          loadTechnicianStats(this.prisma, ids),
+          this.catalog.orderServiceIcons([order]),
+          order.customerId ? this.prisma.mobileAccount.findUnique({
+            where: { id: order.customerId }, select: { profile: true },
+          }) : null,
+        ]);
+        const avatar = document(customer?.profile).avatar;
+        const checkinAt = document(document(order.taskData).checkin).at;
+        return { ...view, requiredSkills, serviceIcon: icons.get(order.id),
+          customerAvatar: typeof avatar === 'string' ? avatar : undefined,
+          checkinAt: typeof checkinAt === 'string' ? checkinAt : undefined,
+          assignedWorkers: workers.map(worker => ({
+          ...worker, rating: stats.get(worker.id)?.rating ?? 0, orderCount: stats.get(worker.id)?.orderCount ?? 0,
+        })) };
+      }
+      if (method === 'GET' && action === 'candidates') {
+        const order = await this.prisma.order.findFirst({ where: { id: orderId, ...scope } });
+        if (!order) throw new NotFoundException('Order not found.');
+        if (document(order.mobileData).managerInvitation === 'pending') {
+          throw new ForbiddenException('Accept the order invitation before assigning workers.');
+        }
+        const design = document(order.taskData).phase === 'design';
+        const required = design ? [] : await orderServiceSkills(this.prisma, order);
+        const workers = await this.prisma.technician.findMany({ where: { city: order.city, status: 'AVAILABLE',
+          role: { in: design ? ['DESIGNER', 'BOTH', 'DESIGNER_PM', 'ALL']
+            : ['TECHNICIAN', 'BOTH', 'TECHNICIAN_PM', 'ALL'] } }, orderBy: { name: 'asc' } });
+        const eligible = workers.filter(worker => worker.id !== order.projectManagerId && skillMatched(worker.skills, required));
+        const stats = await loadTechnicianStats(this.prisma, eligible.map(worker => worker.id));
+        return eligible.map(worker => ({
+          id: worker.id, name: worker.name, skills: worker.skills, role: worker.role,
+          rating: stats.get(worker.id)?.rating ?? 0, orderCount: stats.get(worker.id)?.orderCount ?? 0,
+        }));
+      }
+      if (method === 'POST' && action === 'assign') {
+        const ids = Array.isArray(body.technicianIds) ? body.technicianIds.map(Number)
+          : body.technicianId == null ? [] : [Number(body.technicianId)];
+        if (!ids.length || ids.length > 20 || new Set(ids).size !== ids.length ||
+            ids.some(value => !Number.isSafeInteger(value) || value <= 0)) {
+          throw new ForbiddenException('Invalid assignment.');
+        }
+        return this.managerOrders.assign(orderId, {
+          technicianId: ids.length === 1 ? ids[0] : undefined,
+          technicianIds: ids.length > 1 ? ids : undefined,
+        }, scope, manager.name, technicianId);
+      }
+      if (method === 'POST' && action === 'reassign') {
+        if (![body.technicianId, body.replacementId].every(value => Number.isSafeInteger(Number(value)) && Number(value) > 0)) {
+          throw new ForbiddenException('Invalid assignment.');
+        }
+        return this.managerOrders.reassign(orderId, {
+        technicianId: Number(body.technicianId), replacementId: Number(body.replacementId),
+        reason: String(body.reason ?? '').trim(),
+      }, scope, manager.name, technicianId);
+      }
+      if (method === 'POST' && action === 'withdraw') {
+        if (!Number.isSafeInteger(Number(body.technicianId)) || Number(body.technicianId) <= 0) {
+          throw new ForbiddenException('Invalid assignment.');
+        }
+        return this.managerOrders.withdrawManagerAssignment(
+        orderId, Number(body.technicianId), technicianId, manager.name);
+      }
+      throw new ForbiddenException('Unsupported project manager action.');
+    }
     if (method === 'GET' && resource === 'reminders' && id === 'pending' && path.length === 2) {
       return this.reminders.pendingFor(account, language);
 

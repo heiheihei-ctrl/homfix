@@ -434,7 +434,7 @@ export class MobileWorkerService {
     const { roles } = workerIdentity(technician.role);
     const [rows, origin] = await Promise.all([
       this.prisma.order.findMany({
-        where: { id: orderId, status: 'PENDING', technicianId: null, technicianName: null, city: technician.city },
+        where: { id: orderId, status: 'PENDING', managerDispatch: false, technicianId: null, technicianName: null, city: technician.city },
       }),
       recentDispatchLocation(this.prisma, technician.id),
     ]);
@@ -500,7 +500,7 @@ export class MobileWorkerService {
     await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE NOWAIT`;
       const order = await transaction.order.findFirst({
-        where: { id: orderId, status: 'PENDING', technicianId: null, technicianName: null },
+        where: { id: orderId, status: 'PENDING', managerDispatch: false, technicianId: null, technicianName: null },
       });
       if (!order || grabRole(order) !== job.role ||
           this.hasRejection(order, account.technicianId ?? -1)) throw new ConflictException('Job unavailable.');
@@ -1001,6 +1001,8 @@ export class MobileWorkerService {
       ...profile,
       id: account.id,
       phone: account.phone,
+      name: technician?.name ?? profile.name,
+      nickname: technician?.name ?? profile.nickname,
       ...(Array.isArray(technician?.skills) ? { skills: technician.skills.map(text) } : {}),
       ...workerIdentity(technician?.role),
       creditScore: creditBalance(account.profile, settings),

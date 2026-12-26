@@ -13,8 +13,9 @@ import { storeImageDataUrl } from '../mobile/mobile-uploads';
 import { clearArrival } from '../mobile/mobile-arrival';
 import { reworkTask } from '../mobile/worker-rework';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { OrderStatus, Prisma, TechnicianStatus, WorkerRole, type Order } from '@prisma/client';
+import { OrderStatus, Prisma, TechnicianStatus, type Order } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { MANAGER_ROLES } from '../technicians/worker-roles';
 import { syncTechnicianStats } from '../technicians/technician-stats';
 import { skipTake, toPage, type PageResult } from '../common/dto/pagination.dto';
 import { decimalToNumber } from '../common/utils/number';
@@ -241,10 +242,13 @@ export class OrdersService {
     });
   }
 
-  async reassign(id: number, dto: ReassignOrderDto, scope: Prisma.OrderWhereInput, actor: string) {
+  async reassign(id: number, dto: ReassignOrderDto, scope: Prisma.OrderWhereInput, actor: string, managerId?: number) {
     return this.prisma.$transaction(async db => {
       await db.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
       const order = await db.order.findFirst({ where: { id, ...scope } });
+      if (order?.managerDispatch && order.projectManagerId !== managerId) {
+        throw new BadRequestException('该局改订单由项目经理改派');
+      }
       const previous = order && orderForWorker(order, dto.technicianId);
       if (!order || !previous) throw new NotFoundException('任务不存在');
       const details = document(order.mobileData);
@@ -257,14 +261,14 @@ export class OrdersService {
             .includes(String(mobileOrderState(order)))) {
         throw new BadRequestException('仅支持改派在途任务，请选择其他人员并填写原因。');
       }
+      assertNotOrderProjectManager(order, [dto.replacementId]);
+      assertManagerAccepted(order);
       const worker = await eligibleWorker(db, order, dto.replacementId);
       await clearArrival(db, previous);
       const team = constructionAssignments(task);
       const next: Document = {
-        phase: prior.phase, repairDays: prior.repairDays, status: 'todo', logs: prior.logs,
-        repairLogs: prior.repairLogs, photos: prior.photos, surveyArchive: prior.surveyArchive,
-        designArchive: prior.designArchive, quote: prior.quote, materialSelection: prior.materialSelection,
-        additions: details.additions,
+        ...prior, status: 'todo', checkin: undefined, assigneeId: undefined,
+        assigneeName: undefined, additions: details.additions,
       };
       if (team[dto.technicianId]) {
         delete team[dto.technicianId];
@@ -284,13 +288,94 @@ export class OrdersService {
   }
 
   /** 派单：指派师傅并进入服务中 */
+  async assignProjectManager(id: number, projectManagerId: number, scope: Prisma.OrderWhereInput, actor: string): Promise<OrderView> {
+    return this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await db.order.findFirst({ where: { id, ...scope } });
+      if (!order) throw new NotFoundException('订单不存在');
+      if (!order.managerDispatch || document(order.mobileData).type !== 'renovation' ||
+          order.status === 'COMPLETED' || order.status === 'CANCELLED') {
+        throw new BadRequestException('仅新局改进行中订单可指定项目经理');
+      }
+      const manager = await db.technician.findFirst({ where: {
+        id: projectManagerId, status: TechnicianStatus.AVAILABLE,
+        role: { in: MANAGER_ROLES },
+      } });
+      if (!manager) throw new BadRequestException('请选择可用的项目经理');
+      const details = document(order.mobileData);
+      if (order.projectManagerId === manager.id && details.managerInvitation === 'pending') return toView(order);
+      details.managerInvitation = 'pending';
+      recordCenterAction(details, actor, `邀请项目经理 ${manager.name}，等待确认`);
+      const saved = await db.order.update({ where: { id }, data: {
+        projectManagerId: manager.id, mobileData: json(details),
+      } });
+      const account = await db.mobileAccount.findUnique({ where: { technicianId: manager.id } });
+      if (account?.kind === 'worker' && !account.blocked) await pushOrderNotification(account.id, {
+        code: 'project_manager_assigned', orderNo: order.orderNo,
+        title: 'New renovation order', body: order.serviceName,
+      }, db);
+      return toView(saved);
+    });
+  }
+
+  async respondToManagerInvitation(id: number, managerId: number, actor: string, accepted: boolean) {
+    return this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await db.order.findFirst({ where: { id, managerDispatch: true, projectManagerId: managerId } });
+      if (!order || ['COMPLETED', 'CANCELLED'].includes(order.status)) throw new NotFoundException('订单不存在');
+      const details = document(order.mobileData);
+      if (details.managerInvitation !== 'pending') throw new BadRequestException('该邀请已处理');
+      details.managerInvitation = accepted ? 'accepted' : 'declined';
+      recordCenterAction(details, actor, accepted ? '项目经理接受订单邀请' : '项目经理拒绝订单邀请');
+      await db.order.update({ where: { id }, data: {
+        projectManagerId: accepted ? managerId : null, mobileData: json(details),
+      } });
+      return { accepted };
+    });
+  }
+
+  async withdrawManagerAssignment(id: number, technicianId: number, managerId: number, actor: string): Promise<OrderView> {
+    return this.prisma.$transaction(async db => {
+      await db.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      const order = await db.order.findFirst({ where: { id, managerDispatch: true, projectManagerId: managerId } });
+      if (!order || !['PENDING', 'PROCESSING'].includes(order.status)) throw new NotFoundException('任务不存在');
+      assertManagerAccepted(order);
+      const task = document(order.taskData);
+      const team = constructionAssignments(task);
+      const current = orderForWorker(order, technicianId);
+      if (!current || !['todo', 'doing'].includes(String(document(current.taskData).status))) {
+        throw new BadRequestException('当前任务不可撤回');
+      }
+      await clearArrival(db, current);
+      if (Object.keys(team).length) delete team[technicianId];
+      const remainingIds = Object.keys(team).filter(key => team[key].status !== 'rejected');
+      const nextId = remainingIds.length ? Number(remainingIds[0]) : null;
+      const details = document(order.mobileData);
+      recordCenterAction(details, actor, `撤回 #${technicianId} 的当前阶段任务`);
+      const assigned = await db.order.update({ where: { id }, data: {
+        technicianId: Object.keys(team).length ? nextId : null,
+        technicianName: Object.keys(team).length ? (nextId ? String(team[nextId].assigneeName) : null) : null,
+        status: remainingIds.length ? 'PROCESSING' : 'PENDING',
+        taskData: json(Object.keys(constructionAssignments(task)).length || task.phase === 'construction'
+          ? { ...task, constructionAssignments: team, status: remainingIds.length ? task.status : 'todo' }
+          : { ...task, status: 'todo' }),
+        mobileData: json(details),
+      } });
+      return toView(assigned);
+    });
+  }
+
   async assign(
     id: number,
     dto: AssignOrderDto,
     scope: Prisma.OrderWhereInput = {},
     actor = '业务中心',
+    managerId?: number,
   ): Promise<OrderView> {
     const order = await this.detail(id, scope);
+    if (order.managerDispatch && (managerId == null || managerId !== order.projectManagerId)) {
+      throw new BadRequestException('该局改订单由项目经理派单');
+    }
     const state = mobileOrderState(order);
     if (isRenovationConstruction(order) || (document(order.mobileData).type === 'renovation' &&
         (state === 'construction' || state === 'material_confirm'))) {
@@ -318,7 +403,7 @@ export class OrdersService {
       where: {
         ...(dto.technicianId != null ? { id: dto.technicianId } : { name: dto.technicianName }),
         city: order.city,
-        role: { in: [isDesign ? WorkerRole.DESIGNER : WorkerRole.TECHNICIAN, WorkerRole.BOTH] },
+        role: { in: isDesign ? ['DESIGNER', 'BOTH', 'DESIGNER_PM', 'ALL'] : ['TECHNICIAN', 'BOTH', 'TECHNICIAN_PM', 'ALL'] },
         status: TechnicianStatus.AVAILABLE,
       },
     });
@@ -336,12 +421,14 @@ export class OrdersService {
     const updated = await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
       const current = await transaction.order.findFirstOrThrow({ where: { id, ...scope } });
+      assertManagerAccepted(current);
       if (current.status !== OrderStatus.PENDING || mobileOrderState(current) === 'material_confirm' ||
           document(current.taskData).phase !== task.phase ||
           (isDesign && strings(document(current.mobileData).designFiles).length)) {
         throw new BadRequestException('订单阶段已更新，请刷新后再派单。');
       }
       const details = document(current.mobileData);
+      assertNotOrderProjectManager(current, [candidate.id]);
       const technician = await eligibleWorker(transaction, current, candidate.id);
       const phase = isDesign ? '设计' : task.phase === 'construction' ? '施工' : '勘测';
       recordCenterAction(details, actor, `派发${phase}任务给 ${technician.name}`);
@@ -367,6 +454,7 @@ export class OrdersService {
     const updated = await this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRaw`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
       const current = await transaction.order.findFirstOrThrow({ where: { id: order.id, ...scope } });
+      assertManagerAccepted(current);
       const details = document(current.mobileData);
       const previousTask = document(current.taskData);
       const task = previousTask.phase === 'construction'
@@ -391,6 +479,7 @@ export class OrdersService {
           ...task, assigneeId: current.technicianId, assigneeName: current.technicianName,
         };
       }
+      assertNotOrderProjectManager(current, ids);
       const newIds = ids.filter((id) => !assignments[id] || assignments[id].status === 'rejected');
       if (!newIds.length) return current;
       const workers = [];
@@ -561,6 +650,18 @@ export class OrdersService {
       select: { mobileData: true },
     });
     return item ? serviceSkills(item.mobileData) : [];
+  }
+}
+
+function assertManagerAccepted(order: Order): void {
+  if (order.managerDispatch && (!order.projectManagerId || document(order.mobileData).managerInvitation === 'pending')) {
+    throw new BadRequestException('项目经理接单后才能安排人员');
+  }
+}
+
+function assertNotOrderProjectManager(order: Order, workerIds: number[]): void {
+  if (order.managerDispatch && order.projectManagerId !== null && workerIds.includes(order.projectManagerId)) {
+    throw new BadRequestException('项目经理不能给自己派发本订单的任务');
   }
 }
 

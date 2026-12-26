@@ -1484,5 +1484,14 @@
   "提醒时间": "Reminder time",
   "确认时间": "Confirmation time",
   "失败次数": "Failed attempts",
-  "失败原因": "Failure reason"
+  "失败原因": "Failure reason",
+  "确认删除提醒规则？": "Delete this reminder rule?",
+  "删除后将停止此规则，并永久删除相关提醒记录。": "Deleting this rule stops it and permanently deletes its reminder records.",
+  "项目经理": "Project manager",
+  "项目经理费用": "Project manager fee",
+  "指定项目经理": "Assign project manager",
+  "更换项目经理": "Change project manager",
+  "选择项目经理": "Select a project manager",
+  "项目经理已指定": "Project manager assigned",
+  "平台获得订单总金额扣除设计师、技师和项目经理费用后的余额。": "The platform receives the order total after designer, technician and project manager fees."
 }

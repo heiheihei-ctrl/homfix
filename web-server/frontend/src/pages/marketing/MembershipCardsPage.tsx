@@ -24,6 +24,17 @@ export default function MembershipCardsPage(): JSX.Element {
   const [preview, setPreview] = useState<MembershipCard>();
   const cards = useQuery({ queryKey: ['membership-cards'], queryFn: () => request<MembershipCard[]>({ url: endpoint }) });
   const options = useQuery({ queryKey: ['membership-card-services'], queryFn: () => request<Service[]>({ url: `${endpoint}/services` }), enabled: editing !== undefined });
+  const selectedServices = Form.useWatch('services', form) ?? [];
+  const servicePrices = new Map((options.data ?? []).map(({ id, standardFeeCents }) => [id, standardFeeCents]));
+  const serviceAmounts = selectedServices.map((row?: Partial<Scope>) => {
+    const unitPrice = row?.serviceId == null ? undefined : servicePrices.get(row.serviceId);
+    const uses = row?.uses;
+    if (unitPrice == null || uses == null || !Number.isInteger(uses) || uses < 1) return undefined;
+    return { unitPrice, uses, subtotal: unitPrice * uses };
+  });
+  const originalPrice = serviceAmounts.length && serviceAmounts.every((amount) => amount !== undefined)
+    ? serviceAmounts.reduce((total, amount) => total + (amount?.subtotal ?? 0), 0)
+    : undefined;
   const rows = cards.data ?? [];
   const published = rows.filter((card) => card.published);
   const invalidate = () => client.invalidateQueries({ queryKey: ['membership-cards'] });
@@ -125,31 +136,21 @@ export default function MembershipCardsPage(): JSX.Element {
                 </Form.Item></Col>
                 <Col><Form.Item name={[field.name, 'uses']} label={t('消耗次数')} rules={required}><InputNumber min={1} precision={0} /></Form.Item></Col>
                 <Col style={{ paddingTop: 29 }}><Button danger onClick={() => remove(field.name)}>{t('移除')}</Button></Col>
+                {serviceAmounts[field.name] && <Col span={24} style={{ marginTop: -12, marginBottom: 12 }}>
+                  <Typography.Text type="secondary">
+                    {money(serviceAmounts[field.name]!.unitPrice)} × {serviceAmounts[field.name]!.uses}
+                    {' = '}{money(serviceAmounts[field.name]!.subtotal)}
+                  </Typography.Text>
+                </Col>}
               </Row>)}
               <Button type="dashed" onClick={() => add({ uses: 1 })} style={{ width: '100%', marginBottom: 16 }}>+ {t('添加服务')}</Button>
             </>}
           </Form.List>
-          <Form.Item noStyle shouldUpdate>
-            {({ getFieldValue }) => {
-              const rows: (Partial<Scope> | undefined)[] = getFieldValue('services') ?? [];
-              const prices = new Map((options.data ?? []).map((service) => [service.id, service.standardFeeCents]));
-              const amounts = rows.map((row) => {
-                const price = row?.serviceId == null ? undefined : prices.get(row.serviceId);
-                const uses = Number(row?.uses);
-                return price !== undefined && Number.isInteger(uses) && uses > 0 ? price * uses : undefined;
-              });
-              const original = amounts.every((amount): amount is number => amount !== undefined)
-                ? amounts.reduce((sum, amount) => sum + amount, 0)
-                : undefined;
-              return (
-                <div style={{ marginBottom: 16 }}>
-                  <Typography.Text strong>
-                    {t('原价')} {original === undefined ? '—' : money(original)}
-                  </Typography.Text>
-                </div>
-              );
-            }}
-          </Form.Item>
+          <div style={{ marginBottom: 16 }}>
+            <Typography.Text strong>
+              {t('原价')} {originalPrice === undefined ? '—' : money(originalPrice)}
+            </Typography.Text>
+          </div>
           <Form.Item name="rules" label={t('使用规则说明（展示在用户端）')}><Input.TextArea rows={3} maxLength={2000} /></Form.Item>
           <Form.Item name="terms" label={t('购买协议 / 备注')}><Input.TextArea rows={2} maxLength={2000} /></Form.Item>
         </Form>

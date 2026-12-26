@@ -33,7 +33,7 @@ import type {
   UpdateServiceDto,
 } from './dto/service.dto';
 import { readServiceWorkflow, serviceOptions } from './service-workflow';
-import { DEFAULT_COMMISSION, readCommission } from './service-commission';
+import { DEFAULT_COMMISSION, readCommission, computeServiceSplit } from './service-commission';
 
 /** 服务项目：基础字段 + mobileData 中维护的商品化信息 */
 export type ServiceView = Omit<ServiceItem, 'basePrice'> & ReturnType<typeof readServiceWorkflow> & {
@@ -97,6 +97,10 @@ export type ServiceView = Omit<ServiceItem, 'basePrice'> & ReturnType<typeof rea
   technicianFixedAmount: number;
   technicianRate: number;
   technicianBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
+  projectManagerMode: 'FIXED' | 'RATIO';
+  projectManagerFixedAmount: number;
+  projectManagerRate: number;
+  projectManagerBase: 'ORDER_TOTAL' | 'LABOR_FEE' | 'LABOR_AND_VISIT';
 };
 
 /** 取多语言文本里的中文（缺失时退回英文） */
@@ -273,7 +277,7 @@ export class ServicesService {
     return toPage(rows.map(toView), total, query);
   }
 
-  private validateCommission(details: unknown): void {
+  private validateCommission(details: unknown, businessType: string, price: number): void {
     const commission = readCommission(details);
     const designerRate =
       commission.designerMode === 'RATIO' && commission.designerBase === 'ORDER_TOTAL'
@@ -283,8 +287,12 @@ export class ServicesService {
       commission.technicianMode === 'RATIO' && commission.technicianBase === 'ORDER_TOTAL'
         ? commission.technicianRate
         : 0;
-    if (designerRate + technicianRate > 100) {
-      throw new BadRequestException('按订单总金额计算的比例合计不能超过 100%');
+    const managerRate = businessType === 'RENOVATION' && commission.projectManagerMode === 'RATIO' &&
+      commission.projectManagerBase === 'ORDER_TOTAL' ? commission.projectManagerRate : 0;
+    if (designerRate + technicianRate + managerRate > 100 ||
+        computeServiceSplit(commission, price, undefined, Number(document(details).defaultVisitFee) || 0,
+          businessType === 'RENOVATION').platformAmount < 0) {
+      throw new BadRequestException('服务分账金额超过订单总额，请调整费用配置');
     }
   }
 
@@ -321,8 +329,12 @@ export class ServicesService {
         dto.technicianRate ?? DEFAULT_COMMISSION.technicianRate,
       technicianBase:
         dto.technicianBase ?? DEFAULT_COMMISSION.technicianBase,
+      projectManagerMode: businessType === 'RENOVATION' ? (dto.projectManagerMode ?? DEFAULT_COMMISSION.projectManagerMode) : 'RATIO',
+      projectManagerFixedAmount: businessType === 'RENOVATION' ? (dto.projectManagerFixedAmount ?? 0) : 0,
+      projectManagerRate: businessType === 'RENOVATION' ? (dto.projectManagerRate ?? 0) : 0,
+      projectManagerBase: businessType === 'RENOVATION' ? (dto.projectManagerBase ?? DEFAULT_COMMISSION.projectManagerBase) : 'ORDER_TOTAL',
     };
-    this.validateCommission(details);
+    this.validateCommission(details, businessType, dto.basePrice);
     applyServiceTranslations(details, dto.localizedContent);
     setLocalized(details, 'summary', dto.summary);
     setLocalized(details, 'description', dto.description);
@@ -490,7 +502,20 @@ export class ServicesService {
       details.technicianRate = dto.technicianRate;
     if (dto.technicianBase !== undefined)
       details.technicianBase = dto.technicianBase;
-    this.validateCommission(details);
+    const nextBusinessType = serviceBusinessType(details.businessType, dto.categoryId ?? exists.categoryId);
+    if (nextBusinessType === 'RENOVATION') {
+      if (dto.projectManagerMode !== undefined) details.projectManagerMode = dto.projectManagerMode;
+      if (dto.projectManagerFixedAmount !== undefined) details.projectManagerFixedAmount = dto.projectManagerFixedAmount;
+      if (dto.projectManagerRate !== undefined) details.projectManagerRate = dto.projectManagerRate;
+      if (dto.projectManagerBase !== undefined) details.projectManagerBase = dto.projectManagerBase;
+    } else {
+      details.projectManagerMode = 'RATIO';
+      details.projectManagerFixedAmount = 0;
+      details.projectManagerRate = 0;
+      details.projectManagerBase = 'ORDER_TOTAL';
+    }
+    this.validateCommission(details, nextBusinessType,
+      dto.basePrice ?? Number(exists.basePrice));
 
     const updated = await this.prisma.serviceItem.update({
       where: { id },

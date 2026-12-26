@@ -63,7 +63,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const role = await AsyncStorage.getItem(snapshotKey).catch(() => null);
       set({
         status: 'offline',
-        offlineRole: role === 'tech' || role === 'designer' ? role : null,
+        offlineRole: role === 'tech' || role === 'designer' || role === 'manager' ? role : null,
         token: null,
         worker: null,
       });

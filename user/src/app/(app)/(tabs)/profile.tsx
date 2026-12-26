@@ -124,7 +124,7 @@ function ProfileShortcuts({ user }: { user: User | null }) {
       {
         icon: 'card-account-details-outline',
         label: t('membershipCards.title'),
-        href: routes.myMembershipCards,
+        href: routes.membershipCards,
         detail: t('membershipCards.hint'),
         gradient: ['#DDEBFF', '#F1F6FF'],
       },
@@ -287,6 +287,12 @@ export default function ProfileScreen() {
           </Pressable>
         ) : null}
         <Card className="py-1">
+          <ListRow
+            icon="cards-outline"
+            title={t('membershipCards.myCards')}
+            onPress={() => router.push(routes.myMembershipCards)}
+          />
+          <View className="h-px bg-ink-100" />
           <ListRow
             icon="file-document-outline"
             title={t('profile.myContracts')}

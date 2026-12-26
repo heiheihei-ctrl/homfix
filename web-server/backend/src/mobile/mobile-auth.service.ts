@@ -480,6 +480,8 @@ export class MobileAuthService {
         accessToken,
         worker: {
           ...profile,
+          name: technician?.name ?? accountProfile.name,
+          nickname: technician?.name ?? accountProfile.nickname,
           ...(Array.isArray(technician?.skills) ? { skills: technician.skills.map(text) } : {}),
           ...workerIdentity(technician?.role),
           stats,

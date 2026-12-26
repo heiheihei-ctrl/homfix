@@ -374,6 +374,12 @@ export class MessageRemindersService {
       });
   }
 
+  async remove(id: number) {
+    const { count } = await this.prisma.messageReminderRule.deleteMany({ where: { id } });
+    if (!count) throw new NotFoundException('提醒规则不存在');
+    return { success: true };
+  }
+
   async recordsForRule(ruleId: number) {
     const rule = await this.prisma.messageReminderRule.findUnique({
       where: { id: ruleId },

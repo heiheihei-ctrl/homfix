@@ -15,7 +15,7 @@ export interface LocalizedText {
   zh?: string;
 }
 
-export type WorkerRole = 'tech' | 'designer';
+export type WorkerRole = 'tech' | 'designer' | 'manager';
 
 export type TaskStatus =
   'todo' | 'doing' | 'waiting_confirm' | 'waiting_payment' | 'done' | 'rejected' | 'unable' | 'cancelled';

@@ -44,6 +44,12 @@ export class AssignOrderDto {
   technicianName?: string;
 }
 
+export class AssignProjectManagerDto {
+  @IsInt()
+  @Min(1)
+  projectManagerId!: number;
+}
+
 export class ReviewOrderRefundDto {
   @IsIn(['approved', 'rejected'])
   decision!: 'approved' | 'rejected';
